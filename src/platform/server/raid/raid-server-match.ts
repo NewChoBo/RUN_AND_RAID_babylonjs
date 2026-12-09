@@ -1,5 +1,5 @@
 import { startDelayMs } from '#content/raid/session/match-format.ts';
-import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
+import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import { RaidAuthority } from '#game/raid/session/raid-authority.ts';
 import type { RaidSeat } from '#game/raid/session/raid-draft.ts';
 import { RaidRound, raidRoundHeroes } from '#game/raid/session/raid-round.ts';
@@ -12,7 +12,7 @@ export async function createRaidServerMatch(
   matchOptions?: RaidMatchOptions,
 ) {
   const seats = structuredClone([...roster]);
-  await loadRaidHeroes(raidRoundHeroes(seats));
+  await loadHeroes(raidRoundHeroes(seats));
   const round = new RaidRound(seats, undefined, undefined, matchOptions);
   const authority = new RaidAuthority(round, now() + startDelayMs);
 

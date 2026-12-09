@@ -1,4 +1,5 @@
-import { raidRunnerHeight, type RaidMatch } from '#game/raid/raid-match.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import type { RaidMatch } from '#game/raid/raid-match.ts';
 import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 
 interface RaidDiagnosticsView {
@@ -51,7 +52,7 @@ export function installRaidDiagnostics(read: () => RaidDiagnosticsView) {
               deaths: match.combatants.map((r) => r.deaths),
               camera: course?.cameraPosition(),
               damage: [...match.damage],
-              position: { x: runner.x, z: runner.z, height: raidRunnerHeight(runner) },
+              position: { x: runner.x, z: runner.z, height: combatantHeight(runner) },
               movement: {
                 side: runner.side,
                 brake: runner.brake,

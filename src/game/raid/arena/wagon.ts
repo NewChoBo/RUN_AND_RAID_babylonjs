@@ -1,5 +1,5 @@
 import { RAID_HZ, RAID_LOCOMOTION, WAGON } from '../raid-rules.ts';
-import type { RaidPoint } from '../raid-view.ts';
+import type { CombatPoint } from '../../combat/combat-state.ts';
 import { smoothstep } from '../../../shared/math.ts';
 import { wagonHull } from '../../structures/wagon.ts';
 
@@ -11,7 +11,7 @@ const legTicks = 3 * RAID_HZ;
 const legPhase = (tick: number) => (Math.max(0, tick) / legTicks) % (laneOffsets.length - 1);
 
 /** The match clock drives simulation, replay and fractional render frames along the same path. */
-export function wagonCenter(tick: number): RaidPoint {
+export function wagonCenter(tick: number): CombatPoint {
   const phase = legPhase(tick);
   const leg = Math.floor(phase);
   const t = phase - leg;

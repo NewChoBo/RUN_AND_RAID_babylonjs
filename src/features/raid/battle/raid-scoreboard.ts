@@ -1,10 +1,10 @@
 import { t } from '#content/locales/locale.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import {
   raidBossBonusPercent,
   RAID_HZ,
   ROUND_TICKS,
   WAGON_HP,
-  type RaidHero,
   type RaidView,
 } from '#game/raid/raid-match.ts';
 import { createKillCalloutTracker } from '#presentation/combat/hud/kill-callout.ts';
@@ -14,7 +14,8 @@ import { createKillCallout } from '../../../ui/kill-callout.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createRaidBattleActivity } from './raid-battle-activity.ts';
 
-import { activeTeamCall, type RaidRunner, type Team } from '#game/raid/raid-view.ts';
+import type { CombatantView, Team } from '#game/combat/combat-state.ts';
+import { activeTeamCall } from '#game/raid/raid-view.ts';
 export function matchClock(seconds: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
@@ -164,12 +165,12 @@ export function createRaidScoreboard(root: HTMLElement) {
   const hint = element('output', announcements);
   hint.className = 'raid-hint';
   hint.hidden = true;
-  const killCallout = createKillCallout<RaidHero>(announcements, {
+  const killCallout = createKillCallout<HeroId>(announcements, {
     renderPortrait: addPickFace,
     announcementRoot: root,
   });
   const calloutTracker = createKillCalloutTracker();
-  function updateCallout(view: RaidView, runner: RaidRunner, elapsedTicks = 0) {
+  function updateCallout(view: RaidView, runner: CombatantView, elapsedTicks = 0) {
     const step = calloutTracker.update(view, runner.slot, elapsedTicks);
     if (step.pulseKill) pulseStat('kill');
     if (step.pulseAssist) pulseStat('assist');
@@ -193,7 +194,7 @@ export function createRaidScoreboard(root: HTMLElement) {
       announce: step.triggered?.id === active.id,
     });
   }
-  function updateActivity(view: RaidView, runner: RaidRunner, elapsedTicks = 0) {
+  function updateActivity(view: RaidView, runner: CombatantView, elapsedTicks = 0) {
     updateBattleActivity(view, runner, elapsedTicks);
     updateCallout(view, runner, elapsedTicks);
   }
@@ -207,7 +208,7 @@ export function createRaidScoreboard(root: HTMLElement) {
     killCallout.clear();
     clearPulses();
   }
-  function update(view: RaidView, runner: RaidRunner) {
+  function update(view: RaidView, runner: CombatantView) {
     updateActivity(view, runner);
     const message = teamCallMessage(view, runner.team);
     const text = message?.text ?? '';

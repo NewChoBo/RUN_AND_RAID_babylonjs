@@ -1,9 +1,10 @@
 import { RAID_JUMP_TICKS } from '#game/raid/movement/air-movement.ts';
-import type { RaidRunner, RaidView } from '#game/raid/raid-view.ts';
+import type { CombatantView } from '#game/combat/combat-state.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
 
 /** The first published tick of a bot or network jump already includes one full physics step. */
 export function presentRaidTakeoffs(view: RaidView, subtick: number, immediateSlot: number | null) {
-  let combatants: RaidRunner[] | undefined;
+  let combatants: CombatantView[] | undefined;
   const apex = RAID_JUMP_TICKS / 2;
   for (const r of view.combatants) {
     if (

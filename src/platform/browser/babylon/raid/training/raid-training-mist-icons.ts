@@ -5,9 +5,11 @@ import {
   type TrainingEffect,
 } from '../../../../../features/raid/training/training-effects.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
-import type { RaidPoint } from '#game/raid/raid-view.ts';
 import { createFlightLights } from '../../effects/flight-lights.ts';
 import { statusGlyphs, type GlyphStroke } from '../../effects/status-effects.ts';
+
+/** A spot on the ground in game metres. */
+type GroundPoint = Readonly<{ x: number; z: number }>;
 
 const glyphs = {
   ...statusGlyphs,
@@ -163,7 +165,7 @@ export function createTrainingMistIcons(scene: Scene) {
     draw(
       effect: TrainingEffect,
       tint: string,
-      point: RaidPoint,
+      point: GroundPoint,
       floor: number,
       age: number,
       still: boolean,

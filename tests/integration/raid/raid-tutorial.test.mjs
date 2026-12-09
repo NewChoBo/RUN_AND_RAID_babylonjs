@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  HEROES,
-  ROUND_TICKS,
-  WAGON_HP,
-  raidRunnerHeight,
-} from '../../../src/game/raid/raid-match.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { ROUND_TICKS, WAGON_HP } from '../../../src/game/raid/raid-match.ts';
 import { wagonCenter } from '../../../src/game/raid/arena/wagon.ts';
 import { RAID_TUTORIAL_MATCH } from '../../../src/content/raid/battle/tutorial-match.ts';
 import { RaidTutorial } from '../../../src/game/raid/tutorial/raid-tutorial.ts';
@@ -58,9 +55,9 @@ test('the tutorial teaches one control at a time inside a continuous 2v2 wagon m
   order('jump');
   assert.equal(lesson.current, 'dodgeAir');
   assert.equal(lesson.dispatch(0, 'jump'), false);
-  until(() => raidRunnerHeight(player) > slash.attack.flight.contact.maxHeight);
+  until(() => combatantHeight(player) > slash.attack.flight.contact.maxHeight);
   advanceTo('basic');
-  assert.equal(raidRunnerHeight(player), 0);
+  assert.equal(combatantHeight(player), 0);
   assert.equal(player.hp, player.stats.hp);
 
   advanceTo('aim');

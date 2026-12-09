@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
-import { raidRunnerHeight } from '../../../src/game/raid/movement/runner-motion.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import { presentRaidTakeoffs } from '#presentation/raid/raid-jump-view.ts';
 
 test('a published jump rises from the ground, rejoins the apex and lands on its authoritative tick', () => {
@@ -20,18 +20,18 @@ test('a published jump rises from the ground, rejoins the apex and lands on its 
     for (const subtick of [0, 0.5]) {
       const view = presentRaidTakeoffs(guest.match, subtick, null);
       const actor = guest.match.combatants[slot];
-      const rendered = raidRunnerHeight(view.combatants[slot], subtick);
+      const rendered = combatantHeight(view.combatants[slot], subtick);
       assert.equal(actor.jumping, 22 - tick);
       assert.equal(
         rendered,
-        raidRunnerHeight(presentRaidTakeoffs(host.match, subtick, null).combatants[slot], subtick),
+        combatantHeight(presentRaidTakeoffs(host.match, subtick, null).combatants[slot], subtick),
       );
       assert.ok(Math.abs(rendered - previous) < 0.3, 'one 60 Hz frame of the jump');
       if (tick === 1 && subtick === 0) {
         assert.equal(rendered, 0);
-        assert.ok(raidRunnerHeight(actor) > 0.55);
+        assert.ok(combatantHeight(actor) > 0.55);
       }
-      if (tick >= 11) assert.equal(rendered, raidRunnerHeight(actor, subtick));
+      if (tick >= 11) assert.equal(rendered, combatantHeight(actor, subtick));
       previous = rendered;
     }
   }

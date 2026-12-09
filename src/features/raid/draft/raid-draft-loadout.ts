@@ -4,11 +4,11 @@ import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import { getLocale, t } from '#content/locales/locale.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { bonusText } from '#content/items/stat-labels.ts';
 import { equipmentPages, gearIcon, type GearPage } from '#content/items/gear-pages.ts';
+import { draftCatalog } from '#content/characters/catalogs/draft-catalog.ts';
 import {
-  draftCatalog,
   draftPreset,
   defaultSkillRanks,
   draftBattleLoadout,
@@ -279,7 +279,7 @@ export function createDraftLoadout(changePreference: () => void) {
     rankInfo: info,
     outfit: () => (selected ? art.value || undefined : undefined),
     rageLoadout: () => (selected ? draftBattleLoadout(selected, preset) : undefined),
-    show(hero: RaidHero, locked: boolean, seatOutfit?: string, seatLoadout?: RaidBattleLoadout) {
+    show(hero: HeroId, locked: boolean, seatOutfit?: string, seatLoadout?: RaidBattleLoadout) {
       const active = hasDraftCatalog(hero);
       for (const part of [skills, settings, appearance, equipment, note]) part.hidden = !active;
       if (!active) {

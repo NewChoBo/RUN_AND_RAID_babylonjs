@@ -5,15 +5,13 @@ import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
 import { longshotFx } from '../../../src/content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '../../../src/game/session/tick-time.ts';
 import { hofTurretView } from '../../../src/game/heroes/hof/hof-turret-view.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { HERO_IDS, PRACTICE_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
+import { HEROES, heroSkillAimKind, heroBasicReach } from '../../../src/game/heroes/hero-catalog.ts';
 import {
   RaidMatch,
-  HEROES,
-  HERO_IDS,
   RAID_HZ,
-  raidAimKind,
-  raidBasicReach,
   RAID_LEAP_TICKS,
-  raidRunnerHeight,
   raidRunnerPositionAfter,
   raidRoadTravel,
   raidRespawnTicks,
@@ -21,9 +19,9 @@ import {
   WAGON,
   WAGON_HP,
 } from '../../../src/game/raid/raid-match.ts';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { lightningAffinity } from '../../../src/game/heroes/jade/tuning.ts';
-import { raidRageDamageToFull, raidRageGain } from '../../../src/content/raid/balance/rage.ts';
+import { rageDamageToFull, rageGain } from '../../../src/content/combat/hero-rage.ts';
 import { driveRaidBots } from '../../../src/game/raid/bots/raid-bots.ts';
 import {
   RAID_COUNTERS,
@@ -31,15 +29,15 @@ import {
   raidElectricColumnX,
 } from '../../../src/game/raid/arena/raid-boss.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z } from '../../../src/game/raid/movement/runner-motion.ts';
-import { distance, RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
+import { planarDistance } from '../../../src/shared/math.ts';
+import { RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
 import {
   wagonContact,
   wagonCenter,
   wagonSectorContact,
 } from '../../../src/game/raid/arena/wagon.ts';
 import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
-import { RAID_BASIC_HALF_ANGLE } from '../../../src/game/raid/movement/raid-sight.ts';
-import { PRACTICE_HERO_IDS } from '../../../src/game/raid/heroes/hero-id.ts';
+import { BASIC_HALF_ANGLE } from '../../../src/game/combat/combat-ground.ts';
 import { chainSlash } from '../../../src/game/heroes/rildin/tuning.ts';
 import { createRaidFeature } from '../../../src/game/raid/session/raid-feature.ts';
 import { GameSession } from '../../../src/game/session/game-session.ts';
@@ -158,10 +156,10 @@ test('Rildin weaves four frontal slashes with basics and reopens the chain with 
   r.rage = 100;
   assert.ok(send(0, 'cast', { skill: 3 }));
   assert.equal(r.rage, 0);
-  assert.equal(raidBasicReach(r, match.tick), HEROES.rildin.reach + 1.5);
+  assert.equal(heroBasicReach(r, match.tick), HEROES.rildin.reach + 1.5);
   assert.ok(send(0, 'cast', { skill: 0 }));
   Object.assign(r, { x: 0, z: 0 });
-  assert.equal(raidAimKind('rildin', 2), 'pulse');
+  assert.equal(heroSkillAimKind('rildin', 2), 'pulse');
   assert.equal(send(0, 'cast', { skill: 2, dx: -1, dz: 0 }), false);
   assert.ok(send(0, 'move', { side: 1, brake: 0 }));
   assert.ok(send(0, 'cast', { skill: 2 }));
@@ -182,7 +180,7 @@ test('Counter negates one incoming hit and stuns enemies around Rildin', () => {
   assert.ok(send(2, 'cast', { skill: 1, target: 0 }));
   assert.ok(send(3, 'cast', { skill: 1, target: 0 }));
   match.step();
-  assert.equal(r.hp, before - raidChampionDamage(r.hero, 'unconfirmed', 3 * HEROES.rime.power));
+  assert.equal(r.hp, before - championDamage(r.hero, 'unconfirmed', 3 * HEROES.rime.power));
   assert.equal(r.silenced, 0);
   assert.equal(enemy.stunned, RAID_HZ);
 });
@@ -208,7 +206,7 @@ test('Chain Slash previews the same frontal, ground-level targets that it hits',
     // Chain Slash also readies a basic attack. Measure the skill's damage in isolation.
     for (const r of match.combatants) r.basic = 100;
     match.step();
-    assert.equal(before - rival.hp, hits * raidChampionDamage(rival.hero, 'physical', 80));
+    assert.equal(before - rival.hp, hits * championDamage(rival.hero, 'physical', 80));
   }
 });
 
@@ -306,8 +304,7 @@ test('Rising Moon hits a nearby rival three times with reduced damage on the ove
   const full = 95;
   assert.equal(
     hp - enemy.hp,
-    raidChampionDamage(enemy.hero, 'magic', full) +
-      2 * raidChampionDamage(enemy.hero, 'magic', full * 0.4),
+    championDamage(enemy.hero, 'magic', full) + 2 * championDamage(enemy.hero, 'magic', full * 0.4),
   );
 });
 
@@ -345,7 +342,7 @@ test('Kaiken can cut Full Moon short and hold formation at the interruption', ()
   }
   victim.x = r.x + 2;
   victim.z = r.z;
-  assert.equal(raidAimKind('kaiken', 2), 'pulse');
+  assert.equal(heroSkillAimKind('kaiken', 2), 'pulse');
   assert.equal(send(0, 'cast', { skill: 2, dx: 1, dz: 0 }), false);
   const startZ = r.z;
   assert.ok(send(0, 'cast', { skill: 2 }));
@@ -468,7 +465,7 @@ test('forward dashes and blinks respect the running limit even when the targeted
     }
     if (input === 'wagon') {
       assert.ok(
-        r.z <= RAID_FRONT_Z && distance(r, wagonContact(r, match.tick)) <= HEROES[hero].reach,
+        r.z <= RAID_FRONT_Z && planarDistance(r, wagonContact(r, match.tick)) <= HEROES[hero].reach,
         hero,
       );
     } else {
@@ -591,7 +588,7 @@ test('Hammer bots lead the wagon with a ground target beyond the running edge, u
     assert.equal(cast.skill, 1);
     assert.ok(cast.z > RAID_FRONT_Z);
     const range = match.skillRange(bot.slot, 1).range;
-    const fraction = Math.min(1, range / distance(bot, lead));
+    const fraction = Math.min(1, range / planarDistance(bot, lead));
     assert.ok(Math.abs(cast.x - (bot.x + (lead.x - bot.x) * fraction)) < 1e-8);
     assert.ok(Math.abs(cast.z - (bot.z + (lead.z - bot.z) * fraction)) < 1e-8);
     advance(match, RAID_LEAP_TICKS);
@@ -621,7 +618,7 @@ test('Swift designates a quarry, closes over time and blinks behind a visible ta
   advance(match, 3);
   assert.ok(Math.abs(r.z + raidRoadTravel(6) - (aimZ - 0.85)) < 1e-8);
   assert.ok(victim.z - r.z <= HEROES.swift.reach);
-  assert.equal(victim.hp, hpBeforeLunge - raidChampionDamage(victim.hero, 'physical', 70));
+  assert.equal(victim.hp, hpBeforeLunge - championDamage(victim.hero, 'physical', 70));
   r.basic = 0;
   match.step();
   assert.ok(r.basic < HEROES.swift.cooldown);
@@ -636,7 +633,7 @@ test('Swift designates a quarry, closes over time and blinks behind a visible ta
   assert.ok(send(0, 'cast', { skill: 3, target: 2 }));
   assert.equal(r.z, victim.z - 1.1);
   match.step();
-  assert.equal(victim.hp, before - raidChampionDamage(victim.hero, 'magic', 380));
+  assert.equal(victim.hp, before - championDamage(victim.hero, 'magic', 380));
   assert.ok(victim.slowed);
   assert.equal(r.rage, 0);
 });
@@ -697,7 +694,7 @@ test('aim feedback distinguishes an empty cast, a hit and an unreachable point b
   match.step();
   assert.equal(
     match.combatants.filter(
-      (r, i) => hp[i] - r.hp === raidChampionDamage(r.hero, 'unconfirmed', 3 * HEROES.rend.power),
+      (r, i) => hp[i] - r.hp === championDamage(r.hero, 'unconfirmed', 3 * HEROES.rend.power),
     ).length,
     area.count,
   );
@@ -712,7 +709,7 @@ test('aim feedback distinguishes an empty cast, a hit and an unreachable point b
   assert.equal(runner.cooldowns[1], 0);
   assert.ok(send(0, 'move', { side: 0, brake: 0 }));
   // Run until the actual muzzle-to-wagon distance is back inside the 16 m targeting range.
-  while (distance(runner, wagonContact(runner, match.tick)) > shot.range && match.tick < 150)
+  while (planarDistance(runner, wagonContact(runner, match.tick)) > shot.range && match.tick < 150)
     match.step();
   assert.equal(match.previewSkill(0, 1, null, 'wagon').status, 'ready');
   assert.ok(send(0, 'cast', { skill: 1, target: 'wagon' }));
@@ -842,7 +839,7 @@ test('running into arrow rain or a dark vortex triggers a later pulse at the pla
     assert.equal(rival.slowed, 0);
     match.step();
     if (hero === 'longshot')
-      assert.equal(rival.hp, hp - raidChampionDamage(rival.hero, 'physical', 75));
+      assert.equal(rival.hp, hp - championDamage(rival.hero, 'physical', 75));
     assert.deepEqual(
       rival.slows[0],
       hero === 'longshot'
@@ -872,7 +869,7 @@ test('each charged ultimate applies its hero effect to the selected formation', 
     } else advance(match, hero === 'longshot' ? RAID_HZ + 10 : 1);
     assert.equal(caster.rage, 0);
     const type = hero === 'hammer' ? 'magic' : hero === 'longshot' ? 'physical' : 'unconfirmed';
-    const direct = raidChampionDamage(
+    const direct = championDamage(
       rear.hero,
       type,
       hero === 'hammer' ? 310 : hero === 'longshot' ? 400 : 7 * HEROES[hero].power,
@@ -880,7 +877,7 @@ test('each charged ultimate applies its hero effect to the selected formation', 
     );
     assert.equal(rear.hp, beforeRear - direct);
     if (hero === 'hammer') {
-      assert.equal(flank.hp, beforeFlank - raidChampionDamage(flank.hero, 'magic', 155));
+      assert.equal(flank.hp, beforeFlank - championDamage(flank.hero, 'magic', 155));
       assert.equal(rear.stunned, 45);
       assert.equal(flank.stunned, 0);
     }
@@ -953,8 +950,7 @@ test('Longshot lands separate arrows up close, slows with W and can still be hit
   match.step();
   assert.equal(
     hp - rival.hp,
-    raidChampionDamage(rival.hero, 'physical', 100) +
-      6 * raidChampionDamage(rival.hero, 'physical', 20),
+    championDamage(rival.hero, 'physical', 100) + 6 * championDamage(rival.hero, 'physical', 20),
   );
   // The road carries the field back while the rival runs on, so aim where they meet.
   assert.ok(match.cast(0, 1, { x: rival.x, z: rival.z + 4 }));
@@ -1015,7 +1011,7 @@ test('Bolt requires its own valid target and cannot redirect itself during coold
   match.step();
   assert.equal(
     match.combatants[2].hp,
-    HEROES.longshot.hp - raidChampionDamage('longshot', 'unconfirmed', HEROES.rend.power * 3),
+    HEROES.longshot.hp - championDamage('longshot', 'unconfirmed', HEROES.rend.power * 3),
   );
   assert.equal(match.combatants[3].hp, HEROES.jade.hp);
   assert.equal(match.damage[0], 0);
@@ -1077,8 +1073,8 @@ test('each runner opens fire as the wagon crosses the radius of their basic atta
     for (const r of match.combatants) assert.ok(send(r.slot, 'move', { side: 0, brake: 1 }));
     advance(match, 75);
     const gap = () => {
-      const contact = wagonSectorContact(player, match.tick, RAID_BASIC_HALF_ANGLE);
-      return contact ? distance(player, contact) : Infinity;
+      const contact = wagonSectorContact(player, match.tick, BASIC_HALF_ANGLE);
+      return contact ? planarDistance(player, contact) : Infinity;
     };
     assert.ok(gap() > metres && player.basic === 0);
     assert.ok(send(0, 'move', { side: 0, brake: 0 }));
@@ -1169,12 +1165,12 @@ test('ordinary jump reaches its measured apex and lands after 22 ticks', () => {
   const { match, send } = battle('kaiken');
   const r = match.combatants[0];
   assert.ok(send(0, 'jump'));
-  assert.equal(raidRunnerHeight(r), 0);
+  assert.equal(combatantHeight(r), 0);
   advance(match, 11);
-  assert.equal(raidRunnerHeight(r), 3.2);
+  assert.equal(combatantHeight(r), 3.2);
   assert.equal(send(0, 'jump'), false);
   advance(match, 11);
-  assert.equal(raidRunnerHeight(r), 0);
+  assert.equal(combatantHeight(r), 0);
   assert.ok(send(0, 'jump'));
 });
 
@@ -1259,7 +1255,7 @@ test('an opponent crossing just behind the runner escapes basics but can still b
   match.step();
   assert.equal(
     hpBehind - rival.hp,
-    raidChampionDamage(rival.hero, 'unconfirmed', HEROES.rend.power * 3),
+    championDamage(rival.hero, 'unconfirmed', HEROES.rend.power * 3),
   );
 });
 test('an opponent beside the runner enters basic attack range only after moving into the forward cone', () => {
@@ -1280,7 +1276,7 @@ test('an opponent beside the runner enters basic attack range only after moving 
   while (match.tick < release) match.step();
   assert.equal(
     rival.hp,
-    HEROES.longshot.hp - raidChampionDamage(rival.hero, 'unconfirmed', HEROES.hammer.basicAttack),
+    HEROES.longshot.hp - championDamage(rival.hero, 'unconfirmed', HEROES.hammer.basicAttack),
   );
 });
 test('a viewport edge limits player targeting but leaves in-range fields and bot vision independent', () => {
@@ -1423,7 +1419,7 @@ test('each rival awaiting respawn boosts only wagon hits until that rival return
   const pvpHp = second.hp;
   assert.ok(send(1, 'cast', { skill: 2, x: second.x, z: second.z }));
   expectHit(272);
-  assert.equal(pvpHp - second.hp, raidChampionDamage(second.hero, 'unconfirmed', 261));
+  assert.equal(pvpHp - second.hp, championDamage(second.hero, 'unconfirmed', 261));
   second.hp = 1;
   ally.cooldowns[1] = 0;
   assert.ok(send(1, 'cast', { skill: 1, target: second.slot }));
@@ -1463,8 +1459,8 @@ test('each runner starts at ten seconds, adds five per knockout and caps at thir
 function takeBoltsUntilOneHitFromFull(match, send) {
   const [player, healer, attacker] = match.combatants;
   // At the starting formation both opponents stand outside Hammer's 3 m passive.
-  const damage = raidChampionDamage(player.hero, 'unconfirmed', HEROES[attacker.hero].power * 3);
-  const hits = Math.ceil(raidRageDamageToFull(player.hero) / damage) - 1;
+  const damage = championDamage(player.hero, 'unconfirmed', HEROES[attacker.hero].power * 3);
+  const hits = Math.ceil(rageDamageToFull(player.hero) / damage) - 1;
   for (let i = 0; i < hits; i++) {
     attacker.cooldowns[1] = 0;
     assert.ok(send(attacker.slot, 'cast', { skill: 1, target: player.slot }));
@@ -1509,7 +1505,7 @@ test('a wagon hit gives no charge while its hazard charges from health lost', ()
   assert.ok(send(0, 'cast', { skill: 1, target: 'wagon' }));
   match.step();
   assert.equal(match.damage[0], 261);
-  assert.equal(player.rage, raidRageGain(player.hero, HEROES.rend.hp - player.hp));
+  assert.equal(player.rage, rageGain(player.hero, HEROES.rend.hp - player.hp));
   for (let i = 0; i < 180; i++) {
     const { rage, hp } = player;
     match.step();
@@ -1519,7 +1515,7 @@ test('a wagon hit gives no charge while its hazard charges from health lost', ()
       )
     ) {
       assert.equal(hp - player.hp, RAID_COUNTERS.low.damage);
-      assert.equal(player.rage, Math.min(100, rage + raidRageGain(player.hero, hp - player.hp)));
+      assert.equal(player.rage, Math.min(100, rage + rageGain(player.hero, hp - player.hp)));
       return;
     }
   }
@@ -1541,17 +1537,17 @@ test('taking a ground strike can ready Fury for a visible rear rival', () => {
   match.step();
   assert.equal(
     player.hp,
-    before - raidChampionDamage(player.hero, 'unconfirmed', HEROES.bastion.power * 3),
+    before - championDamage(player.hero, 'unconfirmed', HEROES.bastion.power * 3),
   );
   assert.equal(player.rage, 100);
-  const groundDamage = raidChampionDamage(rear.hero, 'unconfirmed', HEROES.rend.power * 3);
+  const groundDamage = championDamage(rear.hero, 'unconfirmed', HEROES.rend.power * 3);
   assert.equal(rear.hp, rearBefore - groundDamage);
-  assert.equal(rear.rage, raidRageGain(rear.hero, groundDamage));
+  assert.equal(rear.rage, rageGain(rear.hero, groundDamage));
   const { rage, hp } = rear;
   assert.ok(send(0, 'cast', { skill: 3, target: rear.slot }));
   match.step();
   assert.equal(rear.hp, 0);
-  assert.equal(rear.rage, Math.min(100, rage + raidRageGain(rear.hero, hp)));
+  assert.equal(rear.rage, Math.min(100, rage + rageGain(rear.hero, hp)));
   assert.equal(player.rage, 0);
 });
 test('a full shield block and a self-heal both leave rage unchanged', () => {
@@ -1594,10 +1590,7 @@ test('Abyss aims the silencing orb and delays Distortion on its road tile; Jade 
   const protection = ally.barrier.amount;
   advance(match, RAID_HZ);
   assert.equal(ally.slowed, 2 * RAID_HZ);
-  assert.equal(
-    ally.barrier.amount,
-    protection - raidChampionDamage(ally.hero, 'magic', 120 * 1.25),
-  );
+  assert.equal(ally.barrier.amount, protection - championDamage(ally.hero, 'magic', 120 * 1.25));
   advance(match, 10);
   assert.ok(send(ally.slot, 'cast', { skill: 0 }));
 });
@@ -1717,7 +1710,7 @@ test('a runner can dodge a fireball in flight or run into a shot aimed ahead', (
     advance(match, release);
     assert.equal(rival.hp, hp);
     advance(match, 8);
-    assert.equal(rival.hp, lead ? hp - raidChampionDamage(rival.hero, 'magic', 110) : hp);
+    assert.equal(rival.hp, lead ? hp - championDamage(rival.hero, 'magic', 110) : hp);
   }
 });
 
@@ -1756,26 +1749,26 @@ test('each loadout contests wagon damage per active runner when the same teams s
         const wagon = wagonCenter(match.tick);
         const contact = wagonContact(r, match.tick);
         const blast = match.skillRange(slot, 3).radius;
-        if (towers && !towers.some((t) => distance(t, wagonContact(t, match.tick)) <= blast))
+        if (towers && !towers.some((t) => planarDistance(t, wagonContact(t, match.tick)) <= blast))
           priority.length = 0;
         if (hero === 'rildin') {
           // Advance closes on the road while the wagon keeps moving. Weave basics once in reach.
-          const gap = distance(r, contact);
-          if (gap > raidBasicReach(r, match.tick)) priority.push(2);
+          const gap = planarDistance(r, contact);
+          if (gap > heroBasicReach(r, match.tick)) priority.push(2);
           if (gap <= match.skillRange(slot, 0).range) priority.push(0);
         } else if (hero === 'longshot') {
           priority.push(1, 0);
         } else if (hero === 'jade') {
           const carrier = match.combatants[r.lastWard ?? r.slot];
-          const gap = distance(carrier, wagonContact(carrier, match.tick));
+          const gap = planarDistance(carrier, wagonContact(carrier, match.tick));
           if (gap > 8) priority.length = 0;
           if (gap <= match.skillRange(slot, 1).radius) priority.push(1);
           if (gap <= 7) priority.push(2);
           priority.push(0);
         } else priority.push(1, 2, 0);
         for (const skill of priority) {
-          const kind = raidAimKind(hero, skill);
-          const gap = distance(r, contact);
+          const kind = heroSkillAimKind(hero, skill);
+          const gap = planarDistance(r, contact);
           const placement =
             towers && gap > 5.99
               ? {
@@ -1849,7 +1842,7 @@ test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent
   assert.equal(send(0, 'cast', { skill: 2, ...WAGON }), false);
   assert.ok(send(0, 'cast', { skill: 0 }));
   advance(match, match.actions.at(-1).releaseTick);
-  assert.equal(first.hp, HEROES[first.hero].hp - raidChampionDamage(first.hero, 'physical', 80));
+  assert.equal(first.hp, HEROES[first.hero].hp - championDamage(first.hero, 'physical', 80));
   assert.ok(first.slowed && !first.staggered);
   assert.equal(second.hp, HEROES[second.hero].hp);
   second.x = 5.25;
@@ -1858,7 +1851,7 @@ test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent
   advance(match, 14);
   assert.equal(second.hp, HEROES[second.hero].hp);
   advance(match, 1);
-  const pulse = raidChampionDamage(second.hero, 'physical', 28);
+  const pulse = championDamage(second.hero, 'physical', 28);
   assert.equal(second.hp, HEROES[second.hero].hp - pulse);
   const firstHp = first.hp;
   advance(match, 45);
@@ -1886,7 +1879,7 @@ test('Hammer can end his whirlwind on E without another cast, damage pulse or co
     advance(match, cancelTick);
     assert.equal(match.previewSkill(0, 2).status, 'ready');
     assert.equal(send(0, 'cast', { skill: 0 }), false);
-    const damage = Math.floor(cancelTick / 15) * raidChampionDamage(rival.hero, 'physical', 28);
+    const damage = Math.floor(cancelTick / 15) * championDamage(rival.hero, 'physical', 28);
     assert.equal(rival.hp, startingHp - damage);
 
     const actions = [...match.actions];
@@ -1950,17 +1943,17 @@ test('Hammer leaps to the selected road tile, then damages and launches only riv
   match.step();
   assert.deepEqual({ x: hammer.x, z: hammer.z }, predicted);
   advance(match, 6);
-  assert.ok(hammer.x > -1.6 && hammer.x < point.x && raidRunnerHeight(hammer) > 2);
+  assert.ok(hammer.x > -1.6 && hammer.x < point.x && combatantHeight(hammer) > 2);
   advance(match, RAID_LEAP_TICKS - 8);
   assert.equal(rival.hp, hp);
   assert.equal(rival.slowed, 0);
   assert.ok(!match.actions.some((c) => c.slot === 0));
   match.step();
   assert.deepEqual(
-    [hammer.x, hammer.z, raidRunnerHeight(hammer), hammer.leap],
+    [hammer.x, hammer.z, combatantHeight(hammer), hammer.leap],
     [point.x, point.z - raidRoadTravel(RAID_LEAP_TICKS), 0, null],
   );
-  assert.equal(rival.hp, hp - raidChampionDamage(rival.hero, 'magic', 145));
+  assert.equal(rival.hp, hp - championDamage(rival.hero, 'magic', 145));
   assert.equal(rival.jumping, RAID_HZ);
   assert.equal(evader.jumping, 0);
   assert.equal(ally.jumping, 0);

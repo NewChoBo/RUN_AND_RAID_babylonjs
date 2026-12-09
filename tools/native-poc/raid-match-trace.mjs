@@ -1,4 +1,4 @@
-import { raidRunnerHeight } from '../../src/game/raid/movement/runner-motion.ts';
+import { combatantHeight } from '../../src/game/combat/combatant-height.ts';
 
 /** Sample the match after each step, before the inputs for its next tick. */
 export function traceRaidMatch(match, step, sampleTicks) {
@@ -27,7 +27,7 @@ export function traceRaidMatch(match, step, sampleTicks) {
       wagonDamage: [...match.damage],
       runners: match.combatants.map((runner) => ({
         slot: runner.slot,
-        position: { x: runner.x, z: runner.z, height: raidRunnerHeight(runner) },
+        position: { x: runner.x, z: runner.z, height: combatantHeight(runner) },
         hp: runner.hp,
         respawn: runner.respawn,
         cooldowns: [...runner.cooldowns],

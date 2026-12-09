@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import { daggerReleaseTicks } from '../../../src/game/heroes/swift/tuning.ts';
 import { RaidMatch, RAID_HZ, WAGON } from '../../../src/game/raid/raid-match.ts';
@@ -53,7 +53,7 @@ test('tracking dagger follows only the selected target and starts the five-secon
   step(match, 1);
   target.x = 1.5;
   while (caster.heroView.trackingDagger) match.step();
-  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'physical', 80));
+  assert.equal(target.hp, hp - championDamage(target.hero, 'physical', 80));
   assert.equal(other.hp, otherHp);
   assert.equal(caster.lastStrike, 2);
   assert.equal(caster.heroView.quarry, 2);

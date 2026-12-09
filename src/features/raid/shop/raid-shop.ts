@@ -11,13 +11,13 @@ import { officialGuides } from '#content/characters/catalogs/official-guides.ts'
 import { outfitCatalog, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
 import { heroOutfits } from '#content/characters/catalogs/outfits.ts';
-import { HERO_IDS, isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
+import { HERO_IDS, isOriginalHero } from '#game/heroes/hero-id.ts';
 import {
   raidDisplaySkillRange,
   raidDisplaySkillCooldown,
 } from '#content/raid/balance/hero-display.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import type { Skill } from '#game/raid/raid-view.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 import { battleIconIndex, skillIconPath } from '../../combat/skill-icon.ts';
 import {
   mountShopGallery,
@@ -31,7 +31,7 @@ const sections: Record<GalleryTab, GallerySection> = {
   gallery: { art: [], models: [] },
 };
 const outfitsById = new Map(outfitCatalog.map((outfit) => [outfit.id, outfit]));
-const matched = outfitCatalog.filter((outfit) => outfit.image && isOriginalRaidHero(outfit.group));
+const matched = outfitCatalog.filter((outfit) => outfit.image && isOriginalHero(outfit.group));
 const matchedIds = new Set(matched.map((outfit) => outfit.id));
 for (const i of illustrations) {
   const pairs = matched.filter((o) => o.skinInfo?.art === i.caption);
@@ -74,7 +74,7 @@ const skillSlots = [
 
 function skills(group: string): readonly GallerySkill[] {
   const hero = heroByName.get(group);
-  if (!isOriginalRaidHero(hero)) return [];
+  if (!isOriginalHero(hero)) return [];
   const passive = officialGuides[hero]?.passive;
   return [
     {

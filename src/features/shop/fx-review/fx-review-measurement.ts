@@ -1,10 +1,10 @@
 import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
-import { loadRaidHeroes, raidBasicReach, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { loadHeroes, heroBasicReach, heroSkill } from '#game/heroes/hero-catalog.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { RAID_FRONT_Z } from '#game/raid/movement/runner-motion.ts';
 import { RaidMatch } from '#game/raid/raid-match.ts';
-import type { RaidHealthChange, RaidRunner, Skill } from '#game/raid/raid-view.ts';
+import type { HealthChange, CombatantView, Skill } from '#game/combat/combat-state.ts';
 import { usesSteering } from '#game/combat/skills/skill-input.ts';
 import type { FxAreaCase } from './fx-review-criteria.ts';
 
@@ -12,10 +12,10 @@ const slots = [0, 1, 2, 3, 'basic'] as const;
 const targetSlot = 2;
 const observerSlot = 3;
 
-export async function readFxAimKinds(hero: RaidHero, shield: boolean) {
-  await loadRaidHeroes([hero]);
+export async function readFxAimKinds(hero: HeroId, shield: boolean) {
+  await loadHeroes([hero]);
   return ([0, 1, 2, 3] as const).map((skill) => {
-    const rule = raidSkill(hero, skill);
+    const rule = heroSkill(hero, skill);
     if (rule.kind === 'target') {
       if (rule.allowAlly === 'includingSelf') return '아군·자신·적 지정';
       return rule.allowAlly ? '아군·적 지정' : '적 지정';
@@ -35,7 +35,7 @@ export async function measureFxArea(
   distance: number,
 ) {
   const lineup = [hero, 'theresa', 'flare', 'jade'] as const;
-  await loadRaidHeroes(lineup);
+  await loadHeroes(lineup);
   return offsets.map((offset) => {
     const match = new RaidMatch(lineup);
     const caster = match.combatants[0]!;
@@ -49,7 +49,7 @@ export async function measureFxArea(
     Object.assign(probe, { x: offset, z: center === 'caster' ? startZ : primary.z });
 
     const { range, radius } = match.skillRange(0, skill);
-    const rule = raidSkill(hero, skill);
+    const rule = heroSkill(hero, skill);
     const aim =
       rule.kind === 'direction'
         ? { dx: 0, dz: 1 }
@@ -94,9 +94,9 @@ export async function measureFxArea(
   });
 }
 
-export async function measureFxSkills(hero: RaidHero, shield: boolean, distance: number) {
+export async function measureFxSkills(hero: HeroId, shield: boolean, distance: number) {
   const lineup = [hero, 'theresa', 'flare', 'jade'] as const;
-  await loadRaidHeroes(lineup);
+  await loadHeroes(lineup);
   return slots.map((skill) => {
     const match = new RaidMatch(lineup, undefined, [], {
       [targetSlot]: { hp: fromLegacyHealth(10_000) },
@@ -110,7 +110,7 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
       for (let i = 0; i < ticks; i++) match.step(observerSlot);
     };
     const cast = (slot: number, key: Skill, victim: number) => {
-      const rule = raidSkill(match.combatants[slot]!.hero, key);
+      const rule = heroSkill(match.combatants[slot]!.hero, key);
       const point = match.combatants[victim]!;
       if (rule.kind === 'target') return match.cast(slot, key, victim);
       if (rule.kind === 'ward') return match.cast(slot, key, slot);
@@ -137,7 +137,7 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
         setup = 'Q 선행';
       }
     }
-    if (skill !== 'basic' && raidSkill(hero, skill).requiresJump) {
+    if (skill !== 'basic' && heroSkill(hero, skill).requiresJump) {
       match.jump(0);
       step(3);
       setup = '점프 후 시전';
@@ -145,17 +145,17 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
 
     const { range, radius } =
       skill === 'basic'
-        ? { range: raidBasicReach(player, match.tick), radius: 0 }
+        ? { range: heroBasicReach(player, match.tick), radius: 0 }
         : match.skillRange(0, skill);
-    const rule = skill === 'basic' ? undefined : raidSkill(hero, skill);
+    const rule = skill === 'basic' ? undefined : heroSkill(hero, skill);
     const initialTick = match.tick + Number(skill === 'basic');
-    const hits = new Set<RaidHealthChange>();
+    const hits = new Set<HealthChange>();
     const cues = new Map<number, { cue: number; release?: number; arrival?: number }>();
     const windows: { side: 'target' | 'caster'; effect: string; from: number; until?: number }[] =
       [];
     const active = new Map<string, (typeof windows)[number]>();
 
-    function sampleConditions(side: 'target' | 'caster', runner: RaidRunner) {
+    function sampleConditions(side: 'target' | 'caster', runner: CombatantView) {
       const conditions = {
         ...pawnConditions(match, runner),
         barrier: !!runner.barrier || runner.shield,

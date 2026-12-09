@@ -2,7 +2,8 @@ import { frozeTuning } from '../../../src/game/heroes/froze/tuning.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
-import { RaidMatch, raidRunnerHeight } from '../../../src/game/raid/raid-match.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { pawnConditions } from '../../../src/game/combat/pawn-feedback.ts';
 import { createStatusEffects } from '../../../src/platform/browser/babylon/effects/status-effects.ts';
 import { createFrostBladeOrbit } from '../../../src/platform/browser/babylon/effects/heroes/froze/frost-blades.ts';
@@ -185,7 +186,7 @@ test('status cues follow the player in the air, coexist and vanish on concealmen
   assert.ok(
     glyphs[0].position.x < glyphs[1].position.x && glyphs[1].position.x < glyphs[2].position.x,
   );
-  const height = raidRunnerHeight(runner, 0.5);
+  const height = combatantHeight(runner, 0.5);
   assert.deepEqual(glyphs[1].position.asArray(), [
     positions[0].x,
     height + barHeight(0) + 0.32,

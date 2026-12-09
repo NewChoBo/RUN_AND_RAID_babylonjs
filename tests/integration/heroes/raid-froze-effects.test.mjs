@@ -2,11 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
-import {
-  RaidMatch,
-  raidRunnerHeight,
-  raidRunnerPositionAfter,
-} from '../../../src/game/raid/raid-match.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { RaidMatch, raidRunnerPositionAfter } from '../../../src/game/raid/raid-match.ts';
 import { createFrozeEffects } from '../../../src/platform/browser/babylon/effects/heroes/froze/froze-effects.ts';
 
 function field(t) {
@@ -69,7 +66,7 @@ test('Froze shows exactly the remaining reserve and keeps its orbit on the airbo
   const groundY = crystals()[0].position.y;
   r.jumping = 10;
   draw(match, 0.6, 0, true);
-  assert.ok(Math.abs(crystals()[0].position.y - groundY - raidRunnerHeight(r, 0.6)) < 1e-8);
+  assert.ok(Math.abs(crystals()[0].position.y - groundY - combatantHeight(r, 0.6)) < 1e-8);
   r.heroView.concealedUntil = 10;
   draw(match, 0, 1);
   assert.equal(crystals().length, 0);
@@ -165,7 +162,7 @@ test('only a successful guard shows a hip-height sword orbit that follows Froze 
   froze.jumping = 12;
   draw(match, 0, 0, true);
   assert.equal(root.position.x, froze.x);
-  assert.ok(Math.abs(root.position.y - raidRunnerHeight(froze) - 1.02) < 1e-8);
+  assert.ok(Math.abs(root.position.y - combatantHeight(froze) - 1.02) < 1e-8);
   const still = root.rotation.y;
   draw(match, 0.8, 0, true);
   assert.equal(root.rotation.y, still);

@@ -1,12 +1,12 @@
 import { getLocale, t } from '#content/locales/locale.ts';
-import type { RaidRunner } from '#game/raid/raid-view.ts';
+import type { CombatantView } from '#game/combat/combat-state.ts';
 import { element } from '../../../ui/elements.ts';
 import { createHeroStatDialog } from '../../combat/hero-stat-sheet.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import './raid-match-table.css';
 
 type MatchMember = Pick<
-  RaidRunner,
+  CombatantView,
   'slot' | 'team' | 'hero' | 'kills' | 'deaths' | 'assists' | 'wagonDamage'
 >;
 

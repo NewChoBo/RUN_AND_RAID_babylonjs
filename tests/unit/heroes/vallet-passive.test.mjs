@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HEROES, RAID_HZ, RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RAID_HZ, RaidMatch } from '../../../src/game/raid/raid-match.ts';
 
 function practice() {
   const match = new RaidMatch(['vallet', 'hammer', 'alice', 'longshot']);

@@ -1,6 +1,6 @@
 import { daggerSpeed } from '#game/heroes/swift/tuning.ts';
-import { advanceRaidAir } from '#game/raid/movement/air-movement.ts';
-import { advanceRaidDisplacement, raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
+import { advanceAir } from '#game/combat/movement/air-movement.ts';
+import { advanceDisplacement, displacedPosition } from '#game/combat/movement/displacement.ts';
 import type { HeroView } from '#game/heroes/hero-definition.ts';
 import {
   activeSlow,
@@ -9,20 +9,22 @@ import {
 } from '#game/combat/crowd-control.ts';
 import { RAID_COUNTERS } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_LEAP_TICKS } from '#game/raid/raid-rules.ts';
-import type { RaidRunner, RaidTarget, RaidView, Runner } from '#game/raid/raid-view.ts';
-import { raidRunnerHeight, raidRunnerPositionAfter } from '#game/raid/movement/runner-motion.ts';
+import type { CombatantView, CombatTarget, Combatant } from '#game/combat/combat-state.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { raidRunnerPositionAfter } from '#game/raid/movement/runner-motion.ts';
 import { wagonContact } from '#game/raid/arena/wagon.ts';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type EndingRunner = Omit<Runner, 'heroView'> & { heroView: Mutable<HeroView> };
+type EndingRunner = Omit<Combatant, 'heroView'> & { heroView: Mutable<HeroView> };
 
 /** Sample ongoing skill travel. Grounded actors stand on their final tile once the road stops. */
-export function raidVisualRunnerPosition(r: RaidRunner, subtick: number, roadStopped: boolean) {
+export function raidVisualRunnerPosition(r: CombatantView, subtick: number, roadStopped: boolean) {
   const point = roadStopped && !r.dash && !r.leap ? r : raidRunnerPositionAfter(r, subtick);
-  return raidDisplacedPosition(point, r, subtick);
+  return displacedPosition(point, r, subtick);
 }
 
-function copyRunner(r: RaidRunner, tick: number): EndingRunner {
+function copyRunner(r: CombatantView, tick: number): EndingRunner {
   const hero = r.heroView;
   return {
     ...r,
@@ -51,7 +53,7 @@ function copyRunner(r: RaidRunner, tick: number): EndingRunner {
 }
 
 function advanceRunner(r: EndingRunner, tick: number) {
-  advanceRaidDisplacement(r);
+  advanceDisplacement(r);
   if (r.respawn) return;
   if (r.dash || r.leap) {
     const position = raidRunnerPositionAfter(r, 1);
@@ -65,7 +67,7 @@ function advanceRunner(r: EndingRunner, tick: number) {
   }
   if (r.launchDuration) {
     if (--r.jumping <= 0) r.jumping = r.launchDuration = 0;
-  } else if (r.air || r.jumping) advanceRaidAir(r);
+  } else if (r.air || r.jumping) advanceAir(r);
   if (r.spin && --r.spin.remaining <= 0) r.spin = null;
   if (r.heroView.rootedTicks) r.heroView.rootedTicks--;
   if (r.heroView.orbTicks) r.heroView.orbTicks--;
@@ -80,8 +82,8 @@ function advanceRunner(r: EndingRunner, tick: number) {
 
 /** Advance a released homing effect to its last recipient without delivering a combat hit. */
 function finishFlight(
-  shot: { x: number; z: number; height: number; target: RaidTarget },
-  combatants: readonly RaidRunner[],
+  shot: { x: number; z: number; height: number; target: CombatTarget },
+  combatants: readonly CombatantView[],
   wagonTick: number,
   speed: number,
 ) {
@@ -92,7 +94,7 @@ function finishFlight(
         ? wagonContact(shot, wagonTick)
         : undefined;
   if (!target || ('respawn' in target && target.respawn)) return true;
-  const y = 'jumping' in target ? 1 + raidRunnerHeight(target) : 1.8;
+  const y = 'jumping' in target ? 1 + combatantHeight(target) : 1.8;
   const dx = target.x - shot.x,
     dz = target.z - shot.z,
     dy = y - shot.height;

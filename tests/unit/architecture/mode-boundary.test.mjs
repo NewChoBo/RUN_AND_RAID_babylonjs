@@ -16,7 +16,7 @@ const shared = {
   // The routes open each mode's screens themselves. A mode registry takes these away.
   app: { raid: 8, survivors: 1, 'third-person': 1 },
   'content/locales': { raid: 2 },
-  'features/shop': { raid: 5 },
+  'features/shop': { raid: 2 },
   // Each names its modes to register their custom draws, stages or views.
   'platform/browser/babylon': { raid: 1 },
   'platform/browser/rendering': { raid: 1 },

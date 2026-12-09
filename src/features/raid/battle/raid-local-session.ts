@@ -1,6 +1,7 @@
 import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import { RaidMatch } from '#game/raid/raid-match.ts';
 import { RaidReplayRecorder } from '#game/raid/replay/raid-replay-recorder.ts';
 import { practiceRoster } from '#game/raid/session/raid-draft.ts';
 import { RaidSimulation } from '#game/raid/session/raid-simulation.ts';
@@ -19,8 +20,8 @@ export function createRaidLocalSession(
   closeLobby: () => void,
 ) {
   async function launchSolo(
-    chosenHero: RaidHero,
-    soloBots: readonly (RaidHero | undefined)[],
+    chosenHero: HeroId,
+    soloBots: readonly (HeroId | undefined)[],
     soloOutfit?: string,
     soloRageLoadout?: RaidBattleLoadout,
   ) {
@@ -36,7 +37,7 @@ export function createRaidLocalSession(
     battle.solo = new RaidSimulation(battle.match, new Set([battle.slot]), battle.recorder);
     frames.launch();
   }
-  async function launchTraining(hero: RaidHero) {
+  async function launchTraining(hero: HeroId) {
     const switching =
       (battle.phase === 'playing' || battle.phase === 'paused') && battle.match.training;
     if (

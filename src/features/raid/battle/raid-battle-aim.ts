@@ -1,7 +1,8 @@
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
-import { canUseRaidSkill, raidRunnerAimKind, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
-import type { RaidMatch, RaidTarget, Skill } from '#game/raid/raid-match.ts';
+import { canUseHeroSkill, heroSkillAimKind, heroSkill } from '#game/heroes/hero-catalog.ts';
+import type { CombatTarget, Skill } from '#game/combat/combat-state.ts';
+import type { RaidMatch } from '#game/raid/raid-match.ts';
 import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 import {
   missedAimTarget,
@@ -24,7 +25,7 @@ interface AimContext {
   readonly blocked: boolean;
   readonly tutorialSkill: Skill | 'all' | null | undefined;
   submit(payload: object, token?: AimToken): 'applied' | 'sent' | 'rejected';
-  ping(target: RaidTarget): void;
+  ping(target: CombatTarget): void;
 }
 
 export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimContext) {
@@ -42,7 +43,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     if (tutorialSkill !== undefined && tutorialSkill !== 'all' && tutorialSkill !== skill)
       return false;
     const runner = match.combatants[slot]!;
-    if (!canUseRaidSkill(runner, skill)) return false;
+    if (!canUseHeroSkill(runner, skill)) return false;
     interruptionsAtStart = runner.castInterruptions;
     aimId++;
     awaitingHost = false;
@@ -74,10 +75,10 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
   function pick(skill: Skill, input: AimInput): AimFeedback {
     const { match, slot, course } = context;
     const runner = match.combatants[slot]!;
-    const kind = raidRunnerAimKind(runner, skill);
+    const kind = heroSkillAimKind(runner.hero, skill);
     if ('dx' in input)
       return match.previewSkill(slot, skill, { x: runner.x + input.dx, z: runner.z + input.dz });
-    const rule = raidSkill(runner.hero, skill);
+    const rule = heroSkill(runner.hero, skill);
     if (kind === 'direction' && rule.attack.kind !== 'projectile')
       return match.previewSkill(slot, skill, course.directionPoint(input, runner));
     if (kind === 'field' || kind === 'leap' || kind === 'direction') {
@@ -219,7 +220,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     cast(skill: Skill) {
       if (!begin(skill)) return;
       const { match, slot, hud } = context;
-      if (raidRunnerAimKind(match.combatants[slot]!, skill) !== 'pulse') keyboardSkill = skill;
+      if (heroSkillAimKind(match.combatants[slot]!.hero, skill) !== 'pulse') keyboardSkill = skill;
       else context.submit({ skill });
       hud.update(match, keyboardSkill, slot);
       refreshKeyboard();
@@ -228,7 +229,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
       if (!context.playing || activeSkill() !== null || context.blocked) return;
       const { match, slot, hud, tutorialSkill } = context;
       if (tutorialSkill !== undefined && tutorialSkill !== 'all') return;
-      if (raidRunnerAimKind(match.combatants[slot]!, skill) === 'pulse') return;
+      if (heroSkillAimKind(match.combatants[slot]!.hero, skill) === 'pulse') return;
       const aim = match.previewRepeat(slot, skill);
       if (aim?.status === 'ready') context.submit({ skill, repeat: true });
       else hud.showFeedback(t('combat', aim ? 'repeatUnavailable' : 'repeatMissing'));

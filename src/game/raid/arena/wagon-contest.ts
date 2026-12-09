@@ -1,8 +1,9 @@
 import type { DamageSchool } from '../../combat/damage/damage.ts';
 import { RAID_KNOCKOUT_RECOVERY, ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
-import type { RaidRunner, RaidView, Team } from '../raid-view.ts';
+import type { CombatantView, Team } from '../../combat/combat-state.ts';
+import type { RaidView } from '../raid-view.ts';
 
-export function raidBossBonusPercent(combatants: readonly RaidRunner[], attackingTeam: number) {
+export function raidBossBonusPercent(combatants: readonly CombatantView[], attackingTeam: number) {
   return (
     RAID_KNOCKOUT_RECOVERY.wagonDamageBonusPerEnemy *
     combatants.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length

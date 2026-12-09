@@ -9,19 +9,20 @@ import { createRaidMenu } from './raid-menu.ts';
 import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
 import { createCombatStatus } from '../../combat/combat-status.ts';
-import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
-import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
+import { canPressJump, hasAirJump } from '#game/combat/movement/air-movement.ts';
+import type { MovementInput } from '#game/combat/movement/movement-input.ts';
 import { t } from '#content/locales/locale.ts';
 import { castGauge } from '#presentation/combat/hud/cast-gauge.ts';
 import { jetFuelShare } from '#presentation/combat/hud/fuel-gauge.ts';
 import { battleIconIndex, setSkillIcon } from '../../combat/skill-icon.ts';
-import type { RaidView, Skill } from '#game/raid/raid-match.ts';
+import type { Skill, CombatantView } from '#game/combat/combat-state.ts';
+import type { RaidView } from '#game/raid/raid-match.ts';
 import { createRaidPing } from '../ping/raid-ping.ts';
 import { createRaidTrainingHud } from '../training/raid-training-hud.ts';
 import { createRaidTutorialHud } from '../tutorial/raid-tutorial-hud.ts';
 import { raidTutorialControls, type RaidTutorialStep } from '#game/raid/tutorial/raid-tutorial.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import type { RaidPing, RaidRunner } from '#game/raid/raid-view.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { RaidPing } from '#game/raid/raid-view.ts';
 import { createMovementStick } from '../../../ui/touch-pad.ts';
 import { createCombatNumbers } from '../../../ui/combat-numbers.ts';
 import {
@@ -39,7 +40,7 @@ import '../../../ui/styles/kill-callout.css';
 import './raid-scoreboard.css';
 
 interface RaidActions extends AimActions {
-  changeTrainingHero(hero: RaidHero): void;
+  changeTrainingHero(hero: HeroId): void;
   repeatCast(slot: Skill): void;
   ping(intent: RaidPing): void;
   skill(slot: Skill): void;
@@ -51,7 +52,7 @@ interface RaidActions extends AimActions {
   retryTutorial(): void;
   leave(): void;
   jump(held?: boolean): void;
-  steer(input: RaidMovementInput): void;
+  steer(input: MovementInput): void;
   beginPadAim(slot: Skill): boolean;
 }
 
@@ -76,7 +77,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     hidePerformance,
   } = createRaidScoreboard(root);
   const updateRunnerStatus = createCombatStatus(root);
-  let castHero: RaidHero | undefined;
+  let castHero: HeroId | undefined;
   let castShield = false;
   const castBar = createCombatCastGauge<Skill>(root, t('combat', 'casting'), (image, skill) => {
     if (castHero) setSkillIcon(image, castHero, battleIconIndex(castHero, skill, castShield));
@@ -142,7 +143,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     const remaining = t('raid', 'respawn', { seconds });
     if (countdown.textContent !== remaining) countdown.textContent = remaining;
   }
-  function updateCombatControls(runner: RaidRunner, aiming: Skill | null) {
+  function updateCombatControls(runner: CombatantView, aiming: Skill | null) {
     jump.disabled = !tutorialInput.jump || (!jumpControl.held && !canPressJump(runner));
     skills.update(runner, aiming, tutorialInput.skill);
   }

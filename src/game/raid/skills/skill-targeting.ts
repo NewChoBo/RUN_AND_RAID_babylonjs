@@ -3,7 +3,7 @@ import {
   type SkillGeometry,
   type TargetRead,
 } from '../../combat/skills/skill-targeting.ts';
-import type { RaidRunner } from '../raid-view.ts';
+import type { CombatantView } from '../../combat/combat-state.ts';
 import {
   RAID_REAR_Z,
   limitRaidPlacement,
@@ -14,7 +14,7 @@ import {
 import { RAID_HZ } from '../raid-rules.ts';
 import { leapTravelTicks } from '../../combat/movement/air-timing.ts';
 
-export function raidSkillGeometry(runner: RaidRunner): SkillGeometry {
+export function raidSkillGeometry(runner: CombatantView): SkillGeometry {
   const { runLimitX, tickRate = RAID_HZ } = runner;
   return {
     leapTicks: leapTravelTicks(tickRate),

@@ -5,7 +5,7 @@ import {
   borrowedKits,
   ORIGINAL_HERO_IDS,
   PRACTICE_HERO_IDS,
-} from '../../../src/game/raid/heroes/hero-id.ts';
+} from '../../../src/game/heroes/hero-id.ts';
 
 const skills = [0, 1, 2, 3];
 const stages = ['cast', 'hit', 'periodic'];

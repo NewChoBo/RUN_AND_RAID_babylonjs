@@ -2,7 +2,8 @@ import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { isHero, isBattleLoadout } from '../session/raid-draft.ts';
 import { readRaidCommand, type RaidCommandName } from '../session/raid-command.ts';
-import type { RaidMatch, RaidHero } from '../raid-match.ts';
+import type { HeroId } from '../../heroes/hero-id.ts';
+import type { RaidMatch } from '../raid-match.ts';
 import { isSupportedRaidTickRate, raidRoundTicks, WAGON_HP } from '../raid-rules.ts';
 import { isSupportedRaidReplayVersion } from '../raid-version.ts';
 import { isRaidReplayTimeline, type RaidReplayTimeline } from './raid-replay-timeline.ts';
@@ -14,7 +15,7 @@ export type RaidReplayEvent =
 export interface RaidReplayTape {
   version: number;
   tickRate: number;
-  heroes: RaidHero[];
+  heroes: HeroId[];
   humanSlots: number[];
   loadouts: RaidBattleLoadout[];
   events: RaidReplayEvent[];

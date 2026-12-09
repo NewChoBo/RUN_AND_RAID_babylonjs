@@ -27,8 +27,7 @@ import {
   type RaidResumeTicket,
 } from '#game/raid/session/raid-resume.ts';
 import { RAID_HZ, ROUND_TICKS } from '#game/raid/raid-rules.ts';
-import { isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
-import type { RaidHero } from '#game/raid/raid-match.ts';
+import { isOriginalHero, type HeroId } from '#game/heroes/hero-id.ts';
 
 // Live peers must handle the same pause and host-handoff rules.
 const lobbyName = 'raid-' + RAID_RULES_VERSION + '-' + RAID_RESUME_PROTOCOL;
@@ -64,7 +63,7 @@ export interface RaidRoomCallbacks {
   ticket?(ticket: RaidResumeTicket): void;
   reconnecting?(): void;
   resumeState?(actor: number): RaidResumeSource | undefined;
-  solo(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
+  solo(hero: HeroId, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
   intent(sender: number, data: unknown): void;
   frames(data: unknown): void;
   pause(paused: boolean): void;
@@ -457,7 +456,7 @@ export class RaidRoom {
     );
     this.#callbacks.lobby(this.#draft, this.self, true, this.#clock);
   }
-  #choose(code: number, hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout) {
+  #choose(code: number, hero: HeroId | null, outfit?: string, rageLoadout?: RaidBattleLoadout) {
     if (!this.#joined || this.#roster.length || this.#closed) return;
     const lineup = this.#lineup();
     if (lineup === undefined) return;
@@ -469,10 +468,10 @@ export class RaidRoom {
         targetPlayers: [master],
       });
   }
-  pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout) {
+  pick(hero: HeroId | null, outfit?: string, rageLoadout?: RaidBattleLoadout) {
     this.#choose(event.pick, hero, outfit, rageLoadout);
   }
-  prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout) {
+  prefer(hero: HeroId, outfit?: string, rageLoadout?: RaidBattleLoadout) {
     this.#choose(event.prefer, hero, outfit, rageLoadout);
   }
   #chatSeats() {
@@ -543,7 +542,7 @@ export class RaidRoom {
       this.#entry !== 'quick' &&
       seats.length === 1 &&
       only?.actor === this.self &&
-      isOriginalRaidHero(only.hero)
+      isOriginalHero(only.hero)
     ) {
       this.#client?.room?.setOpen(false);
       this.close();

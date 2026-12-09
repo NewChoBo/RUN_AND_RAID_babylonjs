@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import {
   battleOutfits,
   battleOutfit,
   outfitCatalog,
 } from '../../../src/content/characters/catalogs/battle-outfits.ts';
-import { HERO_IDS, isOriginalRaidHero } from '../../../src/game/raid/heroes/hero-id.ts';
+import { HERO_IDS, isOriginalHero } from '../../../src/game/heroes/hero-id.ts';
 import { RaidSimulation } from '../../../src/game/raid/session/raid-simulation.ts';
-import { HEROES, RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
-import { applyCrowdControl, stun } from '../../../src/game/raid/combat/raid-control.ts';
+import { applyAuthoredCrowdControl, stun } from '../../../src/game/combat/crowd-control.ts';
 import { RAID_PING_VISIBLE_TICKS } from '../../../src/game/raid/raid-rules.ts';
 import {
   advanceRaidDraft,
@@ -128,7 +129,7 @@ test('a cast sent before stun cannot fire on a delayed arrival after recovery', 
   const prior = host.match.combatants[slot].castInterruptions;
   const payload = { skill: 1, dx: 1, dz: 0 };
   for (const { match } of [host, guest])
-    applyCrowdControl(match.combatants[slot], [stun(2)], match.tick, null);
+    applyAuthoredCrowdControl(match.combatants[slot], [stun(2)], match.tick, null);
   assert.ok(guest.replay(host.advance(2)));
   assert.equal(host.match.combatants[slot].stunned, 0);
   const current = host.match.combatants[slot].castInterruptions;
@@ -311,18 +312,11 @@ test('host and peer select the nearest basic target independently of pings, targ
       [
         [
           3,
-          -raidChampionDamage(host.match.combatants[3].hero, 'unconfirmed', 3 * HEROES.rend.power, {
+          -championDamage(host.match.combatants[3].hero, 'unconfirmed', 3 * HEROES.rend.power, {
             armor: 12,
           }),
         ],
-        [
-          2,
-          -raidChampionDamage(
-            host.match.combatants[2].hero,
-            'unconfirmed',
-            HEROES.rend.basicAttack,
-          ),
-        ],
+        [2, -championDamage(host.match.combatants[2].hero, 'unconfirmed', HEROES.rend.basicAttack)],
       ],
     );
     assert.deepEqual(host.match.healthChanges, peer.match.healthChanges);
@@ -565,7 +559,7 @@ test('only original runners use mapped outfits in the draft and timeouts keep el
     const hero = item.group;
     assert.ok(HERO_IDS.includes(hero));
     assert.equal(battleOutfit(hero, item.id)?.model, item.model);
-    if (!isOriginalRaidHero(hero)) {
+    if (!isOriginalHero(hero)) {
       assert.equal(readDraftChoice({ hero, outfit: item.id }), null);
       continue;
     }

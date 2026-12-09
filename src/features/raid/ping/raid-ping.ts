@@ -5,7 +5,8 @@ import { keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createPingSwipe } from './raid-ping-swipe.ts';
 import { t } from '#content/locales/locale.ts';
-import { type RaidPing, type RaidView, type Team } from '#game/raid/raid-view.ts';
+import type { Team } from '#game/combat/combat-state.ts';
+import type { RaidPing, RaidView } from '#game/raid/raid-view.ts';
 
 const directions = ['advance', 'retreat', 'enemy1', 'enemy2'] as const;
 const arrows: Record<string, RaidPing> = {

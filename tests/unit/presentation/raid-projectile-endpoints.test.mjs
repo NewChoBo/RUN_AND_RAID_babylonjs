@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
-import { RaidProjectiles } from '../../../src/game/raid/combat/projectiles/raid-projectiles.ts';
+import { Projectiles } from '../../../src/game/combat/projectiles/projectiles.ts';
 import { projectileTargets } from '../../../src/game/combat/projectiles/projectile-targets.ts';
 import { Deployables } from '../../../src/game/combat/deployables.ts';
 
@@ -54,7 +54,7 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
       projectileContact: () => fraction,
       splashPoint: () => caster,
     };
-    const projectiles = new RaidProjectiles();
+    const projectiles = new Projectiles();
     projectiles.launch(caster, 0, { dx: 0, dz: 1 }, { attack }, 0, 30);
     const order = [];
     const targets = projectileTargets(match.combatants, previous, () => 0, [deployment], objective);
@@ -90,10 +90,10 @@ test('a fireball ending in its first tick leaves its own shape at the contact fo
   assert.ok(Math.abs(shot.x - contactX) < 1e-9);
   assert.ok(Math.abs(shot.z - target.z) < 1e-9);
   assert.equal(shot.remaining, 0);
-  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 110));
+  assert.equal(target.hp, hp - championDamage(target.hero, 'magic', 110));
   match.step();
   assert.equal(match.endedProjectiles.length, 0);
-  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 110));
+  assert.equal(target.hp, hp - championDamage(target.hero, 'magic', 110));
 });
 
 test('a missed shot ends at its range and clears on the next tick and in a fresh match', () => {

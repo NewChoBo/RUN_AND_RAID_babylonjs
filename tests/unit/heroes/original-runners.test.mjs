@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { lightningAffinity } from '../../../src/game/heroes/jade/tuning.ts';
 import { raidSkillCooldown } from '../../../src/game/raid/heroes/hero-catalog.ts';
 import { originalCooldownSeconds } from '../../../src/content/combat/hero-cooldowns.ts';
-import { RaidMatch, HEROES, ROUND_TICKS, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RaidMatch, ROUND_TICKS, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
 import { practiceRoster, applyPick } from '../../../src/game/raid/session/raid-draft.ts';
 import { RaidSimulation } from '../../../src/game/raid/session/raid-simulation.ts';
 import { wagonContact } from '../../../src/game/raid/arena/wagon.ts';
@@ -14,8 +15,8 @@ import {
   HERO_IDS,
   ORIGINAL_HERO_IDS,
   borrowedKits,
-  isOriginalRaidHero,
-} from '../../../src/game/raid/heroes/hero-id.ts';
+  isOriginalHero,
+} from '../../../src/game/heroes/hero-id.ts';
 
 function arena(hero, rival = 'abyss') {
   const match = new RaidMatch([hero, 'jade', rival, 'longshot']);
@@ -41,8 +42,8 @@ test('Ignite follows its target for four one-second ticks and another skill adds
     if (extended) assert.ok(m.cast(0, 1));
     Object.assign(target, { x: 6, z: 4 });
     advance(m, 29);
-    const burn = raidChampionDamage(target.hero, 'magic', 41);
-    const before = initial - (extended ? raidChampionDamage(target.hero, 'magic', 105) : 0);
+    const burn = championDamage(target.hero, 'magic', 41);
+    const before = initial - (extended ? championDamage(target.hero, 'magic', 105) : 0);
     assert.equal(target.hp, before);
     m.step();
     assert.equal(target.hp, before - burn);
@@ -66,8 +67,8 @@ test('Fireball explodes on collision and Flame Burst protects against control fo
   assert.deepEqual(
     [primary.hp, nearby.hp],
     [
-      hp[0] - raidChampionDamage(primary.hero, 'magic', 110),
-      hp[1] - raidChampionDamage(nearby.hero, 'magic', 110),
+      hp[0] - championDamage(primary.hero, 'magic', 110),
+      hp[1] - championDamage(nearby.hero, 'magic', 110),
     ],
   );
   assert.ok(primary.slowed && nearby.slowed);
@@ -93,7 +94,7 @@ test('Longshot R only hits the selected target', () => {
   assert.ok(m.cast(0, 3, second.slot));
   advance(m, 45);
   assert.equal(hp[0], first.hp);
-  assert.equal(hp[1] - second.hp, raidChampionDamage(second.hero, 'physical', 400));
+  assert.equal(hp[1] - second.hp, championDamage(second.hero, 'physical', 400));
 });
 
 test('chart grades control starting health, unmodified basic damage and ticks between hits', () => {
@@ -153,7 +154,7 @@ test('Drizz pulls a rival, launches them, lands from his own jump and punches th
   assert.ok(n.cast(0, 3, { dx: 0, dz: 1 }));
   assert.equal(n.combatants[0].dash, null);
   advance(n, n.actions.at(-1).releaseTick + 13);
-  assert.equal(HEROES.abyss.hp - target.hp, raidChampionDamage(target.hero, 'physical', 370));
+  assert.equal(HEROES.abyss.hp - target.hp, championDamage(target.hero, 'physical', 370));
 });
 
 test('Alice can heal or ward herself and her partner, silence or slow enemies, and repel grounded targets', () => {
@@ -168,7 +169,7 @@ test('Alice can heal or ward herself and her partner, silence or slow enemies, a
   assert.ok(m.cast(2, 3, 1));
   m.step();
   assert.equal(ally.barrier, null);
-  const overflow = raidChampionDamage(ally.hero, 'unconfirmed', HEROES.bastion.power * 7) - 110;
+  const overflow = championDamage(ally.hero, 'unconfirmed', HEROES.bastion.power * 7) - 110;
   assert.equal(ally.hp, HEROES.jade.hp - 238 - overflow);
   r.cooldowns[1] = r.cooldowns[2] = 0;
   assert.ok(m.cast(0, 1, 2));
@@ -220,7 +221,7 @@ test('Holy Orb follows Alice for five pulses, healing allies and resisting contr
   const before = enemy.hp;
   step(4 * RAID_HZ - 1);
   assert.equal(healed, 425);
-  assert.equal(before - enemy.hp, 4 * raidChampionDamage(enemy.hero, 'magic', 75));
+  assert.equal(before - enemy.hp, 4 * championDamage(enemy.hero, 'magic', 75));
   assert.ok(m.jump(0));
   step(RAID_HZ);
   assert.equal(healed, 425, 'the orb has ended');
@@ -262,7 +263,7 @@ test('only a successful Ice Blink delays Froze’s next basic and preserves long
     advance(match, basic.releaseTick - match.tick);
     assert.equal(
       enemy.hp,
-      hp - raidChampionDamage(enemy.hero, 'unconfirmed', HEROES.froze.basicAttack),
+      hp - championDamage(enemy.hero, 'unconfirmed', HEROES.froze.basicAttack),
     );
   }
 });
@@ -281,7 +282,7 @@ test('Froze spends ice crystals, flashes only chilled targets and absorbs one ho
   const chilledHp = enemy.hp;
   assert.ok(m.cast(0, 1, enemy.slot));
   m.step();
-  assert.equal(enemy.hp, chilledHp - raidChampionDamage(enemy.hero, 'magic', 155));
+  assert.equal(enemy.hp, chilledHp - championDamage(enemy.hero, 'magic', 155));
   assert.equal(r.heroView.iceCrystals, 0);
   assert.equal(m.cast(0, 2), false);
   enemy.x = 3; // Leave the first boss lane so the rival survives to test the shield.
@@ -348,7 +349,7 @@ test('only original runners enter practice and every original bot uses its full 
   assert.equal(Object.keys(borrowedKits).length, 13);
   for (const hero of HERO_IDS) {
     const seats = [{ actor: 1, hero: null }];
-    const available = isOriginalRaidHero(hero);
+    const available = isOriginalHero(hero);
     assert.equal(applyPick(seats, 1, hero), available);
     if (!available) {
       assert.deepEqual(practiceRoster(hero), practiceRoster('hammer'));
@@ -356,7 +357,7 @@ test('only original runners enter practice and every original bot uses its full 
     }
     const roster = practiceRoster(seats[0].hero);
     assert.equal(new Set(roster).size, 4);
-    assert.ok(roster.every(isOriginalRaidHero));
+    assert.ok(roster.every(isOriginalHero));
     const used = new Set();
     const [runner, ally, rival, other] = roster;
     // An early wagon win can leave too little time to use R. Try the same opponents
@@ -424,8 +425,8 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   assert.deepEqual(chain[2].to, wagonContact(chain[1].to, match.actions.at(-1).tick));
   assert.deepEqual(chain[3].to, { x: 0, z: 4 });
   const chainDamage =
-    raidChampionDamage(rival.hero, 'magic', 115, undefined, lightningAffinity) +
-    raidChampionDamage(rival.hero, 'magic', 57.5, undefined, lightningAffinity);
+    championDamage(rival.hero, 'magic', 115, undefined, lightningAffinity) +
+    championDamage(rival.hero, 'magic', 57.5, undefined, lightningAffinity);
   assert.equal(hp - rival.hp, chainDamage);
   // A single enemy and the caster can relay four jumps; the second hit deals half damage.
   carrier.z = -25;
@@ -456,9 +457,9 @@ test('Jade releases five beams and a local burst from the ally carrying the orb'
   assert.ok(cue.lines.every((l) => l.from.x === 0 && l.from.z === 0));
   const hp = between.hp;
   match.step();
-  const beam = raidChampionDamage(near.hero, 'magic', 180);
-  const additionalBeam = raidChampionDamage(near.hero, 'magic', 63);
-  const burst = raidChampionDamage(near.hero, 'magic', 180);
+  const beam = championDamage(near.hero, 'magic', 180);
+  const additionalBeam = championDamage(near.hero, 'magic', 63);
+  const burst = championDamage(near.hero, 'magic', 180);
   assert.equal(near.hp, HEROES.rend.hp - beam - 2 * additionalBeam - burst);
   assert.equal(between.hp, hp);
   assert.equal(jade.rage, 0);

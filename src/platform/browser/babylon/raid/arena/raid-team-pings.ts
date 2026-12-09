@@ -1,7 +1,10 @@
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
-import { activeTeamCall, type RaidPoint, type RaidView } from '#game/raid/raid-view.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { activeTeamCall, type RaidView } from '#game/raid/raid-view.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createRaidPingArrow } from './raid-ping-arrow.ts';
+
+/** A spot on the ground in game metres. */
+type GroundPoint = Readonly<{ x: number; z: number }>;
 
 function focusMarker(scene: Scene) {
   const mesh = new Mesh('team attack request', scene);
@@ -49,11 +52,11 @@ export function createRaidTeamPings(scene: Scene) {
   const drawArrow = createRaidPingArrow(scene);
   return (
     view: RaidView,
-    positions: readonly RaidPoint[],
+    positions: readonly GroundPoint[],
     subtick: number,
     slot: number,
     barHeight: (slot: number) => number,
-    carriage: RaidPoint,
+    carriage: GroundPoint,
     wagonHeight: number,
   ) => {
     const local = view.combatants[slot]!;
@@ -72,7 +75,7 @@ export function createRaidTeamPings(scene: Scene) {
       return;
     }
     const height = runner
-      ? barHeight(runner.slot) + raidRunnerHeight(runner, subtick) + 0.85
+      ? barHeight(runner.slot) + combatantHeight(runner, subtick) + 0.85
       : wagonHeight;
     marker.position.set(point.x, height, point.z);
     marker.setEnabled(true);

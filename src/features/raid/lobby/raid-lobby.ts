@@ -24,13 +24,14 @@ import {
   type DraftClock,
   type DraftSeat,
 } from '#game/raid/session/raid-draft.ts';
-import type { RaidHero, Skill } from '#game/raid/raid-match.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 import {
+  type HeroId,
   HERO_IDS,
   ORIGINAL_HERO_IDS,
   heroKit,
-  isOriginalRaidHero,
-} from '#game/raid/heroes/hero-id.ts';
+  isOriginalHero,
+} from '#game/heroes/hero-id.ts';
 import { adaptedSkills } from '#content/raid/draft/draft-profiles.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidEntry, RoomError } from '../../../platform/photon/raid/raid-room.ts';
@@ -41,16 +42,16 @@ export function createRaidLobby(
   matchMenu: ReturnType<typeof mountMatchMenu>,
   actions: {
     connect(code: string, entry: RaidEntry): void;
-    start(botPicks?: readonly (RaidHero | undefined)[]): void;
+    start(botPicks?: readonly (HeroId | undefined)[]): void;
     practice(): void;
     training(): void;
     tutorial(): void;
     cancelMatch(): void;
     chat(text: string, channel: ChatChannel): boolean | void;
     leave(): void;
-    pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
-    prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
-    selected(): RaidHero;
+    pick(hero: HeroId | null, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
+    prefer(hero: HeroId, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
+    selected(): HeroId;
   },
 ) {
   const group = document.createElement('section');
@@ -67,7 +68,7 @@ export function createRaidLobby(
   status.setAttribute('aria-live', 'polite');
   const teams = document.createElement('ul');
   teams.className = 'team-seats';
-  const botPicks: (RaidHero | undefined)[] = [];
+  const botPicks: (HeroId | undefined)[] = [];
   const seatViews = Array.from({ length: RAID_ROOM_CAPACITY }, (_, i) => {
     const item = document.createElement('li');
     item.className = i % 2 ? 'red-seat' : 'blue-seat';
@@ -92,7 +93,7 @@ export function createRaidLobby(
       bot.add(new Option(t('raid', 'botAutoRunner'), ''));
       for (const hero of ORIGINAL_HERO_IDS) bot.add(new Option(t('combat', hero), hero));
       bot.onchange = () => {
-        botPicks[botIndex] = isOriginalRaidHero(bot.value) ? bot.value : undefined;
+        botPicks[botIndex] = isOriginalHero(bot.value) ? bot.value : undefined;
         paint();
       };
       item.append(bot);
@@ -195,7 +196,7 @@ export function createRaidLobby(
   notice.setAttribute('aria-live', 'polite');
   const lock = document.createElement('button');
   lock.type = 'button';
-  let preview: RaidHero = actions.selected();
+  let preview: HeroId = actions.selected();
   let seats: DraftSeat[] = [];
   let self = 0;
   let soloRoom = false;
@@ -215,7 +216,7 @@ export function createRaidLobby(
     const card = document.createElement('button');
     card.type = 'button';
     addPickFace(card, hero);
-    const available = isOriginalRaidHero(hero);
+    const available = isOriginalHero(hero);
     const marker = document.createElement('small');
     marker.setAttribute('aria-hidden', 'true');
     if (available) {
@@ -557,9 +558,7 @@ export function createRaidLobby(
         } else status.textContent = roomStatus;
       }
       start.textContent = t('raid', soloRoom ? 'startSoloRoom' : 'startRound');
-      start.disabled = soloRoom
-        ? !isOriginalRaidHero(seats[0]?.hero)
-        : !isPlayableRaidRoster(seats);
+      start.disabled = soloRoom ? !isOriginalHero(seats[0]?.hero) : !isPlayableRaidRoster(seats);
       start.hidden = quickMatch || !isHost || start.disabled;
       choose.hidden = !start.hidden;
     },

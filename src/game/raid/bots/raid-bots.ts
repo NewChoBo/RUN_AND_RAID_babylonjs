@@ -1,7 +1,7 @@
 import { fromLegacyHealth } from '../../combat/health-units.ts';
-import { actionLocked } from '../combat/raid-control.ts';
+import { actionLocked } from '../../combat/crowd-control.ts';
 import { attackWindupTicks, isProjectileAttack } from '../../combat/attack-rule.ts';
-import { raidMovementInput } from '../movement/raid-movement-input.ts';
+import { movementInput } from '../../combat/movement/movement-input.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
 import {
   RAID_COUNTERS,
@@ -16,20 +16,17 @@ import {
   raidLeapLanding,
   raidRunnerPositionAfter,
 } from '../movement/runner-motion.ts';
-import { canUseRaidSkill, raidSkill } from '../heroes/hero-catalog.ts';
+import { canUseHeroSkill, heroSkill, heroSkillAimKind } from '../../heroes/hero-catalog.ts';
 import { raidBotPolicy } from './raid-bot-catalog.ts';
 import type { RaidBotPolicy } from './raid-bot-policy.ts';
+import type { Skill, CombatPoint, CombatantView } from '../../combat/combat-state.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
   raidBossBonusPercent,
-  raidAimKind,
   raidRoadTravel,
   WAGON_HP,
-  type Skill,
-  type RaidPoint,
   type RaidMatch,
-  type RaidRunner,
 } from '../raid-match.ts';
 import type { RaidOrder } from '../session/raid-command.ts';
 
@@ -44,7 +41,7 @@ const steeringStride = (RAID_STRAFE_SPEED * steeringTicks) / RAID_HZ;
  * lower health and a closer fight first. A team that must score (trailing by a fifth of the
  * wagon, or holding the knockout bonus) only finishes or answers a rival on top of it.
  */
-function duelTarget(view: RaidBotWorld, r: RaidRunner, partner: RaidRunner) {
+function duelTarget(view: RaidBotWorld, r: CombatantView, partner: CombatantView) {
   const urgent = view.damage[1 - r.team]! > WAGON_HP * 0.8;
   const mustScore =
     !urgent &&
@@ -64,7 +61,7 @@ function duelTarget(view: RaidBotWorld, r: RaidRunner, partner: RaidRunner) {
   const rank = r.slot % 2;
   const phase = Math.floor(view.tick / (8 * view.tickRate)) % 3;
   const skirmish = (phase === 1 && rank === 1) || (phase === 2 && rank === 0);
-  let best: RaidRunner | undefined;
+  let best: CombatantView | undefined;
   let bestScore = Infinity;
   for (const rival of view.combatants) {
     if (rival.team === r.team || !view.canTarget(r.slot, rival.slot)) continue;
@@ -101,7 +98,7 @@ const duelChase = 8;
 /** How far behind its rival a fighting bot keeps, in metres. */
 const duelBehind = 1.5;
 
-function aimWithinRange(from: RaidPoint, to: RaidPoint, range: number): RaidPoint {
+function aimWithinRange(from: CombatPoint, to: CombatPoint, range: number): CombatPoint {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
   const gap = Math.hypot(dx, dz);
@@ -110,7 +107,7 @@ function aimWithinRange(from: RaidPoint, to: RaidPoint, range: number): RaidPoin
 }
 
 // Consider the whole impact window: the road can carry an already live tile under the runner.
-function approachingCell(counter: RaidCounter, r: RaidRunner, goalX: number) {
+function approachingCell(counter: RaidCounter, r: CombatantView, goalX: number) {
   const { width, depth } = RAID_ELECTRIC_GRID;
   const activeTicks = counter.activeTicks ?? RAID_COUNTERS[counter.kind].active;
   for (const cell of counter.cells) {
@@ -141,7 +138,7 @@ function approachingCell(counter: RaidCounter, r: RaidRunner, goalX: number) {
 function pillarEscapeX(
   counter: RaidCounter,
   danger: RaidCounterCell,
-  { x: runnerX, runLimitX }: RaidRunner,
+  { x: runnerX, runLimitX }: CombatantView,
 ) {
   // Two groups on the same line can leave a safe lane between them.
   const occupied = new Set<number>();
@@ -186,7 +183,7 @@ type RaidBotWorld = Pick<
 >;
 export type RaidBotController = (view: RaidBotWorld) => void;
 
-export function createRaidBotController(runner: RaidRunner, send: RaidOrder): RaidBotController {
+export function createRaidBotController(runner: CombatantView, send: RaidOrder): RaidBotController {
   const policy = raidBotPolicy(runner.hero);
   return (view) => driveRaidBot(view, runner, send, policy);
 }
@@ -201,11 +198,16 @@ export function driveRaidBots(
 }
 
 /** Bots see the same positions, danger warning and target availability as a local player. */
-function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy?: RaidBotPolicy) {
+function driveRaidBot(
+  view: RaidBotWorld,
+  r: CombatantView,
+  send: RaidOrder,
+  policy?: RaidBotPolicy,
+) {
   // Mirror the two formation positions across teams. Both teams open on the objective.
   const rank = r.slot % 2;
   if (r.respawn || (view.tick + rank * 4) % steeringTicks !== 0) return;
-  let nearest: RaidRunner | undefined;
+  let nearest: CombatantView | undefined;
   let nearestDistance = Infinity;
   for (const other of view.combatants) {
     if (!view.canTarget(r.slot, other.slot)) continue;
@@ -253,7 +255,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const brake = movementCall
     ? Number(retreat)
     : Math.max(fallBack, keepDistance ? 0.4 : 0, Number(retreat));
-  send(r.slot, 'move', raidMovementInput(side, brake, retreat));
+  send(r.slot, 'move', movementInput(side, brake, retreat));
   const evade = counter?.kind === 'low' && arrival <= 16;
   if (evade) send(r.slot, 'jump', r.jetFuel !== undefined ? true : undefined);
   else if (r.air?.thrust) send(r.slot, 'jump', false);
@@ -267,7 +269,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   )
     return;
   const point = target ?? wagonContact(r, view.tick);
-  const openingSkill = raidSkill(r.hero, 0);
+  const openingSkill = heroSkill(r.hero, 0);
   const opener = openingSkill.kind;
   const needsHealing =
     opener === 'ward' &&
@@ -277,7 +279,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const distance = Math.hypot(point.x - r.x, point.z - r.z);
   // The marker is a road tile. Lead the moving formation by the road travel during the jump.
   const leapTarget = target ?? wagonContact(r, view.tick + RAID_LEAP_TICKS);
-  const leap = raidSkill(r.hero, 1);
+  const leap = heroSkill(r.hero, 1);
   const leapRange = view.skillRange(r.slot, 1);
   const leapAim = aimWithinRange(
     r,
@@ -302,9 +304,9 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const supportSkill =
     wounded &&
     ([1, 2] as const).find((slot) => {
-      const rule = raidSkill(r.hero, slot);
+      const rule = heroSkill(r.hero, slot);
       return (
-        canUseRaidSkill(r, slot) &&
+        canUseHeroSkill(r, slot) &&
         rule.kind === 'target' &&
         (rule.allyEffect === 'heal' ||
           (rule.allyEffect === 'barrier' &&
@@ -317,7 +319,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     send(r.slot, 'cast', { skill: supportSkill, target: wounded.slot });
     return;
   }
-  const ultimate = raidSkill(r.hero, 3).attack;
+  const ultimate = heroSkill(r.hero, 3).attack;
   const windup = isProjectileAttack(ultimate) && attackWindupTicks(ultimate, view.tickRate);
   const unsafeCharge = windup && (needsEvasion || arrival <= windup);
   const plan = policy?.({
@@ -334,27 +336,27 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     canShield: (ally) => view.canShield(r.slot, ally),
   });
   const eligible = (skill: Skill, fallback = true) => plan?.skills?.[skill]?.eligible ?? fallback;
-  const ready = (skill: Skill) => eligible(skill) && canUseRaidSkill(r, skill);
+  const ready = (skill: Skill) => eligible(skill) && canUseHeroSkill(r, skill);
   const preferred = plan?.prefer?.find(ready);
   if (!unsafeCharge && ready(3)) skill = 3;
   else if (canLeap && distance > r.stats.radius && ready(1)) skill = 1;
   else if (preferred !== undefined) skill = preferred;
   else if (
     eligible(0, opener === 'ward' ? needsHealing : distance <= pulse.range) &&
-    canUseRaidSkill(r, 0)
+    canUseHeroSkill(r, 0)
   )
     skill = 0;
   else if ((leap.kind !== 'leap' || canLeap) && ready(1)) skill = 1;
   else if (
     eligible(2) &&
     inSlamRange &&
-    (canUseRaidSkill(r, 2) || (raidSkill(r.hero, 2).requiresJump && !r.cooldowns[2]))
+    (canUseHeroSkill(r, 2) || (heroSkill(r.hero, 2).requiresJump && !r.cooldowns[2]))
   )
     skill = 2;
   else return;
-  const rule = raidSkill(r.hero, skill);
+  const rule = heroSkill(r.hero, skill);
   if (rule.requiresJump && !r.jumping) send(r.slot, 'jump');
-  const kind = raidAimKind(r.hero, skill);
+  const kind = heroSkillAimKind(r.hero, skill);
   const intent = plan?.skills?.[skill]?.aim;
   if (kind === 'leap') send(r.slot, 'cast', { skill, ...leapAim });
   else if (kind === 'field') {
@@ -383,7 +385,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     else {
       const gap = Math.hypot(dx, dz) || 1;
       const brake = Math.max(0, -dz / gap);
-      send(r.slot, 'move', raidMovementInput(dx / gap, brake, true));
+      send(r.slot, 'move', movementInput(dx / gap, brake, true));
       send(r.slot, 'cast', { skill });
     }
   } else if (intent?.kind === 'toward' && kind === 'pulse') {
@@ -391,9 +393,9 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     send(r.slot, 'move', { side, brake, yaw, steeringStrength: 1 });
     send(r.slot, 'cast', { skill });
   } else if (kind === 'direction') {
-    const attack = raidSkill(r.hero, skill).attack;
-    let origin: RaidPoint = r,
-      aim: RaidPoint = target ?? carriage;
+    const attack = heroSkill(r.hero, skill).attack;
+    let origin: CombatPoint = r,
+      aim: CombatPoint = target ?? carriage;
     const charge = attack.kind === 'projectile' && attackWindupTicks(attack, view.tickRate);
     if (attack.kind === 'projectile' && charge) {
       origin = raidRunnerPositionAfter(r, charge);

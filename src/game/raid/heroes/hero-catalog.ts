@@ -1,34 +1,12 @@
 import { RAID_HZ } from '../raid-rules.ts';
 import { heroSkillCooldown } from '#content/combat/hero-cooldowns.ts';
-import { raidAdjustedBasicStats } from '#content/raid/balance/base-stats.ts';
-import type { CombatModifiers } from '../../combat/combat-loadout.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import { canUseCombatSkill } from '../../combat/skills/skill-availability.ts';
-import type { HeroStats } from '../../heroes/hero-definition.ts';
-import type { RaidHero } from './hero-id.ts';
-import {
-  HEROES,
-  heroCatalog,
-  loadHeroes,
-  heroDefinition as raidHeroDefinition,
-} from '../../heroes/hero-catalog.ts';
-import type { Skill, RaidRunner } from '../raid-view.ts';
-import { skillAimKind } from '../../combat/skills/skill-input.ts';
-export { HEROES, heroCatalog, loadHeroes as loadRaidHeroes, raidHeroDefinition };
+import type { HeroId } from '../../heroes/hero-id.ts';
+import { heroSkill } from '../../heroes/hero-catalog.ts';
+import type { Skill } from '../../combat/combat-state.ts';
 
-export function raidSkill(hero: RaidHero, skill: Skill) {
-  return raidHeroDefinition(hero).skills[skill];
-}
-export function raidBattleStats(hero: RaidHero, modifiers: CombatModifiers): HeroStats {
-  const base = raidHeroDefinition(hero).stats;
-  return {
-    ...base,
-    ...raidAdjustedBasicStats(base, modifiers),
-    power: base.power + (modifiers.power ?? 0),
-  };
-}
 export const raidSkillCooldown = (
-  hero: RaidHero,
+  hero: HeroId,
   skill: Skill,
   loadout?: RaidBattleLoadout,
   tickRate = RAID_HZ,
@@ -36,19 +14,7 @@ export const raidSkillCooldown = (
   heroSkillCooldown(
     hero,
     skill,
-    raidSkill(hero, skill).cooldownTicks,
+    heroSkill(hero, skill).cooldownTicks,
     skill === 3 ? 1 : loadout?.ranks?.[skill],
     tickRate,
   );
-export const raidBasicReach = (runner: RaidRunner, tick: number) =>
-  raidHeroDefinition(runner.hero).basicReach(runner, tick);
-export function raidAimKind(hero: RaidHero, skill: Skill) {
-  return skillAimKind(raidSkill(hero, skill));
-}
-export const raidRunnerAimKind = (runner: RaidRunner, skill: Skill) =>
-  raidAimKind(runner.hero, skill);
-export const isRaidLeap = (hero: RaidHero, skill: Skill) => raidAimKind(hero, skill) === 'leap';
-export { isSpinCancel as isRaidSpinCancel } from '../../combat/skills/skill-availability.ts';
-export function canUseRaidSkill(runner: RaidRunner, skill: Skill) {
-  return canUseCombatSkill(runner, skill, raidSkill(runner.hero, skill));
-}

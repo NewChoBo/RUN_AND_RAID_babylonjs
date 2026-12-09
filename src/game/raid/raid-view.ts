@@ -9,21 +9,7 @@ import type {
   HealthChange,
 } from '../combat/combat-state.ts';
 import type { RaidCounter } from './arena/raid-boss.ts';
-import type { RaidProjectile } from './combat/projectiles/raid-projectiles.ts';
 import type { CombatView } from '../combat/combat-match.ts';
-
-export {
-  type CombatDash as RaidDash,
-  type CombatPoint as RaidPoint,
-  type CombatTarget as RaidTarget,
-  type HealthChange as RaidHealthChange,
-  type CombatAim as RaidAim,
-  type CombatAction as RaidAction,
-  type Combatant as Runner,
-  type CombatantView as RaidRunner,
-  type Skill,
-  type Team,
-} from '../combat/combat-state.ts';
 
 export type RaidMovementPing = 'advance' | 'retreat';
 export type RaidPing = RaidMovementPing | 'enemy1' | 'enemy2';
@@ -45,9 +31,9 @@ export interface RaidView {
   readonly healthChanges: readonly HealthChange[];
   readonly knockouts: readonly EliminationEvent[];
   readonly calls: readonly (RaidCall | null)[];
-  readonly projectiles: readonly RaidProjectile[];
+  readonly projectiles: CombatView['projectiles'];
   /** Last position of each shot that ended on this tick. Zero remaining travel prevents overshoot. */
-  readonly endedProjectiles: readonly RaidProjectile[];
+  readonly endedProjectiles: CombatView['endedProjectiles'];
   readonly actions: readonly CombatAction[];
   readonly areaImpacts: CombatView['areaImpacts'];
   readonly combatants: readonly CombatantView[];

@@ -2,9 +2,10 @@ import { t } from '#content/locales/locale.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { RAID_SHORTCUTS } from '#content/raid/battle/controls.ts';
 import { keyLabel } from '../../../platform/browser/device/preferences.ts';
-import { heroKit } from '#game/raid/heroes/hero-id.ts';
-import { raidRunnerAimKind } from '#game/raid/heroes/hero-catalog.ts';
-import type { RaidView, Skill } from '#game/raid/raid-match.ts';
+import { heroKit } from '#game/heroes/hero-id.ts';
+import { heroSkillAimKind } from '#game/heroes/hero-catalog.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+import type { RaidView } from '#game/raid/raid-match.ts';
 import type { AimPad } from '../../combat/aim/aim-pad.ts';
 import { battleIconIndex, setSkillIcon } from '../../combat/skill-icon.ts';
 import { kitSkillName, skillSlots } from '../../combat/skill-names.ts';
@@ -42,7 +43,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
     gestures.bind(b, slot, {
       tap() {
         if (!displayedRunner) return;
-        const kind = raidRunnerAimKind(displayedRunner, slot);
+        const kind = heroSkillAimKind(displayedRunner.hero, slot);
         if (kind === 'pulse') actions.skill(slot);
         else if (actions.beginPadAim(slot)) aimPad.open(slot, name.textContent ?? '', kind);
       },

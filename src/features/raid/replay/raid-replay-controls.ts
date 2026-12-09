@@ -1,5 +1,5 @@
 import { t } from '#content/locales/locale.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import { matchClock } from '../battle/raid-scoreboard.ts';
@@ -18,7 +18,7 @@ export function showReplayError() {
 export function createReplayControls(
   duration: number,
   tickRate: number,
-  heroes: readonly RaidHero[],
+  heroes: readonly HeroId[],
   initialSlot: number,
   actions: {
     toggle(): void;

@@ -16,12 +16,12 @@ import {
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import {
   RaidMatch,
   raidGroundPointAfter,
   raidRespawnTicks,
   raidRoadTravel,
-  raidRunnerHeight,
 } from '../../../src/game/raid/raid-match.ts';
 import { createRaidCounterVisual } from '../../../src/platform/browser/babylon/raid/arena/raid-counter-visual.ts';
 import {
@@ -827,7 +827,7 @@ test('Vallet W fires forward and deals the same damage once along the actual rec
   for (const runner of other) Object.assign(runner, { x: 12, z: 10 });
   assert.ok(match.jump(airborne.slot));
   for (let i = 0; i < 8; i++) match.step(-1);
-  assert.ok(raidRunnerHeight(airborne) > 0.8);
+  assert.ok(combatantHeight(airborne) > 0.8);
   assert.ok(match.cast(0, 1, { dx: 0, dz: 1 }));
   assert.equal(match.projectiles.length, 3);
   assert.ok(match.projectiles.every((shot) => shot.dz > 0));

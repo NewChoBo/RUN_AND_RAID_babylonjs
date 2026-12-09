@@ -1,5 +1,5 @@
 import { t } from '#content/locales/locale.ts';
-import { ORIGINAL_HERO_IDS, isOriginalRaidHero, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { ORIGINAL_HERO_IDS, isOriginalHero, type HeroId } from '#game/heroes/hero-id.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
@@ -7,7 +7,7 @@ import './raid-training.css';
 
 export function createRaidTrainingHud(
   root: HTMLElement,
-  changeHero: (hero: RaidHero) => void,
+  changeHero: (hero: HeroId) => void,
   leave: () => void,
 ) {
   const panel = element('section', root);
@@ -18,7 +18,7 @@ export function createRaidTrainingHud(
   const select = element('select', label);
   for (const hero of ORIGINAL_HERO_IDS) element('option', select, t('combat', hero)).value = hero;
   select.onchange = () => {
-    if (isOriginalRaidHero(select.value)) changeHero(select.value);
+    if (isOriginalHero(select.value)) changeHero(select.value);
     select.blur();
   };
   // Keep directional keys and Space available to the native select and the exit button.
@@ -39,7 +39,7 @@ export function createRaidTrainingHud(
   element('strong', gallery, t('raid', 'trainingFxGallery'));
   element('span', gallery, t('raid', 'trainingFxDirections'));
   const number = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
-  return (state: NonNullable<RaidView['training']>, hero: RaidHero) => {
+  return (state: NonNullable<RaidView['training']>, hero: HeroId) => {
     if (select.value !== hero) select.value = hero;
     const recent = number.format(state.lastDamage);
     const sum = number.format(state.totalDamage);

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { daggerReleaseTicks } from '../../../src/game/heroes/swift/tuning.ts';
-import { RaidMatch, raidRunnerHeight } from '../../../src/game/raid/raid-match.ts';
-import { stun as stunEffect } from '../../../src/game/raid/combat/raid-control.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { stun as stunEffect } from '../../../src/game/combat/crowd-control.ts';
 
 function battle(hero, opponent = 'flare') {
   const match = new RaidMatch([hero, 'alice', opponent, 'jade']);
@@ -29,17 +30,17 @@ test('a stun interrupts Emergency Escape at its current height without the landi
   const { match, caster, attacker, step, stun } = battle('vallet');
   assert.ok(match.cast(0, 2));
   step(20);
-  const height = raidRunnerHeight(caster, 1);
+  const height = combatantHeight(caster, 1);
   const cue = match.actions.find((a) => a.slot === 0 && a.skill === 2);
   stun();
   assert.ok(caster.stunned);
-  assert.equal(raidRunnerHeight(caster), height);
+  assert.equal(combatantHeight(caster), height);
   assert.equal(caster.heroView.escapeTicks, 0);
   assert.equal(cue.cancelledAt, match.tick);
   assert.equal(caster.heroView.firingStacks, 1);
   const hp = attacker.hp;
   step(39);
-  assert.equal(raidRunnerHeight(caster), 0);
+  assert.equal(combatantHeight(caster), 0);
   assert.equal(attacker.hp, hp);
   assert.equal(caster.cooldowns[2], caster.cooldownDurations[2] - match.tick);
 });

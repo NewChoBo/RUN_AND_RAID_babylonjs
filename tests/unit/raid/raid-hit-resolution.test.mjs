@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
 import { RaidHitResolution } from '../../../src/game/raid/combat/hit-resolution.ts';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
-import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../../src/game/raid/raid-match.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RaidMatch, RAID_HZ, WAGON_HP } from '../../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../../src/game/raid/arena/raid-boss.ts';
 import { raidImpactCameraLift } from '#presentation/raid/raid-camera-impact.ts';
 import { pawnConditions } from '../../../src/game/combat/pawn-feedback.ts';
@@ -156,7 +157,7 @@ test('Holy Armor protects Theresa and living teammates up to 6 metres against ma
 
   const protectedHit = hitWard();
   const expected = (hit, bonus) =>
-    raidChampionDamage('longshot', 'magic', hit.beforeDefense, { magicResistance: bonus });
+    championDamage('longshot', 'magic', hit.beforeDefense, { magicResistance: bonus });
   assert.equal(protectedHit.afterDefense, expected(protectedHit, 8));
   for (const options of [{ distance: 6.01 }, { knockedOut: true }, { support: 'airi' }]) {
     const hit = hitWard(options);
@@ -173,7 +174,7 @@ test('Holy Armor protects Theresa and living teammates up to 6 metres against ma
     // The source gets protection too, with no stacking from a second Theresa.
     assert.equal(
       hit.afterDefense,
-      raidChampionDamage('theresa', 'magic', hit.beforeDefense, {
+      championDamage('theresa', 'magic', hit.beforeDefense, {
         magicResistance: 8,
       }),
     );
@@ -183,10 +184,7 @@ test('Holy Armor protects Theresa and living teammates up to 6 metres against ma
   while (match.tick < release) match.step();
   const impact = match.healthChanges.find(({ from, target }) => from === 3 && target === 0);
   assert.equal(impact.school, 'physical');
-  assert.equal(
-    impact.afterDefense,
-    raidChampionDamage('theresa', 'physical', impact.beforeDefense),
-  );
+  assert.equal(impact.afterDefense, championDamage('theresa', 'physical', impact.beforeDefense));
 });
 
 test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () => {
@@ -205,13 +203,13 @@ test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () 
     const aura = 8;
     assert.equal(
       magic.afterDefense,
-      raidChampionDamage(fighter, 'magic', magic.beforeDefense, {
+      championDamage(fighter, 'magic', magic.beforeDefense, {
         magicResistance: equipmentResistance + passive + aura,
       }),
     );
     // The opposing Flare cannot receive Theresa's aura.
     const counter = match.healthChanges.find(({ from, target }) => from === 1 && target === 2);
-    assert.equal(counter.afterDefense, raidChampionDamage('flare', 'magic', counter.beforeDefense));
+    assert.equal(counter.afterDefense, championDamage('flare', 'magic', counter.beforeDefense));
     return magic.afterDefense;
   }
 
@@ -453,7 +451,7 @@ test('life steal shows the actual self-heal alongside the hit without charging i
   assert.deepEqual(
     match.healthChanges.map(({ target, amount }) => [target, amount]),
     [
-      [victim.slot, -raidChampionDamage(victim.hero, 'unconfirmed', 2 * HEROES.rend.power)],
+      [victim.slot, -championDamage(victim.hero, 'unconfirmed', 2 * HEROES.rend.power)],
       [rend.slot, 2],
     ],
   );
@@ -604,7 +602,7 @@ test('recovery uses HP after all hits in the KO tick, including zero missing HP'
     const gains = hits.healthChanges.filter((h) => h.amount > 0);
     assert.deepEqual(
       gains.map((h) => h.amount),
-      incoming === 'none' ? [] : [raidChampionDamage(killer.hero, 'unconfirmed', wound.amount)],
+      incoming === 'none' ? [] : [championDamage(killer.hero, 'unconfirmed', wound.amount)],
     );
   }
 });

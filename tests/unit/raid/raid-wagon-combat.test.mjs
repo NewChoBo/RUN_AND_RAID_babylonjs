@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
-import { HEROES, RaidMatch, raidRoadTravel } from '../../../src/game/raid/raid-match.ts';
-import { distance, RAID_HZ } from '../../../src/game/raid/raid-rules.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RaidMatch, raidRoadTravel } from '../../../src/game/raid/raid-match.ts';
+import { planarDistance } from '../../../src/shared/math.ts';
+import { RAID_HZ } from '../../../src/game/raid/raid-rules.ts';
 import { inRaidSight } from '../../../src/game/raid/movement/raid-sight.ts';
 import { wagonCenter, wagonContact } from '../../../src/game/raid/arena/wagon.ts';
 import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
@@ -23,7 +25,7 @@ test('a frontal slash and a basic reach the wagon flank when its nearest corner 
   runner.z = center.z - WAGON_BODY.halfDepth - 1;
   const closest = wagonContact(runner, 0);
   assert.ok(closest.z - runner.z < closest.x - runner.x);
-  assert.ok(distance(runner, center) > HEROES.rildin.reach);
+  assert.ok(planarDistance(runner, center) > HEROES.rildin.reach);
   assert.equal(match.previewSkill(0, 0, null).count, 1);
   assert.ok(match.cast(0, 0));
   match.step();
@@ -41,7 +43,7 @@ test('a ground cast can clip the body, while a just-clear circle misses it', () 
   runner.z = 4;
   const { radius } = match.skillRange(0, 1);
   const near = { x: center.x - WAGON_BODY.halfWidth - radius + 0.01, z: center.z };
-  assert.ok(distance(center, near) > radius);
+  assert.ok(planarDistance(center, near) > radius);
   assert.equal(match.previewSkill(0, 1, { ...near, x: near.x - 0.02 }).count, 0);
   assert.equal(match.previewSkill(0, 1, near).count, 1);
   // The selected road patch advances until the first arrows land.
@@ -74,7 +76,7 @@ test('a sliver of wagon side on screen permits a basic only inside the visible a
   match.step();
   const impact = match.actions.find((action) => action.slot === 0 && action.skill === 'basic')?.to;
   assert.ok(impact && inRaidSight(caster, impact, 2, aspect));
-  assert.ok(distance(caster, impact) <= HEROES.longshot.reach);
+  assert.ok(planarDistance(caster, impact) <= HEROES.longshot.reach);
   assert.ok(impact.z > wagonContact(caster, match.tick).z);
 });
 
@@ -119,8 +121,8 @@ test('a fireball hitting a rival beside the wagon also splashes the nearby hull 
   const release = match.actions.at(-1).releaseTick;
   while (match.tick < release || match.projectiles.length) match.step();
   const [impact] = match.endedProjectiles;
-  assert.ok(distance(impact, wagonCenter(match.tick)) > 3);
-  assert.equal(hp - rival.hp, raidChampionDamage(rival.hero, 'magic', 110));
+  assert.ok(planarDistance(impact, wagonCenter(match.tick)) > 3);
+  assert.equal(hp - rival.hp, championDamage(rival.hero, 'magic', 110));
   assert.equal(caster.wagonDamage, 110);
 });
 

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
-import { HEROES, RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { wagonContact } from '../../../src/game/raid/arena/wagon.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { RAID_FRONT_Z } from '../../../src/game/raid/movement/runner-motion.ts';
@@ -25,7 +26,7 @@ test('Shadow Strike hits inside 1.5 metres, halves boss damage and awards one po
   assert.equal(r.cooldowns[0], 120);
   m.step();
   assert.equal(m.damage[0], 45);
-  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 100));
+  assert.equal(enemy.hp, HEROES.rend.hp - championDamage(enemy.hero, 'physical', 100));
   assert.equal(far.hp, HEROES.hammer.hp);
   assert.equal(r.heroView.comboPoints, 1);
   advance(m, 150);
@@ -72,8 +73,7 @@ test('Shadow Step uses either team, excludes self and checks sight and thirteen-
     assert.deepEqual([r.x, r.z], [point.x, Math.min(RAID_FRONT_Z, point.z - 0.85)]);
     m.step();
     if (target === 'wagon') assert.equal(m.damage[0], 60);
-    else
-      assert.equal(point.hp, hp - (target === 2 ? raidChampionDamage(point.hero, 'magic', 60) : 0));
+    else assert.equal(point.hp, hp - (target === 2 ? championDamage(point.hero, 'magic', 60) : 0));
     assert.equal(r.lastStrike, target);
   }
   const m = new RaidMatch(['kali', 'jade', 'rend', 'hammer'], () => 0.8),
@@ -123,7 +123,7 @@ test('Dark Blades crosses moving rivals once per dash, preserves saved rage and 
   assert.deepEqual([r.rage, r.heroView.ultimateRecasts], [0, 2]);
   assert.equal(enemy.hp, HEROES.rend.hp);
   advance(m, 12);
-  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 250));
+  assert.equal(enemy.hp, HEROES.rend.hp - championDamage(enemy.hero, 'physical', 250));
   assert.equal(miss.hp, HEROES.hammer.hp);
   advance(m, 77);
   r.rage = 41;

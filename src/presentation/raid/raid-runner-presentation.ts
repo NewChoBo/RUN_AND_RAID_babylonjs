@@ -1,11 +1,16 @@
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import { raidActiveAction, raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
-import {
-  raidBrakeAfter,
-  raidCorpsePose,
-  raidRunnerHeight,
-} from '#game/raid/movement/runner-motion.ts';
-import type { RaidAction, RaidPoint, RaidRunner, RaidTarget, Team } from '#game/raid/raid-view.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import { activeCombatAction } from '#game/combat/combat-facing.ts';
+import { raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { brakeAfter } from '#game/combat/movement/movement-input.ts';
+import { raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
+import type {
+  CombatAction,
+  CombatPoint,
+  CombatantView,
+  CombatTarget,
+  Team,
+} from '#game/combat/combat-state.ts';
 import {
   CombatHeading,
   CombatMotion,
@@ -24,8 +29,8 @@ export const raidRunnerGroundRing = {
 } as const;
 
 export function raidRunnerBody(
-  runner: RaidRunner,
-  point: RaidPoint,
+  runner: CombatantView,
+  point: CombatPoint,
   tick: number,
   subtick: number,
   team: Team,
@@ -39,7 +44,7 @@ export function raidRunnerBody(
   const { x, z } = corpse ?? point;
   return {
     ally,
-    position: { x, y: corpse ? 0 : raidRunnerHeight(runner, subtick), z },
+    position: { x, y: corpse ? 0 : combatantHeight(runner, subtick), z },
     corpseSeconds,
     pitch:
       corpseSeconds !== undefined && !clips?.has('death')
@@ -59,13 +64,13 @@ export interface RaidRunnerAnimation {
 }
 
 interface MotionInput {
-  runner: RaidRunner;
-  point: RaidPoint;
-  actions: readonly RaidAction[];
+  runner: CombatantView;
+  point: CombatPoint;
+  actions: readonly CombatAction[];
   tick: number;
   subtick: number;
   dt: number;
-  targetPoint(target: RaidTarget): RaidPoint | undefined;
+  targetPoint(target: CombatTarget): CombatPoint | undefined;
   clips?: MotionClips;
   outfit?: string;
   corpseSeconds?: number;
@@ -74,7 +79,7 @@ interface MotionInput {
   endingSeconds?: number;
 }
 
-export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimation) {
+export function createRaidRunnerMotion(hero: HeroId, animate: RaidRunnerAnimation) {
   let combat = new CombatMotion(hero);
   let heading = new CombatHeading();
   let settledDeath: MotionClips | undefined;
@@ -147,7 +152,7 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
           frame,
           point,
           targetPoint,
-          raidActiveAction(actions, runner.slot, now),
+          activeCombatAction(actions, runner.slot, now),
         );
         const front = heading.update(runner, tick, raidMovementFacing(runner), actionFacing);
         const facing = actionFacing ?? (frame.groundedStun ? undefined : aimFacing);
@@ -168,7 +173,7 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
       const controlled = frame.groundedStun || groundedStagger;
       // Between actions the road advances even at a fixed position relative to the wagon.
       if (endingSeconds === undefined) {
-        const brake = raidBrakeAfter(runner, subtick);
+        const brake = brakeAfter(runner, subtick);
         const run = combat.stanceClip(clips, runner, 'run', 'run');
         const walk = runner.slowed > 0 || brake >= 0.5;
         const clip = walk && run === 'run' && clips.has('walk') ? 'walk' : run;

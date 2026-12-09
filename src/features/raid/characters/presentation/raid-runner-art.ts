@@ -1,4 +1,4 @@
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import { characterPortrait } from '#content/characters/catalogs/character-assets.ts';
 import { characterArt, illustrationSrcset } from '#content/characters/catalogs/gallery.ts';
@@ -7,7 +7,7 @@ import { loadImagePreview } from '../../../../ui/image-preview.ts';
 
 export function setRunnerArt(
   image: HTMLImageElement,
-  hero: RaidHero,
+  hero: HeroId,
   thumbnail = false,
   outfit?: ReturnType<typeof battleOutfit>,
   status?: HTMLElement,

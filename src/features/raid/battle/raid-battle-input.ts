@@ -1,13 +1,10 @@
-import { canPressJump } from '#game/raid/movement/air-movement.ts';
-import {
-  raidMovementInput,
-  raidSteeringStrength,
-} from '#game/raid/movement/raid-movement-input.ts';
+import { canPressJump } from '#game/combat/movement/air-movement.ts';
+import { movementInput, steeringStrength } from '#game/combat/movement/movement-input.ts';
 import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
 import type { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
 import type { RaidBattle } from './raid-battle-state.ts';
 
-type Steering = ReturnType<typeof raidMovementInput>;
+type Steering = ReturnType<typeof movementInput>;
 
 interface InputActions {
   /** Whether the screen takes no gameplay input now. */
@@ -29,7 +26,7 @@ interface InputActions {
  */
 export function createRaidBattleInput(battle: RaidBattle, actions: InputActions) {
   const pressed = new Map<string, string>();
-  const neutral = raidMovementInput(0, 0, false);
+  const neutral = movementInput(0, 0, false);
   let pad = neutral;
   const jets = new Set<'key' | 'pad'>();
 
@@ -40,7 +37,7 @@ export function createRaidBattleInput(battle: RaidBattle, actions: InputActions)
     const forward = held.includes('forward');
     if (!lateral && !walk && !forward) return pad;
     const side = Math.max(-1, Math.min(1, pad.side + lateral));
-    const padStrength = raidSteeringStrength(pad);
+    const padStrength = steeringStrength(pad);
     const x = Math.sin(pad.yaw) * padStrength + lateral;
     const z = Math.cos(pad.yaw) * padStrength + Number(forward) - Number(walk);
     return {

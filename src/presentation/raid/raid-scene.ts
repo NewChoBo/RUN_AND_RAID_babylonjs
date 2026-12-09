@@ -13,17 +13,14 @@ import { heroBodyScale, heroModelScale } from '#content/characters/catalogs/hero
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
 import { DAYLIGHT_PROBE } from '#content/terrain/field-lighting.ts';
 import { actorShadow } from '../combat/actor-shadow.ts';
-import { raidBasicReach } from '#game/raid/heroes/hero-catalog.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import {
-  RAID_BASIC_HALF_ANGLE,
-  RAID_CAMERA,
-  raidCameraPose,
-  raidCameraRig,
-} from '#game/raid/movement/raid-sight.ts';
-import { RAID_FRONT_Z, RAID_REAR_Z, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { heroBasicReach } from '#game/heroes/hero-catalog.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import { BASIC_HALF_ANGLE } from '#game/combat/combat-ground.ts';
+import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { RAID_FRONT_Z, RAID_REAR_Z } from '#game/raid/movement/runner-motion.ts';
 import { RAID_HZ, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
-import type { RaidAim, RaidRunner } from '#game/raid/raid-view.ts';
+import type { CombatAim, CombatantView } from '#game/combat/combat-state.ts';
 import { createActorPoses, type ActorPoses } from '../actors/actor-poses.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
@@ -79,7 +76,7 @@ export const RAID_COMBAT_FX = 'raid.combat';
 /** What the stage draws for one runner in a frame. */
 export interface RaidRunnerMark {
   readonly slot: number;
-  readonly hero: RaidHero;
+  readonly hero: HeroId;
   /** The node that shows the runner's model. Absent until the model has loaded. */
   readonly node: number | undefined;
   /** Where the runner stands, feet on this point. */
@@ -112,7 +109,7 @@ export interface RaidSceneLocal {
 }
 
 /** The model id of a hero. Every runner of that hero is a node of it. */
-export const raidHeroModel = (hero: RaidHero) => 'raid.hero.' + hero;
+export const raidHeroModel = (hero: HeroId) => 'raid.hero.' + hero;
 /** Node ids: a runner's is its slot, and its decoy's is this much higher. */
 export const RAID_DECOY_NODE = 100;
 
@@ -138,7 +135,7 @@ const shadowInk = { color: '#1a1b23', opacity: 0.55 } as const;
 const shadowRadius = 0.5 * heroBodyScale;
 const reachInk = { color: '#98dccd', opacity: 0.62 } as const;
 const reachEdge = Array.from({ length: 33 }, (_, index) => {
-  const angle = RAID_BASIC_HALF_ANGLE * (index / 16 - 1);
+  const angle = BASIC_HALF_ANGLE * (index / 16 - 1);
   return { x: Math.sin(angle), z: Math.cos(angle) };
 });
 
@@ -177,7 +174,7 @@ export function raidStageSpec(capabilities: Pick<Capabilities, 'custom'>): Stage
 export interface RaidSceneHost {
   readonly capabilities: Pick<Capabilities, 'custom'>;
   /** Where a hero's model is. */
-  model(hero: RaidHero, outfit: string | undefined): HeroModelSource;
+  model(hero: HeroId, outfit: string | undefined): HeroModelSource;
   /** Load models into the stage. The report covers the ones that loaded. */
   prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
 }
@@ -193,7 +190,7 @@ interface HeroModel {
 }
 
 interface RunnerActor {
-  readonly hero: RaidHero;
+  readonly hero: HeroId;
   readonly motion: ReturnType<typeof createRaidRunnerMotion>;
   /** The loaded model the poses are for. */
   model?: HeroModel;
@@ -227,9 +224,9 @@ export function createRaidScene(host: RaidSceneHost) {
   const ownTraining = own(RAID_TRAINING);
   const ownEffects = own(RAID_COMBAT_FX);
 
-  const models = new Map<RaidHero, HeroModel>();
+  const models = new Map<HeroId, HeroModel>();
   /** Ask for a hero's model. One that is held or on its way is not asked for again. */
-  function want(hero: RaidHero, outfit: string | undefined, combatants = 1, retry = false) {
+  function want(hero: HeroId, outfit: string | undefined, combatants = 1, retry = false) {
     // A hero with a decoy shows a second copy of itself.
     const copies = combatants * (combatDecoyStyle(hero) ? 2 : 1);
     const held = models.get(hero);
@@ -281,7 +278,7 @@ export function createRaidScene(host: RaidSceneHost) {
     );
 
   const actors: (RunnerActor | undefined)[] = [];
-  function actorFor(slot: number, hero: RaidHero) {
+  function actorFor(slot: number, hero: HeroId) {
     const held = actors[slot];
     if (held?.hero === hero) return held;
     const show = (layers: readonly PoseLayer[] | undefined) => {
@@ -305,7 +302,7 @@ export function createRaidScene(host: RaidSceneHost) {
     return actor;
   }
 
-  function barHeights(runner: RaidRunner, model: HeroModel | undefined) {
+  function barHeights(runner: CombatantView, model: HeroModel | undefined) {
     const bar = !model?.loaded
       ? standInBarHeight
       : model.authored
@@ -328,7 +325,7 @@ export function createRaidScene(host: RaidSceneHost) {
 
   return {
     /** Load a hero's model ahead of the frame that shows it. Resolves to whether it loaded. */
-    prepare: (hero: RaidHero, outfit?: string) => want(hero, outfit, 1, true).ready,
+    prepare: (hero: HeroId, outfit?: string) => want(hero, outfit, 1, true).ready,
 
     aimTargets({ view, positions, subtick, player }: RaidFrameSample) {
       return view.combatants.map((runner) => {
@@ -349,7 +346,7 @@ export function createRaidScene(host: RaidSceneHost) {
 
     frame(
       input: RaidPresentationFrame,
-      aim: RaidAim | null,
+      aim: CombatAim | null,
     ): { frame: Frame; state: RaidSceneLocal } {
       const {
         view,
@@ -371,7 +368,7 @@ export function createRaidScene(host: RaidSceneHost) {
         for (const actor of actors) actor?.motion.reset();
       }
       const dummySlot = ownTraining ? match.training?.dummySlot : undefined;
-      const sharing = new Map<RaidHero, number>();
+      const sharing = new Map<HeroId, number>();
       for (const { hero, slot } of view.combatants)
         if (slot !== dummySlot) sharing.set(hero, (sharing.get(hero) ?? 0) + 1);
       const endingSeconds = endingTicks === undefined ? undefined : endingTicks / RAID_HZ;
@@ -387,7 +384,7 @@ export function createRaidScene(host: RaidSceneHost) {
             slot,
             hero,
             node: undefined,
-            position: { x: point.x, y: raidRunnerHeight(runner, subtick), z: point.z },
+            position: { x: point.x, y: combatantHeight(runner, subtick), z: point.z },
             yaw: 0,
             ally: runner.team === player.team,
             ringed: false,
@@ -536,7 +533,7 @@ export function createRaidScene(host: RaidSceneHost) {
       }
 
       if (!aim && !player.respawn && !match.result) {
-        const reach = raidBasicReach(player, view.tick);
+        const reach = heroBasicReach(player, view.tick);
         const at = (x: number, z: number) => ({ x: focus.x + x, y: 0.065, z: focus.z + z });
         draws.push({
           kind: 'polyline',
@@ -578,7 +575,7 @@ export function createRaidScene(host: RaidSceneHost) {
         view,
         subtick,
         positions,
-        height: (slot: number) => raidRunnerHeight(view.combatants[slot]!, subtick),
+        height: (slot: number) => combatantHeight(view.combatants[slot]!, subtick),
         facing: (slot: number) => actors[slot]?.yaw,
         // A shell wraps the model that carries its own size; a stand-in body has none.
         shellBody(slot: number) {

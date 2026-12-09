@@ -2,11 +2,11 @@ import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { isHero, pickNumber, type DraftSeat } from '../session/raid-draft.ts';
 import { isChatChannel, chatText, type ChatChannel } from '../../session/chat.ts';
-import type { RaidHero } from '../heroes/hero-id.ts';
+import type { HeroId } from '../../heroes/hero-id.ts';
 
 interface ReplayDraftSeat {
   pick: number;
-  hero: RaidHero | null;
+  hero: HeroId | null;
   locked: boolean;
   outfit?: string;
 }

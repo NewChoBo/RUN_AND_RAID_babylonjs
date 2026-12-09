@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { lobbyHtml } from '../../../tools/build/lobby-html.js';
-import { ORIGINAL_HERO_IDS } from '../../../src/game/raid/heroes/hero-id.ts';
+import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
 import { battleIconIndex } from '../../../src/features/combat/skill-icon.ts';
 import icons from '../../../src/content/characters/catalogs/skill-icons.json' with { type: 'json' };
 

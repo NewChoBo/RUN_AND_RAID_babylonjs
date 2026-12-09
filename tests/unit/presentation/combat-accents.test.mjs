@@ -107,7 +107,7 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
 test('a burst is laid on the road a little ahead of its caster and falls behind with it', async () => {
   const { isSelfBurst, groundPulseCenter, visibleActionEffect } =
     await import('#presentation/combat/effects/action-effects.ts');
-  const { raidSkill } = await import('../../../src/game/raid/heroes/hero-catalog.ts');
+  const { heroSkill } = await import('../../../src/game/heroes/hero-catalog.ts');
   const { burstLeadTicks } = await import('#content/combat/hero-fx/types.ts');
   /** Where the effect of a skill is drawn `ticks` after its cast, and where it was cast. */
   const centre = (hero, skill, ticks) => {
@@ -116,7 +116,7 @@ test('a burst is laid on the road a little ahead of its caster and falls behind 
     const [caster] = match.combatants;
     caster.rage = 100;
     const rival = match.combatants.find(({ team }) => team !== caster.team);
-    const aimed = raidSkill(hero, skill).kind === 'pulse' ? undefined : { x: rival.x, z: rival.z };
+    const aimed = heroSkill(hero, skill).kind === 'pulse' ? undefined : { x: rival.x, z: rival.z };
     assert.ok(match.cast(0, skill, aimed), hero + ' casts');
     const start = { x: caster.x, z: caster.z };
     const castTick = match.tick;
@@ -238,12 +238,12 @@ test('a dash leaves a wake that keeps clear of the body and changes line by line
 });
 
 test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => {
-  const { raidSkill } = await import('../../../src/game/raid/heroes/hero-catalog.ts');
+  const { heroSkill } = await import('../../../src/game/heroes/hero-catalog.ts');
   const match = new RaidMatch(['kaiken', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [kaiken] = match.combatants;
   const rival = match.combatants.find(({ team }) => team !== kaiken.team);
-  const { kind } = raidSkill('kaiken', 2);
+  const { kind } = heroSkill('kaiken', 2);
   const aim =
     kind === 'direction'
       ? { dx: 0, dz: 1 }
@@ -316,7 +316,7 @@ test('a slash arc is drawn in along the cut, stands, and wears away from where i
 });
 
 test('a skill that cuts draws its arc in front of the cutter; a basic attack draws none', async () => {
-  const { raidSkill } = await import('../../../src/game/raid/heroes/hero-catalog.ts');
+  const { heroSkill } = await import('../../../src/game/heroes/hero-catalog.ts');
   const match = new RaidMatch(['rildin', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [rildin] = match.combatants;
@@ -331,7 +331,7 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   assert.equal(combatAccentDraws(scene()).length, 0);
-  assert.equal(raidSkill('rildin', 0).kind, 'pulse');
+  assert.equal(heroSkill('rildin', 0).kind, 'pulse');
   assert.ok(match.cast(0, 0));
   match.step();
   match.step();

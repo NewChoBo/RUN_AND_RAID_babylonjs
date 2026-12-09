@@ -11,7 +11,8 @@ import {
 } from '../raid-rules.ts';
 import { wagonContact } from '../arena/wagon.ts';
 import { raidBossBonusPercent, RaidWagonContest } from '../arena/wagon-contest.ts';
-import { applyRaidForcedMotion, raidRunnerHeight } from '../movement/runner-motion.ts';
+import { combatantHeight } from '../../combat/combatant-height.ts';
+import { applyRaidForcedMotion } from '../movement/runner-motion.ts';
 
 export function raidHitRules(wagon: RaidWagonContest, tickRate: number): CombatHitRules {
   const bonuses = [0, 0];
@@ -19,7 +20,7 @@ export function raidHitRules(wagon: RaidWagonContest, tickRate: number): CombatH
     knockoutVisibleTicks: raidKnockoutVisibleTicks(tickRate),
     assistWindowTicks: RAID_KNOCKOUT_RECOVERY.assistWindowSeconds * tickRate,
     respawnTicks: (deaths) => raidRespawnTicks(deaths, tickRate),
-    height: raidRunnerHeight,
+    height: combatantHeight,
     forceMotion: applyRaidForcedMotion,
     recovery: { flightTicks: raidRecoveryFlightTicks(tickRate), heal: raidKnockoutHeal },
     objective: {

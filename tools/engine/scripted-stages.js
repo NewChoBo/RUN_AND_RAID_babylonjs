@@ -119,10 +119,10 @@ async function openSurvival(renderer, canvas) {
  * `nearRival`, a skill cast around oneself finds a rival standing within its reach.
  */
 async function openRaid(renderer, canvas, heroes, nearRival = false) {
-  const [{ raidEngine }, { RaidMatch }, { loadRaidHeroes, raidSkill }] = await Promise.all([
+  const [{ raidEngine }, { RaidMatch }, { loadHeroes, heroSkill }] = await Promise.all([
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/game/raid/raid-match.ts'),
-    import('/src/game/raid/heroes/hero-catalog.ts'),
+    import('/src/game/heroes/hero-catalog.ts'),
   ]);
   const engine = raidEngine(renderer);
   if (engine.renderer !== renderer) return null;
@@ -133,7 +133,7 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
     new globalThis.AbortController().signal,
   );
   const lineup = heroes ?? ['hammer', 'abyss', 'longshot', 'jade'];
-  await loadRaidHeroes(lineup);
+  await loadHeroes(lineup);
   await Promise.all(lineup.map((hero) => course.prepareRunner(hero)));
   const match = new RaidMatch(lineup, course.viewAspect);
   const player = match.combatants[0];
@@ -163,7 +163,7 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
         throw new Error('The rival could not trigger the guard');
       match.move(0, move ? 0.5 : 0, 0);
       if (cast !== undefined) {
-        const { kind, steeringCast } = raidSkill(player.hero, cast);
+        const { kind, steeringCast } = heroSkill(player.hero, cast);
         const target = enemy();
         // A skill cast around oneself is shown hitting someone: stand the rival within its reach.
         if (kind === 'pulse' && target && nearRival && !rival)

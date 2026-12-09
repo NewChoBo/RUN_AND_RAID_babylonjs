@@ -2,7 +2,7 @@ import { ko } from '#content/locales/ko.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
-import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
+import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import { battleIconIndex, skillIconPath } from '../../combat/skill-icon.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';

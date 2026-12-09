@@ -1,5 +1,5 @@
 import type { RaidBotPolicy } from '../raid-bot-policy.ts';
-import type { Skill } from '../../raid-view.ts';
+import type { Skill } from '../../../combat/combat-state.ts';
 import { frozeTuning } from '../../../heroes/froze/tuning.ts';
 
 export const frozeBot: RaidBotPolicy = ({ runner, nearestDistance, distance }) => {

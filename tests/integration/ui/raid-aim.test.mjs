@@ -7,7 +7,8 @@ import { pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
 import { createRaidAim, raidAimGuideDraws } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createSceneViewport } from '../../fixtures/babylon-scene-viewport.ts';
-import { RaidMatch, raidRunnerHeight, WAGON } from '../../../src/game/raid/raid-match.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { RaidMatch, WAGON } from '../../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z } from '../../../src/game/raid/movement/runner-motion.ts';
 import {
@@ -278,7 +279,7 @@ test('cast range extends beyond the movement boundary while the dash path and le
     if (Number.isInteger(vertex)) {
       const sample = arc[vertex];
       assert.ok(Math.abs(sample.x - jumper.x) < 1e-6);
-      assert.ok(Math.abs(sample.y - arc[0].y - raidRunnerHeight(jumper)) < 1e-6);
+      assert.ok(Math.abs(sample.y - arc[0].y - combatantHeight(jumper)) < 1e-6);
       assert.ok(Math.abs(sample.z - jumper.z) < 1e-6);
     }
   }

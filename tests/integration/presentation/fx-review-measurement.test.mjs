@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ORIGINAL_HERO_IDS } from '../../../src/game/raid/heroes/hero-id.ts';
+import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
 import {
   fxAreaCases,
   fxBasicEvidence,

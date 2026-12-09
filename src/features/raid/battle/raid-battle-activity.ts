@@ -1,8 +1,9 @@
 import { t } from '#content/locales/locale.ts';
 import type { EliminationEvent } from '#game/combat/damage/elimination-log.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '#game/raid/raid-rules.ts';
-import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { CombatantView, Team } from '#game/combat/combat-state.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
 import { isPersonalKnockout } from '#presentation/combat/hud/kill-callout.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
@@ -15,7 +16,7 @@ export function raidRespawnSeconds(ticks: number, elapsedTicks = 0) {
 
 const feedLimit = 2;
 
-function portrait(parent: HTMLElement, hero?: RaidHero) {
+function portrait(parent: HTMLElement, hero?: HeroId) {
   const face = element('span', parent);
   face.className = 'raid-activity-portrait';
   if (hero) addPickFace(face, hero);
@@ -27,7 +28,7 @@ function raidKillEntry(
   view: RaidView,
   team: Team,
   knockout: EliminationEvent,
-): KillFeedEntry<RaidHero> {
+): KillFeedEntry<HeroId> {
   const { attacker, victim, assists } = knockout;
   const killer = attacker === null ? undefined : view.combatants[attacker];
   const helper = assists[0];
@@ -60,7 +61,7 @@ export function createRaidBattleActivity(root: HTMLElement) {
     'aria-label',
     t('raid', 'allyRespawns') + ' / ' + t('raid', 'enemyRespawns'),
   );
-  const showKills = createKillFeed<RaidHero>(activity, {
+  const showKills = createKillFeed<HeroId>(activity, {
     label: t('raid', 'killFeed'),
     renderPortrait: portrait,
     announcementRoot: root,
@@ -69,7 +70,7 @@ export function createRaidBattleActivity(root: HTMLElement) {
   let shown: RaidView['knockouts'] = [];
   let viewedTeam: Team | undefined;
 
-  function respawnCard(hero: RaidHero) {
+  function respawnCard(hero: HeroId) {
     const item = element('li', respawns);
     const face = portrait(item, hero);
     face.classList.add('raid-respawn-face');
@@ -78,7 +79,7 @@ export function createRaidBattleActivity(root: HTMLElement) {
     return { item, face, timer, hero };
   }
 
-  function update(view: RaidView, observer: RaidRunner, elapsedTicks = 0) {
+  function update(view: RaidView, observer: CombatantView, elapsedTicks = 0) {
     const now = view.tick + elapsedTicks;
     const recent = view.knockouts
       .filter((event) => event.tick <= now && now - event.tick < RAID_KNOCKOUT_VISIBLE_TICKS)

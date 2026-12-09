@@ -14,15 +14,13 @@ import {
   trainingExhibits,
   trainingMistArt,
 } from '../../../../../features/raid/training/training-effects.ts';
-import { raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
+import { displacedPosition } from '#game/combat/movement/displacement.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import type { RaidHealthChange, RaidPoint, RaidRunner, RaidView } from '#game/raid/raid-view.ts';
-import {
-  raidGroundPointAfter,
-  raidRoadTravel,
-  raidRunnerHeight,
-} from '#game/raid/movement/runner-motion.ts';
+import type { HealthChange, CombatPoint, CombatantView } from '#game/combat/combat-state.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { raidGroundPointAfter, raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { createBarrier } from '../../effects/barrier.ts';
 import { createFlightLights } from '../../effects/flight-lights.ts';
 import { counterFx } from '#content/combat/hero-fx/froze.ts';
@@ -85,12 +83,12 @@ function makeExhibit(scene: Scene, exhibit: Exhibit) {
 
 /** Exhibit-only actors feed the existing FX readers and never enter the match or target list. */
 function sampleRunner(
-  template: RaidRunner,
+  template: CombatantView,
   exhibit: Exhibit,
   slot: number,
   tick: number,
   age: number,
-): RaidRunner {
+): CombatantView {
   const activeTicks = Math.max(0, effectTicks - age);
   const { effect, x, z } = exhibit;
   const jumping = effect === CombatEffectKind.KnockUp ? Math.max(0, RAID_HZ - age) : 0;
@@ -135,7 +133,7 @@ function sampleRunner(
   };
 }
 
-function samplePosition(exhibit: Exhibit, runner: RaidRunner, age: number, subtick: number) {
+function samplePosition(exhibit: Exhibit, runner: CombatantView, age: number, subtick: number) {
   const { effect, x, z } = exhibit;
   if (effect !== CombatEffectKind.Push && effect !== CombatEffectKind.Pull) return runner;
   const distance = Math.sign(x) * (effect === CombatEffectKind.Push ? 2.25 : -2.25);
@@ -146,7 +144,7 @@ function samplePosition(exhibit: Exhibit, runner: RaidRunner, age: number, subti
   }
   const ticks = RAID_IMPACT_FEEDBACK.displacementTicks;
   if (age >= ticks) return { x: x + distance, z };
-  return raidDisplacedPosition(
+  return displacedPosition(
     { x: x + distance, z },
     { ...runner, displacement: { x: -distance, z: 0, remaining: ticks - age, from: runner.slot } },
     subtick,
@@ -170,7 +168,7 @@ export function createRaidTrainingGallery(scene: Scene) {
   let visible = false;
   function drawMist(
     exhibit: Exhibit,
-    point: RaidPoint,
+    point: CombatPoint,
     floor: number,
     age: number,
     still: boolean,
@@ -197,7 +195,7 @@ export function createRaidTrainingGallery(scene: Scene) {
   }
   function drawEffects(
     view: ExhibitFrame,
-    positions: readonly RaidPoint[],
+    positions: readonly CombatPoint[],
     subtick: number,
     still: boolean,
   ) {
@@ -213,20 +211,20 @@ export function createRaidTrainingGallery(scene: Scene) {
     display.orbit?.setEnabled(false);
   }
   return {
-    draw(view: RaidView, viewer: RaidPoint, subtick: number, still: boolean) {
+    draw(view: RaidView, viewer: CombatPoint, subtick: number, still: boolean) {
       const dummySlot = view.training?.dummySlot;
       if (dummySlot == null) return;
       const template = view.combatants[dummySlot]!;
-      const combatants: RaidRunner[] = [],
-        positions: RaidPoint[] = [],
-        healthChanges: RaidHealthChange[] = [];
+      const combatants: CombatantView[] = [],
+        positions: CombatPoint[] = [],
+        healthChanges: HealthChange[] = [];
       // Keep one slot per exhibit. The scene frustum culls off-screen meshes.
       for (const [slot, exhibit] of trainingExhibits.entries()) {
         const display = displays[slot]!;
         const age = (view.tick + exhibit.phaseOffset) % loopTicks;
         const runner = sampleRunner(template, exhibit, slot, view.tick, age);
         const point = samplePosition(exhibit, runner, age, subtick);
-        const elevation = raidRunnerHeight(runner, subtick);
+        const elevation = combatantHeight(runner, subtick);
         combatants.push(runner);
         positions.push(point);
         display.label.position.y = display.dummy.height + 0.97 + elevation;

@@ -16,7 +16,7 @@ import {
   vulnerability,
 } from '#game/combat/stat-effects.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
-import { heroCatalog } from '../../../src/game/raid/heroes/hero-catalog.ts';
+import { heroCatalog } from '../../../src/game/heroes/hero-catalog.ts';
 
 test('defense points halve a hit at 100, and broken defense raises it by the mirrored curve', () => {
   assert.equal(damageMultiplier(0), 1);

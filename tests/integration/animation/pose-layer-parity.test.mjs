@@ -8,8 +8,8 @@ import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { createActorPoses } from '#presentation/actors/actor-poses.ts';
 import { heroLegMask } from '#presentation/actors/hero-rig.ts';
 import { createRaidRunnerMotion } from '#presentation/raid/raid-runner-presentation.ts';
-import { raidSkill } from '../../../src/game/raid/heroes/hero-catalog.ts';
-import { HERO_IDS } from '../../../src/game/raid/heroes/hero-id.ts';
+import { heroSkill } from '../../../src/game/heroes/hero-catalog.ts';
+import { HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { ReferenceTrackMixer } from '../../fixtures/reference-track-mixer.ts';
 
@@ -61,7 +61,7 @@ function scriptedCalls(hero) {
       run(10, 0);
       for (const skill of [0, 1, 2, 3]) {
         run(8, 0.5);
-        const { kind } = raidSkill(hero, skill);
+        const { kind } = heroSkill(hero, skill);
         const target = enemy();
         match.cast(
           0,

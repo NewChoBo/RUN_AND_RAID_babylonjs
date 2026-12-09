@@ -1,17 +1,18 @@
-import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import { readRaidMovementInput, type RaidMovementInput } from '../movement/raid-movement-input.ts';
-import type { RaidPing, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
+import type { ShotDirection } from '../../combat/projectiles/projectile-contact.ts';
+import { readMovementInput, type MovementInput } from '../../combat/movement/movement-input.ts';
+import type { CombatPoint, CombatTarget, Skill } from '../../combat/combat-state.ts';
+import type { RaidPing } from '../raid-view.ts';
 
 export type RaidCastInput =
   | { skill: Skill }
   | ({ skill: Skill } & (
-      { repeat: true } | { target: RaidTarget } | { ally: number } | RaidDirection | RaidPoint
+      { repeat: true } | { target: CombatTarget } | { ally: number } | ShotDirection | CombatPoint
     ));
 
 export type RaidCommand =
-  | { action: 'move'; payload: RaidMovementInput }
+  | { action: 'move'; payload: MovementInput }
   | { action: 'jump'; payload: boolean | null }
-  | { action: 'call'; payload: RaidTarget | RaidPing }
+  | { action: 'call'; payload: CombatTarget | RaidPing }
   | { action: 'cast'; payload: RaidCastInput };
 
 export type RaidCommandName = RaidCommand['action'];
@@ -64,7 +65,7 @@ export function readRaidCommand(
   }
   if (!record(value)) return null;
   if (action === 'move') {
-    const payload = readRaidMovementInput(value);
+    const payload = readMovementInput(value);
     if (payload) return { action, payload };
   }
   if (action === 'cast') {

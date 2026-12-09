@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CombatTick } from '#game/combat/combat-tick.ts';
-import {
-  RaidMatch,
-  raidBrakeAfter,
-  raidRunnerHeight,
-  raidRunnerPositionAfter,
-} from '#game/raid/raid-match.ts';
-import { advanceRaidAir, startRaidJump } from '#game/raid/movement/air-movement.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { brakeAfter } from '#game/combat/movement/movement-input.ts';
+import { RaidMatch, raidRunnerPositionAfter } from '#game/raid/raid-match.ts';
+import { advanceAir, startJump } from '#game/combat/movement/air-movement.ts';
 import {
   activeJumpTicks,
   leapTravelTicks,
@@ -18,7 +15,7 @@ import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-ru
 import { moveOnField } from '#game/session/field-movement.ts';
 import { raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
 import { projectileReleaseTicks, skillRecoveryTicks } from '#content/combat/attack-timing.ts';
-import { applyCrowdControl, slow, stagger } from '#game/raid/combat/raid-control.ts';
+import { applyAuthoredCrowdControl, slow, stagger } from '#game/combat/crowd-control.ts';
 
 const rates = [30, 60, 120, 240];
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9);
@@ -36,7 +33,7 @@ test('cooldowns and measured attack frames keep their duration at higher rates',
 test('raid crowd control keeps delayed slows and stagger protection on the match clock', () => {
   for (const rate of rates) {
     const [runner] = new RaidMatch('hammer').combatants;
-    applyCrowdControl(runner, [slow(60, 40, 15), stagger(12)], 8, 1, rate);
+    applyAuthoredCrowdControl(runner, [slow(60, 40, 15), stagger(12)], 8, 1, rate);
     close(runner.slows[0].ticks / rate, 2);
     close(runner.slows[0].delay / rate, 0.5);
     close(runner.staggered / rate, 12 / 30);
@@ -73,23 +70,23 @@ test('jump duration, peak height, jet fuel and respawn windows preserve their re
     const {
       combatants: [runner, jetRunner],
     } = createRaidRunnerRoster(['hammer', 'hof'], [], undefined, tickRate);
-    assert.equal(startRaidJump(runner), true);
+    assert.equal(startJump(runner), true);
     const jumpTicks = standardJumpTicks(tickRate);
     close(jumpTicks / tickRate, 22 / 30);
     assert.equal(activeJumpTicks(runner), jumpTicks);
     assert.equal(leapTravelTicks(tickRate), Math.round(tickRate / 2));
     const half = Math.floor(jumpTicks / 2);
-    for (let i = 0; i < half; i++) advanceRaidAir(runner);
-    close(raidRunnerHeight(runner, jumpTicks / 2 - half), 3.2);
-    for (let i = half; i < jumpTicks; i++) advanceRaidAir(runner);
+    for (let i = 0; i < half; i++) advanceAir(runner);
+    close(combatantHeight(runner, jumpTicks / 2 - half), 3.2);
+    for (let i = half; i < jumpTicks; i++) advanceAir(runner);
     assert.equal(runner.jumping, 0);
 
-    assert.equal(startRaidJump(jetRunner, true), true);
+    assert.equal(startJump(jetRunner, true), true);
     let age = 0;
-    while (jetRunner.jetFuel === 60 && age++ < tickRate) advanceRaidAir(jetRunner);
+    while (jetRunner.jetFuel === 60 && age++ < tickRate) advanceAir(jetRunner);
     assert.ok(jetRunner.jetFuel < 60);
     const fuel = jetRunner.jetFuel;
-    for (let i = 0; i < tickRate; i++) advanceRaidAir(jetRunner);
+    for (let i = 0; i < tickRate; i++) advanceAir(jetRunner);
     close(fuel - jetRunner.jetFuel, 30);
 
     close(raidRespawnTicks(1, tickRate) / tickRate, 10);
@@ -104,7 +101,7 @@ test('Vallet E reports its actual jump duration and an active launch takes prece
   const duration = runner.tickRate * 2;
   assert.equal(runner.jumping, duration);
   assert.equal(activeJumpTicks(runner), duration);
-  close(raidRunnerHeight(runner, duration / 2), 3.2);
+  close(combatantHeight(runner, duration / 2), 3.2);
   assert.equal(activeJumpTicks({ ...runner, launchDuration: 12 }), 12);
   assert.ok(match.cast(0, 2));
   assert.equal(activeJumpTicks(runner), standardJumpTicks(runner.tickRate));
@@ -118,7 +115,7 @@ test('ground movement and brake transitions use elapsed time at every tested rat
     for (let i = 0; i < tickRate; i++) {
       if (i === tickRate / 2) runner.brake = 0;
       const next = raidRunnerPositionAfter(runner, 1);
-      runner.appliedBrake = raidBrakeAfter(runner, 1);
+      runner.appliedBrake = brakeAfter(runner, 1);
       Object.assign(runner, next);
       field = moveOnField(field, { x: 1, z: 1 }, 1, tickRate);
     }

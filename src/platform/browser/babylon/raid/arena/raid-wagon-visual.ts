@@ -11,12 +11,14 @@ import {
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { wagonHeading } from '#game/raid/arena/wagon.ts';
-import type { RaidPoint } from '#game/raid/raid-view.ts';
 import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { createRaidWagonCommander, riderScale } from './raid-wagon-commander.ts';
 import { createRaidWagonMaterials } from './raid-wagon-materials.ts';
 import type { WatchBattleLook } from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';
+
+/** A spot on the ground in game metres. */
+type GroundPoint = Readonly<{ x: number; z: number }>;
 
 const deckHeight = 1.3;
 /** How high above the road a mark over the wagon floats. */
@@ -294,7 +296,7 @@ export function createRaidWagonVisual(
   let wrecked = false;
 
   function draw(
-    center: RaidPoint,
+    center: GroundPoint,
     roadTick: number,
     damageFlash: number,
     wreckTicks?: number,

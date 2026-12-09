@@ -1,11 +1,11 @@
 import {
   heroKit,
-  type RaidHero,
+  type HeroId,
   type HeroKit,
   type ORIGINAL_HERO_IDS,
-} from '#game/raid/heroes/hero-id.ts';
-import type { Skill } from '#game/raid/raid-view.ts';
-import { SKILL_COOLDOWNS } from '#game/raid/raid-rules.ts';
+} from '#game/heroes/hero-id.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+import { defaultSkillCooldowns } from '#game/combat/skills/skill-cooldowns.ts';
 import { stats as bastion } from '#game/heroes/bastion/tuning.ts';
 import { stats as rend } from '#game/heroes/rend/tuning.ts';
 import { stats as rime } from '#game/heroes/rime/tuning.ts';
@@ -16,8 +16,12 @@ import { shadow } from '#game/heroes/kali/tuning.ts';
 import { crescent, fullMoon, risingMoon } from '#game/heroes/kaiken/tuning.ts';
 import { scatter, arrowRain, ultimate } from '#game/heroes/longshot/tuning.ts';
 import { advance } from '#game/heroes/rildin/tuning.ts';
-import { chartStats, freesiaStats, magnusStats } from '#content/combat/hero-stats.ts';
-import { raidAdjustedBasicStats } from './base-stats.ts';
+import {
+  chartStats,
+  freesiaStats,
+  magnusStats,
+  adjustedBasicStats,
+} from '#content/combat/hero-stats.ts';
 import { magnusUltimateCooldown, matchedCooldownTicks } from '#content/combat/hero-cooldowns.ts';
 import type { RaidBattleLoadout } from '../draft/draft-loadout.ts';
 import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
@@ -63,14 +67,10 @@ const skillCooldown: Partial<Record<HeroKit, Partial<Record<Skill, number>>>> = 
 export const raidDisplaySkillRange = (hero: keyof typeof skillRange, skill: Skill) =>
   skillRange[hero][skill];
 
-export const raidDisplayStats = (hero: RaidHero, modifiers: CombatModifiers) =>
-  raidAdjustedBasicStats(baseStats[heroKit(hero)], modifiers);
+export const raidDisplayStats = (hero: HeroId, modifiers: CombatModifiers) =>
+  adjustedBasicStats(baseStats[heroKit(hero)], modifiers);
 
-export const raidDisplaySkillCooldown = (
-  hero: RaidHero,
-  skill: Skill,
-  loadout?: RaidBattleLoadout,
-) =>
+export const raidDisplaySkillCooldown = (hero: HeroId, skill: Skill, loadout?: RaidBattleLoadout) =>
   matchedCooldownTicks(hero, skill, skill === 3 ? 1 : loadout?.ranks?.[skill]) ??
   skillCooldown[heroKit(hero)]?.[skill] ??
-  SKILL_COOLDOWNS[skill];
+  defaultSkillCooldowns[skill];

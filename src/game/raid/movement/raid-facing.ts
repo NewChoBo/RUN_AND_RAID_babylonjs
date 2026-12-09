@@ -1,15 +1,10 @@
 import { combatActionFacing } from '../../combat/combat-facing.ts';
-import type { RaidAction, RaidRunner } from '../raid-view.ts';
+import type { CombatAction, CombatantView } from '../../combat/combat-state.ts';
 
-export {
-  activeCombatAction as raidActiveAction,
-  combatAimFacing as raidAimFacing,
-} from '../../combat/combat-facing.ts';
-
-export function raidMovementFacing(runner: RaidRunner) {
+export function raidMovementFacing(runner: CombatantView) {
   return runner.side * 0.25;
 }
 
-export function raidFacing(r: RaidRunner, active?: RaidAction) {
+export function raidFacing(r: CombatantView, active?: CombatAction) {
   return combatActionFacing(r, active) ?? raidMovementFacing(r);
 }

@@ -1,8 +1,10 @@
 import { MeshBuilder, TransformNode, type Scene } from '@babylonjs/core';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import type { RaidPoint } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
+
+/** A spot on the ground in game metres. */
+type GroundPoint = Readonly<{ x: number; z: number }>;
 
 export function createRaidTrainingDummy(scene: Scene, shadows?: SunShadows) {
   const root = new TransformNode('training dummy', scene);
@@ -85,7 +87,7 @@ export function createRaidTrainingDummy(scene: Scene, shadows?: SunShadows) {
   return {
     meshes: [hit, crossbar],
     height: 2.58,
-    draw(position: RaidPoint, elevation: number, age: number, reducedMotion: boolean) {
+    draw(position: GroundPoint, elevation: number, age: number, reducedMotion: boolean) {
       root.setEnabled(true);
       root.position.set(position.x, elevation, position.z);
       const phase = Math.min(1, age / (0.32 * RAID_HZ));

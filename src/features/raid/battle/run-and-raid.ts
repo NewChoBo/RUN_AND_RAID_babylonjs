@@ -1,6 +1,6 @@
 import { t } from '#content/locales/locale.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import type { RaidHero } from '#game/raid/raid-match.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
 import { RAID_RESUME_WINDOW_MS, type RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
 import type { MusicPlayer } from '../../../platform/browser/audio/music-player.ts';
@@ -44,12 +44,12 @@ export function prepareRaid(
   const preferences = device.get();
   const audio = createRaidAudio(music);
 
-  let chosenHero: RaidHero = 'hammer';
+  let chosenHero: HeroId = 'hammer';
   let offline = false;
-  let offlinePick: RaidHero | null = null;
+  let offlinePick: HeroId | null = null;
   let soloOutfit: string | undefined;
   let soloRageLoadout: RaidBattleLoadout | undefined;
-  let soloBots: readonly (RaidHero | undefined)[] = [];
+  let soloBots: readonly (HeroId | undefined)[] = [];
   canvas.setAttribute('aria-label', t('raid', 'canvas'));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const battle = new RaidBattle();

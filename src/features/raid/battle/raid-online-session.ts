@@ -1,7 +1,7 @@
 import { t } from '#content/locales/locale.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
-import type { RaidHero } from '#game/raid/raid-match.ts';
+import { loadHeroes } from '#game/heroes/hero-catalog.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { RaidReplayRecorder } from '#game/raid/replay/raid-replay-recorder.ts';
 import { RaidReplayTimelineRecorder } from '#game/raid/replay/raid-replay-timeline.ts';
 import type { RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
@@ -28,7 +28,7 @@ interface OnlineFlow {
   showRoom(): void;
   resetLobby(reason: RoomError): void;
   syncCanvasInput(): void;
-  launchSolo(hero: RaidHero, outfit?: string, loadout?: RaidBattleLoadout): void;
+  launchSolo(hero: HeroId, outfit?: string, loadout?: RaidBattleLoadout): void;
 }
 
 export function createRaidOnlineSession(
@@ -54,7 +54,7 @@ export function createRaidOnlineSession(
     try {
       const [arena] = await Promise.all([
         prepareCourse({ background: entry === 'quick' || !!saved }),
-        saved ? loadRaidHeroes(raidRoundHeroes(saved.seats)) : undefined,
+        saved ? loadHeroes(raidRoundHeroes(saved.seats)) : undefined,
       ]);
       if (!arena || token !== battle.attempt) return;
       const id = import.meta.env.VITE_PHOTON_APP_ID;
@@ -93,7 +93,7 @@ export function createRaidOnlineSession(
           battle.timeline = undefined;
           launchSolo(hero, outfit, rageLoadout);
         },
-        prepareRound: (seats) => loadRaidHeroes(raidRoundHeroes(seats)),
+        prepareRound: (seats) => loadHeroes(raidRoundHeroes(seats)),
         ticket(ticket) {
           battle.resumeTicket = ticket;
           saveRaidResume(ticket);

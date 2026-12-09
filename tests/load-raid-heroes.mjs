@@ -1,4 +1,4 @@
-import { loadRaidHeroes } from '../src/game/raid/heroes/hero-catalog.ts';
-import { HERO_IDS } from '../src/game/raid/heroes/hero-id.ts';
+import { loadHeroes } from '../src/game/heroes/hero-catalog.ts';
+import { HERO_IDS } from '../src/game/heroes/hero-id.ts';
 
-await loadRaidHeroes(HERO_IDS);
+await loadHeroes(HERO_IDS);

@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RAID_LIGHTNING } from '../../../src/content/raid/arena/boss-lightning.ts';
-import { activeSlow, applyCrowdControl, slow } from '../../../src/game/raid/combat/raid-control.ts';
+import {
+  activeSlow,
+  applyAuthoredCrowdControl,
+  slow,
+} from '../../../src/game/combat/crowd-control.ts';
 import {
   RaidBoss,
   RAID_COUNTERS,
@@ -12,11 +16,11 @@ import {
   raidElectricRowZ,
   raidElectricRowStepTicks,
 } from '../../../src/game/raid/arena/raid-boss.ts';
+import { canUseHeroSkill } from '../../../src/game/heroes/hero-catalog.ts';
 import {
   RaidMatch,
   RAID_HZ,
   ROUND_TICKS,
-  canUseRaidSkill,
   raidRunnerPositionAfter,
 } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
@@ -364,7 +368,7 @@ test('one electric contact deals damage and stuns for exactly the configured tic
   for (let remaining = stunTicks; remaining > 0; remaining--) {
     assert.equal(runner.stunned, remaining);
     assert.deepEqual(raidRunnerPositionAfter(runner, 0.5), { x, z });
-    assert.equal(canUseRaidSkill(runner, 0), false);
+    assert.equal(canUseHeroSkill(runner, 0), false);
     assert.equal(match.cast(runner.slot, 0), false);
     assert.equal(match.jump(runner.slot), false);
     match.step();
@@ -440,7 +444,7 @@ test('stagger holds steering and basic attacks, denies jumps and casts, then res
   assert.equal(victim.staggered, 12);
   assert.equal(theresa.staggered, 0);
   assert.equal(match.jump(victim.slot), false);
-  assert.equal(canUseRaidSkill(victim, 0), false);
+  assert.equal(canUseHeroSkill(victim, 0), false);
   assert.equal(match.cast(victim.slot, 0), false);
   assert.equal(victim.cooldowns[0], 0);
   assert.ok(match.move(victim.slot, 1, 0));
@@ -461,7 +465,7 @@ test('stagger holds steering and basic attacks, denies jumps and casts, then res
   assert.ok(victim.jumping > 0);
   assert.equal(victim.basic, 0);
   assert.equal(victim.stunned, 23);
-  assert.equal(canUseRaidSkill(victim, 0), false);
+  assert.equal(canUseHeroSkill(victim, 0), false);
 });
 
 test('frost slows opponents without blocking casts; a shorter frost hit preserves the longer slow', () => {
@@ -517,7 +521,7 @@ test('each slow has its own expiry and only the strongest active slow changes st
     const victim = match.combatants[0];
     for (const r of match.combatants) r.basic = 90;
     match.move(0, 1, 0);
-    applyCrowdControl(victim, order, match.tick, null);
+    applyAuthoredCrowdControl(victim, order, match.tick, null);
     for (let tick = 0; tick <= 10; tick++) {
       const percent = tick < 4 ? 50 : tick < 10 ? 20 : 0;
       assert.equal(activeSlow(victim)?.percent ?? 0, percent);

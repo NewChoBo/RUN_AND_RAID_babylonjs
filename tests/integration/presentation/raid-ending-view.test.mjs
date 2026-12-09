@@ -4,10 +4,8 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RAID_COUNTERS } from '../../../src/game/raid/arena/raid-boss.ts';
-import {
-  raidRunnerHeight,
-  raidRunnerPositionAfter,
-} from '../../../src/game/raid/movement/runner-motion.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { raidRunnerPositionAfter } from '../../../src/game/raid/movement/runner-motion.ts';
 import {
   createRaidEndingView,
   raidVisualRunnerPosition,
@@ -94,7 +92,7 @@ test('ending presentation lands active leaps, dashes and jet flight, and never r
   assert.ok(Math.hypot(view.combatants[0].x - end.x, view.combatants[0].z - end.z) < 1e-8);
   assert.equal(view.combatants[2].leap, null);
   assert.equal(view.combatants[1].air, null);
-  assert.equal(raidRunnerHeight(view.combatants[1]), 0);
+  assert.equal(combatantHeight(view.combatants[1]), 0);
   assert.equal(view.combatants[3].respawn, 1);
   assert.equal(raidVisualRunnerPosition(view.combatants[0], 0.5, true), view.combatants[0]);
   assert.equal(view.combatants[3].hp, 0);

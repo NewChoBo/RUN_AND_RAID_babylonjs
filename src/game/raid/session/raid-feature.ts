@@ -1,5 +1,6 @@
 import type { CommandHandler, GameFeature } from '../../session/game-feature.ts';
-import { raidAimKind, type RaidMatch } from '../raid-match.ts';
+import { heroSkillAimKind } from '../../heroes/hero-catalog.ts';
+import type { RaidMatch } from '../raid-match.ts';
 import {
   readRaidCommand,
   type RaidCastInput,
@@ -16,7 +17,7 @@ function cast(match: RaidMatch, slot: number, aim: RaidCastInput) {
   if ('repeat' in aim) return match.repeatCast(slot, skill);
   const caster = match.combatants[slot];
   if (!caster) return false;
-  const kind = raidAimKind(caster.hero, skill);
+  const kind = heroSkillAimKind(caster.hero, skill);
   if ('dx' in aim)
     return kind === 'direction' && match.cast(slot, skill, { dx: aim.dx, dz: aim.dz });
   if ('target' in aim) return kind === 'target' && match.cast(slot, skill, aim.target);

@@ -1,8 +1,8 @@
 import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
-import type { RaidProjectile } from '../combat/projectiles/raid-projectiles.ts';
-import { readRaidMovementInput } from '../movement/raid-movement-input.ts';
+import type { CombatView } from '../../combat/combat-match.ts';
+import { readMovementInput } from '../../combat/movement/movement-input.ts';
 import { RaidMatch } from '../raid-match.ts';
-import type { RaidPoint, Skill } from '../raid-view.ts';
+import type { CombatPoint, Skill } from '../../combat/combat-state.ts';
 import type { RaidCommandName } from '../session/raid-command.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
 
@@ -45,7 +45,7 @@ export class RaidTutorial {
   #simulation: RaidSimulation;
   #step: RaidTutorialStep = 'move';
   readonly #initialX: number;
-  #shot?: RaidProjectile;
+  #shot?: Shot;
 
   constructor(playerAspect?: () => number) {
     this.#playerAspect = playerAspect;
@@ -86,7 +86,7 @@ export class RaidTutorial {
       return true;
     }
     if (action === 'move' && this.controls.move) {
-      const input = readRaidMovementInput(payload);
+      const input = readMovementInput(payload);
       if (!input) return false;
       if (this.#step === 'walk') input.side = 0;
       if (this.#step === 'move') input.brake = 0;
@@ -227,6 +227,7 @@ export class RaidTutorial {
   }
 }
 
-function distanceAlongShot(shot: RaidProjectile, runner: RaidPoint) {
+type Shot = CombatView['projectiles'][number];
+function distanceAlongShot(shot: Shot, runner: CombatPoint) {
   return (runner.x - shot.x) * shot.dx + (runner.z - shot.z) * shot.dz;
 }

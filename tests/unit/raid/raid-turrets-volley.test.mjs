@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hofTurretView } from '../../../src/game/heroes/hof/hof-turret-view.ts';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { Deployables } from '../../../src/game/combat/deployables.ts';
-import { heroCatalog } from '../../../src/game/raid/heroes/hero-catalog.ts';
-import { RaidMatch, raidRunnerHeight, WAGON } from '../../../src/game/raid/raid-match.ts';
+import { heroCatalog } from '../../../src/game/heroes/hero-catalog.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import { RaidMatch, WAGON } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
 import { wagonContact } from '../../../src/game/raid/arena/wagon.ts';
@@ -13,7 +14,7 @@ import {
   RAID_REAR_Z,
   raidRunnerPositionAfter,
 } from '../../../src/game/raid/movement/runner-motion.ts';
-import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement-input.ts';
+import { movementInput } from '../../../src/game/combat/movement/movement-input.ts';
 
 function arena(roster, loadouts = []) {
   const m = new RaidMatch(roster, undefined, loadouts);
@@ -51,8 +52,8 @@ test('Rolling Shot moves on the selected course heading during the original flip
     if (m.healthChanges.some((h) => h.tick === i && h.from === 0 && h.target === 2))
       impacts.push(i);
     assert.ok(Math.abs(archer.x - strafeX(i)) < 1e-8);
-    if (i === 18) assert.ok(raidRunnerHeight(archer) > 1);
-    if (i >= 36) assert.ok(raidRunnerHeight(archer) < 0.02);
+    if (i === 18) assert.ok(combatantHeight(archer) > 1);
+    if (i >= 36) assert.ok(combatantHeight(archer) < 0.02);
   }
   assert.deepEqual(releases, [7, 13, 19, 25, 31]);
   assert.deepEqual(
@@ -62,7 +63,7 @@ test('Rolling Shot moves on the selected course heading during the original flip
   assert.ok(Math.abs(archer.x - aim.dash.end.x) < 1e-8);
   assert.equal(archer.z, aim.dash.end.z);
   assert.equal(archer.dash, null);
-  assert.equal(health - enemy.hp, 5 * raidChampionDamage(enemy.hero, 'magic', 55));
+  assert.equal(health - enemy.hp, 5 * championDamage(enemy.hero, 'magic', 55));
   assert.equal(far.hp, farHealth); // Jade stayed outside the flight path.
 });
 test('Rolling Shot starts on the ground, retreats on backward input and stops firing if interrupted', () => {
@@ -70,7 +71,7 @@ test('Rolling Shot starts on the ground, retreats on backward input and stops fi
     r = m.combatants[0];
   assert.ok(m.jump(0));
   advance(m, 6);
-  assert.ok(raidRunnerHeight(r) > 0);
+  assert.ok(combatantHeight(r) > 0);
   assert.equal(m.previewSkill(0, 2, null).status, 'unavailable');
   assert.equal(m.cast(0, 2), false);
   assert.equal(r.cooldowns[2], 0);
@@ -78,9 +79,9 @@ test('Rolling Shot starts on the ground, retreats on backward input and stops fi
   const startZ = r.z;
   assert.ok(m.move(0, 0, 1, true));
   assert.ok(m.cast(0, 2));
-  assert.equal(raidRunnerHeight(r), 0);
+  assert.equal(combatantHeight(r), 0);
   advance(m, 7);
-  assert.ok(raidRunnerHeight(r) > 0);
+  assert.ok(combatantHeight(r) > 0);
   assert.ok(r.z < startZ && r.heroView.airArrows.length === 1);
   const [lastArrow] = r.heroView.airArrows;
   r.stunned = 5;
@@ -183,7 +184,7 @@ test('host and peer resolve Rolling Shot steering and arrow releases on the same
     [0, 0],
   ].entries()) {
     assert.ok(
-      host.enqueue(1, { seq: i + 2, action: 'move', payload: raidMovementInput(...input, true) }),
+      host.enqueue(1, { seq: i + 2, action: 'move', payload: movementInput(...input, true) }),
     );
     assert.ok(peer.replay(host.advance(6)));
     const a = host.match.combatants[slot],
@@ -232,7 +233,7 @@ test('three independent Hof installations fire from range, apply frost on arriva
     ['shot', 'ice', 'spark'],
   );
   assert.ok(shots.every((s) => s.target === enemy.slot && !s.overload));
-  assert.ok(shots.every((s) => s.toY === 1 + raidRunnerHeight(enemy) && s.toY > 1));
+  assert.ok(shots.every((s) => s.toY === 1 + combatantHeight(enemy) && s.toY > 1));
   assert.deepEqual(
     m.healthChanges.filter((h) => h.tick === 36 && h.from === r.slot).map((h) => h.visual),
     ['lightning'],
@@ -295,7 +296,7 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
   assert.equal(hofTurretView(r.heroView).blasts.length, 3);
   m.step();
   assert.equal(m.damage[0], 323);
-  assert.equal(enemy.hp, 1740 - raidChampionDamage(enemy.hero, 'magic', 646));
+  assert.equal(enemy.hp, 1740 - championDamage(enemy.hero, 'magic', 646));
   assert.equal(
     m.healthChanges.filter((h) => h.tick === 1 && h.from === 0 && h.target === 'wagon').length,
     1,
@@ -564,7 +565,7 @@ test('electric contact breaks on range loss, concealment and KO, and overload fo
     const electricHits = m.healthChanges.filter((h) => h.from === owner.slot && h.tick === m.tick);
     assert.deepEqual(
       electricHits.map((h) => h.amount),
-      [-raidChampionDamage(target.hero, 'magic', 34)],
+      [-championDamage(target.hero, 'magic', 34)],
     );
   }
 });
@@ -599,7 +600,7 @@ test('a frost round follows its selected recipient through replacement and deton
     assert.equal(other.slowed, 0);
     if (lost) assert.deepEqual(hits, []);
     else {
-      assert.equal(before - target.hp, raidChampionDamage(target.hero, 'magic', 65));
+      assert.equal(before - target.hp, championDamage(target.hero, 'magic', 65));
       assert.equal(target.slowed, 30);
       assert.deepEqual(
         hits.map(({ tick, target, x, z }) => ({ tick, target, x, z })),

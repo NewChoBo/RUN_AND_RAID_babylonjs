@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  raidActiveAction,
-  raidAimFacing,
-  raidFacing,
-} from '../../../src/game/raid/movement/raid-facing.ts';
-import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement-input.ts';
+import { activeCombatAction, combatAimFacing } from '../../../src/game/combat/combat-facing.ts';
+import { raidFacing } from '../../../src/game/raid/movement/raid-facing.ts';
+import { movementInput } from '../../../src/game/combat/movement/movement-input.ts';
 import { RaidMatch, raidRoadTravel } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
@@ -25,8 +22,8 @@ test('Kaiken faces along each sword wave through the last tick of its swing', ()
     const match = arena('kaiken');
     assert.ok(match.cast(0, skill, { dx: 1, dz: 0 }));
     const cue = match.actions[0];
-    assert.equal(raidActiveAction(match.actions, 0, cue.tick + duration - 1), cue);
-    assert.equal(raidActiveAction(match.actions, 0, cue.tick + duration), undefined);
+    assert.equal(activeCombatAction(match.actions, 0, cue.tick + duration - 1), cue);
+    assert.equal(activeCombatAction(match.actions, 0, cue.tick + duration), undefined);
   }
 });
 
@@ -42,7 +39,7 @@ test('directional preview and release agree in all four directions, independentl
     r.side = -0.5;
     const expected = Math.atan2(dx, dz);
     const preview = m.previewSkill(0, 0, { x: dx, z: dz });
-    assert.equal(raidAimFacing(preview), expected);
+    assert.equal(combatAimFacing(preview), expected);
     assert.ok(m.cast(0, 0, { dx, dz }));
     assert.equal(m.actions[0].facing, expected);
     r.x += 4;
@@ -56,12 +53,12 @@ test('targeted casts face the selected body and Hammer keeps his takeoff heading
     [r, , enemy] = m.combatants;
   enemy.z = -1;
   r.rage = 100;
-  assert.equal(raidAimFacing(m.previewSkill(0, 3, { x: 0, z: -1 })), undefined);
-  assert.equal(raidAimFacing(m.previewSkill(0, 3, null, enemy.slot)), Math.PI);
+  assert.equal(combatAimFacing(m.previewSkill(0, 3, { x: 0, z: -1 })), undefined);
+  assert.equal(combatAimFacing(m.previewSkill(0, 3, null, enemy.slot)), Math.PI);
   assert.ok(m.cast(0, 3, enemy.slot));
   enemy.x = 3;
   assert.equal(m.actions.at(-1).facing, Math.PI);
-  assert.equal(raidAimFacing(m.previewSkill(0, 0, null)), undefined);
+  assert.equal(combatAimFacing(m.previewSkill(0, 0, null)), undefined);
   assert.ok(m.cast(0, 1, { x: -2, z: 0 }));
   assert.equal(raidFacing(r), -Math.PI / 2);
   while (r.leap) m.step();
@@ -135,12 +132,12 @@ test('WALK keeps the forward heading and points steering-driven dashes backward'
 });
 
 test('WALK and ordinary pacing can share a speed without sharing a cast direction', () => {
-  const walk = raidMovementInput(0, 0.5, true);
-  const pace = raidMovementInput(0, 0.5, false);
+  const walk = movementInput(0, 0.5, true);
+  const pace = movementInput(0, 0.5, false);
   assert.equal(walk.brake, pace.brake);
   assert.equal(walk.yaw, Math.PI);
   assert.equal(pace.yaw, 0);
-  assert.equal(raidMovementInput(0.02, 0.02, true).yaw, 0);
+  assert.equal(movementInput(0.02, 0.02, true).yaw, 0);
 });
 
 test('steering-driven dashes keep each forward angle from ten to two o’clock', () => {

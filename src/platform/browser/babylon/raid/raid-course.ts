@@ -6,8 +6,8 @@ import type {
 import type { LoadedBabylonModel } from '@run-and-raid/engine-driver-babylon/models.ts';
 import type { CustomDraw } from '@run-and-raid/engine-core/contract/frame.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import type { RaidHero } from '#game/raid/raid-match.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import {
@@ -131,7 +131,7 @@ const training: BabylonCustom = ({ scene, shadows }) => {
     dummy ??= createRaidTrainingDummy(scene, shadows);
     dummy.draw(
       positions[target.slot]!,
-      raidRunnerHeight(target, subtick),
+      combatantHeight(target, subtick),
       frameTick - lastHit,
       reducedMotion,
     );
@@ -139,7 +139,7 @@ const training: BabylonCustom = ({ scene, shadows }) => {
 };
 
 /** What one hero wears in a fight. It follows whichever runner plays the hero. */
-function createHeroWear(scene: Scene, hero: RaidHero) {
+function createHeroWear(scene: Scene, hero: HeroId) {
   // Attachments follow the runner without turning with it.
   const anchor = new TransformNode(hero + ' runner', scene);
   const attachments = createHeroAttachments(scene, hero, anchor);
@@ -212,7 +212,7 @@ function createHeroWear(scene: Scene, hero: RaidHero) {
  * (docs/architecture/ENGINE-ROADMAP.md).
  */
 const combat: BabylonCustom = ({ scene, node }) => {
-  const wears = new Map<RaidHero, ReturnType<typeof createHeroWear>>();
+  const wears = new Map<HeroId, ReturnType<typeof createHeroWear>>();
   /** The wear of the hero each slot plays in the frame being drawn. */
   const worn: (ReturnType<typeof createHeroWear> | undefined)[] = [];
   let shown: RaidSceneLocal | undefined;

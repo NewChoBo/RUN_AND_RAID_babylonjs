@@ -1,12 +1,12 @@
 import { readRaidCommand, type RaidCommand } from './raid-command.ts';
 import { RaidSimulation } from './raid-simulation.ts';
 import type { RaidReplayRecorder } from '../replay/raid-replay-recorder.ts';
-import type { Skill } from '../raid-view.ts';
-import { ORIGINAL_HERO_IDS } from '../heroes/hero-id.ts';
+import type { Skill } from '../../combat/combat-state.ts';
+import { ORIGINAL_HERO_IDS } from '../../heroes/hero-id.ts';
 import { RaidMatch, type RaidMatchOptions } from '../raid-match.ts';
 import { isRaidRoster, type RaidSeat } from './raid-draft.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
-import { raidMovementInput } from '../movement/raid-movement-input.ts';
+import { movementInput } from '../../combat/movement/movement-input.ts';
 
 export { seatOrder };
 type Order = RaidCommand & { slot: number };
@@ -98,7 +98,7 @@ export class RaidRound {
       if (slot === undefined) continue;
       // Process releases in a shared frame so peers and replays see them.
       this.#pending.push(
-        { slot, action: 'move', payload: raidMovementInput(0, 0, true) },
+        { slot, action: 'move', payload: movementInput(0, 0, true) },
         { slot, action: 'jump', payload: false },
       );
       this.#pendingCounts[slot] = 2;

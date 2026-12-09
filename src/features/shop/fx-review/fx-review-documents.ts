@@ -1,5 +1,5 @@
 import type { Skill } from '#game/combat/combat-state.ts';
-import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
+import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import { assetRoot, scenes, slots, type Hero } from './fx-evidence.ts';
 import { fxCriteria, fxStatusCases, fxWeaponCases } from './fx-review-criteria.ts';

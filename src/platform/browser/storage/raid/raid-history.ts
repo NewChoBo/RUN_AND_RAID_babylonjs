@@ -1,5 +1,5 @@
 import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
-import { HERO_IDS, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { HERO_IDS, type HeroId } from '#game/heroes/hero-id.ts';
 import type { RaidReplayTape } from '#game/raid/replay/raid-replay.ts';
 import { isSupportedRaidReplayVersion } from '#game/raid/raid-version.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
@@ -7,7 +7,7 @@ import type { RaidView } from '#game/raid/raid-view.ts';
 export const RAID_HISTORY_LIMIT = 20;
 type MatchMode = 'practice' | 'online';
 interface RunnerRecord {
-  hero: RaidHero;
+  hero: HeroId;
   outfit?: string;
   kills: number;
   deaths: number;

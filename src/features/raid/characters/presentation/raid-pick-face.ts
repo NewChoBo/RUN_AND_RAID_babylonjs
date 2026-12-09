@@ -1,6 +1,6 @@
 import { hasDraftCatalog } from '#content/raid/draft/draft-loadout.ts';
 import { characterFace, characterPortrait } from '#content/characters/catalogs/character-assets.ts';
-import { heroKit, type HeroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { heroKit, type HeroKit, type HeroId } from '#game/heroes/hero-id.ts';
 
 // Square crop in source coordinates, measured from the upper left.
 type Crop = readonly [left: number, top: number, side: number];
@@ -35,7 +35,7 @@ function cropImage(image: HTMLImageElement, [left, top, side]: Crop, width: numb
   image.style.width = (100 * width) / side + '%';
 }
 
-export function addPickFace(card: HTMLElement, hero: RaidHero) {
+export function addPickFace(card: HTMLElement, hero: HeroId) {
   const image = document.createElement('img');
   image.alt = '';
   image.dataset.hero = hero;

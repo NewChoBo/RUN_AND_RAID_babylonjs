@@ -28,11 +28,11 @@ import { selectFreeMovementPlayback } from '#presentation/actors/free-movement-p
 import { raidGaitCycle } from '#presentation/raid/raid-gait.ts';
 import { createRaidRunnerMotion } from '#presentation/raid/raid-runner-presentation.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../../src/game/raid/raid-match.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import {
   RAID_FRONT_Z,
   raidCorpsePose,
   raidGroundPointAfter,
-  raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../../src/game/raid/movement/runner-motion.ts';
 import { raidCameraPose } from '../../../src/game/raid/movement/raid-sight.ts';
@@ -417,21 +417,21 @@ test('a knock-up starts at the current jump or knock-up height and lands on its 
   assert.ok(m.jump(target.slot));
   for (let i = 0; i < 6; i++) m.step();
   for (const caster of [0, 1]) {
-    const heightAtHit = raidRunnerHeight(target, 1);
+    const heightAtHit = combatantHeight(target, 1);
     assert.ok(heightAtHit > 2);
     assert.ok(m.cast(caster, 2));
     m.step();
     assert.equal(target.launchDuration, RAID_HZ);
-    assert.equal(raidRunnerHeight(target), heightAtHit);
-    assert.ok(raidRunnerHeight(target, 0.5) > heightAtHit);
+    assert.equal(combatantHeight(target), heightAtHit);
+    assert.ok(combatantHeight(target, 0.5) > heightAtHit);
     m.step();
   }
   while (target.jumping > 1) m.step();
-  assert.ok(raidRunnerHeight(target, 0.5) > 0);
-  assert.equal(raidRunnerHeight(target, 1), 0);
+  assert.ok(combatantHeight(target, 0.5) > 0);
+  assert.equal(combatantHeight(target, 1), 0);
   m.step();
   assert.equal(target.launchDuration, 0);
-  assert.equal(raidRunnerHeight(target), 0);
+  assert.equal(combatantHeight(target), 0);
 });
 
 test('a thrown hammer interrupts airborne Rolling Shot and lets the archer fall from impact', () => {
@@ -448,19 +448,19 @@ test('a thrown hammer interrupts airborne Rolling Shot and lets the archer fall 
   assert.ok(m.cast(archer.slot, 2));
   let impactHeight;
   while (!archer.stunned && m.tick < release + 20) {
-    impactHeight = raidRunnerHeight(archer, 1);
+    impactHeight = combatantHeight(archer, 1);
     m.step();
   }
   assert.ok(impactHeight > 0);
   assert.ok(archer.stunned > 0);
   assert.equal(archer.dash, null);
-  assert.equal(raidRunnerHeight(archer), impactHeight);
+  assert.equal(combatantHeight(archer), impactHeight);
   let y = impactHeight;
   for (let i = 0; i < 20 && archer.jumping; i++) {
-    const predicted = raidRunnerHeight(archer, 1);
+    const predicted = combatantHeight(archer, 1);
     assert.ok(predicted < y);
     m.step();
-    y = raidRunnerHeight(archer);
+    y = combatantHeight(archer);
     assert.equal(y, predicted);
   }
   assert.equal(y, 0);

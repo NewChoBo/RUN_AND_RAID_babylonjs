@@ -11,8 +11,9 @@ import {
   borrowedKits,
   ORIGINAL_HERO_IDS,
   PRACTICE_HERO_IDS,
-} from '../../../src/game/raid/heroes/hero-id.ts';
-import { HEROES, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
+} from '../../../src/game/heroes/hero-id.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RAID_HZ } from '../../../src/game/raid/raid-match.ts';
 
 test('Magnus keeps both kneepads on the calves in takes authored for the other body', () => {
   const foreignTakes = [

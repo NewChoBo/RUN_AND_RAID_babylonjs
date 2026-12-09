@@ -1,13 +1,13 @@
 import { draftCatalog as entries } from '#content/characters/catalogs/draft-catalog.ts';
 import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { CombatLoadout, RageLoadout } from '#game/combat/combat-loadout.ts';
 import { bonusText } from '#content/items/stat-labels.ts';
 import { isGearPage, type GearPage } from '#content/items/gear-pages.ts';
 import { equipmentModifiers, skinBonus } from './skin-options.ts';
 
 export type CatalogHero = keyof typeof entries;
-export function hasDraftCatalog(hero: RaidHero): hero is CatalogHero {
+export function hasDraftCatalog(hero: HeroId): hero is CatalogHero {
   return Object.hasOwn(entries, hero);
 }
 export const draftCatalog = entries;
@@ -37,11 +37,11 @@ export function isSkillRanks(value: unknown): value is SkillRanks {
     value.reduce((sum, n) => sum + n, 0) <= skillRankBudget
   );
 }
-export function draftSkinOption(hero: RaidHero, art: unknown) {
+export function draftSkinOption(hero: HeroId, art: unknown) {
   if (!hasDraftCatalog(hero) || typeof art !== 'string') return;
   return selectableSkins(hero).find((skin) => skin.art === art && skinBonus(skin.effect));
 }
-export function draftModifiers(hero: RaidHero, loadout?: RaidBattleLoadout) {
+export function draftModifiers(hero: HeroId, loadout?: RaidBattleLoadout) {
   const bonus = skinBonus(draftSkinOption(hero, loadout?.skinOption)?.effect ?? null);
   return equipmentModifiers(loadout?.gear, bonus);
 }

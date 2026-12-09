@@ -1,6 +1,6 @@
 import { wagonContact } from '../../arena/wagon.ts';
 import type { RaidBotPolicy } from '../raid-bot-policy.ts';
-import { distance } from '../../raid-rules.ts';
+import { planarDistance } from '../../../../shared/math.ts';
 import { dischargeRadius, ultimateReach } from '../../../heroes/jade/tuning.ts';
 
 export const jadeBot: RaidBotPolicy = ({
@@ -12,8 +12,8 @@ export const jadeBot: RaidBotPolicy = ({
   canShield,
 }) => {
   const carrier = runner.lastWard === partner.slot && !partner.respawn ? partner : runner;
-  const orbGap = distance(carrier, target ?? wagonContact(carrier, tick));
-  const partnerGap = distance(partner, target ?? wagonContact(partner, tick));
+  const orbGap = planarDistance(carrier, target ?? wagonContact(carrier, tick));
+  const partnerGap = planarDistance(partner, target ?? wagonContact(partner, tick));
   const canPass = canShield(partner.slot) && partnerGap + 2 < gap;
   const reposition =
     orbGap > dischargeRadius &&

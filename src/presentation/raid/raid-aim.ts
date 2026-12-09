@@ -10,7 +10,12 @@ import { heroBodyScale } from '#content/characters/catalogs/hero-scale.ts';
 import { WAGON_BODY } from '#game/structures/wagon.ts';
 import { RAID_CAMERA } from '#game/raid/movement/raid-sight.ts';
 import { raidLeapLanding } from '#game/raid/movement/runner-motion.ts';
-import type { RaidAim, RaidHealthChange, RaidPoint, RaidTarget } from '#game/raid/raid-view.ts';
+import type {
+  CombatAim,
+  HealthChange,
+  CombatPoint,
+  CombatTarget,
+} from '#game/combat/combat-state.ts';
 import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
 import { aimFrom, pickGroundAim, pointOnAimPlane } from '../combat/aim/ground-aim.ts';
 import { raidHealthAnchor, type RaidFrameSample } from './raid-presentation.ts';
@@ -65,9 +70,9 @@ export function createRaidAim(rect: () => ViewRect) {
      */
     placement(
       cursor: ScreenPoint,
-      caster: RaidPoint & { readonly slot?: number },
+      caster: CombatPoint & { readonly slot?: number },
       range: number,
-    ): { point: RaidPoint; limitedCursor?: ScreenPoint } {
+    ): { point: CombatPoint; limitedCursor?: ScreenPoint } {
       const at = { x: caster.x, z: caster.z };
       return (
         (frame() && pickGroundAim(viewport, cursor, at, range, drawn(caster))) ?? { point: at }
@@ -76,8 +81,8 @@ export function createRaidAim(rect: () => ViewRect) {
     /** Where a cursor points for a skill that only takes a direction from `caster`. */
     directionPoint(
       cursor: ScreenPoint,
-      caster?: RaidPoint & { readonly slot?: number },
-    ): RaidPoint | null {
+      caster?: CombatPoint & { readonly slot?: number },
+    ): CombatPoint | null {
       const ray = frame() && viewport.rayAt(cursor);
       const point = ray && pointOnAimPlane(ray.origin, ray.direction, 1, RAID_CAMERA.far);
       return point && caster ? aimFrom(point, caster, drawn(caster)) : (point ?? null);
@@ -90,14 +95,14 @@ export function createRaidAim(rect: () => ViewRect) {
       cursor: ScreenPoint,
       side: 'allies' | 'enemies' | 'either',
       radius: number,
-      eligible: (target: RaidTarget) => boolean,
-    ): { point: RaidPoint | null; target?: RaidTarget } {
+      eligible: (target: CombatTarget) => boolean,
+    ): { point: CombatPoint | null; target?: CombatTarget } {
       const current = frame();
       const ray = current && viewport.rayAt(cursor);
       if (!current || !ray) return { point: null };
       const ground = pointOnAimPlane(ray.origin, ray.direction, 0);
       // Bodies stand square to the road for picking.
-      const bodies: PickCandidate<RaidTarget>[] = [];
+      const bodies: PickCandidate<CombatTarget>[] = [];
       for (const mark of currentSample?.targets() ?? shown!.combatants) {
         if (!mark?.pickable || (side !== 'either' && (side === 'allies') !== mark.ally)) continue;
         bodies.push({ target: mark.slot, position: mark.position, yaw: 0, box: mark.box });
@@ -133,7 +138,7 @@ export function createRaidAim(rect: () => ViewRect) {
       return target === undefined ? { point } : { point, target };
     },
     /** Where a damage number starts, in normalized screen coordinates. */
-    projectHealthChange(change: RaidHealthChange): ProjectedPoint | null {
+    projectHealthChange(change: HealthChange): ProjectedPoint | null {
       if (!shown) return null;
       const { barHeight, frame } = shown;
       const anchor = raidHealthAnchor(change, frame.view, (slot) => barHeight(slot) + numberRise);
@@ -144,7 +149,7 @@ export function createRaidAim(rect: () => ViewRect) {
 
 /** Reapply the road boundary to a leap after placing its guide in the drawn frame. */
 export function raidAimGuideDraws(
-  aim: RaidAim,
+  aim: CombatAim,
   { view, positions }: Pick<RaidFrameSample, 'view' | 'positions'>,
 ) {
   const caster = view.combatants.find(({ x, z }) => x === aim.origin.x && z === aim.origin.z);

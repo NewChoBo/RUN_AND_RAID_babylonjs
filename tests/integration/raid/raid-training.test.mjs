@@ -6,7 +6,8 @@ import {
   trainingEffectTiming,
   trainingExhibits,
 } from '../../../src/features/raid/training/training-effects.ts';
-import { HERO_IDS, RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
+import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { ROUND_TICKS } from '../../../src/game/raid/raid-rules.ts';
 import { RaidSimulation } from '../../../src/game/raid/session/raid-simulation.ts';
 

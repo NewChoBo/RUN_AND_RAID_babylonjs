@@ -1,6 +1,6 @@
 import { skillFxDirectory } from '#content/combat/asset-paths.ts';
 import { ko } from '#content/locales/ko.ts';
-import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
+import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import originals from './original-scenes.json' with { type: 'json' };
 

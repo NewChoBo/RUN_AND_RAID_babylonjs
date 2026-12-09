@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
 import { hofTurretView } from '../../../src/game/heroes/hof/hof-turret-view.ts';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import {
   RaidMatch,
   RAID_HZ,
   RAID_LEAP_TICKS,
   raidRoadTravel,
-  raidRunnerHeight,
 } from '../../../src/game/raid/raid-match.ts';
 import { RAID_FRONT_Z } from '../../../src/game/raid/movement/runner-motion.ts';
 import { createRaidFeature } from '../../../src/game/raid/session/raid-feature.ts';
@@ -158,7 +158,7 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
     assert.ok(cast({ skill: 2 }));
     const hp = enemy.hp;
     for (let i = 0; i < 30; i++) match.step();
-    assert.ok(raidRunnerHeight(r) > 3);
+    assert.ok(combatantHeight(r) > 3);
     assert.equal(enemy.hp, hp);
     // The landing reaches 2 m, so the rival stays beside the spot Vallet comes down on.
     const beside = () => Object.assign(enemy, { x: r.x, z: r.z + 1.5 });
@@ -171,8 +171,8 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
         beside();
         match.step();
       }
-    assert.equal(raidRunnerHeight(r), 0);
-    assert.equal(enemy.hp, hp - raidChampionDamage(enemy.hero, 'magic', 261));
+    assert.equal(combatantHeight(r), 0);
+    assert.equal(enemy.hp, hp - championDamage(enemy.hero, 'magic', 261));
     assert.equal(r.cooldownDurations[2], 21 * RAID_HZ);
     assert.equal(cast({ skill: 2 }), false);
   }
@@ -195,7 +195,7 @@ test('Freesia can shield an ally or blind an enemy, conceal herself, and plant a
   assert.equal(enemy.hp, hp);
   enemy.x = -6;
   match.step();
-  assert.equal(enemy.hp, hp - raidChampionDamage(enemy.hero, 'magic', 225));
+  assert.equal(enemy.hp, hp - championDamage(enemy.hero, 'magic', 225));
   assert.equal(enemy.slowed, 90);
 });
 

@@ -5,7 +5,7 @@ import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-dr
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { usesSteering } from '../../../src/game/combat/skills/skill-input.ts';
 import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
-import { raidSkill } from '../../../src/game/raid/heroes/hero-catalog.ts';
+import { heroSkill } from '../../../src/game/heroes/hero-catalog.ts';
 import { raidGroundPointAfter } from '../../../src/game/raid/movement/runner-motion.ts';
 import { RAID_FRONT_Z, RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
@@ -27,7 +27,7 @@ function measure(hero, shield, skill) {
   const [player, ally, target, other] = match.combatants;
   for (const runner of match.combatants) runner.basic = 10000;
   const cast = (key) => {
-    const rule = raidSkill(hero, key);
+    const rule = heroSkill(hero, key);
     if (rule.kind === 'target') return match.cast(0, key, target.slot);
     if (rule.kind === 'ward') return match.cast(0, key, 0);
     if (rule.kind === 'field' || rule.kind === 'leap')
@@ -51,7 +51,7 @@ function measure(hero, shield, skill) {
   Object.assign(target, { x: 0, z: z + 2 });
   Object.assign(other, { x: 5, z: z + 2 });
   if (hero === 'froze' && skill === 1 && cast(0)) step(22);
-  if (raidSkill(hero, skill).requiresJump) {
+  if (heroSkill(hero, skill).requiresJump) {
     match.jump(0);
     step(3);
   }

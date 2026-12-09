@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { areaTargets } from '../../../src/game/combat/attack-area.ts';
 import { CombatFields } from '../../../src/game/combat/combat-fields.ts';
 import {
@@ -8,7 +8,7 @@ import {
   raidGroundPointAfter,
 } from '../../../src/game/raid/movement/runner-motion.ts';
 import { RaidHitResolution } from '../../../src/game/raid/combat/hit-resolution.ts';
-import { slow, silence, stagger } from '../../../src/game/raid/combat/raid-control.ts';
+import { slow, silence, stagger } from '../../../src/game/combat/crowd-control.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { field } from '../../../src/game/combat/skills/skill-effects.ts';
 import { resolveSkill } from '../../../src/game/raid/skills/skill-targeting.ts';
@@ -100,7 +100,7 @@ test('two impacts of one skill carry independent shield and crowd control rules'
     rule: { powerScale: 1, piercesShield: true, control: [slow(10), silence(18), stagger(60)] },
   });
   damage.resolve(1);
-  const resisted = raidChampionDamage(victim.hero, 'unconfirmed', 9);
+  const resisted = championDamage(victim.hero, 'unconfirmed', 9);
   assert.equal(hp - victim.hp, Math.ceil(resisted / 2) + resisted);
   assert.deepEqual(
     [victim.slowed, victim.silenced, victim.staggered, victim.staggerGuard],

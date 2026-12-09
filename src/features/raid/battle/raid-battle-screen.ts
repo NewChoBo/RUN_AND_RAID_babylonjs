@@ -1,4 +1,4 @@
-import type { RaidHero } from '#game/raid/raid-match.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { createRaidAudio } from '../../../platform/browser/audio/raid/raid-audio.ts';
 import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 import type { MatchLoadingRoster } from '../loading/match-loading-roster.ts';
@@ -19,7 +19,7 @@ export interface RaidBattleScreen {
 export interface RaidCourseRequest {
   roster?: MatchLoadingRoster;
   replay?: boolean;
-  trainingHero?: RaidHero;
+  trainingHero?: HeroId;
   background?: boolean;
 }
 

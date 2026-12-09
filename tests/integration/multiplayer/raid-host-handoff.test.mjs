@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mockPhoton } from './photon-peer.mjs';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { RaidAuthority } from '../../../src/game/raid/session/raid-authority.ts';
-import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement-input.ts';
+import { movementInput } from '../../../src/game/combat/movement/movement-input.ts';
 import { RaidRoom } from '../../../src/platform/photon/raid/raid-room.ts';
 import { createRaidOnlineClock } from '../../../src/features/raid/battle/raid-online-clock.ts';
 
@@ -116,7 +116,7 @@ test('the next host continues the shared tick and releases only the departing pl
     successor = new RaidRound(seats),
     peer = new RaidRound(seats);
   const press = (round, actor, seq, side) =>
-    round.enqueue(actor, { seq, action: 'move', payload: raidMovementInput(side, 0, true) });
+    round.enqueue(actor, { seq, action: 'move', payload: movementInput(side, 0, true) });
   assert.ok(press(oldHost, 1, 1, -1));
   assert.ok(press(oldHost, 2, 1, 1));
   const finalOldFrame = oldHost.advance(5);
@@ -183,7 +183,7 @@ test('rejoin history restores the original slot and accepted aim cursor after a 
   );
   assert.ok(successor.replay(original.advance(5)));
   const authority = new RaidAuthority(successor, 0);
-  const move = { seq: 8, action: 'move', payload: raidMovementInput(1, 0, true) };
+  const move = { seq: 8, action: 'move', payload: movementInput(1, 0, true) };
   authority.setDeparted([actor]);
   assert.equal(authority.enqueue(actor, move, 200), false);
   authority.advance(300);

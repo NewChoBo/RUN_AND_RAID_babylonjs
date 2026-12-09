@@ -8,11 +8,13 @@ import { RaidWagonContest } from './arena/wagon-contest.ts';
 import { wagonCenter, wagonTarget } from './arena/wagon.ts';
 import { WAGON_BODY } from '../structures/wagon.ts';
 import { raidHitRules } from './combat/hit-resolution.ts';
-import { stun } from './combat/raid-control.ts';
-import type { RaidHero } from './heroes/hero-id.ts';
+import { stun } from '../combat/crowd-control.ts';
+import type { HeroId } from '../heroes/hero-id.ts';
 import { raidMovementFacing } from './movement/raid-facing.ts';
 import { raidSight, standardAspect } from './movement/raid-sight.ts';
-import { RAID_FRONT_Z, raidRoad, raidRunnerHeight } from './movement/runner-motion.ts';
+import { combatantHeight } from '../combat/combatant-height.ts';
+import { RAID_FRONT_Z, raidRoad } from './movement/runner-motion.ts';
+import { authoredTicksAtRate } from '../session/tick-time.ts';
 import {
   RAID_HZ,
   RAID_PING_VISIBLE_TICKS,
@@ -20,44 +22,25 @@ import {
   isSupportedRaidTickRate,
   raidRespawnProtectionTicks,
   raidRoundTicks,
-  raidTicksAtRate,
 } from './raid-rules.ts';
 import { RAID_RULES_VERSION } from './raid-version.ts';
 import { heroRegeneration } from '#content/combat/regeneration.ts';
-import type { RaidPing, RaidTarget, RaidView } from './raid-view.ts';
+import type { CombatTarget } from '../combat/combat-state.ts';
+import type { RaidPing, RaidView } from './raid-view.ts';
 import { createRaidRunnerRoster } from './session/raid-runner-roster.ts';
 
 export { standardAspect } from './movement/raid-sight.ts';
 export { raidBossBonusPercent } from './arena/wagon-contest.ts';
-export type { RaidHero } from './heroes/hero-id.ts';
-export { HERO_IDS } from './heroes/hero-id.ts';
-export {
-  HEROES,
-  raidAimKind,
-  raidBasicReach,
-  raidRunnerAimKind,
-  canUseRaidSkill,
-  isRaidLeap,
-} from './heroes/hero-catalog.ts';
 export {
   RAID_HZ,
   RAID_LEAP_TICKS,
   raidRespawnTicks,
   ROUND_TICKS,
-  SKILL_COOLDOWNS,
   WAGON,
   WAGON_HP,
 } from './raid-rules.ts';
 export * from './movement/runner-motion.ts';
-export type {
-  RaidAction,
-  RaidAim,
-  RaidPoint,
-  RaidRunner,
-  RaidTarget,
-  RaidView,
-  Skill,
-} from './raid-view.ts';
+export type { RaidView } from './raid-view.ts';
 
 export type RaidMatchOptions = Partial<Pick<CombatMatchOptions, 'tickRate' | 'training'>>;
 
@@ -76,11 +59,11 @@ export class RaidMatch extends CombatMatch implements RaidView {
   readonly #calls: Array<RaidView['calls'][number]> = [null, null];
   readonly #aspect: () => number;
 
-  static trainingRoster(hero: RaidHero) {
+  static trainingRoster(hero: HeroId) {
     // Rend has equal physical and magical defense and no passive response to an incoming hit.
     return [hero, 'rend'] as const;
   }
-  static trainingGround(hero: RaidHero, playerAspect?: () => number) {
+  static trainingGround(hero: HeroId, playerAspect?: () => number) {
     const training = { dummySlot: 1, lastDamage: 0, totalDamage: 0 };
     const match = new RaidMatch(RaidMatch.trainingRoster(hero), playerAspect, [], undefined, {
       training,
@@ -99,7 +82,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
   }
 
   constructor(
-    hero: RaidHero | readonly RaidHero[] = 'hammer',
+    hero: HeroId | readonly HeroId[] = 'hammer',
     playerAspect?: () => number,
     loadouts: readonly RaidBattleLoadout[] = [],
     statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
@@ -164,14 +147,13 @@ export class RaidMatch extends CombatMatch implements RaidView {
     return this.#calls;
   }
   protected override beforeContacts() {
-    if (!this.training)
-      this.#boss.step(this.tick, this.combatants, raidRunnerHeight, this.#bossHit);
+    if (!this.training) this.#boss.step(this.tick, this.combatants, combatantHeight, this.#bossHit);
   }
 
-  callTarget(slot: number, intent: RaidTarget | RaidPing) {
+  callTarget(slot: number, intent: CombatTarget | RaidPing) {
     const r = this.combatantAt(slot);
     if (!r || this.result || this.training) return false;
-    const until = this.tick + raidTicksAtRate(RAID_PING_VISIBLE_TICKS, this.tickRate);
+    const until = this.tick + authoredTicksAtRate(RAID_PING_VISIBLE_TICKS, this.tickRate);
     if (intent === 'advance' || intent === 'retreat') {
       this.#calls[r.team] = { from: slot, movement: intent, until };
     } else {

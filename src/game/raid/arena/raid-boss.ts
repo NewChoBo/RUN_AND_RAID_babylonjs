@@ -5,13 +5,13 @@ import {
 } from '#content/raid/arena/boss-lightning.ts';
 import { RAID_HZ, RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X, ROUND_TICKS, WAGON } from '../raid-rules.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z, raidRoadTravel } from '../movement/runner-motion.ts';
-import type { RaidPoint, RaidRunner } from '../raid-view.ts';
+import type { CombatPoint, CombatantView } from '../../combat/combat-state.ts';
 
 export { RAID_COUNTERS, RAID_ELECTRIC_GRID };
 
 const columnAt = (x: number) => Math.floor((x + RAID_ROAD_WIDTH / 2) / RAID_ELECTRIC_GRID.width);
 
-export interface RaidCounterCell extends Readonly<RaidPoint> {
+export interface RaidCounterCell extends Readonly<CombatPoint> {
   readonly column: number;
   readonly row: number;
   readonly phase: 'warning' | 'impact';
@@ -46,7 +46,7 @@ export function raidElectricRowStepTicks(kind: RaidCounter['kind']) {
   );
 }
 
-export function inElectricCell(cell: RaidPoint, point: RaidPoint) {
+export function inElectricCell(cell: CombatPoint, point: CombatPoint) {
   const dx = point.x - cell.x;
   const dz = point.z - cell.z;
   const halfX = RAID_ELECTRIC_GRID.width / 2;
@@ -167,7 +167,7 @@ function travellingDischarge(tick: number, turn: number, targetX: number): Disch
   return { startedAt: tick, kind, zigzag, path };
 }
 
-function roadFormation(tick: number, turn: number, target: RaidPoint): Discharge {
+function roadFormation(tick: number, turn: number, target: CombatPoint): Discharge {
   const volley = Math.floor(turn / 2);
   const kind = turn % 2 === 0 ? 'low' : 'pillar';
   const formation =
@@ -281,8 +281,8 @@ export class RaidBoss {
 
   step(
     tick: number,
-    combatants: readonly RaidRunner[],
-    height: (r: RaidRunner) => number,
+    combatants: readonly CombatantView[],
+    height: (r: CombatantView) => number,
     hit: (slot: number, damage: number, stunTicks: number) => void,
   ) {
     const { firstWarningTick, attackIntervalTicks } = RAID_LIGHTNING;

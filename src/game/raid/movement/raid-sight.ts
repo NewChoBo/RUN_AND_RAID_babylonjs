@@ -1,5 +1,5 @@
 import { BASIC_HALF_ANGLE, type CombatSight, type SightAim } from '../../combat/combat-ground.ts';
-import type { RaidAim, RaidPoint, RaidRunner } from '../raid-view.ts';
+import type { CombatAim, CombatPoint, CombatantView } from '../../combat/combat-state.ts';
 import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 
 export const RAID_CAMERA = { fov: 0.94, near: 0.3, far: 125 } as const;
@@ -11,7 +11,7 @@ const chaseRig: RaidCameraRig = { height: 4.05, distance: 8.6, pitch: (10.9 * Ma
 const groundAimRig: RaidCameraRig = { height: 4.53, distance: 12.6, pitch: (16 * Math.PI) / 180 };
 const selectionRig: RaidCameraRig = { ...chaseRig, height: 4.48, distance: 17.1 };
 
-export function raidCameraRig(kind?: RaidAim['kind']): RaidCameraRig {
+export function raidCameraRig(kind?: CombatAim['kind']): RaidCameraRig {
   switch (kind) {
     case 'target':
     case 'ward':
@@ -25,7 +25,7 @@ export function raidCameraRig(kind?: RaidAim['kind']): RaidCameraRig {
   }
 }
 
-export function raidCameraPose(runner: RaidPoint, rig: RaidCameraRig = chaseRig): CameraPose {
+export function raidCameraPose(runner: CombatPoint, rig: RaidCameraRig = chaseRig): CameraPose {
   const eyeZ = runner.z - rig.distance;
   const lookDistance = 12;
   return {
@@ -39,17 +39,16 @@ export function raidCameraPose(runner: RaidPoint, rig: RaidCameraRig = chaseRig)
 }
 
 // The cone faces along the road by default. Its ground outline uses the same half-angle.
-export const RAID_BASIC_HALF_ANGLE = BASIC_HALF_ANGLE;
-export function inBasicAttackArc(runner: RaidPoint, target: RaidPoint, facing = 0) {
+export function inBasicAttackArc(runner: CombatPoint, target: CombatPoint, facing = 0) {
   const heading = Math.atan2(target.x - runner.x, target.z - runner.z);
   const offset = heading - facing;
   const angle = facing === 0 ? heading : Math.atan2(Math.sin(offset), Math.cos(offset));
-  return Math.abs(angle) <= RAID_BASIC_HALF_ANGLE;
+  return Math.abs(angle) <= BASIC_HALF_ANGLE;
 }
 
 export function inRaidSight(
-  runner: RaidPoint,
-  target: RaidPoint,
+  runner: CombatPoint,
+  target: CombatPoint,
   height: number,
   aspect: number,
   rig?: RaidCameraRig,
@@ -78,8 +77,8 @@ export function inRaidSight(
 
 /** Clip the wagon's near-to-far side at its aim height. The chase camera looks straight along +Z. */
 export function visibleWagonSide(
-  runner: RaidPoint,
-  near: RaidPoint,
+  runner: CombatPoint,
+  near: CombatPoint,
   farZ: number,
   aspect: number,
   rig?: RaidCameraRig,
@@ -105,13 +104,13 @@ export const standardAspect = 16 / 9;
  * Bots see their own chase view, independently of the local player's device.
  */
 export function raidSight(playerAspect: () => number) {
-  const aspect = (viewer: RaidRunner) => (viewer.slot === 0 ? playerAspect() : standardAspect);
+  const aspect = (viewer: CombatantView) => (viewer.slot === 0 ? playerAspect() : standardAspect);
   const rig = (aim?: SightAim) => aim && raidCameraRig(aim);
   return {
     canSee: (viewer, point, height, aim) =>
       inRaidSight(viewer, point, height, aspect(viewer), rig(aim)),
     basicReaches: (runner, point) => inBasicAttackArc(runner, point),
-    wagonSide: (viewer: RaidRunner, near: RaidPoint, farZ: number, aim?: SightAim) =>
+    wagonSide: (viewer: CombatantView, near: CombatPoint, farZ: number, aim?: SightAim) =>
       visibleWagonSide(viewer, near, farZ, aspect(viewer), rig(aim)),
   } satisfies CombatSight & Record<'wagonSide', unknown>;
 }

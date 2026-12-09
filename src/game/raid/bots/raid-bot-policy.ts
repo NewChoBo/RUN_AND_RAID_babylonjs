@@ -1,13 +1,13 @@
-import type { RaidPoint, RaidRunner, Skill } from '../raid-view.ts';
+import type { CombatPoint, CombatantView, Skill } from '../../combat/combat-state.ts';
 
 export interface RaidBotContext {
-  readonly runner: RaidRunner;
-  readonly partner: RaidRunner;
-  readonly combatants: readonly RaidRunner[];
+  readonly runner: CombatantView;
+  readonly partner: CombatantView;
+  readonly combatants: readonly CombatantView[];
   readonly tick: number;
-  readonly target?: RaidRunner;
+  readonly target?: CombatantView;
   readonly distance: number;
-  readonly nearest?: RaidRunner;
+  readonly nearest?: CombatantView;
   readonly nearestDistance: number;
   readonly needsEvasion: boolean;
   readonly openingRange: { readonly range: number; readonly radius: number };
@@ -17,7 +17,7 @@ export interface RaidBotContext {
 type RaidBotAim =
   | { readonly kind: 'ally'; readonly slot: number }
   | { readonly kind: 'toward' }
-  | { readonly kind: 'away'; readonly from: RaidPoint };
+  | { readonly kind: 'away'; readonly from: CombatPoint };
 
 interface RaidBotSkillIntent {
   readonly eligible?: boolean;

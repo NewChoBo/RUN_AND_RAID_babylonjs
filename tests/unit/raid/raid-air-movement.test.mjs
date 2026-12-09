@@ -1,15 +1,12 @@
-import { resolveCombatJump } from '../../../src/game/combat/combatant-height.ts';
+import { resolveCombatJump, combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RaidMatch, raidRunnerHeight, HEROES } from '../../../src/game/raid/raid-match.ts';
+import { HEROES, heroDefinition } from '../../../src/game/heroes/hero-catalog.ts';
+import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
-import { raidHeroDefinition } from '../../../src/game/raid/heroes/hero-catalog.ts';
-import {
-  hasAirJump,
-  isJetFiring,
-  RAID_JUMP_BEHAVIOR,
-  RAID_JUMP_TICKS,
-} from '../../../src/game/raid/movement/air-movement.ts';
+import { PAWN_JUMP_BEHAVIOR } from '../../../src/game/pawn/movement/air-movement.ts';
+import { hasAirJump, isJetFiring } from '../../../src/game/combat/movement/air-movement.ts';
+import { RAID_JUMP_TICKS } from '../../../src/game/raid/movement/air-movement.ts';
 import { hofTuning } from '../../../src/game/heroes/hof/tuning.ts';
 
 const JET_CAPACITY = hofTuning.jet.capacity;
@@ -30,26 +27,26 @@ test('Longshot jumps again from the current height once per landing and rolls af
   const { match, r, step } = practice('longshot');
   assert.ok(match.jump(0));
   step(11);
-  const apex = raidRunnerHeight(r);
+  const apex = combatantHeight(r);
   assert.ok(Math.abs(apex - 3.2) < 1e-6);
   assert.ok(match.jump(0));
-  assert.equal(raidRunnerHeight(r), apex);
+  assert.equal(combatantHeight(r), apex);
   assert.equal(match.jump(0), false);
   step(11);
-  assert.ok(Math.abs(raidRunnerHeight(r) - 2 * apex) < 1e-6);
+  assert.ok(Math.abs(combatantHeight(r) - 2 * apex) < 1e-6);
   step(30);
   assert.equal(r.air, null);
   assert.ok(match.jump(0));
   step(7);
   assert.ok(match.jump(0));
   step(2);
-  assert.ok(raidRunnerHeight(r) > 0);
+  assert.ok(combatantHeight(r) > 0);
   assert.equal(match.cast(0, 2), false);
   while (r.air) step(1);
   assert.ok(match.move(0, 1, 0));
   assert.ok(match.cast(0, 2));
   assert.equal(r.air, null);
-  assert.equal(raidRunnerHeight(r), 0);
+  assert.equal(combatantHeight(r), 0);
   assert.equal(match.jump(0), false);
   const normal = practice('hammer');
   assert.ok(normal.match.jump(0));
@@ -58,7 +55,7 @@ test('Longshot jumps again from the current height once per landing and rolls af
 
 test('a jump profile can grant three jumps and resets the count after landing', () => {
   const { match, r, step } = practice('hammer');
-  Object.assign(r, { [RAID_JUMP_BEHAVIOR]: resolveCombatJump({ maxJumps: 3 }, r.tickRate) });
+  Object.assign(r, { [PAWN_JUMP_BEHAVIOR]: resolveCombatJump({ maxJumps: 3 }, r.tickRate) });
   assert.equal(hasAirJump(r), false);
   for (let used = 1; used <= 3; used++) {
     assert.ok(match.jump(0));
@@ -66,7 +63,7 @@ test('a jump profile can grant three jumps and resets the count after landing', 
     assert.equal(hasAirJump(r), used < 3);
   }
   assert.equal(match.jump(0), false);
-  assert.ok(Math.abs(raidRunnerHeight(r) - 9.6) < 1e-6);
+  assert.ok(Math.abs(combatantHeight(r) - 9.6) < 1e-6);
   while (r.air) step(1);
   assert.ok(match.jump(0));
   assert.equal(hasAirJump(r), true);
@@ -74,7 +71,7 @@ test('a jump profile can grant three jumps and resets the count after landing', 
 
 test('Alice and Kaiken use one jump, with input disabled while their ultimate is active', () => {
   for (const hero of ['alice', 'kaiken']) {
-    assert.equal(raidHeroDefinition(hero).jump, undefined);
+    assert.equal(heroDefinition(hero).jump, undefined);
     const { match, r, step } = practice(hero);
     assert.ok(match.jump(0));
     assert.equal(match.jump(0), false);
@@ -110,10 +107,10 @@ test('Rolling Shot reaches the double-jump apex', () => {
   step(RAID_JUMP_TICKS / 2);
   assert.ok(match.jump(0));
   step(RAID_JUMP_TICKS / 2);
-  const doubleJumpApex = raidRunnerHeight(r);
+  const doubleJumpApex = combatantHeight(r);
   while (r.air) step(1);
 
-  function rollingShotApex({ match, r, step }, height = raidRunnerHeight) {
+  function rollingShotApex({ match, r, step }, height = combatantHeight) {
     assert.ok(match.cast(0, 2));
     let peak = height(r);
     const ticks = r.dash.ticks;
@@ -135,7 +132,7 @@ test('Rolling Shot rises and falls continuously', () => {
   assert.ok(current.match.cast(0, 2));
   const samples = [];
   for (let tick = 0; tick <= 36; tick++) {
-    samples.push(raidRunnerHeight(current.r));
+    samples.push(combatantHeight(current.r));
     current.step(1);
   }
   assert.ok(samples[8] > 0 && samples[8] < samples[12]);
@@ -160,10 +157,10 @@ test('Hof spends fuel only under thrust, can release and resume, and refills on 
   assert.ok(match.jump(0, true));
   step(released);
   assert.equal(r.jetFuel, 0);
-  assert.equal(raidRunnerHeight(r), 5);
+  assert.equal(combatantHeight(r), 5);
   assert.equal(match.jump(0, true), false);
   while (r.air) step(1);
-  assert.equal(raidRunnerHeight(r), 0);
+  assert.equal(combatantHeight(r), 0);
   assert.equal(r.jetFuel, 0);
   step(119);
   assert.equal(r.jetFuel, 59.5);

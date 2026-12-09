@@ -13,7 +13,7 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { HERO_IDS, PRACTICE_HERO_IDS } from '../../../src/game/raid/heroes/hero-id.ts';
+import { HERO_IDS, PRACTICE_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
 import { outfitCatalog } from '../../../src/content/characters/catalogs/battle-outfits.ts';
 import { characterFallbackModel } from '../../../src/content/characters/catalogs/character-assets.ts';
 import { equipFallbackHero } from '../../../src/platform/browser/babylon/actors/hero-equipment.ts';

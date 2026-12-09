@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mockPhoton } from './photon-peer.mjs';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
-import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement-input.ts';
+import { movementInput } from '../../../src/game/combat/movement/movement-input.ts';
 import { RaidRoom } from '../../../src/platform/photon/raid/raid-room.ts';
 
 const seats = ['hof', 'hammer', 'flare', 'alice'].map((hero, index) => ({
@@ -69,7 +69,7 @@ test('pausing clears pending actions and releases held steering and flight on th
   const host = new RaidRound(seats);
   const peer = new RaidRound(seats);
   const hub = host.match.combatants[host.slot(1)];
-  host.enqueue(1, { seq: 1, action: 'move', payload: raidMovementInput(1, 0, true) });
+  host.enqueue(1, { seq: 1, action: 'move', payload: movementInput(1, 0, true) });
   host.enqueue(1, { seq: 2, action: 'jump', payload: true });
   assert.ok(peer.replay(host.advance(1)));
   assert.equal(hub.side, 1);

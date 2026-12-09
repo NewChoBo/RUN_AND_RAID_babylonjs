@@ -1,6 +1,6 @@
 import { wagonContact } from '../../arena/wagon.ts';
 import type { RaidBotPolicy } from '../raid-bot-policy.ts';
-import { distance } from '../../raid-rules.ts';
+import { planarDistance } from '../../../../shared/math.ts';
 import { hofTurretView } from '../../../heroes/hof/hof-turret-view.ts';
 import { hofTuning } from '../../../heroes/hof/tuning.ts';
 
@@ -20,8 +20,8 @@ export const hofBot: RaidBotPolicy = ({
       3: {
         eligible: turrets.some(
           (turret) =>
-            distance(turret, wagonContact(turret, tick)) <= reach ||
-            enemies.some((enemy) => distance(turret, enemy) <= reach),
+            planarDistance(turret, wagonContact(turret, tick)) <= reach ||
+            enemies.some((enemy) => planarDistance(turret, enemy) <= reach),
         ),
       },
     },

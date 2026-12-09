@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { lightningAffinity } from '../../../src/game/heroes/jade/tuning.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
@@ -63,7 +63,7 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
   assert.equal(shot.x, target.x);
   assert.ok(shot.height > 1, 'flight follows the jumping target');
   assert.equal(other.hp, otherHp);
-  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 80));
+  assert.equal(target.hp, hp - championDamage(target.hero, 'magic', 80));
   assert.equal(target.slows[0].percent, 6);
   assert.equal(target.slowed, 30);
   assert.equal(caster.lastStrike, target.slot);
@@ -120,7 +120,7 @@ test('a launched lance survives its caster and drops a knocked-out target withou
     } else {
       assert.equal(match.homingShots.length, 1);
       untilImpact(match);
-      assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 80));
+      assert.equal(target.hp, hp - championDamage(target.hero, 'magic', 80));
     }
   }
 });
@@ -146,8 +146,8 @@ test('a second cast can launch while the first target runs outside cast range', 
     ],
   );
   for (let i = 0; i < 15; i++) match.step();
-  assert.equal(first.hp, hp[0] - raidChampionDamage(first.hero, 'magic', 80));
-  assert.equal(second.hp, hp[1] - raidChampionDamage(second.hero, 'magic', 80));
+  assert.equal(first.hp, hp[0] - championDamage(first.hero, 'magic', 80));
+  assert.equal(second.hp, hp[1] - championDamage(second.hero, 'magic', 80));
   assert.equal(caster.heroView.iceCrystals, 3);
   assert.equal(match.homingShots.length, 0);
 });
@@ -174,7 +174,7 @@ test('host and peer replay each moving Ice Lance pose and apply the same single 
   assert.equal(impact, 1);
   assert.equal(
     host.match.combatants[target].hp,
-    hp - raidChampionDamage(host.match.combatants[target].hero, 'magic', 80, lightningAffinity),
+    hp - championDamage(host.match.combatants[target].hero, 'magic', 80, lightningAffinity),
   );
   assert.equal(peer.match.homingShots.length, 0);
 });

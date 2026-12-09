@@ -9,9 +9,8 @@ import {
   stageIds,
 } from '../../../src/content/combat/hero-sounds/catalog.ts';
 import { usesSteering } from '../../../src/game/combat/skills/skill-input.ts';
-import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
+import { loadHeroes, heroSkill } from '../../../src/game/heroes/hero-catalog.ts';
 import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
-import { raidSkill } from '../../../src/game/raid/heroes/hero-catalog.ts';
 import { RAID_FRONT_Z, RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RAID_HZ } from '../../../src/game/raid/raid-rules.ts';
 import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
@@ -66,7 +65,7 @@ function heardAfterCast(hero, skill, shield) {
   });
   const [player, ally, target, other] = match.combatants;
   const cast = (key) => {
-    const rule = raidSkill(hero, key);
+    const rule = heroSkill(hero, key);
     if (rule.kind === 'target') return match.cast(0, key, target.slot);
     if (rule.kind === 'ward') return match.cast(0, key, 0);
     if (rule.kind === 'field' || rule.kind === 'leap')
@@ -93,7 +92,7 @@ function heardAfterCast(hero, skill, shield) {
   const sounds = createCombatSounds(RAID_HZ, () => 0);
   sounds.skipPast(match, 0);
   if (hero === 'froze' && skill === 1 && cast(0)) step(66);
-  if (raidSkill(hero, skill).requiresJump) {
+  if (heroSkill(hero, skill).requiresJump) {
     match.jump(0);
     step(9);
   }

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidRageDamageToFull, raidRageGain } from '../../../src/content/raid/balance/rage.ts';
-import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
+import { rageDamageToFull, rageGain } from '../../../src/content/combat/hero-rage.ts';
+import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { RaidHitResolution } from '../../../src/game/raid/combat/hit-resolution.ts';
-import { ORIGINAL_HERO_IDS } from '../../../src/game/raid/heroes/hero-id.ts';
-import { HEROES, RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
+import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
+import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 
 function combat(heroes) {
@@ -25,12 +26,12 @@ test('each original runner charges at its own configured rate from the same hit'
     hits.enqueue({ from: null, target: 0, amount: 12 });
     hits.resolve(1);
     assert.equal(HEROES[hero].hp - victim.hp, 12);
-    assert.equal(victim.rage, raidRageGain(hero, 12), hero);
+    assert.equal(victim.rage, rageGain(hero, 12), hero);
     if (hero === 'magnus') {
       assert.equal(victim.rage, 0);
     } else {
       assert.ok(victim.rage > 0, hero);
-      assert.ok(raidRageDamageToFull(hero) > HEROES[hero].hp, hero + ' fills in a single life');
+      assert.ok(rageDamageToFull(hero) > HEROES[hero].hp, hero + ' fills in a single life');
       rates.add(victim.rage);
     }
   }
@@ -51,18 +52,18 @@ test('barriers, mitigation and overkill charge only HP lost while kill and assis
   hits.enqueue({ from: attacker.slot, target: victim.slot, amount: 12 });
   hits.resolve(2);
   assert.equal(victim.hp, 5);
-  assert.equal(victim.rage, raidRageGain(victim.hero, 2));
+  assert.equal(victim.rage, rageGain(victim.hero, 2));
   hits.enqueue({ from: finisher.slot, target: victim.slot, amount: 1000, skill: 3 });
   hits.enqueue({ from: attacker.slot, target: victim.slot, amount: 40 });
   hits.resolve(3);
   assert.equal(victim.hp, 0);
-  assert.equal(victim.rage, raidRageGain(victim.hero, 2) + raidRageGain(victim.hero, 5));
+  assert.equal(victim.rage, rageGain(victim.hero, 2) + rageGain(victim.hero, 5));
   assert.deepEqual([attacker.assists, finisher.kills, attacker.rage, finisher.rage], [1, 1, 0, 0]);
 });
 
 test('single-HP hits and larger hits fill at the same cumulative HP loss across heals', () => {
   const hero = 'froze';
-  const threshold = raidRageDamageToFull(hero);
+  const threshold = rageDamageToFull(hero);
   const { combatants, hits } = combat([hero, hero]);
   let batch = 0;
   for (let tick = 1; tick < threshold; tick++) {
@@ -110,15 +111,14 @@ test('Rildin counter rank multiplies the first blocked hit, with normal charge f
     const ordinaryDamage = HEROES[guard.hero].hp - guard.hp;
     assert.equal(
       ordinaryDamage,
-      raidChampionDamage(guard.hero, 'unconfirmed', HEROES[second.hero].power * 3),
+      championDamage(guard.hero, 'unconfirmed', HEROES[second.hero].power * 3),
     );
     const parriedDamage = HEROES[first.hero].power * 3;
     assert.equal(
       guard.rage,
       Math.min(
         100,
-        raidRageGain(guard.hero, parriedDamage * multiplier) +
-          raidRageGain(guard.hero, ordinaryDamage),
+        rageGain(guard.hero, parriedDamage * multiplier) + rageGain(guard.hero, ordinaryDamage),
       ),
     );
   }
@@ -132,7 +132,7 @@ test('the Bunny Girl stat option increases Swift’s incoming charge by 20 perce
     match.step();
     assert.equal(
       HEROES[hero].hp - match.combatants[0].hp,
-      raidChampionDamage(hero, 'unconfirmed', HEROES.rend.power * 3),
+      championDamage(hero, 'unconfirmed', HEROES.rend.power * 3),
     );
     return match.combatants[0].rage;
   }

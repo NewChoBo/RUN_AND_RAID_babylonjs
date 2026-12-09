@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FreeCamera, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
-import { raidRunnerHeight } from '../../../src/game/raid/movement/runner-motion.ts';
+import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import { wagonCenter } from '../../../src/game/raid/arena/wagon.ts';
 import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
@@ -47,11 +47,7 @@ test('the focus pointer follows its marked enemy above the health bar, changes t
   positions[giant.slot] = { x: 3, z: 24 };
   giant.jumping = 8;
   draw();
-  assert.deepEqual(marker.position.asArray(), [
-    3,
-    restingHeight + raidRunnerHeight(giant, 0.5),
-    24,
-  ]);
+  assert.deepEqual(marker.position.asArray(), [3, restingHeight + combatantHeight(giant, 0.5), 24]);
   assert.equal(marker.scaling.x, nearSize);
   draw(match, assassin.slot);
   assert.equal(marker.isEnabled(), false);

@@ -6,7 +6,7 @@
 - [FX 재현율(규칙 93)](SKILL-FIDELITY-STATUS.md#fx-재현율)
 - [규칙 89 거리별 판정 원본](SKILL-MEASUREMENTS-V89.csv) · [Babylon 연출 대조](ATTACK-EFFECTS.md)
 
-17명의 패시브 17칸과 액티브 72칸을 다뤘다. 매그너스는 모드마다 Q·W·E·R 네 칸을 세고 패시브는 한 번만 셌다. 주자 이름을 누르면 운영진 스킬표가 열린다. 캐릭터 역할이 확인되지 않아 기존 기술을 빌린 모델 13종과 연습용 주자 3명은 집계에서 제외했다. [주자 등록 목록](../../src/game/raid/heroes/hero-id.ts) · [스킬 이름·슬롯 원본](../../src/content/characters/catalogs/official-guides.ts) · [경기 구현](../../src/game/raid/heroes/hero-catalog.ts)
+17명의 패시브 17칸과 액티브 72칸을 다뤘다. 매그너스는 모드마다 Q·W·E·R 네 칸을 세고 패시브는 한 번만 셌다. 주자 이름을 누르면 운영진 스킬표가 열린다. 캐릭터 역할이 확인되지 않아 기존 기술을 빌린 모델 13종과 연습용 주자 3명은 집계에서 제외했다. [주자 등록 목록](../../src/game/heroes/hero-id.ts) · [스킬 이름·슬롯 원본](../../src/content/characters/catalogs/official-guides.ts) · [경기 구현](../../src/game/raid/heroes/hero-catalog.ts)
 
 ## 해머·롱샷·카이켄·프로즈·제이드·드리즈
 

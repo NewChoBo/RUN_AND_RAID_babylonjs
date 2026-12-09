@@ -9,12 +9,13 @@ import {
 import { isGearPage } from '#content/items/gear-pages.ts';
 import { raidSpawn, raidTeamOfSlot } from '#content/raid/session/match-format.ts';
 import { createCombatRoster } from '../../combat/combat-roster.ts';
-import { raidHeroDefinition, raidBattleStats } from '../heroes/hero-catalog.ts';
+import { heroDefinition, heroBattleStats } from '../../heroes/hero-catalog.ts';
 import type { HeroStats } from '../../heroes/hero-definition.ts';
-import type { RaidHero } from '../heroes/hero-id.ts';
-import { RAID_HZ, raidTicksAtRate, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
+import type { HeroId } from '../../heroes/hero-id.ts';
+import { authoredTicksAtRate } from '../../session/tick-time.ts';
+import { RAID_HZ, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 
-function battleLoadout(hero: RaidHero, selected: RaidBattleLoadout | undefined): RaidBattleLoadout {
+function battleLoadout(hero: HeroId, selected: RaidBattleLoadout | undefined): RaidBattleLoadout {
   if (!selected) return normalizeRaidRageLoadout(hero, selected);
   const ranks: SkillRanks | undefined = isSkillRanks(selected.ranks)
     ? [...selected.ranks]
@@ -33,7 +34,7 @@ function battleLoadout(hero: RaidHero, selected: RaidBattleLoadout | undefined):
   };
 }
 export function createRaidRunnerRoster(
-  hero: RaidHero | readonly RaidHero[],
+  hero: HeroId | readonly HeroId[],
   loadouts: readonly RaidBattleLoadout[],
   statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
   tickRate = RAID_HZ,
@@ -51,11 +52,11 @@ export function createRaidRunnerRoster(
     heroes.map((id, slot) => {
       const rageLoadout = battleLoadout(id, loadouts[slot]);
       const modifiers = draftModifiers(id, rageLoadout);
-      const stats = { ...raidBattleStats(id, modifiers), ...statOverrides?.[slot] };
-      stats.cooldown = raidTicksAtRate(stats.cooldown, tickRate);
+      const stats = { ...heroBattleStats(id, modifiers), ...statOverrides?.[slot] };
+      stats.cooldown = authoredTicksAtRate(stats.cooldown, tickRate);
       return {
         hero: id,
-        definition: raidHeroDefinition(id),
+        definition: heroDefinition(id),
         team: raidTeamOfSlot(slot),
         position: raidSpawn(slot),
         stats,

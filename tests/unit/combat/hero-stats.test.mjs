@@ -1,4 +1,4 @@
-import { championDamage as raidChampionDamage } from '#content/combat/hero-defenses.ts';
+import { championDamage } from '#content/combat/hero-defenses.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFENSE_GRADES, heroDefensePercent } from '../../../src/content/combat/hero-defenses.ts';
@@ -289,5 +289,5 @@ test('the original formulas use skill rank and the appropriate equipment bonus',
 
   const abyss = measureHeroSkills('abyss', { loadout: { ranks: [1, 1, 4] } });
   assert.equal(abyss.skills[2].hitCount, 4);
-  assert.equal(raidChampionDamage('theresa', 'magic', 1000, { magicResistance: 8 }), 674);
+  assert.equal(championDamage('theresa', 'magic', 1000, { magicResistance: 8 }), 674);
 });

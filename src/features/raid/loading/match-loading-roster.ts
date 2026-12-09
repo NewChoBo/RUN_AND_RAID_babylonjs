@@ -1,6 +1,6 @@
 import { getLocale, t } from '#content/locales/locale.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 
 export interface LoadingPlayer {
   slot: number;
@@ -10,7 +10,7 @@ export interface LoadingPlayer {
 }
 
 export function matchLoadingRoster(
-  heroes: readonly RaidHero[],
+  heroes: readonly HeroId[],
   humans: LoadingPlayer[],
   self: number,
 ) {

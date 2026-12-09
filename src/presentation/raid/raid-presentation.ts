@@ -1,15 +1,15 @@
 import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
-import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
+import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import { raidCameraRig, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
-import { raidGroundPointAfter, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import {
-  raidHasWagon,
-  type RaidAim,
-  type RaidHealthChange,
-  type RaidPoint,
-  type RaidTarget,
-  type RaidView,
-} from '#game/raid/raid-view.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
+import type {
+  CombatAim,
+  HealthChange,
+  CombatPoint,
+  CombatTarget,
+} from '#game/combat/combat-state.ts';
+import { raidHasWagon, type RaidView } from '#game/raid/raid-view.ts';
 import { createRaidEndingView, raidVisualRunnerPosition } from './raid-ending-view.ts';
 import { raidImpactCameraLift } from './raid-camera-impact.ts';
 import { presentRaidTakeoffs } from './raid-jump-view.ts';
@@ -58,7 +58,7 @@ function raidRenderFrame(
     wagonActive,
     wagonHitAge: frameTick - lastWagonHit,
     wreckTicks: match.result?.reason === 'destruction' ? endingTicks : undefined,
-    targetPoint(from: number, target: RaidTarget): RaidPoint | undefined {
+    targetPoint(from: number, target: CombatTarget): CombatPoint | undefined {
       if (typeof target === 'number') {
         const runner = view.combatants[target];
         if (!runner || runner.respawn || target === from) return;
@@ -73,7 +73,7 @@ function raidRenderFrame(
   };
 }
 
-type DrawRaidFrame = (frame: RaidPresentationFrame, aim: RaidAim | null) => void;
+type DrawRaidFrame = (frame: RaidPresentationFrame, aim: CombatAim | null) => void;
 type SampleAim = (frame: RaidFrameSample, refresh: () => void) => void;
 export type RaidFrameSample = ReturnType<typeof raidRenderFrame> & {
   dt: number;
@@ -86,7 +86,7 @@ export type RaidFrameSample = ReturnType<typeof raidRenderFrame> & {
   fogOffset: number;
 };
 export type RaidPresentationFrame = RaidFrameSample & {
-  aimKind: RaidAim['kind'] | undefined;
+  aimKind: CombatAim['kind'] | undefined;
   aimFacing: number | undefined;
 };
 
@@ -97,10 +97,10 @@ export function createRaidPresentation(
 ) {
   let match: RaidView | undefined;
   let ending: { final: RaidView; sample: ReturnType<typeof createRaidEndingView> } | undefined;
-  let aim: RaidAim | null = null;
+  let aim: CombatAim | null = null;
   const chaseRig = raidCameraRig();
   let rig = chaseRig;
-  function showAim(next: RaidAim | null) {
+  function showAim(next: CombatAim | null) {
     aim = next;
   }
   function present(
@@ -156,7 +156,7 @@ export function createRaidPresentation(
       {
         ...sample,
         aimKind: aim?.kind,
-        aimFacing: aim && !final.result ? raidAimFacing(aim) : undefined,
+        aimFacing: aim && !final.result ? combatAimFacing(aim) : undefined,
       },
       aim,
     );
@@ -217,7 +217,7 @@ export function createRaidPresentation(
 }
 
 export function raidHealthAnchor(
-  change: RaidHealthChange,
+  change: HealthChange,
   view: RaidView | undefined,
   runnerHeight: (slot: number) => number,
 ) {
@@ -229,7 +229,7 @@ export function raidHealthAnchor(
   return {
     x: recipient?.x ?? change.x,
     y:
-      (recipient ? raidRunnerHeight(recipient) : change.elevation) +
+      (recipient ? combatantHeight(recipient) : change.elevation) +
       (typeof change.target === 'number' ? runnerHeight(change.target) : 3.75),
     z: recipient?.z ?? change.z,
   };
