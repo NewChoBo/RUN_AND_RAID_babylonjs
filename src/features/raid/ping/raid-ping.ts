@@ -177,7 +177,7 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
         portrait.dataset.hero = enemy.hero;
         portrait.replaceChildren();
         addPickFace(portrait, enemy.hero);
-        button.title = t('raid', intent) + ' · ' + t('raid', enemy.hero);
+        button.title = t('raid', intent) + ' · ' + t('combat', enemy.hero);
         button.setAttribute('aria-label', button.title);
       }
     },

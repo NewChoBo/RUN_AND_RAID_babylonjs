@@ -100,7 +100,7 @@ export function openFieldPicker(
     }
   }
   for (const hero of heroes) {
-    const button: HTMLButtonElement = uiButton(t('raid', hero), {
+    const button: HTMLButtonElement = uiButton(t('combat', hero), {
       action: () => void start(hero, button),
     });
     const face = document.createElement('img');

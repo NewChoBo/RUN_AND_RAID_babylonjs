@@ -33,7 +33,7 @@ export function perspectiveLabel(source: OriginalScene) {
   const { hero, relation } = source.perspective;
   const viewer = ORIGINAL_HERO_IDS.find((id) => id === hero);
   if (!viewer || (relation !== 'ally' && relation !== 'enemy')) return;
-  return `${relation === 'ally' ? '아군' : '상대'} ${ko.raid[viewer]} 시점`;
+  return `${relation === 'ally' ? '아군' : '상대'} ${ko.combat[viewer]} 시점`;
 }
 
 export function originalLink(

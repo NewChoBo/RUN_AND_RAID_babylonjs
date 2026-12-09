@@ -90,7 +90,7 @@ export function createRaidLobby(
       bot.hidden = true;
       bot.setAttribute('aria-label', t('raid', 'botRunnerForSeat', { seat: team }));
       bot.add(new Option(t('raid', 'botAutoRunner'), ''));
-      for (const hero of ORIGINAL_HERO_IDS) bot.add(new Option(t('raid', hero), hero));
+      for (const hero of ORIGINAL_HERO_IDS) bot.add(new Option(t('combat', hero), hero));
       bot.onchange = () => {
         botPicks[botIndex] = isOriginalRaidHero(bot.value) ? bot.value : undefined;
         paint();
@@ -272,7 +272,7 @@ export function createRaidLobby(
       if (current) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
       name.textContent = ownSeat
-        ? team + ' · ' + t('raid', 'you')
+        ? team + ' · ' + t('combat', 'you')
         : botHero
           ? team + ' · ' + t('raid', 'bot')
           : team;
@@ -283,8 +283,8 @@ export function createRaidLobby(
         const label = skin
           ? locale === 'ko'
             ? skin
-            : skin + ' ' + t('raid', hero)
-          : t('raid', hero);
+            : skin + ' ' + t('combat', hero)
+          : t('combat', hero);
         runner.textContent = runner.title = label;
         setRunnerArt(image, hero, true, outfit);
         image.classList.toggle('tentative-art', !seat?.hero && !botHero);
@@ -321,14 +321,14 @@ export function createRaidLobby(
           ? t('raid', 'pickTaken')
           : ''
         : t('raid', 'pickUnavailable');
-      card.title = status ? t('raid', hero) + ' · ' + status : t('raid', hero);
+      card.title = status ? t('combat', hero) + ' · ' + status : t('combat', hero);
       card.setAttribute('aria-label', card.title);
       card.setAttribute('aria-pressed', String(hero === preview));
     }
     const kit = heroKit(preview);
     const catalogued = hasDraftCatalog(preview);
-    heroName.textContent = t('raid', preview);
-    moreTitle.textContent = t('raid', preview) + ' · ' + t('ui', 'championDetails');
+    heroName.textContent = t('combat', preview);
+    moreTitle.textContent = t('combat', preview) + ' · ' + t('ui', 'championDetails');
     if (guide.dataset.hero !== preview) {
       guide.dataset.hero = preview;
       guide.open = false;
@@ -341,8 +341,8 @@ export function createRaidLobby(
       else {
         kitTitle.textContent =
           kit !== hero
-            ? t('raid', 'borrowedKit') + ' · ' + t('raid', kit)
-            : t('raid', 'practiceRunner') + ' · ' + t('raid', hero);
+            ? t('raid', 'borrowedKit') + ' · ' + t('combat', kit)
+            : t('raid', 'practiceRunner') + ' · ' + t('combat', hero);
         kitPanel.append(skills);
       }
       skills.replaceChildren();
@@ -372,9 +372,9 @@ export function createRaidLobby(
           names.forEach((name, index) => row.append(skillLabel(hero, start + index, name)));
           originalSkills.append(row);
         };
-        guideRow(original.skills, 1, original.shieldMode && t('raid', 'magnusBattle'));
+        guideRow(original.skills, 1, original.shieldMode && t('combat', 'magnusBattle'));
         if (original.shieldMode) {
-          guideRow(original.shieldMode, 5, t('raid', 'magnusFury'));
+          guideRow(original.shieldMode, 5, t('combat', 'magnusFury'));
         }
         source.href = 'https://cafe.naver.com/runandraid/' + original.article;
       }
@@ -384,8 +384,10 @@ export function createRaidLobby(
     if (more.open) void statSheet.show(preview, { modifiers, loadout: currentLoadout });
     detail.textContent =
       kit === preview
-        ? t('raid', `${kit}Info`)
-        : t('raid', 'borrowedKitFrom', { name: t('raid', kit) }) + ' ' + t('raid', `${kit}Info`);
+        ? t('combat', `${kit}Info`)
+        : t('raid', 'borrowedKitFrom', { name: t('combat', kit) }) +
+          ' ' +
+          t('combat', `${kit}Info`);
     lock.textContent = t('ui', mine ? 'cancelReady' : 'readyUp');
     lock.disabled =
       !mine && ((!!clock && active !== self) || seats.some((s) => s.hero === preview));
@@ -494,7 +496,7 @@ export function createRaidLobby(
       const n = pickNumber(seats.findIndex((seat) => seat.actor === actor));
       const name = n ? t('ui', 'pickSeat', { n }) : t('ui', 'chatPlayer', { actor });
       chat.append(
-        actor === self ? t('raid', 'you') + ' · ' + name : name,
+        actor === self ? t('combat', 'you') + ' · ' + name : name,
         text,
         channel,
         actor === self,

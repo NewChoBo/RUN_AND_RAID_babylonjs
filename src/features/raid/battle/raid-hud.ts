@@ -78,7 +78,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const updateRunnerStatus = createCombatStatus(root);
   let castHero: RaidHero | undefined;
   let castShield = false;
-  const castBar = createCombatCastGauge<Skill>(root, t('raid', 'casting'), (image, skill) => {
+  const castBar = createCombatCastGauge<Skill>(root, t('combat', 'casting'), (image, skill) => {
     if (castHero) setSkillIcon(image, castHero, battleIconIndex(castHero, skill, castShield));
   });
   const settingsButton = hudButton(root, '', actions.openSettings);
@@ -125,7 +125,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const deck = element('div', root);
   deck.className = 'raid-deck';
   const ping = createRaidPing(deck, actions.ping);
-  const jumpControl = createCombatJumpButton(deck, t('raid', 'jump'), actions.jump);
+  const jumpControl = createCombatJumpButton(deck, t('combat', 'jump'), actions.jump);
   const { button: jump, release: releaseJump, setHidden: setAiming } = jumpControl;
   jump.classList.add('raid-jump');
   let tutorialInput = raidTutorialControls();
@@ -159,7 +159,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     setAiming(aiming !== null || aimPad.skill !== null);
     jumpControl.setHoldControl(runner.jetFuel !== undefined);
     const nextLabel = t(
-      'raid',
+      'combat',
       runner.jetFuel !== undefined ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump',
     );
     jumpControl.show(nextLabel, jetFuelShare(runner));

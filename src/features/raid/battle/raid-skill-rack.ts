@@ -74,11 +74,11 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
       const typeLabel = paintSkillAimKind(b, status.kind);
       const skillName = kitSkillName(heroKit(runner.hero), slot);
       let label = skillName;
-      if (status.land) label = t('raid', 'valletLand');
+      if (status.land) label = t('combat', 'valletLand');
       else if (status.cancelActive) label = t('raid', 'cancelSkill');
       else if (runner.heroView.shieldMode)
         label = t(
-          'raid',
+          'combat',
           (['magnusCharge', 'magnusTaunt', 'magnusCry', 'magnusBattle'] as const)[slot],
         );
       if (name.textContent !== label) name.textContent = label;

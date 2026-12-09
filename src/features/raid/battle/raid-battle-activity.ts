@@ -33,12 +33,12 @@ function raidKillEntry(
   const helper = assists[0];
   const victimHero = view.combatants[victim]!.hero;
   const event = t('raid', 'knockoutFeedEntry', {
-    attacker: killer ? t('raid', killer.hero) : t('raid', 'knockoutBoss'),
-    victim: t('raid', victimHero),
+    attacker: killer ? t('combat', killer.hero) : t('raid', 'knockoutBoss'),
+    victim: t('combat', victimHero),
   });
   const support = assists.length
     ? t('raid', 'knockoutFeedAssists', {
-        names: assists.map((slot) => t('raid', view.combatants[slot]!.hero)).join(', '),
+        names: assists.map((slot) => t('combat', view.combatants[slot]!.hero)).join(', '),
       })
     : '';
   return {
@@ -112,7 +112,7 @@ export function createRaidBattleActivity(root: HTMLElement) {
         'aria-label',
         t('raid', side === 'ally' ? 'allyRespawns' : 'enemyRespawns') +
           ' · ' +
-          t('raid', 'runnerRespawn', { name: t('raid', runner.hero), seconds }),
+          t('raid', 'runnerRespawn', { name: t('combat', runner.hero), seconds }),
       );
     }
     for (const [slot, card] of cards) {

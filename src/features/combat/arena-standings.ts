@@ -44,22 +44,22 @@ function standingsTable(
       row.dataset.slot = String(p.slot);
       const name = element('th', row);
       name.scope = 'row';
-      const labelText = 'P' + (p.slot + 1) + ' · ' + t('raid', p.hero);
+      const labelText = 'P' + (p.slot + 1) + ' · ' + t('combat', p.hero);
       if (onInspectHero) {
         const inspect = element('button', name);
         inspect.type = 'button';
         inspect.className = 'ui-table-row-button';
         inspect.setAttribute(
           'aria-label',
-          t('heroStats', 'inspectHero', { hero: t('raid', p.hero) }),
+          t('heroStats', 'inspectHero', { hero: t('combat', p.hero) }),
         );
         inspect.setAttribute('aria-haspopup', 'dialog');
         inspect.append(labelText);
-        if (p.slot === ownSlot) element('strong', inspect, ' · ' + t('raid', 'you'));
+        if (p.slot === ownSlot) element('strong', inspect, ' · ' + t('combat', 'you'));
         inspect.onclick = () => onInspectHero(p.hero);
       } else {
         name.textContent = labelText;
-        if (p.slot === ownSlot) element('strong', name, ' · ' + t('raid', 'you'));
+        if (p.slot === ownSlot) element('strong', name, ' · ' + t('combat', 'you'));
       }
       cells[p.slot] = stats.map((stat) => element('td', row, String(p[stat])));
     }
@@ -84,7 +84,7 @@ export function mountArenaStandings(
   const { dialog, body } = standingsDialog(parent, t('teamArena', 'standings'));
   const heroDialog = createHeroStatDialog(parent);
   const updateTable = standingsTable(body, players, ownSlot, (hero) => {
-    heroDialog.open(hero, t('raid', hero) + ' · ' + t('heroStats', 'statsHeading'));
+    heroDialog.open(hero, t('combat', hero) + ' · ' + t('heroStats', 'statsHeading'));
   });
   const button = uiButton('', { variant: 'compact', action: open });
   button.classList.add('arena-kda-button');
@@ -110,7 +110,7 @@ export function mountArenaStandings(
       if (button.textContent !== text) {
         button.textContent = text;
         button.title = t('teamArena', 'standings') + ' (Tab)';
-        button.setAttribute('aria-label', button.title + ' · ' + t('raid', 'kda') + ' ' + value);
+        button.setAttribute('aria-label', button.title + ' · ' + t('combat', 'kda') + ' ' + value);
       }
       if (dialog.open) updateTable(players);
     },

@@ -241,7 +241,7 @@ export function deathmatchScenario(
                       kind: active.kind,
                       streak: active.streak,
                       victim: victimHero,
-                      victimName: t('raid', victimHero),
+                      victimName: t('combat', victimHero),
                       leaving: active.leaving,
                       announce: step.triggered?.id === active.id,
                     }

@@ -15,7 +15,7 @@ import './combat-status.css';
 export function createCombatStatus(parent: HTMLElement) {
   const root = element('section', parent);
   root.className = 'combat-status';
-  root.setAttribute('aria-label', t('raid', 'runnerEffects'));
+  root.setAttribute('aria-label', t('combat', 'runnerEffects'));
   root.hidden = true;
   const passive = element('div', root);
   passive.className = 'combat-passive';
@@ -36,16 +36,17 @@ export function createCombatStatus(parent: HTMLElement) {
     }
     if (guide) {
       setSkillIcon(icon, hero, 0);
-      const description = t('raid', `${hero}Info`, {}, '');
+      const description = t('combat', `${hero}Info`, {}, '');
       if (passive.getAttribute('aria-description') !== description)
         passive.setAttribute('aria-description', description);
     }
     const seconds = (ticks: number) =>
       ticks > 0
-        ? t('raid', 'effectSeconds', { seconds: Math.ceil(ticks / combatant.tickRate) })
+        ? t('combat', 'effectSeconds', { seconds: Math.ceil(ticks / combatant.tickRate) })
         : '';
     const effects = combatStatusEntries(view, combatant).map(
-      ({ tone, label, params, ticks }) => [tone, t('raid', label, params), seconds(ticks)] as const,
+      ({ tone, label, params, ticks }) =>
+        [tone, t('combat', label, params), seconds(ticks)] as const,
     );
     root.hidden = !guide && !effects.length;
     list.hidden = !effects.length;

@@ -12,10 +12,10 @@ const alternateNameKeys: Partial<
   Record<
     HeroKit,
     readonly [
-      TranslationKey<'raid'>,
-      TranslationKey<'raid'>,
-      TranslationKey<'raid'>,
-      TranslationKey<'raid'>,
+      TranslationKey<'combat'>,
+      TranslationKey<'combat'>,
+      TranslationKey<'combat'>,
+      TranslationKey<'combat'>,
     ]
   >
 > = {
@@ -25,5 +25,5 @@ const alternateNameKeys: Partial<
 /** The name of the skill a kit has in a slot (or its alternate stance when `shieldMode` is true). */
 export const kitSkillName = (kit: HeroKit, slot: Skill, shieldMode = false) => {
   const alternate = shieldMode ? alternateNameKeys[kit]?.[slot] : undefined;
-  return t('raid', alternate ?? `${kit}${nameKeys[slot]}`);
+  return t('combat', alternate ?? `${kit}${nameKeys[slot]}`);
 };

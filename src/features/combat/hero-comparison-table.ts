@@ -58,7 +58,7 @@ export function createHeroComparisonTable(
           img.decoding = 'async';
           img.src = face;
         }
-        element('span', cell, t('raid', row.hero));
+        element('span', cell, t('combat', row.hero));
       },
     },
     {
@@ -177,7 +177,7 @@ export function createHeroComparisonTable(
   let sortKey: HeroComparisonSortKey = 'hp';
   let sortDir: SortDirection = 'desc';
 
-  const heroName = (hero: HeroComparisonRow['hero']) => t('raid', hero);
+  const heroName = (hero: HeroComparisonRow['hero']) => t('combat', hero);
 
   const table = createSortableTable<HeroComparisonRow, HeroComparisonSortKey>(root, {
     label: t('heroStats', 'compareTitle'),

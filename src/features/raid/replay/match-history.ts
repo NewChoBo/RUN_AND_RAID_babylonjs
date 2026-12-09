@@ -46,7 +46,7 @@ const columns: readonly [heading: string, className?: string, compactHeading?: s
   [t('raid', 'runner')],
   [t('ui', 'historyDate')],
   [t('raid', 'resultTime'), undefined, t('ui', 'historyDurationShort')],
-  [t('raid', 'kda'), 'history-kda', 'K / D / A'],
+  [t('combat', 'kda'), 'history-kda', 'K / D / A'],
   [t('ui', 'historyMatchVersion'), 'history-version'],
   [t('ui', 'historyReplay'), 'history-replay'],
 ];
@@ -105,7 +105,7 @@ function addRecord(
   clock: Intl.DateTimeFormat,
 ) {
   const runner = record.runners[record.slot]!;
-  const name = t('raid', runner.hero);
+  const name = t('combat', runner.hero);
   const winner = record.result.winner;
   const outcome =
     winner === 'draw' ? 'draw' : winner === (record.slot < 2 ? 0 : 1) ? 'win' : 'lose';

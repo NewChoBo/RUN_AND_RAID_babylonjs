@@ -45,7 +45,7 @@ export function createRaidReplayTimelineView(timeline: RaidReplayTimeline) {
               item,
               outfit && outfit.skin !== 'default'
                 ? outfitName(outfit, getLocale())
-                : t('raid', seat.hero),
+                : t('combat', seat.hero),
             );
           }
           element('span', item, t('ui', 'pickSeat', { n: pick }));

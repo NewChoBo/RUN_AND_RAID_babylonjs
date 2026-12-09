@@ -16,7 +16,7 @@ export function createRaidTrainingHud(
   const label = element('label', panel);
   element('span', label, t('raid', 'trainingChangeHero'));
   const select = element('select', label);
-  for (const hero of ORIGINAL_HERO_IDS) element('option', select, t('raid', hero)).value = hero;
+  for (const hero of ORIGINAL_HERO_IDS) element('option', select, t('combat', hero)).value = hero;
   select.onchange = () => {
     if (isOriginalRaidHero(select.value)) changeHero(select.value);
     select.blur();

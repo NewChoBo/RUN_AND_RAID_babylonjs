@@ -81,7 +81,7 @@ function skills(group: string): readonly GallerySkill[] {
       key: 'P',
       name: getLocale() === 'ko' && passive ? passive : t('ui', 'passiveSlot'),
       icon: skillIconPath(hero, 0),
-      description: t('raid', `${hero}Info`),
+      description: t('combat', `${hero}Info`),
     },
     ...skillSlots.map(([key, suffix], index) => {
       const slot = index as Skill;
@@ -93,7 +93,7 @@ function skills(group: string): readonly GallerySkill[] {
       if (range > 0) details.push(t('aim', 'aimRange', { range: number.format(range) }));
       return {
         key,
-        name: t('raid', `${hero}${suffix}`),
+        name: t('combat', `${hero}${suffix}`),
         icon: skillIconPath(hero, battleIconIndex(hero, slot)),
         description: details.join(' · '),
       };

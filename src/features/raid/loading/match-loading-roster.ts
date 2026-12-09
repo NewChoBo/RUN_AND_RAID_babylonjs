@@ -21,14 +21,14 @@ export function matchLoadingRoster(
     const name =
       player?.name?.trim() ||
       (player ? t('ui', 'chatPlayer', { actor: player.actor }) : t('raid', 'bot'));
-    const champion = t('raid', hero);
+    const champion = t('combat', hero);
     const skin = outfit && outfit.skin !== 'default' ? outfitName(outfit, getLocale()) : '';
     return {
       slot,
       hero,
       outfit,
       champion: skin && !skin.includes(champion) ? skin + ' · ' + champion : skin || champion,
-      player: own ? name + ' · ' + t('raid', 'you') : name,
+      player: own ? name + ' · ' + t('combat', 'you') : name,
     };
   });
 }

@@ -146,7 +146,7 @@
         {@const limits = RAID_CONTROL_RANGES[key]}
         {@const value = drafts[key] ?? preferences[key]}
         <label class="raid-hud-range">
-          <span>{t('raid', label)}</span>
+          <span>{t('combat', label)}</span>
           <input
             type="range"
             min={limits.min}

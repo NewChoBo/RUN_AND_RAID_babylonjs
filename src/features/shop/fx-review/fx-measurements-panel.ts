@@ -105,7 +105,7 @@ export function renderFxMeasurements(
         ),
       ]);
       const table = document.createElement('table');
-      element('caption', table, `시작 거리 ${distance} m · ${ko.raid[hero]}`);
+      element('caption', table, `시작 거리 ${distance} m · ${ko.combat[hero]}`);
       const headings = element('tr', element('thead', table));
       for (const title of [
         '스킬',

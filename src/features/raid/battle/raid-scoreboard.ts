@@ -56,12 +56,12 @@ export function teamCallMessage(view: RaidView, team: Team) {
       : call.target === 'wagon'
         ? t('raid', 'wagonRequest')
         : t('raid', 'attackRequest', {
-            target: t('raid', view.combatants[call.target]!.hero),
+            target: t('combat', view.combatants[call.target]!.hero),
           });
   return {
     text,
     label: t('raid', 'teamMessageFrom', {
-      name: t('raid', view.combatants[call.from]!.hero),
+      name: t('combat', view.combatants[call.from]!.hero),
     }),
   };
 }
@@ -188,7 +188,7 @@ export function createRaidScoreboard(root: HTMLElement) {
       kind: active.kind,
       streak: active.streak,
       victim: victimHero,
-      victimName: t('raid', victimHero),
+      victimName: t('combat', victimHero),
       leaving: active.leaving,
       announce: step.triggered?.id === active.id,
     });
@@ -225,7 +225,7 @@ export function createRaidScoreboard(root: HTMLElement) {
       const count = String(stats[i]);
       if (value.textContent !== count) value.textContent = count;
     });
-    personal.setAttribute('aria-label', t('raid', 'kda') + ' ' + stats.join(' / '));
+    personal.setAttribute('aria-label', t('combat', 'kda') + ' ' + stats.join(' / '));
     [blue, red].forEach((side, i) => {
       const teamId = i ^ runner.team;
       const dmg = Math.min(WAGON_HP, view.damage[teamId]!);

@@ -81,8 +81,8 @@ const attackClips = { basic: '평타', pulse: 'Q', bolt: 'W', field: 'E', fury: 
 const motionChoices = ORIGINAL_HERO_IDS.flatMap((hero) =>
   Object.entries(attackClips).map(([clip, name]) => ({
     value: `${hero}:${clip}`,
-    label: `${ko.raid[hero]} ${name}`,
-    group: ko.raid[hero],
+    label: `${ko.combat[hero]} ${name}`,
+    group: ko.combat[hero],
     motion: { hero, clip },
   })),
 );

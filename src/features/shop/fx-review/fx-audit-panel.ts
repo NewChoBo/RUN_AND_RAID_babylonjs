@@ -63,7 +63,7 @@ export function renderAimAudit(
   element(
     'caption',
     table,
-    `${ko.raid[hero]} 원작과 리바이벌 입력 · 전체 ${Object.keys(aimAudit).length}칸 조사`,
+    `${ko.combat[hero]} 원작과 리바이벌 입력 · 전체 ${Object.keys(aimAudit).length}칸 조사`,
   );
   const headings = element('tr', element('thead', table));
   for (const label of ['스킬', '원작', '리바이벌', '원작 근거'])
@@ -86,7 +86,7 @@ export function renderAimAudit(
         clip.className = 'fx-review-aim-clip';
         evidenceFrame(clip, {
           url: assetRoot + 'original-aim/' + id + '.gif',
-          alt: `${ko.raid[hero]} ${key} 원작 조준에서 시전까지`,
+          alt: `${ko.combat[hero]} ${key} 원작 조준에서 시전까지`,
           error: '조준 증적을 가져오지 못했습니다.',
         });
         element('figcaption', clip, '원작 조준 구간 · 0.4배속');

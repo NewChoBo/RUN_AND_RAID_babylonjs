@@ -20,8 +20,13 @@ export function createRaidMatchTable(parent: HTMLElement) {
       t('heroStats', 'wagonDamageScale', { percent: scaleFmt.format(scale * 100) }),
   });
   const columns = element('tr', table.createTHead());
-  for (const label of ['resultTeamDamage', 'runner', 'kda', 'boss'] as const)
-    element('th', columns, t('raid', label)).scope = 'col';
+  for (const label of [
+    t('raid', 'resultTeamDamage'),
+    t('raid', 'runner'),
+    t('combat', 'kda'),
+    t('raid', 'boss'),
+  ])
+    element('th', columns, label).scope = 'col';
 
   return (combatants: readonly MatchMember[], damage: readonly number[], slot: number) => {
     const format = new Intl.NumberFormat(getLocale());
@@ -43,7 +48,7 @@ export function createRaidMatchTable(parent: HTMLElement) {
             members.reduce((sum, member) => sum + member[stat], 0),
           );
           const teamKda = element('small', side, 'KDA ' + totals.join('/'));
-          teamKda.title = t('raid', 'kda');
+          teamKda.title = t('combat', 'kda');
         }
         const identity = element('th', row);
         identity.scope = 'row';
@@ -53,18 +58,18 @@ export function createRaidMatchTable(parent: HTMLElement) {
         label.setAttribute('aria-haspopup', 'dialog');
         label.setAttribute(
           'aria-label',
-          t('heroStats', 'inspectHero', { hero: t('raid', runner.hero) }),
+          t('heroStats', 'inspectHero', { hero: t('combat', runner.hero) }),
         );
         label.onclick = () =>
           heroDialog.open(
             runner.hero,
-            t('raid', runner.hero) + ' · ' + t('heroStats', 'statsHeading'),
+            t('combat', runner.hero) + ' · ' + t('heroStats', 'statsHeading'),
           );
         const face = element('span', label);
         face.className = 'raid-result-face';
         addPickFace(face, runner.hero);
-        element('span', label, t('raid', runner.hero));
-        if (runner.slot === slot) element('small', label, t('raid', 'you'));
+        element('span', label, t('combat', runner.hero));
+        if (runner.slot === slot) element('small', label, t('combat', 'you'));
         element('td', row, [runner.kills, runner.deaths, runner.assists].join(' / '));
         element('td', row, format.format(runner.wagonDamage));
       }

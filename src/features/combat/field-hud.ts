@@ -54,7 +54,7 @@ export function createFieldHud(
   // The gauge sits over the field, not in the action corner.
   const castBar = createCombatCastGauge<Skill>(
     toolbar.parentElement ?? actions,
-    t('raid', 'casting'),
+    t('combat', 'casting'),
     (image, skill) =>
       setSkillIcon(image, practice.hero, battleIconIndex(practice.hero, skill, castShield)),
   );
@@ -117,7 +117,7 @@ export function createFieldHud(
           feedback.hidden = true;
           handlers.repeat(skill);
         } else {
-          feedback.textContent = t('raid', aim ? 'repeatUnavailable' : 'repeatMissing');
+          feedback.textContent = t('combat', aim ? 'repeatUnavailable' : 'repeatMissing');
           feedback.hidden = false;
           feedbackUntil = performance.now() + 2000;
         }
@@ -132,7 +132,7 @@ export function createFieldHud(
     return { slot, button, art, countdown };
   });
   const jet = practice.usesJet;
-  const jumpControl = createCombatJumpButton(actions, t('field', 'jump'), handlers.jump);
+  const jumpControl = createCombatJumpButton(actions, t('combat', 'jump'), handlers.jump);
   jumpControl.setHoldControl(jet);
   jumpControl.button.classList.add('field-jump');
   jumpControl.button.setAttribute('aria-keyshortcuts', 'Space');
@@ -163,7 +163,7 @@ export function createFieldHud(
       if (player) updateStatus(view, player);
       const jump = jumpControl.button;
       jump.disabled = !jumpControl.held && !hud.canJump;
-      const jumpLabel = t('raid', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
+      const jumpLabel = t('combat', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
       jumpControl.show(jumpLabel, player && jetFuelShare(player));
       if (!feedback.hidden && performance.now() >= feedbackUntil) feedback.hidden = true;
       for (const { slot, button, art, countdown } of buttons) {

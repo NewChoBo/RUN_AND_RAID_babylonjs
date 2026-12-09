@@ -76,23 +76,23 @@ export const trainingExhibits = effects.map(([effect, visual, mist], index) => (
 export function trainingEffectLabel(effect: TrainingEffect) {
   switch (effect) {
     case CombatEffectKind.Stun:
-      return t('raid', 'stun');
+      return t('combat', 'stun');
     case CombatEffectKind.Silence:
-      return t('raid', 'silence');
+      return t('combat', 'silence');
     case CombatEffectKind.Slow:
-      return t('raid', 'slow', { percent: trainingEffectTiming.slowPercent });
+      return t('combat', 'slow', { percent: trainingEffectTiming.slowPercent });
     case CombatEffectKind.Taunt:
-      return t('raid', 'taunted');
+      return t('combat', 'taunted');
     case CombatEffectKind.Blind:
-      return t('raid', 'blind');
+      return t('combat', 'blind');
     case CombatEffectKind.Frostbite:
-      return t('raid', 'frostbite');
+      return t('combat', 'frostbite');
     case CombatEffectKind.Burn:
       return t('raid', 'trainingFxBurn');
     case CombatEffectKind.Poison:
-      return t('raid', 'poisoned');
+      return t('combat', 'poisoned');
     case CombatEffectKind.KnockUp:
-      return t('raid', 'knockedUp');
+      return t('combat', 'knockedUp');
     case CombatEffectKind.Push:
       return t('raid', 'trainingFxPush');
     case CombatEffectKind.Pull:

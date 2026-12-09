@@ -111,7 +111,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
         typeof aim.target === 'number'
           ? aim.target === match.training?.dummySlot
             ? t('raid', 'trainingDummy')
-            : t('raid', match.combatants[aim.target]!.hero)
+            : t('combat', match.combatants[aim.target]!.hero)
           : aim.target === 'wagon'
             ? t('raid', 'wagon')
             : undefined,
@@ -231,7 +231,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
       if (raidRunnerAimKind(match.combatants[slot]!, skill) === 'pulse') return;
       const aim = match.previewRepeat(slot, skill);
       if (aim?.status === 'ready') context.submit({ skill, repeat: true });
-      else hud.showFeedback(t('raid', aim ? 'repeatUnavailable' : 'repeatMissing'));
+      else hud.showFeedback(t('combat', aim ? 'repeatUnavailable' : 'repeatMissing'));
       hud.update(match, null, slot);
     },
     ping() {

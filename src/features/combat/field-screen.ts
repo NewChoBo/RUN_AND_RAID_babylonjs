@@ -70,7 +70,7 @@ export function mountCombatField(
   const face = document.createElement('img');
   face.alt = '';
   face.src = characterFace(practice.hero);
-  setButtonIconLabel(heroButton, face, t('raid', practice.hero));
+  setButtonIconLabel(heroButton, face, t('combat', practice.hero));
   toolbar.append(heroButton);
   const settingsButton = uiButton('', { action: showSettings, variant: 'compact' });
   setButtonIcon(settingsButton, 'settings', t('ui', 'settings'));

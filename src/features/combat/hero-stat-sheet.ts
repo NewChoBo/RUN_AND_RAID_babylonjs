@@ -597,7 +597,7 @@ export function createHeroStatSheet(parent: HTMLElement, options: HeroStatSheetO
     const passiveBadge = element('span', passiveTitle, t('ui', 'passiveSlot'));
     passiveBadge.className = 'hero-skill-school';
     passiveBadge.dataset.school = 'none';
-    const infoText = t('raid', `${sheet.kit}Info`, {}, '');
+    const infoText = t('combat', `${sheet.kit}Info`, {}, '');
     if (infoText) element('p', passiveCard, infoText).className = 'hero-skill-passive-desc';
 
     const renderSkillList = (container: HTMLElement, list: readonly MeasuredSkill[]) => {

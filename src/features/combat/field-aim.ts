@@ -48,10 +48,10 @@ export function inspectFieldAim(
     ...preview,
     targetLabel:
       target === 0
-        ? t('raid', practice.hero)
+        ? t('combat', practice.hero)
         : target === undefined
           ? undefined
-          : t('raid', 'survivalSlime'),
+          : t('combat', 'slime'),
     limitedCursor: placement?.limitedCursor,
   };
 }

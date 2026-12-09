@@ -69,7 +69,7 @@ export function createCombatJumpButton(
       const spoken =
         fuel === undefined
           ? text
-          : `${t('raid', 'jetHold')} · ${t('raid', 'jetFuel')} ${Math.round(100 * fuel)}%`;
+          : `${t('combat', 'jetHold')} · ${t('combat', 'jetFuel')} ${Math.round(100 * fuel)}%`;
       if (button.getAttribute('aria-label') !== spoken) button.setAttribute('aria-label', spoken);
     },
     setHidden(hidden: boolean) {

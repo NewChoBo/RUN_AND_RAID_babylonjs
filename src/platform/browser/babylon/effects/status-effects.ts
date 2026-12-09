@@ -133,7 +133,7 @@ const statusStyles = [
   [CombatEffectKind.Poison, '#aada55', 'poisoned'],
   [CombatEffectKind.Burn, '#ff955c', 'burning'],
   [CombatEffectKind.Slow, '#86baff', 'slowed'],
-] as const satisfies readonly (readonly [keyof PawnConditions, string, TranslationKey<'raid'>])[];
+] as const satisfies readonly (readonly [keyof PawnConditions, string, TranslationKey<'combat'>])[];
 export const hasStatusLabel = (effect: CombatEffectKind) =>
   statusStyles.some(([kind]) => kind === effect);
 
@@ -397,7 +397,7 @@ export function createStatusEffects(scene: Scene) {
         labels.draw(
           point,
           aboveBar + clearance,
-          harmful.map(([, color, label]) => ({ text: t('raid', label), color })),
+          harmful.map(([, color, label]) => ({ text: t('combat', label), color })),
         );
       } else pool.labels?.hide();
     }

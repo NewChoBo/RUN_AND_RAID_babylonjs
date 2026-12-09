@@ -42,7 +42,7 @@ export function createReplayControls(
         ? t('raid', 'replayRecordedView')
         : t('raid', 'replayViewTeam', { n: slot < 2 ? 1 : 2 });
     view.add(
-      new Option(t('raid', hero) + ' · ' + relation, String(slot), false, slot === initialSlot),
+      new Option(t('combat', hero) + ' · ' + relation, String(slot), false, slot === initialSlot),
     );
   }
   view.onchange = () => actions.view(view.selectedIndex);

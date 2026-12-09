@@ -292,7 +292,7 @@ export function mountFxReview(panel: HTMLElement) {
   const wagonTitle = '적 보스 · 마차';
   const controls = subjects.map((id) => {
     const auxiliary = id === 'documents' || id === 'wagon';
-    const label = id === 'documents' ? documentsTitle : id === 'wagon' ? wagonTitle : ko.raid[id];
+    const label = id === 'documents' ? documentsTitle : id === 'wagon' ? wagonTitle : ko.combat[id];
     const control = choiceCard(
       { value: id, label, image: auxiliary ? undefined : characterFace(id) },
       id === subject,
@@ -358,7 +358,7 @@ export function mountFxReview(panel: HTMLElement) {
     const shield = hero === 'magnus' && stance.value === 'shield';
     const guide = officialGuides[hero]!;
     const originalNames = shield ? guide.shieldMode! : guide.skills;
-    name.textContent = ko.raid[hero];
+    name.textContent = ko.combat[hero];
     status.textContent = '원작 장면 ' + originalCount(hero, shield) + '/4';
     skills.replaceChildren(
       ...slots.map(([key], index) => {
@@ -439,7 +439,7 @@ export function mountFxReview(panel: HTMLElement) {
     const [key, suffix, shieldLabel] = slots[skill]!;
     const id = sceneId(hero, key, shield);
     const originalTitle = originalNames[skill]!;
-    const revivalTitle = shield ? ko.raid[shieldLabel] : ko.raid[`${hero}${suffix}`];
+    const revivalTitle = shield ? ko.combat[shieldLabel] : ko.combat[`${hero}${suffix}`];
     const label = element('div', comparison);
     label.className = 'fx-review-clip-heading';
     const title = element('h3', label, `${key} · ${originalTitle}`);
@@ -461,7 +461,7 @@ export function mountFxReview(panel: HTMLElement) {
 
     const open = () => {
       stopAudio();
-      dialogTitle.textContent = `${ko.raid[hero]} · ${key} ${originalTitle}`;
+      dialogTitle.textContent = `${ko.combat[hero]} · ${key} ${originalTitle}`;
       pair.replaceChildren();
       showClip(pair, 'original', originalTitle, undefined, original);
       showClip(pair, 'revival', revivalTitle);
@@ -503,7 +503,7 @@ export function mountFxReview(panel: HTMLElement) {
           url: revision
             ? versionedUrl + (clipRevision ? '&' : '?') + 'replay=' + revision
             : versionedUrl,
-          alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
+          alt: `${ko.combat[hero]} ${edition} ${key} ${title} 시전`,
           error: 'GIF 파일을 열 수 없음',
           enlarge,
         });
@@ -533,14 +533,14 @@ export function mountFxReview(panel: HTMLElement) {
           caption,
           '효과음 재생',
           'revival/' + id + '.mp3',
-          `${ko.raid[hero]} ${key} ${title} 리바이벌 효과음`,
+          `${ko.combat[hero]} ${key} ${title} 리바이벌 효과음`,
         );
       } else if (originalAudioSkills.has(id)) {
         audioButton(
           caption,
           '원작 영상 소리 재생',
           'original-audio/' + id + '.mp3',
-          `${ko.raid[hero]} ${key} ${title} 원작 영상 소리`,
+          `${ko.combat[hero]} ${key} ${title} 원작 영상 소리`,
         );
         element('span', caption, mutedOriginalAudio.has(id) ? '음성 구간 묵음' : '영상 혼합음');
         if (source) renderAudioPhases(caption, id, source.start);
@@ -552,7 +552,7 @@ export function mountFxReview(panel: HTMLElement) {
         );
       }
       if (side === 'original')
-        renderAdditionalAudio(caption, id, `${ko.raid[hero]} ${key} ${title}`);
+        renderAdditionalAudio(caption, id, `${ko.combat[hero]} ${key} ${title}`);
     }
   }
 
