@@ -24,6 +24,7 @@
     "test": "node --experimental-strip-types --import ./tests/load-raid-heroes.mjs --test \"tests/{unit,integration,content}/**/*.test.mjs\"",
     "dev": "vite --host 127.0.0.1",
     "build": "npm run typecheck && vite build",
+    "creator:pack": "node tools/creator-kit/pack.mjs",
     "build:unity-ui": "npm run build -- --mode unity-desktop --outDir engines/unity/Builds/Windows/RaidPractice_Data/StreamingAssets/Ui",
     "preview": "vite preview --host 127.0.0.1"
   },

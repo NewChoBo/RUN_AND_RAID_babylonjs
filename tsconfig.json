@@ -15,5 +15,10 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "packages/*/src/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.svelte",
+    "packages/*/src/**/*.ts",
+    "tools/creator-kit/index.ts"
+  ]
 }
