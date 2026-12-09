@@ -4,18 +4,18 @@
 
 ## 진행 상황
 
-Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Unity 드라이버 전환과 Unreal 드라이버는 차기 작업이다(2026-12-04 결정). Unity 쪽은 [준비 스크립트](../../engines/unity/setup.ps1)가 Unity 6000.6.0f1 에디터에서 돌리는 검사로 확인하며, 2026-12-04의 코드에서 통과했다. 드라이버 전환은 아직 시작하지 않았다.
+Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. 2026-12-04에는 Unity 드라이버 전환과 Unreal 드라이버를 차기 작업으로 정했으나, 2026-12-09에 순서를 바꿨다. Babylon 화질 측정과 웹 샘플이 먼저이고, Unity는 작은 호스트 실험의 결과로 전환 범위를 정한다([제작 프레임워크 F5](FRAMEWORK.md#결정)). Unity 쪽은 [준비 스크립트](../../engines/unity/setup.ps1)가 Unity 6000.6.0f1 에디터에서 돌리는 검사로 확인하며, 2026-12-04의 코드에서 통과했다. 드라이버 전환은 아직 시작하지 않았다.
 
-| 단계 | 내용                          | Babylon·Three                         | Unity                                     |
-| ---- | ----------------------------- | ------------------------------------- | ----------------------------------------- |
-| 0    | 기준선                        | 완료                                  | 생존전 캡처만                             |
-| 1    | 계약에서 조준·질의 빼기       | 완료                                  | 완료                                      |
-| 2    | 코어 계약과 생존전 드라이버   | 완료                                  | 전송 형식과 C# 계약 생성까지. 전환은 차기 |
-| 3    | FX 드로우 리스트              | Three 완료. Babylon은 `custom`을 유지 | 차기                                      |
-| 4    | 애니메이션 통합               | 완료                                  | 차기                                      |
-| 5    | 레이드 이전, 계약 `1.0`       | 완료                                  | 해당 없음                                 |
-| —    | 패키지 분리                   | 완료                                  | 차기                                      |
-| 6    | Unity 드라이버 전환과 새 엔진 | —                                     | 차기                                      |
+| 단계 | 내용                          | Babylon·Three                         | Unity                                       |
+| ---- | ----------------------------- | ------------------------------------- | ------------------------------------------- |
+| 0    | 기준선                        | 완료                                  | 생존전 캡처만                               |
+| 1    | 계약에서 조준·질의 빼기       | 완료                                  | 완료                                        |
+| 2    | 코어 계약과 생존전 드라이버   | 완료                                  | 전송 형식과 C# 계약 생성까지. 전환은 미착수 |
+| 3    | FX 드로우 리스트              | Three 완료. Babylon은 `custom`을 유지 | 미착수                                      |
+| 4    | 애니메이션 통합               | 완료                                  | 미착수                                      |
+| 5    | 레이드 이전, 계약 `1.0`       | 완료                                  | 해당 없음                                   |
+| —    | 패키지 분리                   | 완료                                  | 미착수                                      |
+| 6    | Unity 드라이버 전환과 새 엔진 | —                                     | 호스트 실험 뒤 범위 결정                    |
 
 현재 규모는 다음과 같다. game·content·presentation은 그 계층에서 가져오는 import 수다.
 
@@ -24,11 +24,11 @@ Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Unity 드라이�
 | `engine-core`                   | 23   | 2,060  | 0    | 0       | 0            |
 | `engine-driver-babylon`         | 14   | 1,685  | 0    | 0       | 0            |
 | `engine-driver-three`           | 7    | 1,215  | 0    | 0       | 0            |
-| `src/platform/browser/babylon/` | 76   | 10,083 | 109  | 47      | 55           |
+| `src/platform/browser/babylon/` | 76   | 10,083 | 109  | 46      | 55           |
 | `src/platform/browser/three/`   | 2    | 14     | 0    | 0       | 0            |
 | `src/platform/browser/unity/`   | 5    | 326    | 0    | 0       | 2            |
 
-0단계 시점에는 Babylon 어댑터가 92개 파일 11,527줄에 import 238회, Three 어댑터가 14개 파일 2,438줄에 67회였다. `npm test`는 711개가 통과한다.
+import 수의 기준값은 [어댑터 상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)에 있고, 파일과 줄 수는 2026-12-04 값이다. 0단계 시점에는 Babylon 어댑터가 92개 파일 11,527줄에 import 238회, Three 어댑터가 14개 파일 2,438줄에 67회였다.
 
 ## 끝난 단계
 
@@ -82,11 +82,13 @@ Unity가 쓰는 [`SurvivalView`](../../src/platform/browser/rendering/survivors/
 | JSON 쓰기(`JSON.stringify`) | 0.40–0.45 ms | 0.71–0.80 ms |
 | JSON 읽기(`JSON.parse`)     | 0.45–0.50 ms | 0.81–0.95 ms |
 
-JSON 문자열은 프레임당 83.0 KiB(60 fps에서 초당 4.9 MiB)이고, 보내는 쪽 비용은 60 fps 프레임 시간의 약 2.5–2.8%다. 읽기는 V8로 대신 잰 값이라 Unity의 `JsonUtility`와 `SendMessage` 문자열 복사 비용은 들어 있지 않다. 크기의 대부분은 자릿수가 긴 실수다.
+2026-12-04 측정에서 JSON 문자열은 프레임당 83.0 KiB(60 fps에서 초당 4.9 MiB)이고, 보내는 쪽 비용은 60 fps 프레임 시간의 약 2.5–2.8%다. 읽기는 V8로 대신 잰 값이라 Unity의 `JsonUtility`와 `SendMessage` 문자열 복사 비용은 들어 있지 않다. 크기의 대부분은 자릿수가 긴 실수다.
 
 ```powershell
 node --experimental-strip-types tools/engine/measure-transport.mjs
 ```
+
+2026-12-09(`a4a26433`)에 같은 도구를 다시 돌린 값과 쓸 수 있는 범위는 [과거 증적의 범위](FRAMEWORK.md#과거-증적의-범위)에 있다. 실제 경기 프레임의 비용은 [제작 프레임워크 계획 3](FRAMEWORK.md#계획)에서 잰다.
 
 ### 3단계. FX 드로우 리스트
 
@@ -149,9 +151,9 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 ## 남은 일
 
-### Unity 드라이버 전환 (차기)
+### Unity 드라이버 전환 (호스트 실험 뒤)
 
-2~4단계의 Unity 항목을 한 번에 처리한다. C# 변경은 [준비 스크립트](../../engines/unity/setup.ps1)가 에디터에서 돌리는 150틱 검사로 확인한다.
+2~4단계의 Unity 항목이다. [제작 프레임워크 계획 5](FRAMEWORK.md#계획)의 호스트 실험에서 도착하지 않거나 그릴 수 없는 필드를 확인한 뒤, 아래 중 할 범위를 정한다. C# 변경은 [준비 스크립트](../../engines/unity/setup.ps1)가 에디터에서 돌리는 150틱 검사로 확인한다.
 
 - C# `Practice*`를 `StageContract`를 읽는 범용 `Stage*`로 바꾸고, 페이지 쪽 [`unity/survival-view.ts`](../../src/platform/browser/unity/survivors/survival-view.ts)를 `wire-codec`을 쓰는 드라이버로 바꾼다. 끝나면 [`survival-frame.ts`](../../src/presentation/survivors/survival-frame.ts), [`survival-transport.ts`](../../src/presentation/survivors/survival-transport.ts), `SurvivalView`, C# `PracticeTerrain`, [호스트](../../src/platform/browser/rendering/survivors/survival-renderer.ts)의 `createSurvivalStage` 경로를 지운다.
 - C# 프리미티브 렌더러를 만들어 공용 FX 목록을 그린다. 지금 Unity는 공격 예고와 피격 색만 그린다.
@@ -161,7 +163,9 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 - 적합성 장면과 기준 화면을 찍고, 생성한 `StageContract.cs`를 `JsonUtility`로 읽어 본다. 지금까지는 에디터 검사에서 Unity가 컴파일하는 것까지만 확인했다.
 - C# 드라이버를 Unity 패키지로 만들고 페이지 쪽 연결을 `engine-driver-unity` 패키지로 옮긴다.
 
-### 새 엔진 (6단계, 차기)
+### 새 엔진 (6단계, 보류)
+
+Unreal 연동 자체는 목표가 아니다([F1](FRAMEWORK.md#결정)). Unity 호스트 실험과 저장소 밖 스타터가 끝난 뒤 다시 정한다.
 
 - 드라이버 작성 안내와 적합성 검사를 문서화한다.
 - Unreal 드라이버를 만든다. 합격 기준은 `src/presentation/`과 `src/features/`를 고치지 않고 생존전이 Unreal에서 도는 것이다.

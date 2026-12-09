@@ -20,9 +20,9 @@
 
 **범위**는 계층 안의 폴더 이름이다.
 
-- **모드**: 모드 이름을 가진 폴더(`raid/`, `survivors/`)와 그 아래 전부. 그 모드의 규칙과 화면이다.
+- **모드**: 모드 이름을 가진 폴더(`raid/`, `survivors/`, `third-person/`)와 그 아래 전부. 그 모드의 규칙과 화면이다.
 - **공용**: 그 밖의 폴더. 모든 모드가 쓰고, 이름은 하는 일을 적는다(`combat/`, `heroes/`, `actors/`, `rendering/`).
-- **앱**: 모드 밖의 화면과 시작 코드(`app/`, `features/launch/`, `features/lobby/`, `features/shop/`, `features/settings/`).
+- **앱**: 모드 밖의 화면과 시작 코드(`app/`, `features/launch/`, `features/lobby/`, `features/shop/`, `features/settings/`, `features/map-editor/`).
 
 경로에 모드 이름 폴더가 있으면 모드 코드다. 파일 이름의 접두사(`raid-*.ts`)로는 구분하지 않는다. 모드 전용 파일이 공용 폴더에 놓이면 검사가 공용 코드로 세기 때문이다.
 
@@ -53,15 +53,16 @@ packages/
 src/
   shared/
   game/
-    session/  pawn/  combat/                         공용 규칙
+    session/  pawn/  combat/  terrain/  vision/      공용 규칙
+    arena/  waves/  progression/                     공용 경기 규칙과 성장
     heroes/<영웅>/  monsters/  structures/  items/   공용 개체
     raid/  survivors/                                모드
   content/
-    combat/  characters/  monsters/  items/  locales/  공용
+    combat/  characters/  monsters/  items/  terrain/  locales/  공용
     raid/  survivors/                                모드
   presentation/
-    actors/  combat/  rendering/                     공용
-    raid/  survivors/                                모드
+    actors/  combat/  rendering/  terrain/  vision/  공용
+    raid/  survivors/  third-person/                 모드
   ui/                                                공용 UI 부품, styles/, templates/
   platform/
     browser/
@@ -75,8 +76,8 @@ src/
     server/                                   server/<모드>/
   features/
     combat/                                          경기 화면이 함께 쓰는 부품
-    raid/  survivors/                                모드 화면
-    launch/  lobby/  shop/  settings/                앱 화면
+    raid/  survivors/  third-person/                 모드 화면
+    launch/  lobby/  shop/  settings/  map-editor/   앱 화면
   app/
 tests/        unit/  integration/  content/  fixtures/
 tools/        assets/  audio/  build/  engine/  native-poc/
@@ -129,7 +130,7 @@ docs/architecture/modes/<모드>.md
 
 | 가져오는 쪽                                      | 수  | 내용                                                                         | 없애는 방법                                                        |
 | ------------------------------------------------ | --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `app`                                            | 9   | [라우트](../../src/app/routes.ts)가 두 모드의 화면·기록·이어하기를 직접 연다 | 모드가 진입점을 등록하는 실행기                                    |
+| `app`                                            | 10  | [라우트](../../src/app/routes.ts)가 세 모드의 화면·기록·이어하기를 직접 연다 | 모드가 진입점을 등록하는 실행기                                    |
 | `platform/browser/{rendering,babylon,unity}`     | 5   | 렌더러 선택과 드라이버 구성이 모드의 호스트와 `custom`을 이름으로 가져온다   | 모드가 자기 호스트와 `custom`을 등록한다                           |
 | `features/shop`                                  | 5   | FX 검토 화면이 마차전 경기로 스킬을 재생하고 `Raid` 별칭 타입을 쓴다         | 별칭을 공용 이름으로 바꾸고, 재생은 공용 전투와 정지 지형으로 한다 |
 | `content/locales`, `features/settings`, `device` | 4   | 조작 범위와 단축키, 경기 수치를 레이드 설정에서 읽는다                       | 모든 모드가 쓰는 조작 설정을 `src/content/combat/`으로 옮긴다      |
@@ -154,6 +155,6 @@ docs/architecture/modes/<모드>.md
 1. **개체 정의(슬라임과 마차의 게임 코어는 완료).** 슬라임의 정의·모델 설정·모션·에셋과 마차의 차체 판정을 공용으로 옮겼다. 몬스터를 명단에 직접 넣는 일, 구조물을 여럿 받는 일, 마차의 외형은 남아 있다.
 1. **플랫폼의 모드 폴더(완료).** 파일 이름으로만 구분하던 모드 전용 파일 열네 개를 `rendering/`, `audio/`, `storage/`, `babylon/`, `unity/`, `photon/`, `server/` 아래의 모드 폴더로 옮기고, 경계 검사를 `src/` 전체로 넓혔다.
 1. **게임 코어.** [분리 순서](SHARED.md#분리-순서)의 3~4단계다. 별칭과 영웅 분기를 정리하면 `features/shop`의 다섯 개가 함께 줄어든다.
-1. **조작 설정, 채팅 형식, 텍스처 경로.** 공용 위치로 옮긴다. 일곱 개가 없어진다.
+1. **조작 설정과 채팅 형식.** 공용 위치로 옮긴다. 여섯 개가 없어진다. 텍스처 경로는 [공용 콘텐츠](../../src/content/terrain/texture-url.ts)로 옮겼다.
 1. **영웅 화면 부품과 공개 에셋.** 이전 주소 처리와 함께 옮긴다.
-1. **모드 등록.** 모드가 화면, 렌더 호스트, `custom`을 등록하고 라우트와 렌더러 선택이 등록된 것을 연다. 남은 열네 개가 없어지고, 모드를 추가할 때 공용 파일을 고치지 않게 된다. 세 번째 모드와 함께 만든다.
+1. **모드 등록.** 모드가 화면, 렌더 호스트, `custom`을 등록하고 라우트와 렌더러 선택이 등록된 것을 연다. 남은 열다섯 개가 없어지고, 모드를 추가할 때 공용 파일을 고치지 않게 된다. 세 번째 모드와 함께 만든다.

@@ -32,7 +32,7 @@ node tools/native-poc/compare-match.mjs --compare C:\path\to\engine-trace.json
 
 `--reference`가 출력하는 필드와 배열 순서를 출력 형식으로 사용한다. 각 체크포인트에서 지정한 좌석만 기록한다. 좌표는 마차 기준 미터로 변환해 `x`(가로), `z`(전방), `height`(높이)를 기록한다. 좌표 허용 오차는 0.0001m다. 틱·피격 순서·체력·부활·쿨다운·마차 피해·최종 승패는 정확히 일치해야 한다. 틱 N의 입력은 체크포인트 N을 기록한 뒤, N+1로 진행하기 전에 적용한다.
 
-이 경기로 검증하는 범위는 기록된 버전의 전투 재현이다. 이식할 시점의 최신 규칙, 자유 이동 전장, 각 엔진의 렌더링과 조작감은 별도 플레이 장면으로 검증한다.
+이 경기로 검증하는 범위는 기록된 버전의 전투 재현이다. 현재 마차전 규칙은 99이고 현재 리플레이 플레이어는 이 기록을 거부한다([보관 경기 검사](../../tests/integration/raid/raid-combat-baseline.test.mjs)). `--reference`는 저장된 값을 출력할 뿐 지금 코드로 다시 계산하지 않는다. 현행 코드를 다른 런타임에서 비교하려면 [제작 프레임워크 계획 1](../../docs/architecture/FRAMEWORK.md#계획)의 현행 기준 경기를 쓴다. 자유 이동 전장, 각 엔진의 렌더링과 조작감은 별도 플레이 장면으로 검증한다.
 
 ## 최신 생존전 코어의 JavaScript 호스트 검증
 
@@ -74,6 +74,6 @@ UE 5.9에서 빈 C++ 게임 프로젝트를 만들고 저장소의 `engines/unre
 
 ## 웹 렌더러 비교
 
-`npm run dev`로 서버를 실행하고, 로비에서 **설정 → 그래픽 → 렌더러**를 연다. Babylon.js와 Three.js 중 저장한 선택은 다음 생존전 입장에 적용된다. 기본값은 Babylon.js다. 두 렌더러는 [SurvivalView](../../src/platform/browser/rendering/survivors/survival-view.ts)를 구현하며, 영웅·슬라임 GLB와 전투 모션 선택을 공유한다. 모델 로딩, 애니메이션 트랙 샘플링과 효과 표시는 각 렌더러가 맡는다.
+`npm run dev`로 서버를 실행하고, 로비에서 **설정 → 그래픽 → 렌더러**를 연다. 기본값은 Babylon.js다. Babylon.js와 Three.js는 엔진 계약 `EngineStage`로 같은 장면을 그린다. 구조는 [엔진 구조](../../docs/architecture/ENGINE.md)에 있다.
 
-Unity Web 빌드가 있으면 해머·슬라임 생존전의 **설정 → 그래픽 → 렌더러**에서 Unity를 선택할 수 있다. Unreal 웹 어댑터는 아직 구현되지 않았다. UE 5.9의 Wasm 툴체인은 Emscripten 6.0.10을 요구한다. 설치 뒤 `RunUAT.bat Turnkey -command=VerifySdk -platform=Wasm`로 확인할 수 있다. [Unity 웹 빌드](../../engines/unity/README.md) · [UE 5.9 WebAssembly 패키징](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly)
+Unity Web 빌드가 있으면 해머·슬라임 생존전의 **설정 → 그래픽 → 렌더러**에서 Unity를 선택할 수 있다. Unity는 아직 이전 계약인 [SurvivalView](../../src/platform/browser/rendering/survivors/survival-view.ts)를 쓴다. Unreal 웹 어댑터는 아직 구현되지 않았다. UE 5.9의 Wasm 툴체인은 Emscripten 6.0.10을 요구한다. 설치 뒤 `RunUAT.bat Turnkey -command=VerifySdk -platform=Wasm`로 확인할 수 있다. [Unity 웹 빌드](../../engines/unity/README.md) · [UE 5.9 WebAssembly 패키징](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly)

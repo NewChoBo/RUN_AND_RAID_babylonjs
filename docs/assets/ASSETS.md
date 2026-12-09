@@ -31,7 +31,7 @@ This is an unofficial fan project. Rights in the original game's name, logo, cha
 
 픽창의 원작 스킬표는 패시브 17개와 액티브 72개의 원본 도안을 가이드 순서로 표시한다. 매그너스의 두 모드가 각각 네 칸이다. 96×96 PNG 중 84장은 운영진 공략용 모음에서, 프리지아의 5장은 개별 가이드에서 확인했다. 개발판과 배포판 모두 `public/assets/raid/characters/<id>/skill-icons/`의 PNG를 읽는다. [운영진 아이콘 모음](https://cafe.naver.com/runandraid/5931) · [프리지아 가이드](https://cafe.naver.com/runandraid/36547) · [파일별 출처](../../src/content/characters/catalogs/skill-icons.json)
 
-픽창 장비 두 세트의 아이콘 8종은 카페에 게시된 PNG를 `public/assets/raid/draft/gear-icons/`에 저장해 제공한다. README의 플레이 영상 미리보기는 업로드한 영상의 썸네일을 `docs/images/gameplay-preview.jpg`에 저장한다. [장비 아이콘별 출처](../../src/content/raid/draft/gear-icons.json) · [플레이 영상](https://www.youtube.com/watch?v=49o_huQxVYE)
+픽창 장비 두 세트의 아이콘 8종은 카페에 게시된 PNG를 `public/assets/raid/draft/gear-icons/`에 저장해 제공한다. README의 플레이 영상 미리보기는 업로드한 영상의 썸네일을 `docs/images/gameplay-preview.jpg`에 저장한다. [장비 아이콘별 출처](../../src/content/items/gear-icons.json) · [플레이 영상](https://www.youtube.com/watch?v=49o_huQxVYE)
 
 전투 버튼과 픽창의 플레이판 기술에는 같은 도안을 사용한다. 호프·어비스·발렛을 포함해 기본 액티브 네 칸은 1·2·3·4번 그림을 쓴다. 매그너스는 현재 태세에 따라 앞의 세 그림이 바뀌고, 태세 전환 버튼은 누르면 들어갈 태세의 그림을 쓴다. 원작 기술명과 그림의 조합은 픽창의 **원작 스킬표**에서 확인할 수 있다. [버튼별 그림 선택 코드](../../src/features/raid/characters/presentation/raid-skill-icon.ts) · [호프](https://cafe.naver.com/runandraid/5738) · [어비스](https://cafe.naver.com/runandraid/5741) · [발렛](https://cafe.naver.com/runandraid/22713) · [매그너스](https://cafe.naver.com/runandraid/5743)
 

@@ -35,4 +35,4 @@ python -m http.server 8096 --bind 127.0.0.1 --directory engines/unity/Builds/Web
 
 Unity 생존전의 현재 지원 조합은 해머와 슬라임이다. Windows 패키지에도 Babylon과 Three가 포함된다. 첫 실행에서 해머·슬라임 생존전은 Unity를, 롱샷 생존전과 마차전은 Babylon을 사용한다. 설정 → 그래픽에서 선택한 렌더러는 다음 실행에도 유지된다. 전투 3D FX의 화면 일치와 Windows 터치 입력은 별도 검증 대상이다.
 
-`Assets/Scripts/StageContract.cs`는 [엔진 계약의 전송 스키마](../../packages/engine-core/src/contract/wire.ts)에서 생성한 파일이므로 직접 고치지 않는다. 스키마를 바꾼 뒤 저장소 루트에서 `node --experimental-strip-types tools/engine/unity-contract.mjs`로 다시 만든다. `npm test`가 저장소의 파일과 생성 결과를 대조한다. 호스트는 아직 `Practice*` 계약을 읽으며, `StageContract`로의 전환은 [엔진 로드맵](../../docs/architecture/ENGINE-ROADMAP.md#unity-드라이버-전환-차기)의 차기 작업이다.
+`Assets/Scripts/StageContract.cs`는 [엔진 계약의 전송 스키마](../../packages/engine-core/src/contract/wire.ts)에서 생성한 파일이므로 직접 고치지 않는다. 스키마를 바꾼 뒤 저장소 루트에서 `node --experimental-strip-types tools/engine/unity-contract.mjs`로 다시 만든다. `npm test`가 저장소의 파일과 생성 결과를 대조한다. 호스트는 아직 `Practice*` 계약을 읽으며, `StageContract`로의 전환 범위는 [제작 프레임워크](../../docs/architecture/FRAMEWORK.md#계획)의 Unity 호스트 실험 뒤에 정한다. 항목은 [엔진 로드맵](../../docs/architecture/ENGINE-ROADMAP.md#unity-드라이버-전환-호스트-실험-뒤)에 있다.

@@ -14,4 +14,4 @@
 
 ## 완료 확인
 
-기존 리플레이의 중간 위치·시전·피격 틱·점수·승패와 방에서의 동일 입력 적용을 대조한다. 훈련장, 봇전, 사설방, 리플레이의 진입과 로비 복귀도 확인한다. [전투 기준 테스트](../../../tests/integration/raid/raid-combat-baseline.test.mjs) · [리플레이 테스트](../../../tests/integration/raid/raid-replay.test.mjs)
+현행 규칙 리플레이의 중간 위치·시전·피격 틱·점수·승패와 방에서의 동일 입력 적용을 대조한다. 훈련장, 봇전, 사설방, 리플레이의 진입과 로비 복귀도 확인한다. [리플레이 테스트](../../../tests/integration/raid/raid-replay.test.mjs) · [보존할 동작](../FRAMEWORK.md#보존할-동작). 저장소의 [전투 기준 테스트](../../../tests/integration/raid/raid-combat-baseline.test.mjs)는 규칙 61 기록을 현재 플레이어가 거부하는지만 확인한다.
