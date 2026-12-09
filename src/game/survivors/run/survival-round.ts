@@ -30,6 +30,8 @@ export interface SurvivalRound {
   readonly wave?: WaveRule<MonsterKindId>;
   readonly lightning?: SurvivalLightning;
   readonly boss?: MonsterKindId;
+  /** Champions that come once, as the fight opens: small bosses among the wave. */
+  readonly elites?: readonly MonsterKindId[];
   /** Monsters brought in this round hit harder by this much, in percent. */
   readonly enemyDamagePercent?: number;
   /** Monsters brought in this round take this much less damage, in percent. */

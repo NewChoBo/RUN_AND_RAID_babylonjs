@@ -1,6 +1,12 @@
 import type { CombatPoint, Skill } from '../../combat/combat-state.ts';
 import { applyStatEffects } from '../../combat/stat-effects.ts';
-import { monsterKinds, type MonsterKindId } from '../../monsters/monster-kinds.ts';
+import {
+  isMonsterKind,
+  monsterKinds,
+  type MonsterKind,
+  type MonsterKindId,
+} from '../../monsters/monster-kinds.ts';
+import { MonsterActs, type MonsterWarning } from '../../monsters/monster-acts.ts';
 import { steerMonster } from '../../monsters/monster-steering.ts';
 import type { FlowField } from '../../terrain/flow-field.ts';
 import { gainExperience, experienceToLevel } from '../../progression/experience.ts';
@@ -96,6 +102,10 @@ export interface SurvivalRunView {
   readonly powers: readonly HeroPower[];
   /** What augments did in the last moments: chains, bursts, pulses. */
   readonly flourishes: readonly SurvivalFlourish[];
+  /** The marks monsters lay on the ground before a charge, a burst, a shell or a mending. */
+  readonly telegraphs: readonly MonsterWarning[];
+  /** The monsters a mending just gave health to, and when. */
+  readonly mended: readonly { readonly slot: number; readonly tick: number }[];
   /** The kind of the monster in `slot`, while it is on the field or falling. */
   enemyKind(slot: number): MonsterKindId | undefined;
   /** The kind `slot` is reserved for, on the field or not. */
@@ -110,6 +120,8 @@ const rankPowerPercent = [20, 20, 20, 30] as const;
 const growth = { damagePercent: 4, toughnessPercent: 1.5, maxToughness: 30, healShare: 0.25 };
 const pickup = { reach: 2.6, collect: 0.7, speed: 15, max: 160 };
 const spawnRing = { near: 13, far: 17 };
+/** How far from where a monster fell the ones it splits into appear, in metres. */
+const splitScatter = 0.9;
 /** Monsters further than this from the player are brought back near it. */
 const strayDistance = 30;
 /** Rage a kill gives toward the ultimate. */
@@ -134,6 +146,10 @@ interface Reserve {
   out: boolean;
   /** The tick it fell, while its fall plays. */
   fell: number | null;
+  /** How much harder it hits than its kind, from the round that brought it, in percent. */
+  damagePercent: number;
+  /** It came as a boss or a champion, on top of the wave: the wave does not count it. */
+  apart: boolean;
 }
 
 /**
@@ -169,10 +185,13 @@ export class SurvivalRun implements SurvivalRunView {
   #powerLevels: Record<string, number> = {};
   #augmentLevels: Record<string, number> = {};
   #flourishes: SurvivalFlourish[] = [];
+  /** Monsters to bring in beside a fallen one, on the next step. */
+  #splits: { kind: MonsterKindId; at: CombatPoint }[] = [];
   #runTotals = { ...emptyTotals };
   #baseModifiers: CombatModifiers;
   readonly #field?: FlowField;
   readonly #pickPoint: PlacePoint;
+  readonly #acts: MonsterActs;
 
   constructor(
     match: FieldMatch,
@@ -191,7 +210,14 @@ export class SurvivalRun implements SurvivalRunView {
     this.#player = player;
     this.#stage = stage;
     this.#random = new SeededRandom(seed);
-    this.#reserve = reserve.map((entry) => ({ ...entry, out: false, fell: null }));
+    this.#reserve = reserve.map((entry) => ({
+      ...entry,
+      out: false,
+      fell: null,
+      damagePercent: 0,
+      apart: false,
+    }));
+    this.#acts = new MonsterActs(match, SURVIVAL_MOVE_SPEED);
     for (const { slot } of this.#reserve) match.dismiss(slot);
     this.#start = this.#phaseStart = match.tick;
     this.#baseModifiers = match.combatants[player]!.modifiers;
@@ -265,6 +291,12 @@ export class SurvivalRun implements SurvivalRunView {
   }
   get flourishes(): readonly SurvivalFlourish[] {
     return this.#flourishes;
+  }
+  get telegraphs() {
+    return this.#acts.warnings;
+  }
+  get mended() {
+    return this.#acts.mended;
   }
   /** How much faster the player moves, from augments, in percent. */
   get moveSpeedPercent() {
@@ -414,6 +446,7 @@ export class SurvivalRun implements SurvivalRunView {
     const length = this.#phaseLength(this.#phase);
     if (length && tick - this.#phaseStart >= length) this.#advancePhase();
     if (this.#outcome) return;
+    for (const { kind, at } of this.#splits.splice(0)) this.#summon(kind, 'wave', at);
     if (this.#phase === 'fight') {
       this.#spawnWave();
       this.#throwLightning();
@@ -434,6 +467,7 @@ export class SurvivalRun implements SurvivalRunView {
       if (combatant.respawn && entry.fell === null) {
         entry.fell = match.tick;
         this.#fall(entry, combatant);
+        this.#acts.forget(entry.slot);
       } else if (entry.fell !== null && match.tick - entry.fell > this.#ticks(2.5)) {
         // Its fall has played: back into reserve.
         entry.out = false;
@@ -471,10 +505,12 @@ export class SurvivalRun implements SurvivalRunView {
       this.#lightningStart = match.tick;
       const boss = this.#current.boss;
       if (boss) {
-        this.#bossSlot = this.#summon(boss, true);
+        this.#bossSlot = this.#summon(boss, 'boss');
         // A stage with no slot for its boss cannot hold the fight open forever.
         if (this.#bossSlot === undefined) this.#advancePhase();
       }
+      if (this.#phase === 'fight')
+        for (const elite of this.#current.elites ?? []) this.#summon(elite, 'champion');
       return;
     }
     if (this.#phase === 'fight') {
@@ -502,7 +538,7 @@ export class SurvivalRun implements SurvivalRunView {
     const wave = this.#current.wave;
     if (!wave) return;
     const alive = this.#reserve.filter(
-      (entry) => entry.out && entry.fell === null && entry.slot !== this.#bossSlot,
+      (entry) => entry.out && entry.fell === null && !entry.apart,
     ).length;
     const elapsed = this.#match.tick - this.#phaseStart;
     for (const kind of waveSpawns(wave, elapsed, this.#match.tickRate, alive, this.#random))
@@ -510,23 +546,25 @@ export class SurvivalRun implements SurvivalRunView {
   }
 
   /**
-   * Bring a monster of `kind` in on a ring around the player. Its slot, if one was free. A boss
-   * (`reclaim`) also takes a slot whose monster has fallen and is still playing its fall.
+   * Bring a monster of `kind` in on a ring around the player, or beside `at`. Its slot, if one
+   * was free. A boss also takes a slot whose monster has fallen and is still playing its fall.
+   * A boss and a champion come on top of the wave, which does not count them.
    */
-  #summon(kind: MonsterKindId, reclaim = false) {
+  #summon(kind: MonsterKindId, role: 'wave' | 'boss' | 'champion' = 'wave', at?: CombatPoint) {
     const entry =
       this.#reserve.find((reserve) => reserve.kind === kind && !reserve.out) ??
-      (reclaim
+      (role === 'boss'
         ? this.#reserve.find((reserve) => reserve.kind === kind && reserve.fell !== null)
         : undefined);
     if (!entry) return;
     const player = this.#match.combatants[this.#player]!;
     const angle = this.#random.range(0, 2 * Math.PI);
-    const distance = this.#random.range(spawnRing.near, spawnRing.far);
+    const distance = at ? splitScatter : this.#random.range(spawnRing.near, spawnRing.far);
+    const origin = at ?? player;
     const point = this.#pickPoint(
       {
-        x: player.x + Math.sin(angle) * distance,
-        z: player.z + Math.cos(angle) * distance,
+        x: origin.x + Math.sin(angle) * distance,
+        z: origin.z + Math.cos(angle) * distance,
       },
       this.#random,
     );
@@ -534,6 +572,9 @@ export class SurvivalRun implements SurvivalRunView {
     this.#spawnAt.set(entry.slot, point);
     entry.out = true;
     entry.fell = null;
+    entry.damagePercent = this.#current.enemyDamagePercent ?? 0;
+    entry.apart = role !== 'wave';
+    this.#acts.enter(entry.slot);
     this.#match.summon(entry.slot);
     const combatant = this.#match.combatants[entry.slot]!;
     const { enemyDamagePercent = 0, enemyToughnessPercent = 0 } = this.#current;
@@ -619,12 +660,20 @@ export class SurvivalRun implements SurvivalRunView {
         const { slot, x, z, respawn } = match.combatants[entry.slot]!;
         return { slot, x, z, respawn, bodyRadius: monsterKinds[entry.kind].bodyRadius };
       });
+    const acts = this.#acts;
+    const foes = [this.#player];
+    const pack = crowd.map(({ slot }) => slot);
+    acts.advance();
     for (const entry of this.#reserve) {
       if (!entry.out || entry.fell !== null) continue;
       const combatant = match.combatants[entry.slot]!;
       if (combatant.respawn) continue;
-      // A monster left far behind comes back on the ring around the player.
-      if (Math.hypot(combatant.x - player.x, combatant.z - player.z) > strayDistance) {
+      const kind: MonsterKind = monsterKinds[entry.kind];
+      // A monster left far behind comes back on the ring around the player, unless it is busy.
+      if (
+        !acts.busy(entry.slot) &&
+        Math.hypot(combatant.x - player.x, combatant.z - player.z) > strayDistance
+      ) {
         const angle = this.#random.range(0, 2 * Math.PI);
         const point = this.#pickPoint(
           {
@@ -635,20 +684,35 @@ export class SurvivalRun implements SurvivalRunView {
         );
         if (point) match.relocate(entry.slot, point);
       }
-      steerMonster(
-        match,
-        entry.slot,
-        this.#player,
-        SURVIVAL_MOVE_SPEED,
-        monsterKinds[entry.kind],
-        crowd,
-        this.#field,
-      );
+      // A monster in the middle of its act is moved by the act; the rest close on the player.
+      const acting = acts.step(entry.slot, kind, {
+        prey: this.#player,
+        foes,
+        pack,
+        damagePercent: entry.damagePercent,
+      });
+      if (!acting)
+        steerMonster(
+          match,
+          entry.slot,
+          this.#player,
+          SURVIVAL_MOVE_SPEED,
+          kind,
+          crowd,
+          this.#field,
+        );
     }
   }
 
   #fall(entry: Reserve, combatant: { x: number; z: number }) {
-    const kind = monsterKinds[entry.kind];
+    const kind: MonsterKind = monsterKinds[entry.kind];
+    // One that burst by itself was not felled: it leaves no kill, no gem and nothing behind.
+    if (this.#acts.spent(entry.slot)) return;
+    const into = kind.split?.into;
+    // They come in on the next step, once this tick's falls are counted.
+    if (kind.split && isMonsterKind(into))
+      for (let index = 0; index < kind.split.count; index++)
+        this.#splits.push({ kind: into, at: { x: combatant.x, z: combatant.z } });
     this.#kills++;
     this.#match.addRage(this.#player, rageForKill + this.#runTotals.rageOnKill);
     const blast = this.#special('deathBlast');

@@ -130,6 +130,8 @@ test('lightning, gems and bursts are drawn on the ground where they fall, up on 
   const run = {
     gems: [{ id: 1, value: 1, ...on }],
     flourishes: [{ kind: 'blast', tick: 0, radius: 2, ...on }],
+    telegraphs: [],
+    mended: [],
     strikes: [
       { ...on, radius: 2, warnedTick: 0, strikeTick: 10 },
       { x: 8, z: 28, radius: 2, warnedTick: 0, strikeTick: 2 },
@@ -152,6 +154,8 @@ test('a lightning ring astride a cliff lies on the ground on both sides of it', 
   const run = {
     gems: [],
     flourishes: [],
+    telegraphs: [],
+    mended: [],
     strikes: [{ x: 10, z: 22, radius: 2, warnedTick: 0, strikeTick: 10 }],
   };
   const [ring] = survivalRunDraws(run, 5, { seconds: 0, groundAt });

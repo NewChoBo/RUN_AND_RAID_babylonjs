@@ -34,11 +34,11 @@ import { deployablePoint } from '../combat/deployables.ts';
 import { MapStructures } from '../structures/map-structures.ts';
 import type { MapBattleState } from '../session/map-scenario.ts';
 import { mapOpponentOffsets, slimeEncounter, slimeSpawn } from './slime-encounter.ts';
-import { monsterKinds, type MonsterKindId } from '../monsters/monster-kinds.ts';
+import { monsterBite, monsterKinds, type MonsterKindId } from '../monsters/monster-kinds.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { FIELD_DORMANT_TICKS, FieldMatch } from '../session/field-match.ts';
 import { SurvivalRun } from './run/survival-run.ts';
-import type { SurvivalPool } from './run/survival-round.ts';
+import type { SurvivalPool, SurvivalStage } from './run/survival-round.ts';
 import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
 import { FieldSession, fieldSkills, type FieldAttackControl } from '../session/field-session.ts';
 
@@ -122,7 +122,8 @@ export class HeroPractice extends FieldSession<PracticeInput> {
   /**
    * `map`: ground with height and obstacles to play on instead of the open meadow, by its id or as
    * ground already built. The proving ground's dummies always stand on the proving ground. Bodies
-   * spawn where they are placed and keep off walls by half a metre.
+   * spawn where they are placed and keep off walls by half a metre. `stage`: the rounds and the
+   * reserved monsters of a run.
    */
   constructor(
     hero: HeroId,
@@ -130,6 +131,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     seed = 1,
     map?: TerrainQuery | FieldMapSource,
     attacks: FieldAttackControl = 'assisted',
+    stage: SurvivalStage = survivalStageOne,
   ) {
     const definition = heroDefinition(hero);
     const proving = encounter === 'terrain';
@@ -161,7 +163,6 @@ export class HeroPractice extends FieldSession<PracticeInput> {
         : undefined;
     const tickRate = SURVIVAL_TICK_RATE;
     const running = encounter === 'run';
-    const stage = survivalStageOne;
     const reserve = running ? reserveOf(stage.pool) : [];
     const kindOf = (slot: number) => (slot ? reserve[slot - 1] : undefined);
     const start = fieldMap?.spec.spawn ?? { x: 0, z: 0 };
@@ -249,7 +250,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       npcBasicAttack: running
         ? (combatant) => {
             const kind = kindOf(combatant.slot);
-            return kind && monsterKinds[kind];
+            return kind && monsterBite(monsterKinds[kind]);
           }
         : encounter === 'slime' || battle
           ? (combatant) => (combatant.slot ? slime : undefined)

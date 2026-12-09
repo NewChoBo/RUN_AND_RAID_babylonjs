@@ -277,3 +277,142 @@ test("the player's damage counts only the player's side striking others, and an 
   assert.equal(practice.tick, tick);
   assert.equal(practice.damage, dealt);
 });
+
+/** A run of `rounds` in place of the first stage's, with the same reserved monsters. */
+function stagedRun(rounds, seed = 5) {
+  const stage = { ...survivalStageOne, rounds, introSeconds: 0.1 };
+  const practice = new HeroPractice('hammer', 'run', seed, undefined, 'assisted', stage);
+  const { match, run: state } = practice;
+  const step = (ticks = 1) => {
+    for (let i = 0; i < ticks; i++) practice.step(idle);
+  };
+  const out = (kind) =>
+    match.combatants.filter((body) => !body.respawn && state.enemyKind(body.slot) === kind);
+  return { practice, match, state, step, out };
+}
+
+test('the stage brings a new kind of monster in almost every round, simple ones first', () => {
+  const seen = new Set();
+  const fresh = survivalStageOne.rounds.map((round) => {
+    const kinds = [...(round.wave?.monsters ?? []), ...(round.elites ?? []), round.boss].filter(
+      (kind) => kind && !seen.has(kind),
+    );
+    for (const kind of kinds) seen.add(kind);
+    return [...new Set(kinds)];
+  });
+  assert.deepEqual(fresh[0], ['slime']);
+  // Every kind a round names has slots reserved, and every kind with slots appears.
+  for (const kind of seen) assert.ok(survivalStageOne.pool[kind] > 0, `${kind} has slots`);
+  for (const kind of Object.keys(survivalStageOne.pool))
+    assert.ok(seen.has(kind) || kind === 'splitling', `${kind} appears in a round`);
+  for (const kind of ['charger', 'exploder', 'splitter', 'brute', 'mortar', 'healer'])
+    assert.ok(seen.has(kind), `${kind} is in the stage`);
+  // No round opens with more than two kinds the player has not met.
+  assert.ok(Math.max(...fresh.map((kinds) => kinds.length)) <= 2, JSON.stringify(fresh));
+  assert.ok(!survivalStageOne.rounds.slice(0, 5).some((round) => round.elites));
+  assert.equal(survivalStageOne.rounds.at(-1).kind, 'boss');
+});
+
+test('a felled splitter leaves its small ones where it stood, each worth a kill', () => {
+  const { match, state, step, out } = stagedRun([
+    {
+      kind: 'horde',
+      seconds: 60,
+      wave: { monsters: ['splitter'], minimum: 1, maximum: 1, intervalSeconds: 50 },
+    },
+  ]);
+  step(6);
+  const [splitter] = out('splitter');
+  assert.ok(splitter);
+  const { x, z } = splitter;
+  assert.ok(Math.hypot(x, z) > 10, 'it came in on the ring');
+  match.strikeFromArena(splitter.slot, 999);
+  step(4);
+  const small = out('splitling');
+  assert.equal(small.length, monsterKinds.splitter.split.count);
+  for (const body of small) {
+    assert.ok(Math.hypot(body.x - x, body.z - z) < 1.5, 'beside where it fell');
+    assert.equal(body.hp, monsterKinds.splitling.hp);
+  }
+  assert.equal(state.kills, 1);
+  for (const body of small) match.strikeFromArena(body.slot, 999);
+  step(3);
+  assert.equal(state.kills, 1 + small.length);
+  assert.equal(out('splitling').length, 0, 'the small ones do not split again');
+});
+
+test('an exploder that bursts by itself leaves no kill and no gem; one felled first does', () => {
+  const round = {
+    kind: 'horde',
+    seconds: 60,
+    wave: { monsters: ['exploder'], minimum: 1, maximum: 1, intervalSeconds: 50 },
+  };
+  const burst = stagedRun([round]);
+  burst.step(6);
+  const [bomb] = burst.out('exploder');
+  burst.match.relocate(bomb.slot, {
+    x: burst.practice.combatant.x,
+    z: burst.practice.combatant.z + 1.5,
+  });
+  burst.step(3);
+  assert.equal(burst.state.telegraphs.length, 1);
+  assert.equal(burst.state.telegraphs[0].act, 'explode');
+  const hp = burst.practice.combatant.hp;
+  burst.step(ticksOf(monsterKinds.exploder.act.fuseSeconds) + 2);
+  assert.ok(bomb.respawn);
+  assert.ok(burst.practice.combatant.hp < hp);
+  assert.equal(burst.state.kills, 0);
+  assert.equal(burst.state.gems.length, 0);
+
+  const felled = stagedRun([round]);
+  felled.step(6);
+  felled.match.strikeFromArena(felled.out('exploder')[0].slot, 999);
+  felled.step(3);
+  assert.equal(felled.state.kills, 1);
+  assert.equal(felled.state.gems.length, 1);
+});
+
+test('champions come once as their round opens, on top of the wave', () => {
+  const { state, step, out } = stagedRun([
+    {
+      kind: 'horde',
+      seconds: 60,
+      elites: ['brute', 'brute'],
+      wave: { monsters: ['slime'], minimum: 2, maximum: 2, intervalSeconds: 1 },
+    },
+  ]);
+  step(6);
+  assert.equal(state.phase, 'fight');
+  assert.equal(out('brute').length, 2);
+  assert.equal(out('slime').length, 2);
+  assert.ok(monsterKinds.brute.elite);
+  assert.equal(out('brute')[0].hp, monsterKinds.brute.hp);
+  step(120);
+  assert.equal(out('brute').length, 2, 'no more of them come');
+});
+
+test('a run with every kind of monster on the field replays the same from its seed', () => {
+  const play = (seed) => {
+    const { match, state, step } = stagedRun([survivalStageOne.rounds[8]], seed);
+    const trace = [];
+    for (let i = 0; i < 40; i++) {
+      step(30);
+      // Keep the player standing so the whole stretch plays.
+      match.restore(0, 1e6);
+      trace.push(
+        match.combatants.map(({ x, z, hp }) => [x.toFixed(3), z.toFixed(3), hp]),
+        state.telegraphs.map(({ id, act, strikeTick }) => [id, act, strikeTick]),
+        state.kills,
+      );
+    }
+    return {
+      trace,
+      acts: new Set(state.telegraphs.map(({ act }) => act)),
+      id: state.telegraphs.at(-1)?.id,
+    };
+  };
+  const first = play(21);
+  assert.deepEqual(play(21).trace, first.trace);
+  assert.notDeepEqual(play(22).trace, first.trace);
+  assert.ok(first.id > 10, 'monsters acted');
+});
