@@ -233,8 +233,8 @@ test('Magnus gains two seconds of barrier scaled to max HP when switching either
     return magnus.barrier.amount;
   }
 
-  assert.equal(changeStance([]), 70);
-  assert.equal(changeStance([{ gear: 'darkKnight' }]), 111);
+  assert.equal(changeStance([]), 72);
+  assert.equal(changeStance([{ gear: 'darkKnight' }]), 112);
 });
 
 test('Steadfast adds armor per living rival within three metres and excludes the wagon', () => {
@@ -265,11 +265,11 @@ test('Ice Shield lets a physical skill land and still blocks the following eleme
   assert.ok(match.cast(0, 0));
   const release = match.actions.at(-1).releaseTick;
   while (match.tick < release) match.step();
-  assert.equal(hp - victim.hp, 53);
+  assert.equal(hp - victim.hp, 59);
   assert.ok(victim.heroView.guardUntil > match.tick);
   assert.ok(match.cast(1, 1));
   match.step();
-  assert.equal(hp - victim.hp, 53);
+  assert.equal(hp - victim.hp, 59);
   assert.equal(victim.heroView.guardUntil, 0);
 });
 
@@ -299,7 +299,7 @@ test('Jade gains magic resistance and penetration exactly while she carries her 
   assert.ok(match.cast(3, 0));
   const release = match.actions.at(-1).releaseTick;
   while (match.tick < release) match.step();
-  assert.equal(before - jade.hp, 53);
+  assert.equal(before - jade.hp, 59);
 });
 
 test('Jade discharges from either carrier without damaging the ally or piercing the wagon', () => {
@@ -630,4 +630,47 @@ test('traded kills, duplicate lethal hits, wagon destruction and environmental K
   assert.ok(hits.healthChanges.every((h) => h.amount <= 0));
   hits.resolve(44);
   assert.ok(hits.healthChanges.every((h) => h.amount <= 0));
+});
+
+test('the caster’s skill rank sets the crowd control the official table lists per rank', () => {
+  function silenceTicks(rank) {
+    const match = stageDefenseFight(['alice', 'longshot', 'flare', 'jade'], {
+      loadouts: [{ ranks: [1, rank, 1] }],
+    });
+    const [, , flare] = match.combatants;
+    assert.ok(match.cast(0, 1, flare.slot));
+    while (!flare.silenced && match.tick < 60) match.step();
+    return flare.silenced;
+  }
+  // Alice W silences for 0.5/1/1.5/2 s (guide 5737).
+  assert.equal(silenceTicks(4) - silenceTicks(1), 45);
+  assert.equal(silenceTicks(2) - silenceTicks(1), 15);
+});
+
+test('an opponent Magnus taunts deals him only half its damage while the taunt lasts', () => {
+  function basicOnMagnus(taunted) {
+    // Rank 4 taunts for 2.5 s, long enough for Hammer's first swing to land.
+    const match = stageDefenseFight(['magnus', 'longshot', 'hammer', 'jade'], {
+      loadouts: [{ ranks: [1, 4, 1] }],
+    });
+    const [magnus, ally, hammer] = match.combatants;
+    Object.assign(ally, { x: 20 });
+    assert.ok(match.cast(0, 3));
+    magnus.barrier = null;
+    if (taunted) {
+      assert.ok(match.cast(0, 1));
+      match.step();
+      assert.equal(hammer.taunt?.from, magnus.slot);
+    }
+    hammer.basic = 0;
+    while (match.tick < 90) {
+      match.step();
+      const hit = match.healthChanges.find((h) => h.from === hammer.slot && h.skill === 'basic');
+      if (hit) return -hit.amount;
+    }
+    assert.fail('Hammer never struck Magnus');
+  }
+  const open = basicOnMagnus(false);
+  assert.ok(open > 0);
+  assert.equal(basicOnMagnus(true), Math.round(open / 2));
 });

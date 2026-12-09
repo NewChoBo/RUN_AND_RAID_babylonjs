@@ -19,7 +19,8 @@ import {
   type HealthChange,
   type Skill,
 } from '../combat-state.ts';
-import { applyAuthoredCrowdControl, clearCrowdControl } from '../crowd-control.ts';
+import { applyAuthoredCrowdControl, clearCrowdControl, controlAtRank } from '../crowd-control.ts';
+import { skillRank } from '../skill-amount.ts';
 import { CombatEffectKind } from '../effect-kind.ts';
 import {
   deployableActive,
@@ -337,7 +338,16 @@ export class CombatHitResolution {
               modifiers[attacker.slot],
             )
           : base;
-      const incoming = scaledDamage(resisted, modifiers[victim.slot]!.damageTakenPercent);
+      // A taunted attacker can deal less to the one who taunted it (Magnus, 6/17 patch).
+      const taunt = attacker?.taunt;
+      const towardTaunter =
+        taunt && taunt.from === victim.slot && taunt.until > tick
+          ? (taunt.damageToSourcePercent ?? 0)
+          : 0;
+      const incoming = scaledDamage(
+        scaledDamage(resisted, modifiers[victim.slot]!.damageTakenPercent),
+        towardTaunter,
+      );
       const piercesShield = hit.rule?.piercesShield;
       const guarded = !piercesShield && victim.shield ? Math.ceil(incoming / 2) : incoming;
       const { hpLost, absorbed, remaining } = applyDamage(victim, guarded, piercesShield);
@@ -353,7 +363,15 @@ export class CombatHitResolution {
       const contributors = this.#contributors[victim.slot]!;
       if (hit.rule && !this.contexts[victim.slot]!.controlImmune()) {
         if (control)
-          applyAuthoredCrowdControl(victim, control, tick, attacker?.slot ?? null, this.#tickRate);
+          applyAuthoredCrowdControl(
+            victim,
+            attacker && hit.skill !== undefined && hit.skill !== 3
+              ? controlAtRank(control, skillRank(attacker.rageLoadout, hit.skill))
+              : control,
+            tick,
+            attacker?.slot ?? null,
+            this.#tickRate,
+          );
         if (attacker && hit.rule.forcedMotion)
           this.#rules.forceMotion(victim, attacker, hit.rule.forcedMotion);
       }

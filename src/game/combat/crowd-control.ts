@@ -18,12 +18,23 @@ export interface CrowdControlState {
   staggered: number;
   staggerGuard: number;
   blindUntil: number;
-  taunt: { readonly from: number; readonly until: number } | null;
+  taunt: {
+    readonly from: number;
+    readonly until: number;
+    /** Changes the damage the taunted combatant deals to the taunter, in percent. */
+    readonly damageToSourcePercent?: number;
+  } | null;
   launchDuration: number;
 }
+type RankedValues = readonly [number, number, number, number];
+/** A value fixed for the skill, or one per skill rank from the official skill tables. */
+export type Ranked = number | RankedValues;
+
 interface TimedControl<Kind extends Effect> {
   readonly kind: Kind;
+  /** The rank-1 value. A ranked effect resolves at the caster's rank with `controlAtRank`. */
   readonly ticks: number;
+  readonly ranked?: { readonly ticks?: RankedValues; readonly percent?: RankedValues };
 }
 export type CrowdControlEffect =
   | (TimedControl<typeof Effect.Slow> & {
@@ -35,13 +46,25 @@ export type CrowdControlEffect =
   | TimedControl<typeof Effect.Silence>
   | TimedControl<typeof Effect.Stagger>
   | TimedControl<typeof Effect.Stun>
-  | TimedControl<typeof Effect.Taunt>;
+  | (TimedControl<typeof Effect.Taunt> & { readonly damageToSourcePercent?: number });
 
-export const slow = (ticks: number, percent = 45, delay = 0): CrowdControlEffect => ({
+const atRank = (value: Ranked, rank: number) =>
+  typeof value === 'number' ? value : value[Math.min(4, Math.max(1, rank)) - 1]!;
+
+function ranked(ticks: Ranked, percent?: Ranked) {
+  const byRank = {
+    ...(typeof ticks !== 'number' && { ticks }),
+    ...(percent !== undefined && typeof percent !== 'number' && { percent }),
+  };
+  return Object.keys(byRank).length ? { ranked: byRank } : {};
+}
+
+export const slow = (ticks: Ranked, percent: Ranked = 45, delay = 0): CrowdControlEffect => ({
   kind: Effect.Slow,
-  ticks,
-  percent,
+  ticks: atRank(ticks, 1),
+  percent: atRank(percent, 1),
   delay,
+  ...ranked(ticks, percent),
 });
 /** A slow whose applications add up, each with its own timer. */
 export const stackingSlow = ({
@@ -57,17 +80,39 @@ export const stackingSlow = ({
   delay: 0,
   stacking: true,
 });
-export const silence = (ticks: number): CrowdControlEffect => ({
+export const silence = (ticks: Ranked): CrowdControlEffect => ({
   kind: Effect.Silence,
-  ticks,
+  ticks: atRank(ticks, 1),
+  ...ranked(ticks),
 });
 export const stagger = (ticks: number): CrowdControlEffect => ({
   kind: Effect.Stagger,
   ticks,
 });
-export const stun = (ticks: number): CrowdControlEffect => ({ kind: Effect.Stun, ticks });
+export const stun = (ticks: Ranked): CrowdControlEffect => ({
+  kind: Effect.Stun,
+  ticks: atRank(ticks, 1),
+  ...ranked(ticks),
+});
 export const blind = (ticks: number): CrowdControlEffect => ({ kind: Effect.Blind, ticks });
-export const taunt = (ticks: number): CrowdControlEffect => ({ kind: Effect.Taunt, ticks });
+/** `damageToSourcePercent` changes what the taunted combatant deals to the taunter. */
+export const taunt = (ticks: number, damageToSourcePercent?: number): CrowdControlEffect => ({
+  kind: Effect.Taunt,
+  ticks,
+  ...(damageToSourcePercent !== undefined && { damageToSourcePercent }),
+});
+
+/** The effects as they land from a caster whose skill has `rank`. */
+export function controlAtRank(effects: readonly CrowdControlEffect[], rank: number) {
+  if (!effects.some((effect) => effect.ranked)) return effects;
+  return effects.map(({ ranked, ...effect }): CrowdControlEffect => {
+    if (!ranked) return effect;
+    const ticks = ranked.ticks ? atRank(ranked.ticks, rank) : effect.ticks;
+    return effect.kind === Effect.Slow && ranked.percent
+      ? { ...effect, ticks, percent: atRank(ranked.percent, rank) }
+      : { ...effect, ticks };
+  });
+}
 
 export function actionLocked(
   combatant: Pick<CrowdControlState, 'staggered' | 'stunned' | 'launchDuration'>,
@@ -145,7 +190,14 @@ export function applyCrowdControl(
         victim.blindUntil = Math.max(victim.blindUntil, tick + effect.ticks);
         break;
       case Effect.Taunt:
-        if (source !== null) victim.taunt = { from: source, until: tick + effect.ticks };
+        if (source !== null)
+          victim.taunt = {
+            from: source,
+            until: tick + effect.ticks,
+            ...(effect.damageToSourcePercent !== undefined && {
+              damageToSourcePercent: effect.damageToSourcePercent,
+            }),
+          };
         break;
       case Effect.Stun:
         victim.stunned = Math.max(victim.stunned, effect.ticks);

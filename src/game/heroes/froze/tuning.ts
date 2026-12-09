@@ -29,7 +29,7 @@ export const frozeTuning = {
     cooldownTicks: 0,
     hit: officialAmount([80, 90, 100, 110], 0, 0.2),
     slowTicks: authoredCombatHz,
-    slowPercent: 6,
+    slowPercent: [6, 8, 10, 12],
   },
   w: {
     rangeMetres: 13,

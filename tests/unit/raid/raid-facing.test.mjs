@@ -169,7 +169,7 @@ test('steering-driven dashes keep each forward angle from ten to two o’clock',
   }
 });
 
-test('Magnus shield Q runs for two seconds at 125 percent of open ground speed', () => {
+test('Magnus shield Q runs for two seconds at 130 percent of open ground speed', () => {
   const match = arena('magnus');
   const runner = match.combatants[0];
   runner.z = -25;
@@ -180,7 +180,7 @@ test('Magnus shield Q runs for two seconds at 125 percent of open ground speed',
   assert.equal(match.tick, 2 * RAID_HZ);
   const travel = runner.z - start + raidRoadTravel(match.tick);
   const freeRun = RAID_LOCOMOTION.roadMetresPerSecond + RAID_LOCOMOTION.runMetresPerSecond;
-  assert.ok(Math.abs(travel - 2 * freeRun * 1.25) < 1e-8);
+  assert.ok(Math.abs(travel - 2 * freeRun * 1.3) < 1e-8);
 });
 
 test('the automatic basic attack still picks the target ahead while WALK is held', () => {

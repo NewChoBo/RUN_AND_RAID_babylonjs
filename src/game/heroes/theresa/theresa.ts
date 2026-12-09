@@ -54,7 +54,8 @@ const shieldCharge = {
     contactRange: 2.2,
     hit: {
       ...officialAmount([80, 95, 110, 125], 0.5),
-      control: [stun(Math.ceil(0.75 * authoredCombatHz))],
+      // 0.75/1/1.25/1.5 s by rank (guide 5747), rounded up to whole ticks.
+      control: [stun([23, 30, 38, 45])],
     },
   },
   movement: {

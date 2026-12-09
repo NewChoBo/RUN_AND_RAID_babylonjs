@@ -46,7 +46,16 @@ const basicAttackOverrides: Partial<Record<ChartHero, number>> = {
   flare: 48,
   drizz: basicDamage[4] - 2,
 };
-const hpOffsets: Partial<Record<ChartHero, number>> = { rildin: 20 };
+// Base health changes in dated balance notices: Hof +40 (4/25, 9789); Flare +20, Theresa +30,
+// Magnus +30, Rildin −50 (5/2, 11486); Rildin +20 (5/15, 22016); Kali +30 (6/2, 29581).
+const hpOffsets: Partial<Record<ChartHero, number>> = {
+  hof: 40,
+  flare: 20,
+  theresa: 30,
+  magnus: 30,
+  rildin: -30,
+  kali: 30,
+};
 
 function rated(hero: ChartHero, { hp, attack, speed, range }: HeroChartGrades) {
   return {

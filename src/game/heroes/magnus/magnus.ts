@@ -13,14 +13,14 @@ const tauntSecondsByRank = [1, 1.5, 2, 2.5] as const;
 const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
 const shieldCharge = {
   seconds: 2,
-  speedScale: 1.25,
+  speedScale: 1.3,
   halfWidth: 0.95,
   maxHeightDifference: 0.95,
   repeatSeconds: 0.5,
   hit: {
     ...officialAmount([50, 60, 70, 80], 0.5),
     recurring: true,
-    control: [slow(authoredCombatHz, 10)],
+    control: [slow(authoredCombatHz, [10, 15, 20, 25])],
   },
   kind: 'dashPath',
 } as const satisfies DashPathAttack & { seconds: number; speedScale: number };
@@ -138,6 +138,8 @@ export const magnus = defineHero('magnus', {
                       tauntSecondsByRank[skillRank(c.self.rageLoadout, 1) - 1]!,
                       c.tickRate,
                     ),
+                    // Since 6/17 the taunted deal only half their damage to Magnus.
+                    -50,
                   ),
                 ],
               },

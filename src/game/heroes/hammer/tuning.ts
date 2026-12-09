@@ -14,10 +14,10 @@ export const hammerTuning = {
   passive: { radiusMetres: 3, armorPerEnemy: 6 },
   q: {
     radiusMetres: 3,
-    hit: officialAmount([80, 100, 120, 140], 1.3),
+    hit: officialAmount([90, 110, 130, 150], 1.3),
     objectiveDamageScale: 0.75,
     slowTicks: 30,
-    slowPercent: 10,
+    slowPercent: [10, 15, 20, 25],
   },
   w: {
     rangeMetres: 13,

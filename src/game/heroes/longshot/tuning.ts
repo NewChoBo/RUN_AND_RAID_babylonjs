@@ -39,7 +39,7 @@ export const arrowRain = {
   hit: officialAmount([75, 90, 105, 120], 0.6),
   objectiveDamageScale: 0.5,
   slowTicks: 30,
-  slowPercent: 18,
+  slowPercent: [18, 20, 22, 24],
 } as const;
 export const rollingShot = {
   travelTicks: 45,

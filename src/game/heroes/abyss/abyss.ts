@@ -86,7 +86,7 @@ function defineAbyss(
       shot({ ...hits.orb, control: [silence(authoredCombatHz)] }, [0], false, 11),
       vortex(15, 3, 1, {
         kind: 'damageEnemies',
-        hit: { ...hits.distortion, control: [slow(2 * authoredCombatHz, 20)] },
+        hit: { ...hits.distortion, control: [slow(2 * authoredCombatHz, [20, 25, 30, 35])] },
         pullToCenter: true,
       }),
       {

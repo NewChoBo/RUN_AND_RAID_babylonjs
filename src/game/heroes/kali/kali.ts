@@ -60,7 +60,7 @@ class Kali implements HeroEvents {
     } else if (combat.tick() >= poison.next) {
       combat.strike(
         poison.target,
-        { ...officialAmount([50, 60, 70, 80], 0, 0.45), recurring: true },
+        { ...officialAmount([50, 60, 70, 80], 0.2, 0.6), recurring: true },
         1,
       );
       poison.next += shadow.poisonInterval;

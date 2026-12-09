@@ -53,11 +53,11 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
   flare.z = -12.5;
   hammer.z = -21.5;
   advance(match, 16);
-  assert.equal(flare.hp, 934);
+  assert.equal(flare.hp, 954);
   assert.equal(hammer.hp, 1220);
   froze.z = -20;
   advance(match, 31);
-  assert.equal(flare.hp, 934);
+  assert.equal(flare.hp, 954);
   assert.equal(hammer.hp, 1205);
 });
 

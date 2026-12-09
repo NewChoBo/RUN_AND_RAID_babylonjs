@@ -67,7 +67,10 @@ export const alice = defineHero('alice', {
       attack: {
         kind: 'direct',
         on: 'cast',
-        hit: { ...officialAmount([85, 125, 165, 205], 0, 0.3), control: [silence(15)] },
+        hit: {
+          ...officialAmount([85, 125, 165, 205], 0, 0.3),
+          control: [silence([15, 30, 45, 60])],
+        },
       },
       apply(combat, cast) {
         if (typeof cast.target === 'number' && !combat.position(cast.target)) {
@@ -89,7 +92,10 @@ export const alice = defineHero('alice', {
       attack: {
         kind: 'direct',
         on: 'cast',
-        hit: { ...officialAmount([90, 120, 150, 180], 0, 0.7), control: [slow(60, 20)] },
+        hit: {
+          ...officialAmount([90, 120, 150, 180], 0, 0.7),
+          control: [slow(60, [20, 26, 32, 38])],
+        },
       },
       apply(combat, cast) {
         if (typeof cast.target === 'number' && !combat.position(cast.target)) {

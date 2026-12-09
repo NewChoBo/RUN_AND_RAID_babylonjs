@@ -50,7 +50,7 @@ export const jade = defineHero('jade', {
         area: discharge,
         hit: {
           ...officialAmount([120, 150, 185, 210], 0, 0.7),
-          control: [slow(authoredCombatHz, 20)],
+          control: [slow(authoredCombatHz, [20, 25, 30, 35])],
         },
       },
       apply(c, cast) {

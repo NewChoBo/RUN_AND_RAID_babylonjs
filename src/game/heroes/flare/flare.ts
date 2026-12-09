@@ -39,7 +39,7 @@ class Ignition implements HeroEvents {
 }
 
 const fireball = shot(
-  { ...officialAmount([110, 145, 180, 215], 0, 0.9), control: [slow(45, 15)] },
+  { ...officialAmount([110, 145, 180, 215], 0, 0.9), control: [slow(45, [15, 20, 25, 30])] },
   [0],
   false,
   20,

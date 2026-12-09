@@ -99,13 +99,13 @@ test('Longshot R only hits the selected target', () => {
 
 test('chart grades control starting health, unmodified basic damage and ticks between hits', () => {
   for (const [hero, hp, basic, interval] of [
-    ['flare', 950, 48, 36],
-    ['kali', 1000, 104, 32],
+    ['flare', 970, 48, 36],
+    ['kali', 1030, 104, 32],
     ['kaiken', 1000, 131, 32],
     ['hammer', 1220, 133, 34],
     ['swift', 1220, 131, 34],
-    ['rildin', 1240, 131, 34],
-    ['magnus', 1400, 157, 36],
+    ['rildin', 1190, 131, 34],
+    ['magnus', 1430, 157, 36],
     ['silurian', 1220, 131, 34],
     ['bird', 990, 104, 32],
   ]) {
@@ -528,6 +528,7 @@ test('both Magnus stances recover during a knockout and keep their own remaining
   assert.ok(m.cast(0, 3));
   assert.ok(m.cast(0, 1));
   r.hp = 1;
+  r.barrier = null;
   assert.ok(m.cast(2, 1, 0));
   m.step();
   assert.equal(r.respawn, 10 * RAID_HZ);

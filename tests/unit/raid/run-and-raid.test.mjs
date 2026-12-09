@@ -801,7 +801,7 @@ test('arrow rain strikes a running rival as its first arrows land, not after it 
 });
 test('Hammer Q and Rildin Q scale wagon damage without scaling nearby runner damage', () => {
   for (const [hero, raw, wagonDamage] of [
-    ['hammer', 80, 54],
+    ['hammer', 90, 62],
     ['rildin', 80, 36],
   ]) {
     const { match, send } = battle(hero);
@@ -1846,7 +1846,7 @@ test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent
   assert.equal(send(0, 'cast', { skill: 2, ...WAGON }), false);
   assert.ok(send(0, 'cast', { skill: 0 }));
   advance(match, match.actions.at(-1).releaseTick);
-  assert.equal(first.hp, HEROES[first.hero].hp - championDamage(first.hero, 'physical', 80));
+  assert.equal(first.hp, HEROES[first.hero].hp - championDamage(first.hero, 'physical', 90));
   assert.ok(first.slowed && !first.staggered);
   assert.equal(second.hp, HEROES[second.hero].hp);
   second.x = 5.25;

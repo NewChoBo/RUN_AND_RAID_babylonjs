@@ -135,7 +135,7 @@ export const swift = defineHero('swift', {
   skills: [
     projectile(crossSlash, {
       ...officialAmount([110, 140, 170, 200], 0, 1),
-      control: [slow(30, 20)],
+      control: [slow([30, 45, 60, 75], [20, 27, 34, 41])],
     }),
     {
       kind: 'target',

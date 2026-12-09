@@ -64,7 +64,7 @@ export const drizz = defineHero('drizz', {
         kind: 'area',
         on: 'cast',
         area: { kind: 'circle', radius: 3 },
-        hit: { ...officialAmount([110, 125, 140, 155], 0.3), control: [slow(30, 8)] },
+        hit: { ...officialAmount([110, 125, 140, 155], 0.3), control: [slow(30, [8, 10, 12, 14])] },
       },
       apply(combat, cast) {
         combat.self.jumping = 0;
