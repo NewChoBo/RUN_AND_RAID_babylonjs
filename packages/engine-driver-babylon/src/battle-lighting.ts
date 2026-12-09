@@ -86,7 +86,10 @@ export function createBattleLighting(
     }
     curves.globalSaturation = levels.saturation;
     processing.contrast = levels.contrast;
-    processing.exposure = levels.exposure;
+    // Half a stop of exposure, independent of the tone curve, for the weak-preset comparison.
+    const liftExposure =
+      strength === 'weak' && switches.includes('trial-exposure') && !switches.includes('exposure');
+    processing.exposure = levels.exposure * (liftExposure ? Math.SQRT2 : 1);
     processing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
     // Compare the ACES shoulder at the current exposure without changing other grading.
     processing.toneMappingEnabled =

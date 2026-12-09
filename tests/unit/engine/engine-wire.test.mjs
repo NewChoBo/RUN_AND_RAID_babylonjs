@@ -256,6 +256,11 @@ test('fog, a larger shadow box, model instances and moving statics cross the bri
   assert.equal(bare.environment.fog.enabled, false);
   assert.equal(bare.models[0].instances, 1);
   assert.equal(decodeStage(bare).environment.fog, undefined);
+  // A 1.0 sender from before environment probes has neither optional value.
+  const oldEnvironment = { ...bare.environment };
+  delete oldEnvironment.probeUrl;
+  delete oldEnvironment.probeIntensity;
+  assert.deepEqual(decodeStage({ ...bare, environment: oldEnvironment }), decodeStage(bare));
 
   const models = encodeModels(spec.models);
   conforms(models, 'Models', 'Models');
