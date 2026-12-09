@@ -47,6 +47,13 @@ npx -y -p playwright node tools/engine/capture-baseline.mjs phase1
 npx -y -p playwright node tools/engine/capture-baseline.mjs --compare baseline phase1
 ```
 
+[조명 비교](FRAMEWORK.md#babylon-조명-비교)는 같은 장면을 기본 조명으로 한 번, 실험 옵션으로 한 번 실행한다. `--profile`은 실제 브라우저 시계에서 화면 갱신 간격과 GPU 소요 시간(ms)을 재고, 이후 새 장면에서 고정 틱 화면을 찍는다. GPU 타이머를 쓸 수 없는 기기에서는 `manifest.json`의 `gpuMs`가 `null`이다.
+
+```powershell
+npx -y -p playwright node tools/engine/capture-baseline.mjs base --only survival/babylon,raid/babylon --profile
+npx -y -p playwright node tools/engine/capture-baseline.mjs ibl --only survival/babylon,raid/babylon --look-trial ibl --profile
+```
+
 비교는 프레임마다 평균 채널 차이와 눈에 띄게 달라진 화소 비율을 낸다. 설치된 Chrome을 쓰며, 그래픽 장치가 다르면 화소가 달라지므로 기준과 비교 대상은 같은 기기에서 찍는다. `--only conformance/three,conformance/babylon`은 드라이버 적합성 장면만 찍는다.
 
 **실시간 비교.** 아래 명령이 띄우는 [비교 화면](../../tools/engine/compare.html)은 왼쪽에 저장된 기준 캡처를, 오른쪽에 현재 코드가 같은 [시나리오](../../tools/engine/scripted-stages.js)를 같은 틱까지 실행한 화면을 놓는다. 시점을 고르고, 겹쳐 보거나, 달라진 화소를 표시하거나, 그 틱부터 이어서 진행할 수 있다. 캡처는 기준으로 삼을 리비전에서만 찍는다.
