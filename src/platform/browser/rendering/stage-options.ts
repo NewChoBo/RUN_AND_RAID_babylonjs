@@ -16,6 +16,8 @@ export interface StageViewOptions {
   readonly capture: boolean;
   /** Comma-separated look features to switch off for comparison. */
   readonly lookOff: string;
+  /** Comma-separated candidates to enable for a lighting comparison. */
+  readonly lookTrial?: string;
   /** Ask a renderer that can for WebGPU, and fail rather than fall back. */
   readonly webgpu: boolean;
 }
@@ -29,6 +31,7 @@ export function stageViewOptions(): StageViewOptions {
     capture: params.get('capture') === '1',
     // ?raidLookOff=materials,ground switches look features off for comparison.
     lookOff: params.get('raidLookOff') ?? '',
+    lookTrial: params.get('lookTrial') ?? '',
     // ?renderer=webgpu asks for WebGPU where the engine has it.
     webgpu: params.get('renderer') === 'webgpu',
   };
@@ -37,7 +40,7 @@ export function stageViewOptions(): StageViewOptions {
 /** The options a stage driver draws with, as the device settings stand now. */
 export function stageRenderOptions(
   canvas: HTMLCanvasElement,
-  { quality, strength, capture, lookOff, webgpu }: StageViewOptions,
+  { quality, strength, capture, lookOff, lookTrial, webgpu }: StageViewOptions,
   reducedMotion: boolean,
   previous?: RenderOptions,
   fpsLimit: number | null = null,
@@ -54,7 +57,18 @@ export function stageRenderOptions(
     fpsLimit,
     reducedMotion,
     capture,
-    debug: webgpu ? [lookOff, 'webgpu'].filter(Boolean).join(',') : lookOff,
+    debug: [
+      lookOff,
+      ...(lookTrial
+        ? lookTrial
+            .split(',')
+            .filter(Boolean)
+            .map((name) => 'trial-' + name)
+        : []),
+      webgpu && 'webgpu',
+    ]
+      .filter(Boolean)
+      .join(','),
   };
 }
 

@@ -11,7 +11,7 @@ import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.t
 import type { LightingSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 
 /** The quality and strength a battle scene is lit and graded for. */
-export type BattleLook = Pick<RenderOptions, 'quality' | 'strength'>;
+export type BattleLook = Pick<RenderOptions, 'quality' | 'strength' | 'debug'>;
 
 /**
  * Subscribes to the quality and strength a scene is drawn with. It calls `apply` at once and on
@@ -41,8 +41,9 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Light
     (caps.textureHalfFloatRender && caps.textureHalfFloatLinearFiltering) ||
     (caps.textureFloatRender && caps.textureFloatLinearFiltering);
   let pipeline: DefaultRenderingPipeline | undefined;
-  function setEffects({ quality, strength }: BattleLook) {
+  function setEffects({ quality, strength, debug }: BattleLook) {
     const enhanced = strength !== 'off';
+    const switches = debug.split(',');
     const levels = tuning.levels[strength];
     const postProcessing = enhanced && quality === 'high' && supportsHdr;
     if (!postProcessing && pipeline) {
@@ -54,7 +55,10 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Light
     processing.contrast = levels.contrast;
     processing.exposure = levels.exposure;
     processing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    processing.toneMappingEnabled = levels.toneMapping;
+    // Compare the ACES shoulder at the current exposure without changing other grading.
+    processing.toneMappingEnabled =
+      !switches.includes('aces') &&
+      (levels.toneMapping || (strength === 'weak' && switches.includes('trial-aces')));
     processing.vignetteStretch = tuning.vignette.stretch;
     processing.vignetteWeight = levels.vignetteWeight;
     processing.vignetteColor = new Color4(...tuning.vignette.color);

@@ -319,7 +319,11 @@ export function createBabylonDriver(
           options = { ...options, ...next };
           if (options.pixelRatio !== previous.pixelRatio) resolution.refresh();
           if (options.fpsLimit !== previous.fpsLimit) engine.maxFPS = options.fpsLimit ?? undefined;
-          if (options.quality !== previous.quality || options.strength !== previous.strength)
+          if (
+            options.quality !== previous.quality ||
+            options.strength !== previous.strength ||
+            options.debug !== previous.debug
+          )
             for (const apply of lookWatchers) apply(options);
         },
         extension: stageExtension('babylon', () => loaded?.handles),
