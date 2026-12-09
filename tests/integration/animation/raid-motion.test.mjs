@@ -657,6 +657,52 @@ test('an accepted basic takes over a skill pose and reaches its contact frame wi
   assert.ok(Math.abs(combatTakeSeconds(take, 10, RAID_HZ) - 0.3) < 1e-9);
 });
 
+test('a priority skill yields to a recast, cancellation or manual attack even across skipped frames', () => {
+  const player = new CombatActionPlayback();
+  const resolve = (cue) => ({
+    start: cue.tick,
+    clip: String(cue.skill),
+    duration: 1,
+    finishBeforeAutoBasic: cue.skill !== 'basic',
+  });
+  const slash = { id: 1, tick: 0, slot: 0, skill: 0 };
+  const auto = { id: 2, tick: 1, slot: 0, skill: 'basic', trackedTarget: 0 };
+  const recast = { ...slash, id: 3, tick: 8, comboStep: 2 };
+  const secondAuto = { ...auto, id: 4, tick: 9 };
+  const history = [slash, auto, recast, secondAuto];
+  const at = (tick) => player.update(history, 0, tick, RAID_HZ, resolve)?.cue;
+  assert.equal(at(5), slash);
+  assert.equal(at(13), recast);
+  recast.cancelledAt = 14;
+  assert.equal(at(14), secondAuto);
+  assert.equal(at(40), undefined);
+  assert.equal(at(2), slash);
+  const manual = { ...auto, id: 5, tick: 4, trackedTarget: undefined, facing: 1 };
+  assert.equal(player.update([manual], 0, 4, RAID_HZ, resolve)?.cue, manual);
+});
+
+test('a missing skill take and a finished dash-only skill allow the next raid basic to play', () => {
+  for (const [hero, skill, available] of [
+    ['hammer', 0, ['run', 'basic']],
+    ['longshot', 2, ['run', 'basic', 'field']],
+  ]) {
+    const [runner] = new RaidMatch(hero).runners;
+    const motion = new CombatMotion(hero);
+    const clips = { has: (name) => available.includes(name), duration: () => 1 };
+    const cues = [
+      { id: 1, tick: 0, slot: 0, skill },
+      { id: 2, tick: 1, slot: 0, skill: 'basic', trackedTarget: 2 },
+    ];
+    const frame = motion.resolve(clips, runner, cues, {
+      tick: 1,
+      subtick: 0,
+      preferSkillPose: true,
+    });
+    assert.equal(frame.cue, cues[1], hero);
+    assert.equal(frame.pose?.clip, 'basic', hero);
+  }
+});
+
 test('basic attacks leave the end of their take free for locomotion during attack recovery', () => {
   const player = new CombatActionPlayback();
   const resolve = (cue) => ({ clip: 'basic', duration: 1, start: cue.tick });

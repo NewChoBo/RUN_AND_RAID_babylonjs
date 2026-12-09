@@ -160,16 +160,19 @@ export class CombatMotion {
         skill === this.profile.continueLeapSkill && cue.phase === 'ground'
           ? cue.tick - leapTravelTicks(tickRate)
           : cue.tick;
+      // A movement-only cast is posed by its dash. A missing take uses locomotion or a basic.
+      const finishBeforeAutoBasic =
+        clock.preferSkillPose &&
+        skill !== 'basic' &&
+        skill !== this.profile.dashOnlySkill &&
+        motion.has(clip);
       clip = this.usable(motion, clip);
       const fitted = this.profile.fittedSpin;
       return {
         clip,
         duration: fitted?.skill === skill ? fitted.seconds : motion.duration(clip),
         start,
-        finishBeforeAutoBasic:
-          clock.preferSkillPose &&
-          skill !== 'basic' &&
-          this.profile.finishBeforeAutoBasic?.includes(skill),
+        finishBeforeAutoBasic,
         ...(fitted?.skill !== skill && { strike: clipStrikeSeconds(this.hero, clip, skill) }),
       };
     });

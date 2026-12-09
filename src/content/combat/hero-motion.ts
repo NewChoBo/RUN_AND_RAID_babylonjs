@@ -17,7 +17,6 @@ interface HeroMotionProfile {
   readonly finisher?: { skill: Skill; clip: string };
   readonly fittedSpin?: { skill: Skill; seconds: number };
   readonly fullBodyAttacks?: readonly (Skill | 'basic')[];
-  readonly finishBeforeAutoBasic?: readonly Skill[];
   readonly shield?: { basic: string; run: string; jump: string; dash: string };
   readonly jet?: { rise: string; fall: string };
   readonly sustained?: { clip: string; intro: string; seconds: number };
@@ -46,8 +45,7 @@ const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
     dashCastClip: 'pulse',
     shield: { basic: 'shieldBasic', run: 'shieldRun', jump: 'shieldJump', dash: 'shieldCharge' },
   },
-  rildin: { comboClipPrefix: 'slash', finishBeforeAutoBasic: [0] },
-  swift: { finishBeforeAutoBasic: [3] },
+  rildin: { comboClipPrefix: 'slash' },
 };
 
 const defaultMotion: HeroMotionProfile = {};

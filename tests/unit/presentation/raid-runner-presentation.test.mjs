@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '#game/raid/raid-match.ts';
-import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
+import { HERO_IDS, ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import {
   CombatMotion,
   GaitPlayback,
@@ -94,9 +94,9 @@ test('every original chaser keeps playing a gait at neutral input and full brake
   }
 });
 
-test('all original Raid attacks send whole-body poses at neutral input, steering and braking', () => {
+test('every Raid skill keeps its whole-body pose over auto attacks while running, steering or braking', () => {
   const clips = { has: () => true, duration: () => 1 };
-  for (const hero of ORIGINAL_HERO_IDS) {
+  for (const hero of HERO_IDS) {
     const forms = hero === 'magnus' ? [false, true] : [false];
     for (const shieldMode of forms) {
       for (const [skill, clip] of [
@@ -129,21 +129,29 @@ test('all original Raid attacks send whole-body poses at neutral input, steering
             death() {},
             combat: (request) => (playback = request),
           });
-          motion.draw({
+          const input = {
             runner,
             point: runner,
             actions: [cue],
-            tick: 5,
+            tick: 2,
             subtick: 0,
             dt: 1 / 30,
             clips,
             targetPoint: () => undefined,
-          });
+          };
+          motion.draw(input);
           const label = `${hero} ${skill} shield=${shieldMode} steering=${strength} brake=${brake}`;
           assert.equal(playback?.pose?.clip, expectedClip, label);
           assert.equal(playback?.gait, undefined, label);
           assert.equal(playback?.plantFeet, undefined, label);
           assert.ok(playback.pose.seconds > 0, label);
+          if (skill !== 'basic') {
+            const basic = { ...cue, id: 2, tick: 3, skill: 'basic', trackedTarget: 2 };
+            const before = playback.pose.seconds;
+            motion.draw({ ...input, tick: 3, actions: [cue, basic] });
+            assert.equal(playback.pose.clip, expectedClip, label);
+            if (!runner.dash) assert.ok(playback.pose.seconds > before, label);
+          }
         }
       }
     }
