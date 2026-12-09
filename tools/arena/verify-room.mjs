@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 import { log } from 'node:console';
 import { argv, env } from 'node:process';
 import { setTimeout, clearTimeout } from 'node:timers';
@@ -13,6 +14,7 @@ import {
   teamDeathmatchSeats,
 } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
+import { writeArenaBatch } from '#game/arena/arena-commands.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import { joinArenaRoom } from '../../src/platform/photon/arena/arena-room.ts';
 
@@ -25,6 +27,9 @@ const appId = env.VITE_PHOTON_APP_ID;
 assert.ok(appId, 'Set VITE_PHOTON_APP_ID to a Photon Realtime application');
 const code = workerData?.code ?? randomBytes(3).toString('hex').toUpperCase();
 const count = size * 2;
+const recordAt = argv.indexOf('--record');
+const recordPath = recordAt < 0 ? undefined : argv[recordAt + 1];
+assert.ok(recordAt < 0 || (recordPath && !recordPath.startsWith('--')), 'Missing --record path');
 const lifetimes = Array.from({ length: count }, () => new globalThis.AbortController());
 let resumeFire = false;
 let failure;
@@ -50,10 +55,28 @@ async function connect(index, waiting = () => {}) {
   );
   const seats = teamDeathmatchSeats(room.heroes);
   const game = new Deathmatch(seats);
+  // Seat 1 receives authoritative input before promotion and applies it itself afterwards.
+  const tape = recordPath && room.slot === 1 ? { inputs: [], changes: [] } : undefined;
+  const inputIds = new Map();
+  let previous;
   let firstScore;
   const simulation = {
     match: game.match,
     step(orders) {
+      if (tape) {
+        const tick = game.match.tick + 1;
+        const frame = writeArenaBatch(tick, [orders]).frames[0].map((order) => {
+          const key = JSON.stringify(order);
+          if (!inputIds.has(key)) {
+            inputIds.set(key, tape.inputs.length);
+            tape.inputs.push(order);
+          }
+          return inputIds.get(key);
+        });
+        if (!previous || frame.some((id, i) => id !== previous[i]))
+          tape.changes.push([tick, frame]);
+        previous = frame;
+      }
       game.step(orders);
       if (!firstScore && game.scores.get(1) === 1)
         firstScore = JSON.stringify([
@@ -86,6 +109,7 @@ async function connect(index, waiting = () => {}) {
   return {
     room,
     game,
+    tape,
     get firstScore() {
       return firstScore;
     },
@@ -162,6 +186,17 @@ async function verify(worker) {
     stats[1].assists + stats[3].assists > 0,
     'both attackers contributed to the same knockout',
   );
+  if (recordPath) {
+    const record = {
+      room: deathmatchRoom,
+      heroes: successor.room.heroes,
+      ...successor.tape,
+      durationTicks: successor.game.match.tick,
+      result: successor.game.match.result,
+      standings: stats,
+    };
+    writeFileSync(recordPath, JSON.stringify(record, null, 2) + '\n');
+  }
   log(
     size +
       'v' +
