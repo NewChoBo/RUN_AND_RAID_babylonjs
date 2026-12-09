@@ -76,13 +76,13 @@ test('a frontal sector includes its angular edge but excludes a jumper exactly a
 });
 
 test('two impacts of one skill carry independent shield and crowd control rules', () => {
-  const { runners } = new RaidMatch(['rime', 'jade', 'rend', 'hammer']);
+  const { combatants } = new RaidMatch(['rime', 'jade', 'rend', 'hammer']);
   const damage = new RaidHitResolution(
-    runners.map((self) => ({ self, controlImmune: () => false })),
+    combatants.map((self) => ({ self, controlImmune: () => false })),
     () => ({}),
     () => {},
   );
-  const victim = runners[2];
+  const victim = combatants[2];
   victim.shield = 30;
   const hp = victim.hp;
   damage.enqueue({

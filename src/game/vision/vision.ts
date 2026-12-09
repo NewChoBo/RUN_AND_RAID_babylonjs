@@ -17,14 +17,14 @@ const markHeight = 1;
  * Only what is here decides: the same bodies give the same answer.
  */
 export function visibleSlots(
-  runners: readonly Pick<CombatantView, 'slot' | 'team' | 'x' | 'z' | 'floor' | 'respawn'>[],
+  combatants: readonly Pick<CombatantView, 'slot' | 'team' | 'x' | 'z' | 'floor' | 'respawn'>[],
   team: number,
   { radius }: VisionRules,
   rayBlocked?: (a: TerrainPoint3, b: TerrainPoint3) => boolean,
 ): Set<number> {
-  const seers = runners.filter((r) => r.team === team && !r.respawn);
+  const seers = combatants.filter((r) => r.team === team && !r.respawn);
   const seen = new Set<number>();
-  for (const body of runners) {
+  for (const body of combatants) {
     if (body.team === team) {
       seen.add(body.slot);
       continue;

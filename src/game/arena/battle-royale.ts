@@ -45,14 +45,14 @@ export class BattleRoyale extends ArenaMatch {
     if (tick % this.match.tickRate !== 0) return;
     const { center, damagePerSecond } = this.#zone;
     const radius = this.safeRadius(tick);
-    for (const player of this.match.runners) {
+    for (const player of this.match.combatants) {
       if (!player.respawn && Math.hypot(player.x - center.x, player.z - center.z) > radius)
         this.match.strikeFromArena(player.slot, damagePerSecond);
     }
   }
   protected settle() {
     const alive = new Set(
-      this.match.runners.filter((r) => !r.respawn && r.hp > 0).map((r) => r.team),
+      this.match.combatants.filter((r) => !r.respawn && r.hp > 0).map((r) => r.team),
     );
     if (alive.size <= 1) this.match.end('last-standing', alive.values().next().value ?? 'draw');
   }

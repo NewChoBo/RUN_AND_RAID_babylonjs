@@ -100,7 +100,7 @@ test('ground navigation uses the opening and spawns fit below it', () => {
 
 test('practice walks beneath the bridge, jumps onto it from outside, and falls off', () => {
   const game = new HeroPractice('hammer', 'practice', 1, arch),
-    r = game.runner;
+    r = game.combatant;
   Object.assign(r, { x: 0, z: -2, floor: 0 });
   for (let i = 0; i < 60 && r.z < 1.2; i++) {
     game.step(north);
@@ -127,7 +127,7 @@ test('practice walks beneath the bridge, jumps onto it from outside, and falls o
 
 test('jumping beneath the arch strikes the underside and starts a fall', () => {
   const game = new HeroPractice('hammer', 'practice', 1, arch),
-    r = game.runner;
+    r = game.combatant;
   game.match.jump(0);
   let contact = false;
   for (let i = 0; i < 50; i++) {
@@ -147,7 +147,7 @@ test('a fast fall lands on the first deck crossed within the tick', () => {
       1,
       yard(beam, { ...beam, bottom: 5, height: 5.2 }),
     ),
-    r = game.runner;
+    r = game.combatant;
   Object.assign(r, {
     jumping: 2,
     floor: 0,

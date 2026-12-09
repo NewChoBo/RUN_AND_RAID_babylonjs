@@ -272,13 +272,13 @@ export function createStatusEffects(scene: Scene) {
   const pools: StatusPool[] = [];
   // The healing mist of a hero regenerating at the resting rate, around this frame's positions.
   let shown: readonly CombatPoint[] = [];
-  const restMist = createRestMistSampler((runner) => shown[runner.slot]!);
+  const restMist = createRestMistSampler((combatant) => shown[combatant.slot]!);
   const mistLights = {
     mist: createFlightLights(scene, 'rest mist'),
     mote: createFlightLights(scene, 'rest mist mote'),
   };
   return (
-    view: Pick<CombatView, 'runners' | 'tick' | 'result'>,
+    view: Pick<CombatView, 'combatants' | 'tick' | 'result'>,
     positions: readonly CombatPoint[],
     subtick: number,
     localTeam: Team,
@@ -288,7 +288,7 @@ export function createStatusEffects(scene: Scene) {
     const now = view.tick + subtick;
     const frame = reducedMotion ? 0 : now;
     const phase = frame * 0.085;
-    const hidden = (r: CombatView['runners'][number]) =>
+    const hidden = (r: CombatView['combatants'][number]) =>
       !!r.respawn ||
       r.hp <= 0 ||
       !!view.result ||
@@ -308,8 +308,8 @@ export function createStatusEffects(scene: Scene) {
     }
     mistLights.mist.end();
     mistLights.mote.end();
-    for (let slot = 0; slot < Math.max(pools.length, view.runners.length); slot++) {
-      const r = view.runners[slot];
+    for (let slot = 0; slot < Math.max(pools.length, view.combatants.length); slot++) {
+      const r = view.combatants[slot];
       const pool = (pools[slot] ??= { cues: {} });
       if (!r || hidden(r)) {
         for (const kind of statuses) pool.cues[kind]?.setEnabled(false);

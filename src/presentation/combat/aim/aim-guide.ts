@@ -134,8 +134,8 @@ function shifted(draw: Draw, dx: number, dz: number, groundAt?: GroundAt): Draw 
   }
 }
 
-/** Whether the ring on the aim's point stands on a runner it names, and moves with that runner. */
-const onRunner = (aim: CombatAim) =>
+/** Whether the ring on the aim's point stands on a combatant it names, and moves with that combatant. */
+const onCombatant = (aim: CombatAim) =>
   typeof aim.target === 'number' && (aim.kind === 'target' || aim.kind === 'ward');
 
 /**
@@ -269,13 +269,13 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>, surface: boolean): Draw
       radius: style.extent.radius,
       ink: extentInk,
     });
-  const onRunnerRing = (draw: Draw) => {
+  const onCombatantRing = (draw: Draw) => {
     draws.push(draw);
-    if (onRunner(aim)) onTarget.add(draw);
+    if (onCombatant(aim)) onTarget.add(draw);
   };
   if (surface && style.footprint && aim.areaSector) {
     const { point, radius } = style.footprint;
-    onRunnerRing({
+    onCombatantRing({
       kind: 'sector',
       center: { ...point, y: heights.footprint },
       radius,
@@ -283,7 +283,7 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>, surface: boolean): Draw
       ink: { ...ink, opacity: 0.36 },
     });
   } else if (style.footprint)
-    onRunnerRing(ring(style.footprint.point, heights.footprint, style.footprint.radius));
+    onCombatantRing(ring(style.footprint.point, heights.footprint, style.footprint.radius));
   const fill =
     style.field ??
     (surface &&
@@ -294,13 +294,13 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>, surface: boolean): Draw
       ? style.footprint
       : null);
   if (fill)
-    onRunnerRing({
+    onCombatantRing({
       kind: 'disc',
       center: { x: fill.point.x, y: heights.field, z: fill.point.z },
       radius: fill.radius,
       ink: { color: style.color, opacity: 0.18 },
     });
-  if (style.arrival) onRunnerRing(ring(style.arrival, heights.arrival, arrivalRadius));
+  if (style.arrival) onCombatantRing(ring(style.arrival, heights.arrival, arrivalRadius));
   for (const pose of aim.leapPath ? [] : style.lines) {
     const shape = aimPolylines.find(({ id }) => id === pose.id)!;
     const sin = Math.sin(pose.yaw);

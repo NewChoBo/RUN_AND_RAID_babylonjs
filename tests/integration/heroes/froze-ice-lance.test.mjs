@@ -8,7 +8,7 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { wagonContact } from '../../../src/game/raid/arena/wagon.ts';
 
 function stage(match = new RaidMatch(['froze', 'rime', 'elfprince', 'rime'])) {
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { x: 0, z: [0, 0, 9, 3][r.slot], basic: 1000, brake: 0.4, appliedBrake: 0.4 });
   return match;
 }
@@ -27,7 +27,7 @@ function untilImpact(match) {
 
 test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and chills only on arrival', () => {
   const match = stage();
-  const [caster, , target, other] = match.runners;
+  const [caster, , target, other] = match.combatants;
   const hp = target.hp;
   target.z = 13;
   for (const aim of [target.slot, 1, -1, { dx: 0, dz: 1 }])
@@ -44,7 +44,7 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
   untilRelease(match);
   const shot = match.homingShots[0];
   const from = structuredClone(shot);
-  const half = raidEffectSpace.homing.sample(shot, match.runners, match.tick, 0.5);
+  const half = raidEffectSpace.homing.sample(shot, match.combatants, match.tick, 0.5);
   assert.ok(half.z > shot.z && half.z < shot.z + shot.metersPerTick);
   assert.deepEqual(shot, from, 'render prediction leaves the launch untouched');
   assert.ok(match.cast(0, 1, target.slot), 'Ice Blink can follow the throw');
@@ -73,7 +73,7 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
 
 test('a late Ice Shield blocks the arriving lance and frostbite, while the wagon receives one designated hit', () => {
   const match = stage();
-  const [caster, , target] = match.runners;
+  const [caster, , target] = match.combatants;
   const hp = target.hp;
   assert.ok(match.cast(0, 0, target.slot));
   untilRelease(match);
@@ -95,7 +95,7 @@ test('a late Ice Shield blocks the arriving lance and frostbite, while the wagon
   const hull = wagonContact(contact.previous, cart.tick);
   assert.deepEqual([contact.x, contact.z, contact.height], [hull.x, hull.z, 1.8]);
   assert.equal(cart.damage[0], 30);
-  assert.equal(cart.runners[0].lastStrike, 'wagon');
+  assert.equal(cart.combatants[0].lastStrike, 'wagon');
   cart.step();
   assert.equal(cart.homingShots.length, 0);
   assert.equal(cart.damage[0], 30);
@@ -104,16 +104,16 @@ test('a late Ice Shield blocks the arriving lance and frostbite, while the wagon
 test('a launched lance survives its caster and drops a knocked-out target without switching slots', () => {
   for (const victim of [0, 2]) {
     const match = stage();
-    const [caster, , target] = match.runners;
+    const [caster, , target] = match.combatants;
     assert.ok(match.cast(0, 0, target.slot));
     untilRelease(match);
     const hp = target.hp;
     const killer = victim === 2 ? 1 : 3;
-    match.runners[killer].z = match.runners[victim].z - 0.8;
-    match.runners[victim].hp = 1;
+    match.combatants[killer].z = match.combatants[victim].z - 0.8;
+    match.combatants[victim].hp = 1;
     assert.ok(match.cast(killer, 1, victim));
     match.step();
-    assert.ok(match.runners[victim].respawn);
+    assert.ok(match.combatants[victim].respawn);
     if (victim === 2) {
       assert.equal(match.homingShots.length, 0);
       assert.equal(caster.lastStrike, null);
@@ -127,7 +127,7 @@ test('a launched lance survives its caster and drops a knocked-out target withou
 
 test('a second cast can launch while the first target runs outside cast range', () => {
   const match = stage();
-  const [caster, , first, second] = match.runners;
+  const [caster, , first, second] = match.combatants;
   caster.z = -5;
   Object.assign(first, { z: 6.8, brake: 0, appliedBrake: 0 });
   const hp = [first.hp, second.hp];
@@ -159,7 +159,7 @@ test('host and peer replay each moving Ice Lance pose and apply the same single 
   stage(host.match);
   stage(peer.match);
   const target = host.slot(2);
-  const hp = host.match.runners[target].hp;
+  const hp = host.match.combatants[target].hp;
   assert.ok(host.enqueue(1, { seq: 1, action: 'cast', payload: { skill: 0, target } }));
   assert.ok(host.enqueue(2, { seq: 1, action: 'move', payload: { side: 1, brake: 0.4 } }));
   let impact = 0;
@@ -168,20 +168,20 @@ test('host and peer replay each moving Ice Lance pose and apply the same single 
     if (i === 0) assert.equal(batch.frames[0].length, 2);
     assert.ok(peer.replay(batch));
     assert.deepEqual(peer.match.homingShots, host.match.homingShots);
-    assert.deepEqual(peer.match.runners, host.match.runners);
+    assert.deepEqual(peer.match.combatants, host.match.combatants);
     if (host.match.homingShots[0]?.impactTick === host.match.tick) impact++;
   }
   assert.equal(impact, 1);
   assert.equal(
-    host.match.runners[target].hp,
-    hp - raidChampionDamage(host.match.runners[target].hero, 'magic', 30, lightningAffinity),
+    host.match.combatants[target].hp,
+    hp - raidChampionDamage(host.match.combatants[target].hero, 'magic', 30, lightningAffinity),
   );
   assert.equal(peer.match.homingShots.length, 0);
 });
 
 test('a second Ice Lance pressed before the first leaves the hand is held and thrown on its release', () => {
   const match = stage();
-  const [caster, , target] = match.runners;
+  const [caster, , target] = match.combatants;
   assert.ok(match.cast(0, 0, target.slot));
   const release = match.actions.at(-1).releaseTick;
   assert.ok(match.cast(0, 0, target.slot), 'the early press is taken');
@@ -198,7 +198,7 @@ test('a second Ice Lance pressed before the first leaves the hand is held and th
 
 test('Ice Blink pressed during the throw waits for the lance instead of cancelling it', () => {
   const match = stage();
-  const [caster, , target] = match.runners;
+  const [caster, , target] = match.combatants;
   assert.ok(match.cast(0, 0, target.slot));
   const lance = match.actions.at(-1);
   assert.ok(match.cast(0, 1, target.slot), 'the blink is held');
@@ -211,7 +211,7 @@ test('Ice Blink pressed during the throw waits for the lance instead of cancelli
 
 test('Lance, Blink, Blink spends all five crystals in well under a second', () => {
   const combo = stage();
-  const [froze, , rival] = combo.runners;
+  const [froze, , rival] = combo.combatants;
   const hp = rival.hp;
   assert.ok(combo.cast(0, 0, rival.slot));
   untilImpact(combo);
@@ -230,7 +230,7 @@ test('Lance, Blink, Blink spends all five crystals in well under a second', () =
 
 test('Ice Blink has no cooldown: its brief recovery holds the next skill instead', () => {
   const match = stage();
-  const [caster, , target] = match.runners;
+  const [caster, , target] = match.combatants;
   assert.ok(match.cast(0, 1, target.slot));
   assert.equal(caster.cooldowns[1], 0, 'no cooldown to show');
   assert.ok(match.cast(0, 0, target.slot), 'a lance pressed during the recovery is held');
@@ -244,7 +244,7 @@ test('Ice Blink has no cooldown: its brief recovery holds the next skill instead
 
 test('a press long before a cooldown ends is refused, and one just before it casts on time', () => {
   const match = stage();
-  const [caster] = match.runners;
+  const [caster] = match.combatants;
   assert.ok(match.cast(0, 2), 'Ice Shield');
   match.step();
   assert.equal(match.cast(0, 2), false, 'seconds before its cooldown ends, the press is refused');

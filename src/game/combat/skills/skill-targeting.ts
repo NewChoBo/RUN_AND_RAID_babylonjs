@@ -45,7 +45,7 @@ export interface SkillGeometry {
     point: CombatPoint,
     ticks: number,
     travel: DashTravel,
-    runner: CombatantView,
+    combatant: CombatantView,
   ): CombatPoint;
 }
 

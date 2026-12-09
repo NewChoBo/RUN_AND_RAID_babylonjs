@@ -41,7 +41,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     const { match, slot, tutorialSkill } = context;
     if (tutorialSkill !== undefined && tutorialSkill !== 'all' && tutorialSkill !== skill)
       return false;
-    const runner = match.runners[slot]!;
+    const runner = match.combatants[slot]!;
     if (!canUseRaidSkill(runner, skill)) return false;
     interruptionsAtStart = runner.castInterruptions;
     aimId++;
@@ -64,7 +64,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
   function clearInterrupted() {
     if (
       activeSkill() === null ||
-      context.match.runners[context.slot]!.castInterruptions === interruptionsAtStart
+      context.match.combatants[context.slot]!.castInterruptions === interruptionsAtStart
     )
       return false;
     clear();
@@ -73,7 +73,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
 
   function pick(skill: Skill, input: AimInput): AimFeedback {
     const { match, slot, course } = context;
-    const runner = match.runners[slot]!;
+    const runner = match.combatants[slot]!;
     const kind = raidRunnerAimKind(runner, skill);
     if ('dx' in input)
       return match.previewSkill(slot, skill, { x: runner.x + input.dx, z: runner.z + input.dz });
@@ -111,7 +111,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
         typeof aim.target === 'number'
           ? aim.target === match.training?.dummySlot
             ? t('raid', 'trainingDummy')
-            : t('raid', match.runners[aim.target]!.hero)
+            : t('raid', match.combatants[aim.target]!.hero)
           : aim.target === 'wagon'
             ? t('raid', 'wagon')
             : undefined,
@@ -219,7 +219,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     cast(skill: Skill) {
       if (!begin(skill)) return;
       const { match, slot, hud } = context;
-      if (raidRunnerAimKind(match.runners[slot]!, skill) !== 'pulse') keyboardSkill = skill;
+      if (raidRunnerAimKind(match.combatants[slot]!, skill) !== 'pulse') keyboardSkill = skill;
       else context.submit({ skill });
       hud.update(match, keyboardSkill, slot);
       refreshKeyboard();
@@ -228,7 +228,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
       if (!context.playing || activeSkill() !== null || context.blocked) return;
       const { match, slot, hud, tutorialSkill } = context;
       if (tutorialSkill !== undefined && tutorialSkill !== 'all') return;
-      if (raidRunnerAimKind(match.runners[slot]!, skill) === 'pulse') return;
+      if (raidRunnerAimKind(match.combatants[slot]!, skill) === 'pulse') return;
       const aim = match.previewRepeat(slot, skill);
       if (aim?.status === 'ready') context.submit({ skill, repeat: true });
       else hud.showFeedback(t('raid', aim ? 'repeatUnavailable' : 'repeatMissing'));

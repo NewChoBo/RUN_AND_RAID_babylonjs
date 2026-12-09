@@ -48,7 +48,7 @@ export function createAirArrows(
     roadTick = view.tick + subtick,
     reducedMotion = false,
   ) => {
-    for (const r of view.runners) {
+    for (const r of view.combatants) {
       for (const shot of r.heroView.airArrows ?? []) {
         const age = view.tick + subtick - shot.tick;
         if (age < 0 || age - flight >= linger) continue;

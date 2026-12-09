@@ -19,12 +19,12 @@ test('a published jump rises from the ground, rejoins the apex and lands on its 
     assert.ok(guest.replay(host.advance(1)));
     for (const subtick of [0, 0.5]) {
       const view = presentRaidTakeoffs(guest.match, subtick, null);
-      const actor = guest.match.runners[slot];
-      const rendered = raidRunnerHeight(view.runners[slot], subtick);
+      const actor = guest.match.combatants[slot];
+      const rendered = raidRunnerHeight(view.combatants[slot], subtick);
       assert.equal(actor.jumping, 22 - tick);
       assert.equal(
         rendered,
-        raidRunnerHeight(presentRaidTakeoffs(host.match, subtick, null).runners[slot], subtick),
+        raidRunnerHeight(presentRaidTakeoffs(host.match, subtick, null).combatants[slot], subtick),
       );
       assert.ok(Math.abs(rendered - previous) < 0.3, 'one 60 Hz frame of the jump');
       if (tick === 1 && subtick === 0) {
@@ -40,21 +40,21 @@ test('a published jump rises from the ground, rejoins the apex and lands on its 
 
 test('offline controls, passive air movement and forced motion keep their own clocks', () => {
   const match = new RaidMatch(['hammer', 'longshot', 'hof', 'swift']);
-  for (const runner of match.runners) assert.ok(match.jump(runner.slot, true));
+  for (const runner of match.combatants) assert.ok(match.jump(runner.slot, true));
   match.step();
   const view = presentRaidTakeoffs(match, 0.5, 0);
-  for (const slot of [0, 1, 2]) assert.equal(view.runners[slot], match.runners[slot]);
-  assert.notEqual(view.runners[3], match.runners[3]);
+  for (const slot of [0, 1, 2]) assert.equal(view.combatants[slot], match.combatants[slot]);
+  assert.notEqual(view.combatants[3], match.combatants[3]);
   assert.ok(match.jump(1, true));
   match.step();
-  assert.equal(presentRaidTakeoffs(match, 0.5, 0).runners[1], match.runners[1]);
+  assert.equal(presentRaidTakeoffs(match, 0.5, 0).combatants[1], match.combatants[1]);
   for (const overlay of [
     { launchDuration: 22 },
     { leap: { elapsed: 1 } },
     { dash: { elapsed: 1 } },
     { heroView: { escapeTicks: 1 } },
   ]) {
-    const special = { runners: [{ ...match.runners[3], ...overlay }] };
+    const special = { combatants: [{ ...match.combatants[3], ...overlay }] };
     assert.equal(presentRaidTakeoffs(special, 0.5, 0), special);
   }
 });

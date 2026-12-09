@@ -16,8 +16,8 @@ function advance(practice, ticks, input = idle) {
 
 test('a slime approaches and only deals damage at the end of its melee windup', () => {
   const practice = new HeroPractice('hammer', 'slime');
-  const { match, runner } = practice;
-  const enemy = match.runners[1];
+  const { match, combatant: runner } = practice;
+  const enemy = match.combatants[1];
   const start = enemy.z;
   advance(practice, 30);
   assert.ok(enemy.z < start);
@@ -42,8 +42,8 @@ test('a slime approaches and only deals damage at the end of its melee windup', 
 
 test('a slime misses a retreat and its defeat counts once before a new slime spawns', () => {
   const practice = new HeroPractice('hammer', 'slime');
-  const { match, runner } = practice;
-  const enemy = match.runners[1];
+  const { match, combatant: runner } = practice;
+  const enemy = match.combatants[1];
   enemy.z = 1.5;
   practice.step(idle);
   const attack = monsterAttack(match, 1);
@@ -83,7 +83,7 @@ test('survival practice runs shared combat without raid objectives or match resu
 
 test('quick cast reuses the last accepted aim on the simulation tick', () => {
   const practice = new HeroPractice('longshot');
-  const { match, runner } = practice;
+  const { match, combatant: runner } = practice;
   practice.step({ ...idle, skill: 'q', repeat: true });
   assert.equal(match.actions.length, 0);
   practice.step({ ...idle, skill: 'q', target: { x: 0, z: 4 } });
@@ -101,28 +101,28 @@ test('every selectable hero executes its four slots against the practice terrain
   for (const hero of HERO_IDS) {
     for (const [slot, skill] of fieldSkills.entries()) {
       const practice = new HeroPractice(hero);
-      assert.equal(practice.runner.hero, hero);
+      assert.equal(practice.combatant.hero, hero);
       assert.equal(practice.match.result, null);
       const rule = practice.definition.skills[slot];
       if (rule.requiresJump) practice.step({ ...idle, jump: true });
       const kind = skillAimKind(rule);
       const target = { x: 0, z: 2.25 };
       if (heroKit(hero) === 'hof' && skill === 'r') practice.step({ ...idle, skill: 'q', target });
-      const skillTarget = practice.match.runners.find(
+      const skillTarget = practice.match.combatants.find(
         ({ slot: id }) => practice.match.previewSkill(0, slot, null, id).status === 'ready',
       )?.slot;
       if (kind === 'target' || kind === 'ward')
         assert.notEqual(skillTarget, undefined, hero + ' ' + skill);
       practice.step({ ...idle, skill, target, skillTarget });
       const readyToRecast =
-        slot === 3 && practice.runner.heroView.ultimateRecasts && practice.canUseSkill(slot);
+        slot === 3 && practice.combatant.heroView.ultimateRecasts && practice.canUseSkill(slot);
       const acted = practice.match.actions.some(
         (action) => action.slot === 0 && action.skill === slot,
       );
       // A skill with no cooldown, as Froze's Ice Lance, shows its cast in the actions.
       const noCooldown = practice.definition.skills[slot].cooldownTicks === 0;
       assert.ok(
-        practice.runner.cooldownDurations[slot] > 0 || ((readyToRecast || noCooldown) && acted),
+        practice.combatant.cooldownDurations[slot] > 0 || ((readyToRecast || noCooldown) && acted),
         hero + ' ' + skill,
       );
       advance(practice, 120);
@@ -161,7 +161,7 @@ test('manual aim hits the same front target while stepping sideways or backwards
     practice.step(input);
     assert.equal(practice.action.skill, 'basic');
     assert.ok(Math.abs(practice.facing) < Math.PI / 4);
-    assert.equal(practice.runner.yaw, Math.atan2(move.x, move.z));
+    assert.equal(practice.combatant.yaw, Math.atan2(move.x, move.z));
     advance(practice, 12, input);
     assert.ok(practice.position.x * move.x + practice.position.z * move.z > 0);
     assert.ok(practice.match.healthChanges.some(({ target }) => target === 1));
@@ -173,12 +173,12 @@ test('automatic and manual basic attacks wait for landing', () => {
     const practice = new HeroPractice('longshot');
     const input = { ...idle, ...attack };
     practice.step({ ...input, jump: true });
-    assert.ok(practice.runner.jumping > 0);
-    for (let tick = 0; practice.runner.jumping > 0 && tick < 100; tick++) {
+    assert.ok(practice.combatant.jumping > 0);
+    for (let tick = 0; practice.combatant.jumping > 0 && tick < 100; tick++) {
       assert.equal(practice.action, undefined);
       practice.step(input);
     }
-    assert.equal(practice.runner.jumping, 0);
+    assert.equal(practice.combatant.jumping, 0);
     assert.equal(practice.action.skill, 'basic');
   }
 });
@@ -201,16 +201,16 @@ test('a jump locks normal skills and keeps explicit airborne skills available', 
     if (airSkill !== undefined) assert.ok(match.cast(0, airSkill));
     else {
       assert.equal(match.cast(0, 0), false);
-      assert.equal(match.runners[0].cooldowns[0], 0);
+      assert.equal(match.combatants[0].cooldowns[0], 0);
     }
   }
 
   const { match } = new HeroPractice('vallet');
   assert.ok(match.cast(0, 2));
-  assert.ok(match.runners[0].jumping);
+  assert.ok(match.combatants[0].jumping);
   assert.equal(match.previewSkill(0, 0, null, 1).status, 'unavailable');
   assert.ok(match.cast(0, 2));
-  assert.equal(match.runners[0].jumping, 0);
+  assert.equal(match.combatants[0].jumping, 0);
 });
 
 test('takeoff cancels a charging basic attack and leaves a released shot in flight', () => {
@@ -232,7 +232,7 @@ test('takeoff cancels a charging basic attack and leaves a released shot in flig
   assert.equal(shot.impactTick, null);
   released.step({ ...idle, jump: true });
   advance(released, 2);
-  assert.ok(released.runner.jumping > 0);
+  assert.ok(released.combatant.jumping > 0);
   assert.equal(fired.cancelledAt, undefined);
   assert.ok(shot.impactTick !== null && released.damage > 0);
 });
@@ -240,9 +240,9 @@ test('takeoff cancels a charging basic attack and leaves a released shot in flig
 test('projectile target selection, charge, single-target contact and airborne steering use the real kit', () => {
   const practice = new HeroPractice('longshot');
   practice.step({ ...idle, skill: 'r', target: { x: 0, z: 6 } });
-  assert.equal(practice.runner.cooldowns[3], 0);
+  assert.equal(practice.combatant.cooldowns[3], 0);
   practice.step({ ...idle, skill: 'r', skillTarget: 2 });
-  assert.ok(practice.runner.cooldowns[3] > 0);
+  assert.ok(practice.combatant.cooldowns[3] > 0);
   assert.equal(practice.match.projectiles.length, 0);
   advance(practice, 45);
   assert.ok(!practice.match.healthChanges.some(({ target, skill }) => target === 1 && skill === 3));
@@ -259,7 +259,7 @@ test('projectile target selection, charge, single-target contact and airborne st
   assert.deepEqual(practice.position, stopped);
   assert.ok(practice.height > 0);
   advance(practice, 50);
-  assert.equal(practice.runner.dash, null);
+  assert.equal(practice.combatant.dash, null);
   assert.equal(practice.height, 0);
 });
 
@@ -280,7 +280,7 @@ test('an aerial volley uses the same ground speed through touchdown', () => {
   ground.step(right);
   assert.deepEqual(practice.position, ground.position);
   assert.ok(practice.position.x > 0 && practice.height > 0);
-  const duration = practice.runner.dash.ticks;
+  const duration = practice.combatant.dash.ticks;
   advance(practice, duration - 2, right);
   advance(ground, duration - 2, right);
   assert.deepEqual(practice.position, ground.position);
@@ -291,7 +291,7 @@ test('an aerial volley uses the same ground speed through touchdown', () => {
   assert.deepEqual(practice.position, ground.position);
   assert.ok(practice.position.z > beforeLanding.z);
   const landed = practice.position;
-  assert.equal(practice.runner.dash, null);
+  assert.equal(practice.combatant.dash, null);
   assert.equal(practice.height, 0);
   practice.step(right);
   assert.ok(practice.position.x > landed.x);
@@ -300,7 +300,7 @@ test('an aerial volley uses the same ground speed through touchdown', () => {
 
 test('Longshot keeps his selected target during a moving charge, then releases a straight arrow', () => {
   const practice = new HeroPractice('longshot');
-  const target = practice.match.runners[2];
+  const target = practice.match.combatants[2];
   practice.step({ ...idle, skill: 'r', skillTarget: target.slot });
   const cue = practice.action;
   assert.equal(cue.trackedTarget, target.slot);
@@ -324,10 +324,10 @@ test('Longshot keeps his selected target during a moving charge, then releases a
 
 test('a held jump uses the selected hero’s flight and release resumes the fall', () => {
   const practice = new HeroPractice('hof');
-  const fuel = practice.runner.jetFuel;
+  const fuel = practice.combatant.jetFuel;
   practice.step({ ...idle, jump: 'hold' });
   advance(practice, 30);
-  assert.ok(practice.runner.jetFuel < fuel);
+  assert.ok(practice.combatant.jetFuel < fuel);
   assert.ok(practice.height > 0);
   practice.step({ ...idle, jump: 'release' });
   advance(practice, 60);
@@ -340,7 +340,7 @@ test('host aim queries keep world points and target zero distinct and revalidate
   assert.equal(self.status, 'ready');
   assert.equal(self.target, 0);
   ward.step({ ...idle, skill: 'q', skillTarget: 0 });
-  assert.equal(ward.runner.lastWard, 0);
+  assert.equal(ward.combatant.lastWard, 0);
 
   const longshot = new HeroPractice('longshot');
   const point = { x: 0, z: 6 };
@@ -348,7 +348,7 @@ test('host aim queries keep world points and target zero distinct and revalidate
   assert.equal(field.status, 'ready');
   assert.deepEqual(field.point, point);
   assert.equal(longshot.previewSkill(3, null, 2).status, 'ready');
-  longshot.match.runners[2].x = 58;
+  longshot.match.combatants[2].x = 58;
   longshot.step({ ...idle, skill: 'r', skillTarget: 2 });
   assert.equal(longshot.readHud().skills[3].cooldown, 0);
 
@@ -362,8 +362,8 @@ test('host aim queries keep world points and target zero distinct and revalidate
 test('host snapshots do not share simulation state and survive later ticks', () => {
   const practice = new HeroPractice('longshot');
   const first = practice.readSnapshot();
-  first.runners[0].hp = -1;
-  first.runners[0].cooldowns[0] = 99;
+  first.combatants[0].hp = -1;
+  first.combatants[0].cooldowns[0] = 99;
   assert.ok(practice.readHud().hp > 0);
   assert.equal(practice.readHud().skills[0].cooldown, 0);
   practice.step({ ...idle, skill: 'q', target: { x: 0, z: 6 } });
@@ -382,9 +382,9 @@ test('host control cancellation releases Hof thrust immediately without another 
   practice.releaseControls();
   practice.releaseControls();
   assert.equal(practice.tick, tick);
-  const fuel = practice.runner.jetFuel;
+  const fuel = practice.combatant.jetFuel;
   advance(practice, 5);
-  assert.ok(practice.runner.jetFuel >= fuel);
+  assert.ok(practice.combatant.jetFuel >= fuel);
   advance(practice, 60);
   assert.equal(practice.height, 0);
 });

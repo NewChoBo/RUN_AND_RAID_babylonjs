@@ -76,7 +76,7 @@ export interface HeroView {
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
   readonly iceBladesUntil?: number;
-  /** Expiry per target, owned by the runner who applied the mark. */
+  /** Expiry per target, owned by the combatant who applied the mark. */
   readonly frostbiteUntil?: ReadonlyMap<CombatTarget, number>;
   readonly orbTicks?: number;
   readonly poisonArmed?: boolean;
@@ -115,7 +115,7 @@ export interface CombatRead {
     radius: number,
     yaw?: number,
   ): boolean | undefined;
-  height(runner: CombatantView): number;
+  height(combatant: CombatantView): number;
   facing(target?: CombatTarget): number;
   /** Express fixed ground in the match frame after a signed number of ticks. */
   groundPointAfter(point: CombatPoint, ticks: number): CombatPoint;
@@ -222,7 +222,7 @@ export interface Hit {
   infusion?: Infusion;
 }
 /** Synchronous participant hooks. The defender can consume a hit before attacker modifiers
- * run. Damage-dealt receives the final amount on an opposing runner, after shields. */
+ * run. Damage-dealt receives the final amount on an opposing combatant, after shields. */
 export interface HeroEvents {
   readonly releaseSounds?: NamedSlots<CombatSoundId> & { readonly basic: CombatSoundId };
   readonly view?: HeroView;
@@ -253,13 +253,13 @@ export interface HeroEvents {
   magicResistanceAura?(source: CombatRead, recipient: CombatantView): number;
   onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Combatant): number;
   onDamageDealt?(combat: HeroCombat, hit: Hit, victim: Combatant, damage: number): void;
-  resistsControl?(runner: CombatantView): boolean;
+  resistsControl?(combatant: CombatantView): boolean;
   /** End an unfinished cast on stun. Return its slot so its animation ends on the same tick. */
   interruptCast?(combat: HeroCombat): Skill | undefined;
   /** Handle life-state reset in place when private cooldowns must survive a knockout. */
   onKnockout?(combat: HeroCombat): void;
   onRespawn?(combat: HeroCombat): void;
-  /** All runners have moved. Hits queued here resolve in this same simulation tick. */
+  /** All combatants have moved. Hits queued here resolve in this same simulation tick. */
   onBeforeHits?(combat: HeroCombat): void;
   onTickEnd?(combat: HeroCombat): void;
 }
@@ -276,7 +276,7 @@ export interface HeroDefinition {
   readonly powers: readonly HeroPower[];
   readonly jump?: PawnJumpProfile;
   readonly basicDelivery?: { readonly kind: 'homing'; readonly speed: number };
-  basicReach(runner: CombatantView, tick: number): number;
+  basicReach(combatant: CombatantView, tick: number): number;
   create(): HeroRuntime;
 }
 interface HeroOptions<S> {

@@ -28,11 +28,11 @@ export function createDrizzGrasp(
     const age = view.tick + subtick;
     const visible = (r: CombatantView) =>
       !r.respawn && r.hp > 0 && (r.team === team || (r.heroView.concealedUntil ?? 0) <= view.tick);
-    for (const r of view.runners) {
+    for (const r of view.combatants) {
       if (!visible(r)) continue;
       const dash = r.dash;
       if (dash?.skill === 3 && heroKit(r.hero) === 'drizz' && !reducedMotion) {
-        const target = typeof dash.target === 'number' ? view.runners[dash.target] : undefined;
+        const target = typeof dash.target === 'number' ? view.combatants[dash.target] : undefined;
         if (!target || visible(target)) {
           const p = actorPosition(r, subtick, stopped);
           const yaw = Math.atan2(dash.to.x - dash.from.x, dash.to.z - dash.from.z);
@@ -48,7 +48,7 @@ export function createDrizzGrasp(
         }
       }
       const grip = r.displacement;
-      const caster = grip && view.runners[grip.from];
+      const caster = grip && view.combatants[grip.from];
       if (!grip || !caster || heroKit(caster.hero) !== 'drizz' || !visible(caster)) continue;
       const remaining = grip.remaining - subtick;
       if (remaining <= 0) continue;

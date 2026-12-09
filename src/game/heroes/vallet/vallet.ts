@@ -161,7 +161,7 @@ export const vallet = defineHero('vallet', {
     },
     {
       kind: 'pulse',
-      allowsAirCast: (runner) => !!runner.heroView.escapeTicks,
+      allowsAirCast: (combatant) => !!combatant.heroView.escapeTicks,
       attack: {
         kind: 'area',
         on: 'land',

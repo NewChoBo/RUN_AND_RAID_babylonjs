@@ -42,8 +42,8 @@ function standingsTable(parent: HTMLElement, players: readonly ArenaStanding[], 
       cells[p.slot] = stats.map((stat) => element('td', row, String(p[stat])));
     }
   }
-  return (runners: readonly ArenaStanding[]) => {
-    for (const p of runners)
+  return (combatants: readonly ArenaStanding[]) => {
+    for (const p of combatants)
       stats.forEach((stat, index) => {
         const cell = cells[p.slot]![index]!,
           value = String(p[stat]);

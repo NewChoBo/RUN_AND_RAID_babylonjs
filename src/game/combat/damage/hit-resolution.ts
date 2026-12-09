@@ -14,7 +14,7 @@ import type { ForcedMotion } from '../attack-rule.ts';
 import {
   respawnProtected,
   type CombatPoint,
-  type Combatant as Runner,
+  type Combatant,
   type HealingFlight,
   type HealthChange,
   type Skill,
@@ -27,10 +27,10 @@ import {
   type DeploymentTargetId,
   type Deployable,
 } from '../deployables.ts';
-function chargeRageFromDamage(runner: Runner, damage: number) {
-  const rage = runner.rage + rageGain(runner.hero, damage, runner.rageLoadout);
+function chargeRageFromDamage(combatant: Combatant, damage: number) {
+  const rage = combatant.rage + rageGain(combatant.hero, damage, combatant.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
-  runner.rage = rage >= 100 - 1e-9 ? 100 : rage;
+  combatant.rage = rage >= 100 - 1e-9 ? 100 : rage;
 }
 
 type Contact = Omit<Hit, 'amount'>;
@@ -50,21 +50,21 @@ function impactWeight(hit: Contact, damage: number): NonNullable<HealthChange['i
 export interface CombatHitRules {
   readonly knockoutVisibleTicks: number;
   readonly assistWindowTicks: number;
-  respawnTicks(deaths: number, victim: Runner): number;
-  height(runner: Runner): number;
-  forceMotion(runner: Runner, attacker: Runner, motion: ForcedMotion): void;
+  respawnTicks(deaths: number, victim: Combatant): number;
+  height(combatant: Combatant): number;
+  forceMotion(combatant: Combatant, attacker: Combatant, motion: ForcedMotion): void;
   /**
    * Ticks a combatant shrugs off further basic hits after one lands, so a crowd biting at once
    * hurts as one bite. Zero or absent: every hit lands, as between heroes.
    */
-  basicHitGuardTicks?(victim: Runner): number;
+  basicHitGuardTicks?(victim: Combatant): number;
   readonly recovery?: {
     readonly flightTicks: number;
     heal(maxHp: number, assist: boolean): number;
   };
   readonly objective?: {
-    beginHits(runners: readonly Runner[]): void;
-    strike(attacker: Runner, amount: number): number;
+    beginHits(combatants: readonly Combatant[]): void;
+    strike(attacker: Combatant, amount: number): number;
     contact(attacker: CombatPoint, tick: number): CombatPoint;
   };
 }
@@ -93,15 +93,15 @@ export class CombatHitResolution {
   private readonly events: (slot: number) => HeroEvents;
   private readonly resetHero: (slot: number) => void;
   private readonly deploymentOf: (id: DeploymentTargetId) => Deployable | undefined;
-  private readonly skill: (runner: Runner, slot: Skill) => CombatSkillDefinition;
+  private readonly skill: (combatant: Combatant, slot: Skill) => CombatSkillDefinition;
   constructor(
     contexts: readonly HeroCombat[],
     events: (slot: number) => HeroEvents,
     resetHero: (slot: number) => void,
     rules: CombatHitRules,
     deploymentOf: (id: DeploymentTargetId) => Deployable | undefined = () => undefined,
-    skill: (runner: Runner, slot: Skill) => CombatSkillDefinition = (runner, slot) =>
-      heroDefinition(runner.hero).skills[slot],
+    skill: (combatant: Combatant, slot: Skill) => CombatSkillDefinition = (combatant, slot) =>
+      heroDefinition(combatant.hero).skills[slot],
   ) {
     this.contexts = contexts;
     this.events = events;
@@ -129,9 +129,9 @@ export class CombatHitResolution {
     if (!amount && !details.absorbed) return;
     const { from, target } = hit;
     const damage = amount < 0 || !!details.absorbed;
-    const runner = typeof target === 'number' ? this.contexts[target]!.self : undefined;
+    const combatant = typeof target === 'number' ? this.contexts[target]!.self : undefined;
     const point =
-      hit.contact ?? runner ?? this.#rules.objective?.contact(this.contexts[from!]!.self, tick);
+      hit.contact ?? combatant ?? this.#rules.objective?.contact(this.contexts[from!]!.self, tick);
     if (!point) return;
     const { x, z } = point;
     this.#changes.push({
@@ -146,12 +146,12 @@ export class CombatHitResolution {
       ...(damage && from !== null && { skill: hit.skill ?? 'basic' }),
       x,
       z,
-      elevation: runner ? runner.floor + this.#rules.height(runner) : 0,
+      elevation: combatant ? combatant.floor + this.#rules.height(combatant) : 0,
     });
   }
   heal(
     tick: number,
-    from: Runner,
+    from: Combatant,
     target: number,
     amount: number,
     details?: Pick<HealthChange, 'displayTick' | 'skill'>,
@@ -161,7 +161,7 @@ export class CombatHitResolution {
     self.hp += healed;
     this.#record(tick, { from: from.slot, target }, healed, 'heal', details);
   }
-  #sendRecovery(tick: number, killer: Runner, victim: Runner, ally: Runner) {
+  #sendRecovery(tick: number, killer: Combatant, victim: Combatant, ally: Combatant) {
     const recovery = this.#rules.recovery;
     if (
       !recovery ||
@@ -193,8 +193,8 @@ export class CombatHitResolution {
     if (!this.#hits.length) return;
     const firstNewFlight = this.#flights.length;
     // Hits land simultaneously. A knockout in this batch affects hits from the next tick.
-    const runners = this.contexts.map((c) => c.self);
-    this.#rules.objective?.beginHits(runners);
+    const combatants = this.contexts.map((c) => c.self);
+    this.#rules.objective?.beginHits(combatants);
     // Every combatant's numbers for this batch: gear, its own passives, the strongest ally aura
     // and the buffs and debuffs on it (docs/architecture/DAMAGE.md).
     const modifiers = this.contexts.map((c) => {
@@ -212,7 +212,7 @@ export class CombatHitResolution {
         statEffectTotals(c.self, tick),
       );
     });
-    const drained = new Map<Runner, number>();
+    const drained = new Map<Combatant, number>();
     for (const hit of this.#hits) {
       if (isDeployableHit(hit)) {
         const deployable = this.deploymentOf(hit.target);
@@ -372,7 +372,7 @@ export class CombatHitResolution {
             if (slot !== attacker.slot && tick - lastHitTick <= this.#rules.assistWindowTicks) {
               this.contexts[slot]!.self.assists++;
               assists.push(slot);
-              this.#sendRecovery(tick, attacker, victim, runners[slot]!);
+              this.#sendRecovery(tick, attacker, victim, combatants[slot]!);
             }
         }
         this.#knockouts.record({
@@ -419,7 +419,7 @@ export class CombatHitResolution {
         if (target.self.hp >= target.stats.hp) continue;
         this.heal(
           tick,
-          runners[flight.killer]!,
+          combatants[flight.killer]!,
           flight.target,
           this.#rules.recovery!.heal(target.stats.hp, flight.target !== flight.killer),
           { displayTick: flight.arrives },

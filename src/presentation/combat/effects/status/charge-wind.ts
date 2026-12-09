@@ -17,12 +17,12 @@ export function sampleChargeWind(
   groundAt: FxGround = flatFxGround,
 ) {
   const style = skillFx(cue.skillId)?.chargeWind;
-  const runner = view.runners[cue.slot];
+  const combatant = view.combatants[cue.slot];
   const now = view.tick + subtick;
   const releaseTick = cue.releaseTick;
   if (
     !style ||
-    !runner ||
+    !combatant ||
     releaseTick === undefined ||
     releaseTick <= cue.tick ||
     now < cue.tick ||
@@ -32,13 +32,13 @@ export function sampleChargeWind(
 
   const released = now >= releaseTick;
   const wind = style.wind;
-  const releaseAge = wind ? (now - releaseTick) / runner.tickRate / wind.releaseSeconds : 1;
+  const releaseAge = wind ? (now - releaseTick) / combatant.tickRate / wind.releaseSeconds : 1;
   const launch = cue.flightTrace;
-  if (released ? !launch || releaseAge >= 1 : runner.respawn) return;
+  if (released ? !launch || releaseAge >= 1 : combatant.respawn) return;
   const progress = (now - cue.tick) / (releaseTick - cue.tick);
   const start = style.coreStartsAt ?? 0;
   const coreProgress = Math.max(0, (progress - start) / (1 - start));
-  const center = released && launch ? launch.from : actorPosition(runner, subtick, false);
+  const center = released && launch ? launch.from : actorPosition(combatant, subtick, false);
   const direction = cue.facing ?? Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
   const eased = 1 - (1 - Math.max(0, releaseAge)) ** 3;
   const ring = !reducedMotion && wind;
@@ -54,7 +54,7 @@ export function sampleChargeWind(
         ? undefined
         : {
             x: center.x + Math.sin(direction) * style.coreOffset,
-            y: feetHeight(runner, subtick) + style.coreHeight,
+            y: feetHeight(combatant, subtick) + style.coreHeight,
             z: center.z + Math.cos(direction) * style.coreOffset,
             width: interpolate(style.coreWidth, coreProgress ** 2),
             opacity: 0.18 + 0.72 * coreProgress,
@@ -66,7 +66,7 @@ export function sampleChargeWind(
           arcs: ring.arcs.map((arc) => ({
             x: center.x,
             y:
-              (released ? groundAt(center.x, center.z) : runner.floor) +
+              (released ? groundAt(center.x, center.z) : combatant.floor) +
               arc.height +
               (released ? eased * 0.36 : (1 - progress) * 0.28),
             z: center.z,

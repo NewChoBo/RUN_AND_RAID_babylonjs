@@ -15,7 +15,7 @@ export const fixedGroundPoint = (point: CombatPoint) => point;
 export const currentActorPosition = ({ x, z }: CombatantView) => ({ x, z });
 
 export type FxActorPosition = (
-  runner: CombatantView,
+  combatant: CombatantView,
   subtick: number,
   worldStopped: boolean,
 ) => CombatPoint;
@@ -52,13 +52,13 @@ export function createFxHomingSampler(
 ) {
   const aim = (
     shot: CombatView['homingShots'][number],
-    runners: CombatView['runners'],
+    combatants: CombatView['combatants'],
     tick: number,
     subtick: number,
   ) => {
     if (typeof shot.target !== 'number')
       return objectiveAim?.(shot.target, shot, tick + subtick) ?? null;
-    const target = runners[shot.target];
+    const target = combatants[shot.target];
     if (!target || target.respawn) return null;
     return {
       ...actorPosition(target, subtick, false),
@@ -67,13 +67,13 @@ export function createFxHomingSampler(
   };
   // The simulation records homing heights relative to the launching and receiving floors.
   // Carry that baseline between the endpoints, including across valleys between them.
-  function frame(...[recorded, runners, tick, subtick]: Parameters<typeof aim>) {
-    const target = typeof recorded.target === 'number' ? runners[recorded.target] : undefined;
+  function frame(...[recorded, combatants, tick, subtick]: Parameters<typeof aim>) {
+    const target = typeof recorded.target === 'number' ? combatants[recorded.target] : undefined;
     const start = groundAt === flatFxGround ? 0 : groundAt(recorded.origin.x, recorded.origin.z);
     const end = target?.floor ?? start;
     // Project on the simulation's flight path before lifting it so adjacent ticks meet.
     const projected = projectHomingShot(recorded, subtick, (fraction) => {
-      const at = aim(recorded, runners, tick, fraction);
+      const at = aim(recorded, combatants, tick, fraction);
       return at && end ? { ...at, height: at.height - end } : at;
     });
     if (!start && !end) return { shot: recorded, point: projected };

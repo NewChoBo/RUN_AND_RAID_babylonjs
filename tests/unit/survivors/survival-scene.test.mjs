@@ -141,7 +141,7 @@ test('one survival frame becomes nodes and draws for every driver', () => {
   const kinds = frame.draws.map(({ kind }) => kind);
   assert.deepEqual(kinds, ['blob', 'bar', 'blob', 'bar', 'custom']);
   const [heroBar, slimeBar] = frame.draws.filter(({ kind }) => kind === 'bar');
-  const runner = practice.combatView.runners[0];
+  const runner = practice.combatView.combatants[0];
   assert.deepEqual(heroBar, {
     kind: 'bar',
     anchor: { x: practice.position.x, y: 2.282 + 0.31, z: practice.position.z },
@@ -237,7 +237,7 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   // Strike the target until the hit shows.
   let struck;
   for (let tick = 0; tick < 90 && !struck; tick++) {
-    const enemy = practice.combatView.runners[1];
+    const enemy = practice.combatView.combatants[1];
     practice.step({
       move: { x: 0, z: 0 },
       target: { x: enemy.x, z: enemy.z },
@@ -272,8 +272,10 @@ function scriptedFrames() {
   const practice = new HeroPractice('hammer', 'slime');
   const samples = {};
   const preview = (skill) => {
-    const runners = practice.combatView.runners;
-    const enemy = runners.find((runner) => runner.team !== runners[0].team && !runner.respawn);
+    const combatants = practice.combatView.combatants;
+    const enemy = combatants.find(
+      (runner) => runner.team !== combatants[0].team && !runner.respawn,
+    );
     return practice.previewSkill(skill, enemy ? { x: enemy.x, z: enemy.z } : null, enemy?.slot);
   };
   const timeline = [

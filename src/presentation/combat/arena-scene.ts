@@ -108,7 +108,7 @@ export function createArenaScene(
         action: p.action,
         aimYaw: yaw,
       });
-      const visible = !p.runner.respawn && !(i === slot && look.hideLocalBody);
+      const visible = !p.combatant.respawn && !(i === slot && look.hideLocalBody);
       nodes.push({
         id: i,
         model: p.hero,
@@ -124,7 +124,10 @@ export function createArenaScene(
           anchor: { ...position, y: position.y + (box?.head ?? 1.8) + 0.25 },
           width: 1.25,
           thickness: 0.09,
-          ...healthBarLook(healthMeter(p.runner, view.tick), p.runner.team === local.runner.team),
+          ...healthBarLook(
+            healthMeter(p.combatant, view.tick),
+            p.combatant.team === local.combatant.team,
+          ),
         });
       }
     }

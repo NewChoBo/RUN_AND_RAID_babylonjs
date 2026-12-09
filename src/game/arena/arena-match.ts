@@ -100,7 +100,7 @@ export abstract class ArenaMatch implements ArenaSession {
   }
   /** Detached per-seat counters, suitable for keeping after the match. */
   readStandings(): ArenaStanding[] {
-    return this.match.runners.map(({ slot, team, hero, kills, deaths, assists }) => ({
+    return this.match.combatants.map(({ slot, team, hero, kills, deaths, assists }) => ({
       slot,
       team,
       hero,

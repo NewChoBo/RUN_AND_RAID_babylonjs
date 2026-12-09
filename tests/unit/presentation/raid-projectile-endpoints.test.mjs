@@ -22,7 +22,7 @@ test('deployment target IDs distinguish owners and replacements in the same tick
 
 test('equal-time sweeps prefer the objective while splash keeps slots and deployables first', () => {
   const match = new RaidMatch(['flare', 'hammer', 'hammer', 'hammer']);
-  const [caster, , rival, extra] = match.runners;
+  const [caster, , rival, extra] = match.combatants;
   Object.assign(rival, { x: caster.x, z: caster.z });
   extra.respawn = 1;
   const targetId = 'deployment:2:0:1';
@@ -32,7 +32,7 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
     targetId,
     vitals: { contactRadius: 0.5, team: 1 },
   };
-  const previous = match.runners.map(({ x, z }) => ({ x, z, height: 0 }));
+  const previous = match.combatants.map(({ x, z }) => ({ x, z, height: 0 }));
   const attack = {
     kind: 'projectile',
     flight: {
@@ -57,9 +57,9 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
     const projectiles = new RaidProjectiles();
     projectiles.launch(caster, 0, { dx: 0, dz: 1 }, { attack }, 0, 30);
     const order = [];
-    const targets = projectileTargets(match.runners, previous, () => 0, [deployment], objective);
+    const targets = projectileTargets(match.combatants, previous, () => 0, [deployment], objective);
     projectiles.step(
-      (slot) => match.runners[slot].team,
+      (slot) => match.combatants[slot].team,
       1,
       (_caster, target) => order.push(target),
       targets,
@@ -70,8 +70,8 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
 
 test('a fireball ending in its first tick leaves its own shape at the contact for that tick', () => {
   const match = new RaidMatch(['hammer', 'hammer', 'flare', 'hammer']);
-  const [target, , caster] = match.runners;
-  for (const runner of match.runners)
+  const [target, , caster] = match.combatants;
+  for (const runner of match.combatants)
     Object.assign(runner, { basic: 999, brake: 0.4, appliedBrake: 0.4 });
   target.x = caster.x - 1.12;
   target.z = caster.z;

@@ -129,11 +129,11 @@ test('the next host continues the shared tick and releases only the departing pl
   assert.equal(firstNewFrame.tick, 5);
   assert.ok(peer.replay(firstNewFrame));
   assert.equal(peer.match.tick, 6);
-  assert.equal(peer.match.runners[peer.slot(1)].side, 0);
-  assert.equal(peer.match.runners[peer.slot(2)].side, -1);
+  assert.equal(peer.match.combatants[peer.slot(1)].side, 0);
+  assert.equal(peer.match.combatants[peer.slot(2)].side, -1);
   assert.deepEqual(
-    peer.match.runners.map(({ x, z }) => [x, z]),
-    successor.match.runners.map(({ x, z }) => [x, z]),
+    peer.match.combatants.map(({ x, z }) => [x, z]),
+    successor.match.combatants.map(({ x, z }) => [x, z]),
   );
   assert.deepEqual(peer.match.damage, successor.match.damage);
 });
@@ -157,12 +157,12 @@ test('host handoff preserves input and aim cursors even when an order did not ap
   assert.ok(successor.replay(frame));
   assert.equal(successor.enqueue(actor, cast(7, 4)), false);
   assert.equal(successor.enqueue(actor, cast(8, 5)), false);
-  successor.match.runners[slot].cooldowns[0] = 0;
+  successor.match.combatants[slot].cooldowns[0] = 0;
   assert.ok(successor.enqueue(actor, cast(9, 4)));
   assert.deepEqual(successor.advance(1).frames, [[]]);
   // The same skill is not cast again while the first fireball is still in the hand.
   while (successor.match.actions.at(-1)?.releaseTick > successor.match.tick) successor.advance(1);
-  successor.match.runners[slot].cooldowns[0] = 0;
+  successor.match.combatants[slot].cooldowns[0] = 0;
   assert.ok(successor.enqueue(actor, cast(10, 5)));
   assert.equal(successor.advance(1).frames[0].length, 1);
 });
@@ -193,15 +193,15 @@ test('rejoin history restores the original slot and accepted aim cursor after a 
   assert.equal(returning.slot(actor), slot);
   assert.equal(returning.match.tick, successor.match.tick);
   assert.deepEqual(returning.inputCursor(actor), { seq: 7, aimId: 4 });
-  assert.deepEqual(returning.match.runners, successor.match.runners);
+  assert.deepEqual(returning.match.combatants, successor.match.combatants);
   assert.deepEqual(returning.match.damage, successor.match.damage);
 
   authority.setDeparted([]);
   assert.ok(authority.enqueue(actor, move, 330));
   for (const batch of authority.advance(400)) assert.ok(returning.replay(batch));
-  assert.equal(returning.match.runners[slot].side, 1);
+  assert.equal(returning.match.combatants[slot].side, 1);
   assert.deepEqual(returning.inputCursor(actor), { seq: 8, aimId: 4 });
-  assert.deepEqual(returning.match.runners, successor.match.runners);
+  assert.deepEqual(returning.match.combatants, successor.match.combatants);
 });
 
 test('a round with a partially applied invalid batch cannot publish or receive another frame', () => {

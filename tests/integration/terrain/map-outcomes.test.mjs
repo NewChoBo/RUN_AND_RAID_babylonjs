@@ -55,7 +55,7 @@ test('five individual kills win across enemy respawns and retry starts at zero',
     game.step();
   }
   assert.equal(game.run.outcome, 'win');
-  assert.equal(game.practice.runner.kills, 5);
+  assert.equal(game.practice.combatant.kills, 5);
   assert.equal(trial({ kind: 'kills', count: 5 }).practice.mapBattleState.kills, 0);
 });
 test('last survivor requires the living player and eliminates the three real opponents permanently', () => {
@@ -66,7 +66,7 @@ test('last survivor requires the living player and eliminates the three real opp
   while (!game.run.outcome && game.practice.tick < 1000) game.step();
   assert.equal(game.run.outcome, 'win');
   assert.equal(game.practice.mapBattleState.alive, 1);
-  assert.ok(game.practice.match.runners.slice(1).every((r) => r.respawn > 100000));
+  assert.ok(game.practice.match.combatants.slice(1).every((r) => r.respawn > 100000));
   const defeated = trial({ kind: 'soleSurvivor' }, 'win', [], 'longshot');
   while (!defeated.run.outcome && defeated.practice.tick < 1000)
     defeated.step({ ...input, auto: false });
@@ -91,18 +91,18 @@ test('opponents destroy the chosen instance. Its model slot and collision disapp
   assert.deepEqual([...game.practice.structures.removedPlacements], [1]);
   assert.equal(map.supportAt(0, 2, 10), 0);
   assert.ok(map.supportAt(-8, 2, 10) > 0);
-  assert.equal(game.practice.runner.kills, 0);
+  assert.equal(game.practice.combatant.kills, 0);
 });
 test('a direct player shot can destroy an enemy crate. Its destruction never awards a player kill', () => {
   const crate = { id: 'gate', asset: 'crate', x: 0, z: -1, scale: 1.5, side: 'attack' };
   const game = trial({ kind: 'destroyed', object: crate.id }, 'win', [crate], 'longshot', 'direct');
   let killsBeforeDestruction = 0;
   while (!game.run.outcome && game.practice.tick < 1800) {
-    killsBeforeDestruction = game.practice.runner.kills;
+    killsBeforeDestruction = game.practice.combatant.kills;
     game.step({ ...input, directBasic: { facing: 0, slope: 0 } });
   }
   assert.equal(game.run.outcome, 'win');
-  assert.equal(game.practice.runner.kills, killsBeforeDestruction);
+  assert.equal(game.practice.combatant.kills, killsBeforeDestruction);
   const library = initialLibrary('Castle', null);
   const saved = {
     ...library,

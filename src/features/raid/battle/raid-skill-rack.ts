@@ -32,7 +32,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
     AIM_CONTROLS.skillDragThresholdPx,
     () => aimPad.skill === null,
   );
-  let displayedRunner: RaidView['runners'][number] | undefined;
+  let displayedRunner: RaidView['combatants'][number] | undefined;
   const buttons = skillSlots.map((key, i) => {
     const slot = i as Skill;
     const { button: b, art, charge, name } = createCombatSkillButton(rack, t('raid', key));
@@ -52,7 +52,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
     return { slot, b, art, charge, name };
   });
   function update(
-    runner: RaidView['runners'][number],
+    runner: RaidView['combatants'][number],
     aiming: Skill | null,
     allowed: Skill | 'all' | null,
   ) {

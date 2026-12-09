@@ -75,7 +75,7 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
     );
   } while (
     peer.scores.get(1) !== 1 ||
-    peer.match.runners[0].respawn ||
+    peer.match.combatants[0].respawn ||
     !peer.match.basicProjectiles.length
   );
   const before = game.players[1].readSnapshot();

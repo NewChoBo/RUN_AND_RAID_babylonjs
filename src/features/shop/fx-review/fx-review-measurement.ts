@@ -37,13 +37,13 @@ export async function measureFxArea(
   await loadRaidHeroes(lineup);
   return offsets.map((offset) => {
     const match = new RaidMatch(lineup);
-    const caster = match.runners[0]!;
-    const primary = match.runners[targetSlot]!;
-    const probe = match.runners[observerSlot]!;
-    for (const runner of match.runners) Object.assign(runner, { basic: 10000 });
+    const caster = match.combatants[0]!;
+    const primary = match.combatants[targetSlot]!;
+    const probe = match.combatants[observerSlot]!;
+    for (const runner of match.combatants) Object.assign(runner, { basic: 10000 });
     const startZ = Math.min(-5, RAID_FRONT_Z - distance - 2);
     Object.assign(caster, { x: 0, z: startZ });
-    Object.assign(match.runners[1]!, { x: -5, z: startZ });
+    Object.assign(match.combatants[1]!, { x: -5, z: startZ });
     Object.assign(primary, { x: 0, z: startZ + distance });
     Object.assign(probe, { x: offset, z: center === 'caster' ? startZ : primary.z });
 
@@ -98,17 +98,17 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
   await loadRaidHeroes(lineup);
   return slots.map((skill) => {
     const match = new RaidMatch(lineup, undefined, [], { [targetSlot]: { hp: 10000 } });
-    const player = match.runners[0]!;
-    const target = match.runners[targetSlot]!;
-    for (const runner of match.runners) Object.assign(runner, { basic: 10000 });
+    const player = match.combatants[0]!;
+    const target = match.combatants[targetSlot]!;
+    for (const runner of match.combatants) Object.assign(runner, { basic: 10000 });
     Object.assign(player, { rage: 100 });
 
     const step = (ticks: number) => {
       for (let i = 0; i < ticks; i++) match.step(observerSlot);
     };
     const cast = (slot: number, key: Skill, victim: number) => {
-      const rule = raidSkill(match.runners[slot]!.hero, key);
-      const point = match.runners[victim]!;
+      const rule = raidSkill(match.combatants[slot]!.hero, key);
+      const point = match.combatants[victim]!;
       if (rule.kind === 'target') return match.cast(slot, key, victim);
       if (rule.kind === 'ward') return match.cast(slot, key, slot);
       if (rule.kind === 'field' || rule.kind === 'leap')
@@ -125,9 +125,9 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
     }
     const startZ = Math.min(-5, RAID_FRONT_Z - distance - 2);
     Object.assign(player, { x: 0, z: startZ });
-    Object.assign(match.runners[1]!, { x: -5, z: startZ });
+    Object.assign(match.combatants[1]!, { x: -5, z: startZ });
     Object.assign(target, { x: 0, z: startZ + distance });
-    Object.assign(match.runners[observerSlot]!, { x: 5, z: target.z });
+    Object.assign(match.combatants[observerSlot]!, { x: 5, z: target.z });
     if ((hero === 'hof' && skill === 3) || (hero === 'froze' && skill === 1)) {
       if (cast(0, 0, targetSlot)) {
         step(hero === 'hof' ? 40 : 22);

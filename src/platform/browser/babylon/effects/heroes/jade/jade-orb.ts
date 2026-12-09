@@ -10,7 +10,7 @@ export function createJadeOrb(scene: Scene) {
   let orb: Mesh | undefined;
 
   return (view: CombatView, positions: readonly CombatPoint[], subtick: number) => {
-    const jade = view.runners.find((r) => heroFx(r.hero)?.wardOrb && !r.respawn);
+    const jade = view.combatants.find((r) => heroFx(r.hero)?.wardOrb && !r.respawn);
     const style = jade && heroFx(jade.hero)?.wardOrb;
     if (!jade || !style) {
       orb?.setEnabled(false);
@@ -26,7 +26,7 @@ export function createJadeOrb(scene: Scene) {
       orb.isPickable = false;
     }
     orb.setEnabled(true);
-    const carrier = view.runners[jade.lastWard ?? jade.slot]!;
+    const carrier = view.combatants[jade.lastWard ?? jade.slot]!;
     const point = positions[carrier.slot]!;
     orb.position.set(point.x, style.height + feetHeight(carrier, subtick), point.z);
   };

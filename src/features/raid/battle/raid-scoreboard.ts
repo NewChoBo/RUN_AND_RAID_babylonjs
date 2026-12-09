@@ -52,12 +52,12 @@ export function teamCallMessage(view: RaidView, team: Team) {
       : call.target === 'wagon'
         ? t('raid', 'wagonRequest')
         : t('raid', 'attackRequest', {
-            target: t('raid', view.runners[call.target]!.hero),
+            target: t('raid', view.combatants[call.target]!.hero),
           });
   return {
     text,
     label: t('raid', 'teamMessageFrom', {
-      name: t('raid', view.runners[call.from]!.hero),
+      name: t('raid', view.combatants[call.from]!.hero),
     }),
   };
 }
@@ -161,10 +161,10 @@ export function createRaidScoreboard(root: HTMLElement) {
       const remaining = Math.ceil((side.bar.value / WAGON_HP) * 100) + '%';
       side.value.textContent = remaining;
       side.bar.setAttribute('aria-valuetext', remaining);
-      const kills = view.runners.reduce((sum, r) => sum + (r.team === teamId ? r.kills : 0), 0);
+      const kills = view.combatants.reduce((sum, r) => sum + (r.team === teamId ? r.kills : 0), 0);
       side.kills.textContent = String(kills);
       side.kills.setAttribute('aria-label', t('raid', 'teamKills', { count: kills }));
-      const percent = raidBossBonusPercent(view.runners, teamId);
+      const percent = raidBossBonusPercent(view.combatants, teamId);
       side.bonus.toggleAttribute('data-active', percent > 0);
       // Reserve the same width when the bonus is hidden so KDA stays in place.
       const bonus = String(percent).padStart(2, '0') + '%';

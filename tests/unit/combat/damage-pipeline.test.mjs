@@ -94,9 +94,9 @@ test('stat effects stack with their own timers, refresh together or keep only th
 
 function duel() {
   const match = new RaidMatch(['hammer', 'jade', 'flare', 'longshot']);
-  for (const runner of match.runners)
+  for (const runner of match.combatants)
     Object.assign(runner, { basic: 999, brake: 0.4, appliedBrake: 0.4 });
-  const [hammer, , flare] = match.runners;
+  const [hammer, , flare] = match.combatants;
   Object.assign(hammer, { x: 0, z: -15 });
   Object.assign(flare, { x: 0, z: -13 });
   return { match, hammer, flare };
@@ -150,8 +150,8 @@ test('a broken defense and a vulnerability raise a hit in a match, and death cle
 
 test("Freesia's web leaves its defense break as a stat effect on whoever it catches", () => {
   const freesia = new RaidMatch(['freesia', 'hammer', 'flare', 'longshot']);
-  for (const runner of freesia.runners) Object.assign(runner, { basic: 999 });
-  const [caster, , victim] = freesia.runners;
+  for (const runner of freesia.combatants) Object.assign(runner, { basic: 999 });
+  const [caster, , victim] = freesia.combatants;
   Object.assign(caster, { x: 0, z: -15, rage: 100 });
   Object.assign(victim, { x: 0, z: -9 });
   assert.ok(freesia.cast(0, 3, { x: 0, z: -9 }));
@@ -169,8 +169,8 @@ test("Freesia's web leaves its defense break as a stat effect on whoever it catc
 test('target bonuses: Drizz hits what is in the air 10% harder, Hof skills give the wagon half', () => {
   const hitOn = (airborne) => {
     const match = new RaidMatch(['drizz', 'jade', 'flare', 'longshot']);
-    for (const runner of match.runners) Object.assign(runner, { basic: 999 });
-    const [drizz, , flare] = match.runners;
+    for (const runner of match.combatants) Object.assign(runner, { basic: 999 });
+    const [drizz, , flare] = match.combatants;
     Object.assign(drizz, { x: 0, z: -15, basic: 0 });
     Object.assign(flare, { x: 0, z: -14 });
     if (airborne) Object.assign(flare, { jumping: 20, launchDuration: 20 });

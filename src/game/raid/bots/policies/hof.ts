@@ -4,9 +4,15 @@ import { distance } from '../../raid-rules.ts';
 import { hofTurretView } from '../../../heroes/hof/hof-turret-view.ts';
 import { hofTuning } from '../../../heroes/hof/tuning.ts';
 
-export const hofBot: RaidBotPolicy = ({ runner, runners, tick, distance: gap, openingRange }) => {
+export const hofBot: RaidBotPolicy = ({
+  runner,
+  combatants,
+  tick,
+  distance: gap,
+  openingRange,
+}) => {
   const turrets = hofTurretView(runner.heroView)?.turrets ?? [];
-  const enemies = runners.filter((enemy) => enemy.team !== runner.team && !enemy.respawn);
+  const enemies = combatants.filter((enemy) => enemy.team !== runner.team && !enemy.respawn);
   const reach = hofTuning.r.radiusMetres;
   return {
     skills: {

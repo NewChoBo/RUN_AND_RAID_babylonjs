@@ -77,7 +77,7 @@ const dummy = { x: 0, z: 2.25 };
 function measureMatch(hero, order) {
   const practice = new HeroPractice(hero, 'practice', 1);
   const { match } = practice;
-  match.runners[0].rage = 100;
+  match.combatants[0].rage = 100;
   const start = match.tick;
   practice.step({ ...idle, ...order });
   const action = match.actions.find((cue) => cue.slot === 0 && cue.tick >= start);
@@ -95,7 +95,7 @@ function measureMatch(hero, order) {
     release:
       action?.releaseTick === undefined ? undefined : (action.releaseTick - action.tick) / rate,
     hit: hit === undefined || !action ? undefined : (hit - action.tick) / rate,
-    cooldown: order.auto ? match.runners[0].stats.cooldown / rate : undefined,
+    cooldown: order.auto ? match.combatants[0].stats.cooldown / rate : undefined,
   };
 }
 

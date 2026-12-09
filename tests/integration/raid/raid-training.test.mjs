@@ -13,7 +13,7 @@ import { RaidSimulation } from '../../../src/game/raid/session/raid-simulation.t
 function enter(hero) {
   const match = RaidMatch.trainingGround(hero);
   const simulation = new RaidSimulation(match, new Set([0]));
-  return { match, simulation, dummy: match.runners[match.training.dummySlot] };
+  return { match, simulation, dummy: match.combatants[match.training.dummySlot] };
 }
 
 test('the training exhibits stay in place across the viewing distance and fade their nameplates', (t) => {
@@ -60,10 +60,10 @@ test('the training exhibits stay in place across the viewing distance and fade t
 test('every selectable runner enters alone with an enemy dummy, a full ultimate and a clean session', () => {
   for (const hero of HERO_IDS) {
     const { match, dummy, simulation } = enter(hero);
-    assert.equal(match.runners.length, 2);
-    assert.equal(match.runners[0].hero, hero);
-    assert.equal(match.runners[0].rage, 100);
-    assert.notEqual(dummy.team, match.runners[0].team);
+    assert.equal(match.combatants.length, 2);
+    assert.equal(match.combatants[0].hero, hero);
+    assert.equal(match.combatants[0].rage, 100);
+    assert.notEqual(dummy.team, match.combatants[0].team);
     assert.deepEqual(match.training, { dummySlot: 1, lastDamage: 0, totalDamage: 0 });
     assert.equal(match.canTarget(0, dummy.slot), true, hero);
     assert.equal(match.canTarget(0, 'wagon'), false);
@@ -73,13 +73,13 @@ test('every selectable runner enters alone with an enemy dummy, a full ultimate 
   }
   const regular = new RaidMatch('hammer');
   assert.equal(regular.training, undefined);
-  assert.equal(regular.runners[0].rage, 0);
-  assert.equal(regular.runners.length, 4);
+  assert.equal(regular.combatants[0].rage, 0);
+  assert.equal(regular.combatants.length, 4);
 });
 
 test('real targeted skills, crowd control, cooldowns and basic attacks use the indestructible target', () => {
   const { match, simulation, dummy } = enter('hammer');
-  const startingHealth = match.runners[0].hp;
+  const startingHealth = match.combatants[0].hp;
   assert.equal(simulation.dispatch(0, 'cast', { skill: 3, target: 'wagon' }), false);
   assert.equal(simulation.dispatch(0, 'cast', { skill: 3, target: dummy.slot }), true);
   assert.equal(simulation.dispatch(0, 'cast', { skill: 3, target: dummy.slot }), false);
@@ -89,9 +89,9 @@ test('real targeted skills, crowd control, cooldowns and basic attacks use the i
   assert.ok(dummy.stunned);
   assert.ok(match.training.totalDamage > 1);
   assert.equal(dummy.respawn, 0);
-  assert.equal(match.runners[0].rage, 100);
+  assert.equal(match.combatants[0].rage, 100);
   const initial = { x: dummy.x, z: dummy.z };
-  while (match.runners[0].cooldowns[3]) simulation.step();
+  while (match.combatants[0].cooldowns[3]) simulation.step();
   assert.equal(simulation.dispatch(0, 'cast', { skill: 3, repeat: true }), true);
   assert.equal(simulation.dispatch(0, 'cast', { skill: 0 }), true);
   assert.equal(simulation.dispatch(0, 'cast', { skill: 0 }), false);
@@ -101,8 +101,8 @@ test('real targeted skills, crowd control, cooldowns and basic attacks use the i
   assert.equal(match.hazard, null);
   assert.deepEqual(match.damage, [0, 0]);
   assert.deepEqual({ x: dummy.x, z: dummy.z }, initial);
-  assert.equal(match.runners[0].hp, startingHealth);
-  assert.equal(match.runners[0].kills, 0);
+  assert.equal(match.combatants[0].hp, startingHealth);
+  assert.equal(match.combatants[0].kills, 0);
   assert.equal(dummy.deaths, 0);
   assert.ok(match.training.totalDamage > 1000);
   assert.ok(match.actions.some((a) => a.skill === 'basic' && a.slot === 0));
@@ -111,7 +111,7 @@ test('real targeted skills, crowd control, cooldowns and basic attacks use the i
 
 test('directional projectiles, ground placement and support use normal commands and clear on hero change', () => {
   const { match, dummy, simulation } = enter('longshot');
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   assert.equal(
     simulation.dispatch(0, 'cast', { skill: 0, dx: dummy.x - runner.x, dz: dummy.z - runner.z }),
     true,
@@ -127,5 +127,5 @@ test('directional projectiles, ground placement and support use normal commands 
   assert.equal(fresh.match.healthChanges.length, 0);
   assert.equal(fresh.match.training.totalDamage, 0);
   assert.equal(fresh.simulation.dispatch(0, 'cast', { skill: 0, ally: 0 }), true);
-  assert.ok(fresh.match.runners[0].barrier);
+  assert.ok(fresh.match.combatants[0].barrier);
 });

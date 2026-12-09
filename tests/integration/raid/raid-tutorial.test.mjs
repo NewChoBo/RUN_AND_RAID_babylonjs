@@ -13,13 +13,13 @@ import { RaidTutorial } from '../../../src/game/raid/tutorial/raid-tutorial.ts';
 test('the tutorial teaches one control at a time inside a continuous 2v2 wagon match', () => {
   const lesson = new RaidTutorial();
   const { match } = lesson;
-  const [player, ally, kaiken, rival] = match.runners;
+  const [player, ally, kaiken, rival] = match.combatants;
   assert.deepEqual(
-    match.runners.map((r) => r.team),
+    match.combatants.map((r) => r.team),
     [0, 0, 1, 1],
   );
   assert.deepEqual(
-    match.runners.map((r) => r.hero),
+    match.combatants.map((r) => r.hero),
     [...RAID_TUTORIAL_MATCH.roster],
   );
   assert.equal(match.training, undefined);
@@ -93,6 +93,6 @@ test('losing the wagon match offers a fresh 2v2 without replaying the controls',
   assert.notEqual(lesson.match, old);
   assert.equal(lesson.current, 'match');
   assert.deepEqual(lesson.match.damage, [0, 0]);
-  assert.equal(lesson.match.runners.length, 4);
+  assert.equal(lesson.match.combatants.length, 4);
   assert.equal(lesson.match.tick, 0);
 });

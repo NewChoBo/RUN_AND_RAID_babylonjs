@@ -80,7 +80,7 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
   const scene = {
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -90,7 +90,7 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
   const draws = combatAccentDraws(scene);
   assert.ok(draws.length >= 4);
   const { radius } = match.skillRange(0, 1);
-  const [caster] = match.runners;
+  const [caster] = match.combatants;
   for (const draw of draws) {
     assert.equal(draw.kind, 'beam');
     assert.equal(draw.ink.blend, 'add');
@@ -113,9 +113,9 @@ test('a burst is laid on the road a little ahead of its caster and falls behind 
   const centre = (hero, skill, ticks) => {
     const match = new RaidMatch([hero, 'hammer', 'longshot', 'jade']);
     for (let i = 0; i < 30; i++) match.step();
-    const [caster] = match.runners;
+    const [caster] = match.combatants;
     caster.rage = 100;
-    const rival = match.runners.find(({ team }) => team !== caster.team);
+    const rival = match.combatants.find(({ team }) => team !== caster.team);
     const aimed = raidSkill(hero, skill).kind === 'pulse' ? undefined : { x: rival.x, z: rival.z };
     assert.ok(match.cast(0, skill, aimed), hero + ' casts');
     const start = { x: caster.x, z: caster.z };
@@ -180,14 +180,14 @@ test('a cast aura winds ribbons around its caster and is gone when its life is o
 test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
   const match = new RaidMatch(['flare', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
-  const [flare] = match.runners;
-  const rival = match.runners.find(({ team }) => team !== flare.team);
+  const [flare] = match.combatants;
+  const rival = match.combatants.find(({ team }) => team !== flare.team);
   assert.ok(match.cast(0, 2, rival.slot));
   for (let i = 0; i < 4; i++) match.step();
   const scene = {
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -241,8 +241,8 @@ test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => 
   const { raidSkill } = await import('../../../src/game/raid/heroes/hero-catalog.ts');
   const match = new RaidMatch(['kaiken', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
-  const [kaiken] = match.runners;
-  const rival = match.runners.find(({ team }) => team !== kaiken.team);
+  const [kaiken] = match.combatants;
+  const rival = match.combatants.find(({ team }) => team !== kaiken.team);
   const { kind } = raidSkill('kaiken', 2);
   const aim =
     kind === 'direction'
@@ -258,7 +258,7 @@ test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => 
     const draws = combatAccentDraws({
       view: match,
       subtick: 0,
-      positions: match.runners,
+      positions: match.combatants,
       height: () => 0,
       camera,
       reducedMotion: false,
@@ -319,11 +319,11 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
   const { raidSkill } = await import('../../../src/game/raid/heroes/hero-catalog.ts');
   const match = new RaidMatch(['rildin', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
-  const [rildin] = match.runners;
+  const [rildin] = match.combatants;
   const scene = () => ({
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -353,7 +353,7 @@ test('Kaiken Q flies as one shallow white crescent with thin speed lines', async
   const scene = () => ({
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -434,7 +434,7 @@ test('Kaiken W sends one partly buried crescent along each of its three lanes', 
     combatAccentDraws({
       view: match,
       subtick,
-      positions: match.runners,
+      positions: match.combatants,
       height: () => 0,
       camera,
       reducedMotion: false,
@@ -624,13 +624,13 @@ test('a skill hit bursts on its target; a basic hit and a heal do not', async ()
   // In a match: Flare W hits the rival beside her.
   const match = new RaidMatch(['flare', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
-  const [flare] = match.runners;
-  const rival = match.runners.find(({ team }) => team !== flare.team);
+  const [flare] = match.combatants;
+  const rival = match.combatants.find(({ team }) => team !== flare.team);
   Object.assign(rival, { x: flare.x + 1.5, z: flare.z });
   const scene = () => ({
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -680,7 +680,7 @@ test('an area hit with no effect of its own sends a shockwave; one with a ground
         .slice(0, 4),
     );
     for (let i = 0; i < 30; i++) match.step();
-    match.runners[0].rage = 100;
+    match.combatants[0].rage = 100;
     assert.ok(match.cast(0, skill), hero + ' casts');
     match.step();
     match.step();
@@ -688,7 +688,7 @@ test('an area hit with no effect of its own sends a shockwave; one with a ground
     const draws = combatAccentDraws({
       view: match,
       subtick: 0,
-      positions: match.runners,
+      positions: match.combatants,
       height: () => 0,
       camera,
       reducedMotion: false,
@@ -729,11 +729,11 @@ test('darkness hangs about Abyss and wraps them when a skill is cast', async () 
 
   const match = new RaidMatch(['abyss', 'longshot', 'jade', 'hammer']);
   for (let i = 0; i < 30; i++) match.step();
-  const [abyss] = match.runners;
+  const [abyss] = match.combatants;
   const scene = () => ({
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -800,7 +800,7 @@ test('the grain of an effect follows its travel and its turn', async () => {
   // A pulling field and what it draws in turn the same way, clockwise, on the clock.
   const match = new RaidMatch(['abyss', 'longshot', 'jade', 'hammer']);
   for (let i = 0; i < 30; i++) match.step();
-  const [abyss] = match.runners;
+  const [abyss] = match.combatants;
   abyss.rage = 100;
   assert.ok(match.cast(0, 3, { x: abyss.x, z: abyss.z + 4 }));
   match.step();
@@ -822,7 +822,7 @@ test('the grain of an effect follows its travel and its turn', async () => {
   assert.equal(hammerFx.weaponTrail.spinTurn, anticlockwise);
   const whirl = new RaidMatch(['hammer', 'longshot', 'jade', 'flare']);
   for (let i = 0; i < 30; i++) whirl.step();
-  const [hammer] = whirl.runners;
+  const [hammer] = whirl.combatants;
   assert.ok(whirl.cast(0, 2));
   let lean = 0;
   let strokes = 0;
@@ -832,7 +832,7 @@ test('the grain of an effect follows its travel and its turn', async () => {
     const draws = combatAccentDraws({
       view: whirl,
       subtick: 0,
-      positions: whirl.runners,
+      positions: whirl.combatants,
       height: () => 0,
       camera,
       reducedMotion: false,
@@ -860,14 +860,14 @@ test('a line that marks a range is thin and as wide whatever the range', async (
   const rims = (hero, skill) => {
     const match = new RaidMatch([hero, 'hammer', 'longshot', 'jade']);
     for (let i = 0; i < 30; i++) match.step();
-    match.runners[0].rage = 100;
+    match.combatants[0].rage = 100;
     assert.ok(match.cast(0, skill), hero + ' casts');
     match.step();
     const cue = match.actions.find((action) => action.slot === 0 && action.skill === skill);
     const scene = {
       view: match,
       subtick: 0,
-      positions: match.runners,
+      positions: match.combatants,
       height: () => 0,
       camera,
       reducedMotion: false,
@@ -922,13 +922,13 @@ test('Frozen Ground gathers on Froze, then strikes where she stands when the win
   assert.deepEqual(sampleGathering(style, 3, windup, windup, 3).streaks, []);
 
   const match = new RaidMatch(['froze', 'hammer', 'flare', 'longshot']);
-  for (const runner of match.runners) Object.assign(runner, { x: 0, z: -20, basic: 9999 });
-  const [froze, , rival] = match.runners;
+  for (const runner of match.combatants) Object.assign(runner, { x: 0, z: -20, basic: 9999 });
+  const [froze, , rival] = match.combatants;
   froze.rage = 100;
   const scene = () => ({
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -954,14 +954,14 @@ test('Frozen Ground gathers on Froze, then strikes where she stands when the win
 
   // A Froze who is stunned while she gathers strikes nothing.
   const broken = new RaidMatch(['froze', 'hammer', 'flare', 'longshot']);
-  for (const runner of broken.runners) Object.assign(runner, { x: 0, z: -20, basic: 9999 });
-  broken.runners[0].rage = 100;
-  const before = broken.runners[2].hp;
+  for (const runner of broken.combatants) Object.assign(runner, { x: 0, z: -20, basic: 9999 });
+  broken.combatants[0].rage = 100;
+  const before = broken.combatants[2].hp;
   assert.ok(broken.cast(0, 3));
   for (let i = 0; i < 5; i++) broken.step();
-  broken.runners[0].stunned = 30;
+  broken.combatants[0].stunned = 30;
   for (let i = 0; i < 30; i++) broken.step();
-  assert.equal(broken.runners[2].hp, before);
+  assert.equal(broken.combatants[2].hp, before);
 });
 
 test('a charged shell crackles: arcs lie on the shell, jump on their own ticks and flash as they land', async () => {
@@ -1025,7 +1025,7 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
   // In a match: Jade's ward on an ally crackles around that ally and nowhere else.
   const match = new RaidMatch(['jade', 'hammer', 'longshot', 'flare']);
   for (let i = 0; i < 30; i++) match.step();
-  const [jade, ally] = match.runners;
+  const [jade, ally] = match.combatants;
   assert.equal(ally.team, jade.team);
   assert.ok(match.cast(0, 0, ally.slot));
   match.step();
@@ -1033,7 +1033,7 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
   const draws = combatAccentDraws({
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -1076,7 +1076,7 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
 
   const match = new RaidMatch(['jade', 'hammer', 'longshot', 'flare']);
   for (let i = 0; i < 30; i++) match.step();
-  const [jade] = match.runners;
+  const [jade] = match.combatants;
   jade.rage = 100;
   assert.ok(match.cast(0, 3));
   for (let i = 0; i < 5; i++) match.step();
@@ -1085,7 +1085,7 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
   const draws = combatAccentDraws({
     view: match,
     subtick: 0,
-    positions: match.runners,
+    positions: match.combatants,
     height: () => 0,
     camera,
     reducedMotion: false,
@@ -1147,17 +1147,17 @@ test('a guard held with a blade is strokes in front of the body, never a shell a
   assert.deepEqual(sampleGuardMark(bladeGuard, 5, 31, 0).strokes, []);
 
   const match = new RaidMatch(['rildin', 'jade', 'flare', 'hammer']);
-  for (const runner of match.runners) runner.basic = 999;
-  const [rildin, jade] = match.runners;
+  for (const runner of match.combatants) runner.basic = 999;
+  const [rildin, jade] = match.combatants;
   Object.assign(rildin, { x: 0, z: -15 });
-  Object.assign(match.runners[2], { x: 6, z: -4 });
-  Object.assign(match.runners[3], { x: -6, z: -4 });
+  Object.assign(match.combatants[2], { x: 6, z: -4 });
+  Object.assign(match.combatants[3], { x: -6, z: -4 });
   let facing = 0;
   const strokes = () =>
     combatAccentDraws({
       view: match,
       subtick: 0,
-      positions: match.runners.map(({ x, z }) => ({ x, z })),
+      positions: match.combatants.map(({ x, z }) => ({ x, z })),
       height: () => 0,
       facing: () => facing,
       camera,

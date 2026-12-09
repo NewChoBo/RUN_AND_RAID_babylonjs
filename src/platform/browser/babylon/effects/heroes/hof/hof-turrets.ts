@@ -180,7 +180,7 @@ export function createHofTurrets(
       visible = new Set<string>();
     let blastCount = 0;
     effects.begin(now, reducedMotion);
-    for (const r of view.runners) {
+    for (const r of view.combatants) {
       const workshop = hofTurretView(r.heroView);
       if (!workshop) continue;
       const outfit = outfits[r.slot];
@@ -221,10 +221,10 @@ export function createHofTurrets(
           if (!point) continue;
           target.set(point.x, 1.9, point.z);
         } else {
-          const runner = view.runners[turret.target]!;
-          if (runner.respawn) continue;
-          const point = actorPosition(runner, subtick, roadTick < now);
-          target.set(point.x, 1 + feetHeight(runner, subtick), point.z);
+          const combatant = view.combatants[turret.target]!;
+          if (combatant.respawn) continue;
+          const point = actorPosition(combatant, subtick, roadTick < now);
+          target.set(point.x, 1 + feetHeight(combatant, subtick), point.z);
         }
         barrel?.aim(target);
         if (turret.slot === 2) {

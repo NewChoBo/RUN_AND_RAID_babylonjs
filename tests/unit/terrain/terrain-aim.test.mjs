@@ -64,7 +64,7 @@ test('camera floor follows climbs and drops by elapsed time and snaps for reduce
   const practice = new HeroPractice('hammer', 'terrain');
   const models = { hero: { has: () => true, duration: () => 1 }, heroHeight: 2 };
   const input = { position: practice.position, delta: caster, height: 0, seconds: 0, subtick: 0 };
-  const runner = practice.combatView.runners[practice.playerSlot];
+  const runner = practice.combatView.combatants[practice.playerSlot];
   function climb(steps) {
     const frame = createSurvivalFrames(practice, models);
     const sample = (dt, reducedMotion = false) => frame({ ...input, dt, reducedMotion });

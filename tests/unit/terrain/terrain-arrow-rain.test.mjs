@@ -22,7 +22,7 @@ test('arrow rain previews and hits both sides of a ledge on its four pulses, inc
   });
   await loadHeroes(['longshot', 'rend']);
   const p = new HeroPractice('longshot', 'practice', 1, map);
-  const [caster, high, low, outside, ...others] = p.match.runners;
+  const [caster, high, low, outside, ...others] = p.match.combatants;
   Object.assign(caster, { x: 0, z: 0 });
   for (const r of others) Object.assign(r, { x: 14, z: 14, floor: 0 });
   for (const [r, x] of [
@@ -59,7 +59,7 @@ test('arrow rain previews and hits both sides of a ledge on its four pulses, inc
       const effects = combatAccentDraws({
         view: p.combatView,
         subtick: 0,
-        positions: p.match.runners,
+        positions: p.match.combatants,
         reducedMotion: true,
         groundAt: map.groundAt,
       });

@@ -123,7 +123,7 @@ interface CombatObjective extends Hittable<CombatTarget>, Targetable<CombatTarge
     previousTick?: number,
   ): number | null;
   visiblePoint(
-    runner: CombatantView,
+    combatant: CombatantView,
     near: CombatPoint,
     tick: number,
     aim?: SightAim,
@@ -139,7 +139,7 @@ export interface NpcBasicAttack {
 
 export interface CombatMatchOptions {
   readonly fieldObjects?: readonly Deployable[];
-  readonly roster: { runners: Combatant[]; runtimes: HeroRuntime[] };
+  readonly roster: { combatants: Combatant[]; runtimes: HeroRuntime[] };
   readonly tickRate: number;
   readonly rulesVersion: number;
   readonly hitRules: CombatHitRules;
@@ -147,30 +147,30 @@ export interface CombatMatchOptions {
     position(slot: number): CombatPoint;
     protectionTicks(slot: number): number;
   };
-  readonly skillGeometry: (runner: CombatantView) => SkillGeometry;
+  readonly skillGeometry: (combatant: CombatantView) => SkillGeometry;
   readonly ground: CombatGround;
   readonly sight: CombatSight;
   /** Where a combatant faces while no action or travel turns it. Its steering yaw when absent. */
-  readonly idleFacing?: (runner: CombatantView) => number;
+  readonly idleFacing?: (combatant: CombatantView) => number;
   /**
    * The way a combatant's front points for attacks it does not aim, such as a sword's cone.
    * Its heading when absent, as on open ground. The wagon chase holds it to the road ahead.
    */
-  readonly forward?: (runner: CombatantView) => number;
+  readonly forward?: (combatant: CombatantView) => number;
   readonly objective?: CombatObjective;
   readonly targets?: readonly CombatTarget[];
   readonly training?: CombatTraining;
   /** A combatant's skill as it plays now, its powers applied. */
-  readonly skill?: (runner: CombatantView, slot: Skill) => CombatSkillDefinition;
+  readonly skill?: (combatant: CombatantView, slot: Skill) => CombatSkillDefinition;
   readonly projectileBody?: (
-    runner: CombatantView,
+    combatant: CombatantView,
   ) => { height: number; radius: number } | undefined;
-  readonly npcBasicAttack?: (runner: CombatantView) => NpcBasicAttack | undefined;
+  readonly npcBasicAttack?: (combatant: CombatantView) => NpcBasicAttack | undefined;
   /**
    * How a combatant regains health on its own, or nothing for one that does not, such as a
    * monster. The mode decides who regenerates; nobody does when absent.
    */
-  readonly regeneration?: (runner: CombatantView) => Regeneration | undefined;
+  readonly regeneration?: (combatant: CombatantView) => Regeneration | undefined;
 }
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
@@ -251,16 +251,16 @@ export class CombatMatch {
     npcBasicAttack,
     projectileBody,
     regeneration,
-    skill = (runner, slot) => {
-      const definition = heroDefinition(runner.hero);
-      return poweredSkill(definition.skills[slot], slot, definition.powers, runner.rageLoadout);
+    skill = (combatant, slot) => {
+      const definition = heroDefinition(combatant.hero);
+      return poweredSkill(definition.skills[slot], slot, definition.powers, combatant.rageLoadout);
     },
   }: CombatMatchOptions) {
     this.#ground = ground;
     this.#sight = sight;
     this.#idleFacing = idleFacing;
     this.#forward = forward;
-    this.#skillGeometry = roster.runners.map(skillGeometry);
+    this.#skillGeometry = roster.combatants.map(skillGeometry);
     this.#fields = new CombatFields(
       (point, ticks) => this.#skillGeometry[0]!.groundPointAfter(point, ticks),
       hitRules.forceMotion,
@@ -271,11 +271,11 @@ export class CombatMatch {
     this.#training = training;
     this.#projectileBody = projectileBody;
     this.#npcBasicAttack = npcBasicAttack;
-    this.#targetSlots = targets ?? roster.runners.map((runner) => runner.slot);
+    this.#targetSlots = targets ?? roster.combatants.map((combatant) => combatant.slot);
     // Bodies start on the ground where they are placed.
-    for (const runner of roster.runners) {
-      const floor = ground.floorAt?.(runner);
-      if (floor !== undefined) runner.floor = floor;
+    for (const combatant of roster.combatants) {
+      const floor = ground.floorAt?.(combatant);
+      if (floor !== undefined) combatant.floor = floor;
     }
     this.#combatTick = new CombatTick<CombatSample, CombatInput>(tickRate, {
       prepare: () => this.#prepareCombatTick(),
@@ -298,18 +298,18 @@ export class CombatMatch {
     });
     this.rulesVersion = rulesVersion;
     this.#skill = skill;
-    const { runners, runtimes } = roster;
-    this.#runners = runners;
+    const { combatants, runtimes } = roster;
+    this.#runners = combatants;
     this.#heroes = runtimes;
-    this.#timeline = new CombatActionTimeline(runners, runtimes, (runner, slot) =>
-      this.#skill(runner, slot),
+    this.#timeline = new CombatActionTimeline(combatants, runtimes, (combatant, slot) =>
+      this.#skill(combatant, slot),
     );
     this.#contexts = this.#runners.map((r) => this.#combat(r));
-    this.#lastAim = runners.map(() => new LastAim());
-    this.#bufferedCasts = runners.map(() => null);
-    this.#recoveredAt = runners.map(() => 0);
-    this.#hurtAt = runners.map(() => 0);
-    this.#regenCarry = runners.map(() => 0);
+    this.#lastAim = combatants.map(() => new LastAim());
+    this.#bufferedCasts = combatants.map(() => null);
+    this.#recoveredAt = combatants.map(() => 0);
+    this.#hurtAt = combatants.map(() => 0);
+    this.#regenCarry = combatants.map(() => 0);
     this.#regeneration = regeneration;
     this.#hits = new CombatHitResolution(
       this.#contexts,
@@ -331,11 +331,11 @@ export class CombatMatch {
       this.#skill,
     );
   }
-  get runners(): readonly CombatantView[] {
+  get combatants(): readonly CombatantView[] {
     return this.#runners;
   }
-  positionAfter(runner: CombatantView, ticks: number) {
-    return this.#ground.positionAfter(runner, ticks);
+  positionAfter(combatant: CombatantView, ticks: number) {
+    return this.#ground.positionAfter(combatant, ticks);
   }
   get healthChanges() {
     return this.#hits.healthChanges;
@@ -361,8 +361,8 @@ export class CombatMatch {
   protected beforeContacts() {}
   /** Give the combatant in `slot` another loadout: ranks and grown skill damage take effect now. */
   protected replaceLoadout(slot: number, loadout: Combatant['rageLoadout']) {
-    const runner = this.#runners[slot];
-    if (runner) (runner as { rageLoadout: Combatant['rageLoadout'] }).rageLoadout = loadout;
+    const combatant = this.#runners[slot];
+    if (combatant) (combatant as { rageLoadout: Combatant['rageLoadout'] }).rageLoadout = loadout;
   }
   /**
    * Stand `r` on the ground under it now, on ground with height: after it was put somewhere (a
@@ -375,7 +375,7 @@ export class CombatMatch {
     r.floor = ground;
     r.footing = undefined;
   }
-  protected runnerAt(slot: number) {
+  protected combatantAt(slot: number) {
     return this.#runners[slot];
   }
   #active(slot: number) {
@@ -768,9 +768,9 @@ export class CombatMatch {
       },
     };
   }
-  /** The skill in `slot` of the combatant in `runner` as it plays now, its powers applied. */
-  skillRule(runner: number, skill: Skill) {
-    return this.#skill(this.#runners[runner]!, skill);
+  /** The skill in `slot` of the combatant in `combatant` as it plays now, its powers applied. */
+  skillRule(combatant: number, skill: Skill) {
+    return this.#skill(this.#runners[combatant]!, skill);
   }
   skillRange(slot: number, skill: Skill) {
     const combat = this.#contexts[slot]!;
@@ -815,18 +815,18 @@ export class CombatMatch {
     return aim !== undefined && this.cast(slot, skill, aim);
   }
   #fireProjectile(
-    runner: Combatant,
+    combatant: Combatant,
     skill: Skill,
     direction: ShotDirection,
     launch: ProjectileLaunch<CombatTarget>,
   ) {
     const { attack, lockedTarget } = launch;
     const { reach } = attack.flight;
-    const point = lockedTarget === undefined ? undefined : this.position(runner, lockedTarget);
+    const point = lockedTarget === undefined ? undefined : this.position(combatant, lockedTarget);
     const cue = this.#timeline.record(
-      this.#contexts[runner.slot]!,
+      this.#contexts[combatant.slot]!,
       skill,
-      point ?? { x: runner.x + direction.dx * reach, z: runner.z + direction.dz * reach },
+      point ?? { x: combatant.x + direction.dx * reach, z: combatant.z + direction.dz * reach },
       undefined,
       lockedTarget === undefined ? undefined : { trackedTarget: lockedTarget },
     );
@@ -834,9 +834,10 @@ export class CombatMatch {
       lockedTarget === undefined
         ? undefined
         : () => {
-            const current = this.position(runner, lockedTarget);
+            const current = this.position(combatant, lockedTarget);
             if (!current) return null;
-            const aim = unitDirection(current.x - runner.x, current.z - runner.z) ?? direction;
+            const aim =
+              unitDirection(current.x - combatant.x, current.z - combatant.z) ?? direction;
             cue.facing = Math.atan2(aim.dx, aim.dz);
             return aim;
           };
@@ -848,23 +849,26 @@ export class CombatMatch {
       }
       // On ground with height a shot keeps the height it left at, wherever its caster goes next.
       const trace = this.#projectiles.launch(
-        runner,
+        combatant,
         skill,
         aim,
         launch,
         this.tick,
         this.tickRate,
         aim.slope !== undefined
-          ? feetHeight(runner) + shotHeight
+          ? feetHeight(combatant) + shotHeight
           : this.#ground.floorAt
-            ? runner.floor + shotHeight
+            ? combatant.floor + shotHeight
             : undefined,
       );
       if (trace) cue.flightTrace = trace;
-      this.#heroes[runner.slot]!.events.onProjectileRelease?.(this.#contexts[runner.slot]!, skill);
+      this.#heroes[combatant.slot]!.events.onProjectileRelease?.(
+        this.#contexts[combatant.slot]!,
+        skill,
+      );
       if (attack.kind === 'lockedProjectile' && attack.basicRecoveryAfterReleaseSeconds) {
         const recovery = secondsToTicks(attack.basicRecoveryAfterReleaseSeconds, this.tickRate);
-        runner.basic = Math.max(runner.basic, recovery);
+        combatant.basic = Math.max(combatant.basic, recovery);
         cue.recoveryUntil = this.tick + recovery;
       }
     };
@@ -872,7 +876,7 @@ export class CombatMatch {
       cue,
       this.tick,
       attackWindupTicks(attack, this.tickRate) ??
-        projectileReleaseTicks(runner.hero, skill, this.tickRate),
+        projectileReleaseTicks(combatant.hero, skill, this.tickRate),
       release,
       true,
       track,
@@ -964,7 +968,7 @@ export class CombatMatch {
       if (skill !== undefined) this.#timeline.cancelSkill(r.slot, skill, this.tick);
   }
   #startDash(r: Combatant, skill: Skill, point: CombatPoint, ticks: number, options?: DashOptions) {
-    // A contact can be a live runner. Keep the endpoint in the road frame at release.
+    // A contact can be a live combatant. Keep the endpoint in the road frame at release.
     const desired = { x: point.x, z: point.z };
     const rule = this.#skill(r, skill);
     const directionalDash = isDirectionalDash(rule) ? rule : undefined;
@@ -1023,14 +1027,14 @@ export class CombatMatch {
     yaw: number,
     aim?: CombatPoint | CombatTarget | ShotDirection,
   ) {
-    const runner = this.#runners[slot];
-    if (!runner || !Number.isFinite(yaw)) return false;
-    const movementYaw = runner.yaw;
-    runner.yaw = yaw;
+    const combatant = this.#runners[slot];
+    if (!combatant || !Number.isFinite(yaw)) return false;
+    const movementYaw = combatant.yaw;
+    combatant.yaw = yaw;
     try {
       return this.cast(slot, skill, aim);
     } finally {
-      runner.yaw = movementYaw;
+      combatant.yaw = movementYaw;
     }
   }
   /**
@@ -1093,7 +1097,7 @@ export class CombatMatch {
   /**
    * Each combatant that regenerates regains a share of its health every second, raised by its gear
    * and by allies' auras, and multiplied once it has gone a while without damage. It rises quietly,
-   * with no number or sound; the runner's `resting` shows the faster rate. A dummy keeps its wounds.
+   * with no number or sound; the combatant's `resting` shows the faster rate. A dummy keeps its wounds.
    */
   #regenerate() {
     const changes = this.healthChanges;
@@ -1337,8 +1341,8 @@ export class CombatMatch {
     const reach = () => npc?.reach ?? definition.basicReach(r, this.tick);
     let nearest = reach();
     const targetAt = (id: DamageTarget) => {
-      const runner = npc && typeof id === 'number' ? this.#runners[id] : undefined;
-      if (npc && runner && combatantHeight(runner) > npc.targetHeight) return;
+      const combatant = npc && typeof id === 'number' ? this.#runners[id] : undefined;
+      if (npc && combatant && combatantHeight(combatant) > npc.targetHeight) return;
       const point = this.#basicTarget(r, id, aimYaw);
       // A blow in hand reaches no ledge above or below; a shot only needs to see it.
       if (
@@ -1482,7 +1486,7 @@ export class CombatMatch {
     previous: CombatSample,
     { guidedSlot, aimYaw, directPresses }: CombatInput,
   ) {
-    // Everyone moves before checking range so runner ordering cannot change who gets a hit.
+    // Everyone moves before checking range so combatant ordering cannot change who gets a hit.
     for (const r of this.#runners) {
       const npc = this.#npcBasicAttack?.(r);
       const pressed = directPresses?.[r.slot];
@@ -1547,7 +1551,7 @@ export class CombatMatch {
   #advanceProjectiles(previous: CombatSample) {
     if (!previous || (!this.projectiles.length && !this.basicProjectiles.length)) return;
     const targets = projectileTargets(
-      this.runners,
+      this.combatants,
       previous,
       combatantHeight,
       this.#damageableDeployables(),
@@ -1609,9 +1613,9 @@ export class CombatMatch {
         const { x, z } = deployablePoint(item, shot);
         return { x, z, height: item.box ? (item.box.bottom + item.box.top) / 2 : 1 };
       }
-      const runner = typeof target === 'number' ? this.#runners[target] : undefined;
-      return runner && !runner.respawn
-        ? { ...this.#ground.positionAfter(runner, 0), height: combatantHeight(runner) + 1 }
+      const combatant = typeof target === 'number' ? this.#runners[target] : undefined;
+      return combatant && !combatant.respawn
+        ? { ...this.#ground.positionAfter(combatant, 0), height: combatantHeight(combatant) + 1 }
         : null;
     });
   }
@@ -1635,8 +1639,13 @@ export class CombatMatch {
     const previous =
       this.projectiles.length ||
       this.basicProjectiles.length ||
-      this.runners.some((r) => r.dash?.struck)
-        ? this.runners.map((r) => ({ x: r.x, z: r.z, height: combatantHeight(r), floor: r.floor }))
+      this.combatants.some((r) => r.dash?.struck)
+        ? this.combatants.map((r) => ({
+            x: r.x,
+            z: r.z,
+            height: combatantHeight(r),
+            floor: r.floor,
+          }))
         : null;
     this.#timeline.prune(this.tick, this.homingShots);
     return previous;
@@ -1678,6 +1687,6 @@ export type CombatView = Pick<
   | 'knockouts'
   | 'projectiles'
   | 'result'
-  | 'runners'
+  | 'combatants'
   | 'tick'
 >;

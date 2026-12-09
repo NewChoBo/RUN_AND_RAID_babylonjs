@@ -25,8 +25,8 @@ export function createCombatStatus(parent: HTMLElement) {
   const list = element('ul', root);
   let previous = '';
 
-  return (view: Pick<CombatView, 'tick' | 'runners'>, runner: CombatantView) => {
-    const hero = heroKit(runner.hero);
+  return (view: Pick<CombatView, 'tick' | 'combatants'>, combatant: CombatantView) => {
+    const hero = heroKit(combatant.hero);
     const guide = officialGuides[hero];
     const label = getLocale() === 'ko' ? guide?.passive : t('ui', 'passiveSlot');
     passive.hidden = !guide;
@@ -41,8 +41,10 @@ export function createCombatStatus(parent: HTMLElement) {
         passive.setAttribute('aria-description', description);
     }
     const seconds = (ticks: number) =>
-      ticks > 0 ? t('raid', 'effectSeconds', { seconds: Math.ceil(ticks / runner.tickRate) }) : '';
-    const effects = combatStatusEntries(view, runner).map(
+      ticks > 0
+        ? t('raid', 'effectSeconds', { seconds: Math.ceil(ticks / combatant.tickRate) })
+        : '';
+    const effects = combatStatusEntries(view, combatant).map(
       ({ tone, label, params, ticks }) => [tone, t('raid', label, params), seconds(ticks)] as const,
     );
     root.hidden = !guide && !effects.length;

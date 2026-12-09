@@ -85,8 +85,8 @@ export class RaidMatch extends CombatMatch implements RaidView {
     const match = new RaidMatch(RaidMatch.trainingRoster(hero), playerAspect, [], undefined, {
       training,
     });
-    const player = match.runnerAt(0)!;
-    const dummy = match.runnerAt(1)!;
+    const player = match.combatantAt(0)!;
+    const dummy = match.combatantAt(1)!;
     player.x = 0;
     player.z = RAID_FRONT_Z;
     // In the chase view the player must not hide the target. Keep it inside the melee cone.
@@ -164,11 +164,12 @@ export class RaidMatch extends CombatMatch implements RaidView {
     return this.#calls;
   }
   protected override beforeContacts() {
-    if (!this.training) this.#boss.step(this.tick, this.runners, raidRunnerHeight, this.#bossHit);
+    if (!this.training)
+      this.#boss.step(this.tick, this.combatants, raidRunnerHeight, this.#bossHit);
   }
 
   callTarget(slot: number, intent: RaidTarget | RaidPing) {
-    const r = this.runnerAt(slot);
+    const r = this.combatantAt(slot);
     if (!r || this.result || this.training) return false;
     const until = this.tick + raidTicksAtRate(RAID_PING_VISIBLE_TICKS, this.tickRate);
     if (intent === 'advance' || intent === 'retreat') {
@@ -193,7 +194,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
         (call.until <= this.tick ||
           ('target' in call &&
             typeof call.target === 'number' &&
-            this.runners[call.target]!.respawn))
+            this.combatants[call.target]!.respawn))
       )
         this.#calls[team] = null;
     }

@@ -557,7 +557,7 @@ export function createSurvivalScene(
   const drawsVeil = capabilities?.custom.includes(VEIL) ?? false;
   let veil: ({ grid: SightGrid; radius: number } & ReturnType<typeof createVeil>) | null = null;
   const homing = createFxHomingSampler(
-    (runner, fraction) => source.positionAfter(runner, fraction),
+    (combatant, fraction) => source.positionAfter(combatant, fraction),
     undefined,
     source.terrain?.groundAt,
   );
@@ -659,7 +659,9 @@ export function createSurvivalScene(
       draws.push(...survivalRunDraws(source.run, source.combatView.tick + state.subtick, state));
     if (state.aim) {
       const { origin } = state.aim;
-      const caster = source.combatView.runners.find(({ x, z }) => x === origin.x && z === origin.z);
+      const caster = source.combatView.combatants.find(
+        ({ x, z }) => x === origin.x && z === origin.z,
+      );
       const target =
         typeof state.aim.target === 'number' ? state.actors[state.aim.target]?.position : undefined;
       draws.push(
@@ -694,9 +696,9 @@ export function createSurvivalScene(
           radius: source.vision!.radius,
           ...createVeil(sight, source.vision!.radius),
         };
-      const team = source.combatView.runners[source.playerSlot]?.team;
+      const team = source.combatView.combatants[source.playerSlot]?.team;
       // The eyes stand where their bodies are drawn, so the edge of sight moves smoothly.
-      const eyes = source.combatView.runners
+      const eyes = source.combatView.combatants
         .filter((r) => r.team === team && !r.respawn)
         .map((r) => state.actors[r.slot]?.position ?? r);
       draws.push(veil.draw(eyes, state.dt, state.reducedMotion));

@@ -42,10 +42,10 @@ function groundColors(mesh) {
 test('Froze stuns both rivals before the delayed slow becomes visible, then clears the ankle effects', (t) => {
   const { scene, positions, barHeight, draw, visible } = field(t);
   const match = new RaidMatch(['froze', 'jade', 'hammer', 'longshot']);
-  for (const runner of match.runners) Object.assign(runner, { basic: 9999, x: 0, z: 0 });
+  for (const runner of match.combatants) Object.assign(runner, { basic: 9999, x: 0, z: 0 });
   draw(match);
   assert.equal(scene.meshes.length, 0);
-  match.runners[0].rage = 100;
+  match.combatants[0].rage = 100;
   assert.ok(match.cast(0, 3));
   // Frozen Ground gathers for 21 ticks and strikes on the tick its windup ends.
   for (let i = 1; i < frozeTuning.r.windupFrames; i++) match.step();
@@ -83,7 +83,7 @@ test('Froze stuns both rivals before the delayed slow becomes visible, then clea
   draw(match, 0.75, 0, true);
   assert.equal(visible('stun')[0].rotation.y, stillStun);
   assert.equal(glows[0].scaling.x, stillGlow);
-  while (match.runners[2].stunned) match.step();
+  while (match.combatants[2].stunned) match.step();
   draw(match);
   assert.equal(visible('stun').length, 0);
   assert.equal(visible('slow').length, 2);
@@ -92,13 +92,13 @@ test('Froze stuns both rivals before the delayed slow becomes visible, then clea
   match.step();
   draw(match, 0.75, 0, true);
   assert.equal(visible('slow')[0].rotation.y, still);
-  while (match.runners[2].slowed) match.step();
+  while (match.combatants[2].slowed) match.step();
   draw(match);
   assert.equal(visible('slow').length, 0);
   assert.equal(visible('frostbite').length, 2);
   assert.equal(visible('status glow')[0], glows[0]);
   assert.deepEqual(groundColors(glows[0]), new Set(['#94F4FF']));
-  const expires = match.runners[0].heroView.frostbiteUntil.get(2);
+  const expires = match.combatants[0].heroView.frostbiteUntil.get(2);
   while (match.tick < expires) match.step();
   draw(match);
   assert.equal(scene.meshes.filter((m) => m.isEnabled()).length, 0);
@@ -139,7 +139,7 @@ test('Froze counter blades are narrow and orbit close to the runner with their h
 test('the lance shows both slow and frostbite colors, then keeps the mark after slow expires', (t) => {
   const { draw, visible, positions } = field(t);
   const match = new RaidMatch(['froze', 'jade', 'hammer', 'longshot']);
-  for (const [slot, runner] of match.runners.entries())
+  for (const [slot, runner] of match.combatants.entries())
     Object.assign(runner, positions[slot], { basic: 9999 });
   assert.ok(match.cast(0, 0, 2));
   draw(match);
@@ -150,28 +150,28 @@ test('the lance shows both slow and frostbite colors, then keeps the mark after 
   assert.equal(visible('slow').length, 1);
   const glow = visible('status glow')[0];
   assert.deepEqual(groundColors(glow), new Set(['#94F4FF', '#86BAFF']));
-  assert.equal(pawnConditions(match, match.runners[2]).frostbite, 120);
+  assert.equal(pawnConditions(match, match.combatants[2]).frostbite, 120);
   const mark = visible('frostbite')[0];
   assert.equal(mark.billboardMode, Mesh.BILLBOARDMODE_ALL);
-  while (match.runners[2].slowed) match.step();
+  while (match.combatants[2].slowed) match.step();
   draw(match);
   assert.equal(visible('frostbite')[0], mark);
   assert.equal(visible('slow').length, 0);
   assert.equal(visible('status glow')[0], glow);
   assert.deepEqual(groundColors(glow), new Set(['#94F4FF']));
-  assert.equal(pawnConditions(match, match.runners[2]).frostbite, 90);
-  const expires = match.runners[0].heroView.frostbiteUntil.get(2);
+  assert.equal(pawnConditions(match, match.combatants[2]).frostbite, 90);
+  const expires = match.combatants[0].heroView.frostbiteUntil.get(2);
   while (match.tick < expires) match.step();
   draw(match);
   assert.equal(visible('frostbite').length, 0);
-  assert.equal(pawnConditions(match, match.runners[2]).frostbite, 0);
+  assert.equal(pawnConditions(match, match.combatants[2]).frostbite, 0);
 });
 
 test('status cues follow the player in the air, coexist and vanish on concealment, death, result or reset', (t) => {
   const { scene, positions, barHeight, draw, visible } = field(t);
   const match = new RaidMatch(['freesia', 'jade', 'hammer', 'longshot']);
   assert.ok(match.cast(0, 2));
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   Object.assign(runner, {
     jumping: 10,
     silenced: 10,
@@ -214,7 +214,7 @@ test('status cues follow the player in the air, coexist and vanish on concealmen
   draw(match, 0.5);
   assert.equal(visible('taunt')[0], glyphs[1]);
   assert.equal(scene.meshes.length, total);
-  const expired = { tick: 12, runners: match.runners, result: null };
+  const expired = { tick: 12, combatants: match.combatants, result: null };
   draw(expired);
   assert.equal(visible('blind').length + visible('taunt').length, 0);
   assert.equal(visible('silence').length, 1);
@@ -225,7 +225,7 @@ test('status cues follow the player in the air, coexist and vanish on concealmen
   assert.ok(scene.meshes.every((m) => !m.isEnabled()));
   runner.respawn = 0;
   draw(match);
-  draw({ tick: match.tick, runners: match.runners, result: { reason: 'time', winner: 0 } });
+  draw({ tick: match.tick, combatants: match.combatants, result: { reason: 'time', winner: 0 } });
   assert.ok(scene.meshes.every((m) => !m.isEnabled()));
   draw(new RaidMatch());
   assert.ok(scene.meshes.every((m) => !m.isEnabled()));

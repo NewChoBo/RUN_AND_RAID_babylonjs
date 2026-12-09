@@ -14,7 +14,7 @@ import {
 } from '#presentation/raid/raid-runner-presentation.ts';
 
 test('the shared raid motion issues playback requests for waiting, movement, stagger and death', () => {
-  const runner = new RaidMatch('hammer').runners[0];
+  const runner = new RaidMatch('hammer').combatants[0];
   const requests = [];
   let yaw = 0;
   const animation = createRaidRunnerMotion(runner.hero, {
@@ -56,7 +56,7 @@ test('the shared raid motion issues playback requests for waiting, movement, sta
 });
 
 test('the shared raid body gives both renderers the same visible position and team status', () => {
-  const runner = new RaidMatch('hammer').runners[0];
+  const runner = new RaidMatch('hammer').combatants[0];
   const point = { x: 2, z: 5 };
   const visible = raidRunnerBody(runner, point, 0, 0, runner.team);
   assert.deepEqual(visible.position, { x: 2, y: 0, z: 5 });
@@ -67,7 +67,7 @@ test('the shared raid body gives both renderers the same visible position and te
 test('every original chaser keeps playing a gait at neutral input and full brake', () => {
   const clips = { has: () => true, duration: () => 1 };
   for (const hero of ORIGINAL_HERO_IDS) {
-    const [runner] = new RaidMatch(hero).runners;
+    const [runner] = new RaidMatch(hero).combatants;
     const requests = [];
     const motion = createRaidRunnerMotion(hero, {
       yaw: () => 0,
@@ -107,7 +107,7 @@ test('every Raid skill keeps its whole-body pose over auto attacks while running
         [3, 'fury'],
       ]) {
         const match = new RaidMatch(hero);
-        const [runner] = match.runners;
+        const [runner] = match.combatants;
         if (shieldMode) assert.ok(match.cast(0, 3));
         const from = { x: runner.x, z: runner.z };
         const to = { x: runner.x, z: runner.z + 1 };
@@ -160,7 +160,7 @@ test('every Raid skill keeps its whole-body pose over auto attacks while running
 
 test('Magnus plays the shield charge entry and then loops shield running until the rush ends', () => {
   const match = new RaidMatch('magnus');
-  const [runner] = match.runners;
+  const [runner] = match.combatants;
   const motion = new CombatMotion('magnus');
   const clips = { has: () => true, duration: (clip) => (clip === 'shieldCharge' ? 0.6 : 0.933) };
   assert.ok(match.cast(0, 3));

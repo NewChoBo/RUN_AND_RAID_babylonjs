@@ -7,8 +7,8 @@ import type { Frostbite } from './frostbite.ts';
 import { frozeTuning } from './tuning.ts';
 
 const { passive, q, w, e, r } = frozeTuning;
-const hasCrystals = (skill: Skill) => (runner: CombatantView) =>
-  (runner.heroView.iceCrystals ?? 0) >= passive.crystalCost[skill];
+const hasCrystals = (skill: Skill) => (combatant: CombatantView) =>
+  (combatant.heroView.iceCrystals ?? 0) >= passive.crystalCost[skill];
 
 const frozenGround = sweep(
   {

@@ -788,7 +788,7 @@ export interface SkillFxProfile {
     readonly wispCount: number;
     readonly cycleSeconds: number;
   };
-  /** A mist under a phased runner. Its width is this many radii of the area the skill hits. */
+  /** A mist under a phased combatant. Its width is this many radii of the area the skill hits. */
   readonly phaseAura?: LightStyle & {
     readonly diameterInRadii: number;
     readonly rotationPerTick: number;

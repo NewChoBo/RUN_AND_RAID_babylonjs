@@ -118,13 +118,13 @@ export function createHammerThrow(
         if (cue.fx !== 'hammerThrow' || cue.releaseTick === undefined) continue;
         if (now < cue.tick || now >= cue.releaseTick || now >= (cue.cancelledAt ?? Infinity))
           continue;
-        const runner = view.runners[cue.slot]!;
-        const center = actorPosition(runner, subtick, false);
+        const combatant = view.combatants[cue.slot]!;
+        const center = actorPosition(combatant, subtick, false);
         const progress = (now - cue.tick) / (cue.releaseTick - cue.tick);
         const opacity = Math.sin(progress * Math.PI * 0.5) ** 2;
         wake.draw(
           center.x,
-          runner.floor + 1.1,
+          combatant.floor + 1.1,
           center.z,
           3.2,
           0.68 * opacity,
@@ -139,7 +139,7 @@ export function createHammerThrow(
         recorded.impactTick !== null
       )
         continue;
-      const { shot, point: sample } = homing.frame(recorded, view.runners, view.tick, subtick);
+      const { shot, point: sample } = homing.frame(recorded, view.combatants, view.tick, subtick);
       let flight = flights.get(shot.caster);
       const rig = rigFor(shot.caster);
       if (

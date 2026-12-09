@@ -62,20 +62,20 @@ export function contactDelay(cue: CombatAction) {
 }
 
 export function interruptedBeforeContact(view: CombatView, cue: CombatAction, contact: number) {
-  const runner = view.runners[cue.slot]!;
+  const combatant = view.combatants[cue.slot]!;
   if (
-    runner.respawn &&
+    combatant.respawn &&
     view.knockouts?.some(
       ({ victim, tick }) => victim === cue.slot && tick >= cue.tick && tick <= contact,
     )
   )
     return true;
   // Hammer's leap records its action on landing. Takeoff already replaced the previous swing.
-  if (runner.leap && view.tick - runner.leap.elapsed <= contact) return true;
+  if (combatant.leap && view.tick - combatant.leap.elapsed <= contact) return true;
   return view.actions.some((next) => {
     if (next.slot !== cue.slot || next.id <= cue.id || next.skill === 'basic') return false;
     const takeoff = next.fx === 'hammerLeap' && next.phase === 'ground';
-    return next.tick - (takeoff ? leapTravelTicks(runner.tickRate) : 0) <= contact;
+    return next.tick - (takeoff ? leapTravelTicks(combatant.tickRate) : 0) <= contact;
   });
 }
 
@@ -315,15 +315,15 @@ function sampleGroundPulse(
   };
 }
 
-export function alliedHealPulse(view: Pick<CombatView, 'runners'>, cue: CombatAction) {
+export function alliedHealPulse(view: Pick<CombatView, 'combatants'>, cue: CombatAction) {
   const style = skillFx(cue.skillId)?.alliedHealPulse;
   const target =
-    typeof cue.trackedTarget === 'number' ? view.runners[cue.trackedTarget] : undefined;
-  if (style && target && target.team === view.runners[cue.slot]?.team) return { style, target };
+    typeof cue.trackedTarget === 'number' ? view.combatants[cue.trackedTarget] : undefined;
+  if (style && target && target.team === view.combatants[cue.slot]?.team) return { style, target };
 }
 
 export function sampleAlliedHealPulse(
-  view: Pick<CombatView, 'runners'>,
+  view: Pick<CombatView, 'combatants'>,
   cue: CombatAction,
   now: number,
   reducedMotion: boolean,
@@ -377,7 +377,7 @@ export function visibleActionEffect(
   const delay = contactDelay(cue);
   const contact = cue.tick + delay;
   const age = now - contact;
-  const duration = lifetime(cue, view.runners[cue.slot]!.tickRate);
+  const duration = lifetime(cue, view.combatants[cue.slot]!.tickRate);
   if (
     age >= 0 &&
     age < duration &&

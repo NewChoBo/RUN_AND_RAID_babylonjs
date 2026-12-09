@@ -22,10 +22,10 @@ export type DashPlan = Pick<
  */
 export interface CombatGround {
   /** Where the combatant is after `ticks` of its own running, dash or leap. Zero ticks is now. */
-  positionAfter(runner: CombatantView, ticks: number): CombatPoint;
+  positionAfter(combatant: CombatantView, ticks: number): CombatPoint;
   planDash(from: CombatantView, point: CombatPoint, ticks: number, travel: DashTravel): DashPlan;
   /** Where a body that a hit moves toward `point` comes to rest. */
-  restingPoint(runner: CombatantView, point: CombatPoint): CombatPoint;
+  restingPoint(combatant: CombatantView, point: CombatPoint): CombatPoint;
   /**
    * Height of the ground at a point, on ground with height. Absent on flat ground, where every
    * floor stays zero.
@@ -70,7 +70,7 @@ export type SightAim = 'target' | 'ward';
 export interface CombatSight {
   canSee(viewer: CombatantView, point: CombatPoint, height: number, aim?: SightAim): boolean;
   /** Whether a basic attack reaches a visible point. `aimYaw` is where the attacker aims, if it does. */
-  basicReaches(runner: CombatantView, point: CombatPoint, aimYaw?: number): boolean;
+  basicReaches(combatant: CombatantView, point: CombatPoint, aimYaw?: number): boolean;
 }
 
 /** Turn a steered charge toward `yaw`, keeping its pace, so its wake follows the new way. */

@@ -5,9 +5,9 @@ import { HEROES, RAID_HZ, RaidMatch } from '../../../src/game/raid/raid-match.ts
 
 function encounter(hero = 'abyss') {
   const match = new RaidMatch([hero, 'jade', 'hammer', 'kali']);
-  for (const runner of match.runners)
+  for (const runner of match.combatants)
     Object.assign(runner, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
-  match.runners[3].z = -10;
+  match.combatants[3].z = -10;
   return match;
 }
 
@@ -22,7 +22,7 @@ test('Sacrifice checks a 2.5m inclusive radius at spell impact before barriers a
     [2.51, 1],
   ]) {
     const match = encounter();
-    const [caster, , target] = match.runners;
+    const [caster, , target] = match.combatants;
     target.x = x;
     target.barrier = { amount: 10, until: 100 };
     assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
@@ -52,7 +52,7 @@ test('Sacrifice checks a 2.5m inclusive radius at spell impact before barriers a
 
 test('the delayed Distortion uses the current distance from Abyss to each victim, not the field centre', () => {
   const match = encounter();
-  const [caster, , near, far] = match.runners;
+  const [caster, , near, far] = match.combatants;
   caster.x = -5;
   near.x = 2;
   Object.assign(far, { x: -1.1, z: 0 });
@@ -72,7 +72,7 @@ test('the wagon is eligible and an archived runner keeps its borrowed spell dama
     ['dwight', 6.5, 30],
   ]) {
     const match = encounter(hero);
-    match.runners[0].z = z;
+    match.combatants[0].z = z;
     assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
     advance(match, (match.actions.at(-1).releaseTick ?? 0) + 12);
     assert.equal(match.damage[0], expected);
@@ -81,7 +81,7 @@ test('the wagon is eligible and an archived runner keeps its borrowed spell dama
 
 test('an orb still in flight after knockout loses Sacrifice and the passive returns on respawn', () => {
   const match = encounter();
-  const [caster, , target, killer] = match.runners;
+  const [caster, , target, killer] = match.combatants;
   caster.hp = 1;
   target.x = 4;
   Object.assign(killer, { x: 0, z: 1 });

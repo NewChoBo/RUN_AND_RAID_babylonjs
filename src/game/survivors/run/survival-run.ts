@@ -194,7 +194,7 @@ export class SurvivalRun implements SurvivalRunView {
     this.#reserve = reserve.map((entry) => ({ ...entry, out: false, fell: null }));
     for (const { slot } of this.#reserve) match.dismiss(slot);
     this.#start = this.#phaseStart = match.tick;
-    this.#baseModifiers = match.runners[player]!.modifiers;
+    this.#baseModifiers = match.combatants[player]!.modifiers;
   }
 
   /** Where the match should bring a summoned monster in. */
@@ -327,7 +327,7 @@ export class SurvivalRun implements SurvivalRunView {
   #grow() {
     const [q, w, e] = this.#ranks;
     this.#match.growSkills(this.#player, {
-      ...this.#match.runners[this.#player]!.rageLoadout,
+      ...this.#match.combatants[this.#player]!.rageLoadout,
       ranks: [q, w, e],
       skillPowerPercent: this.#ranks.map(
         (rank, index) => (rank - 1) * rankPowerPercent[index]!,
@@ -339,7 +339,7 @@ export class SurvivalRun implements SurvivalRunView {
   /** Each augment's effect at its level: the hero's numbers now, and the run's own totals. */
   #applyAugments() {
     const match = this.#match;
-    const runner = match.runners[this.#player]!;
+    const combatant = match.combatants[this.#player]!;
     const modifiers: Record<string, number> = { ...this.#baseModifiers };
     const totals = { ...emptyTotals };
     for (const augment of this.#stage.augments) {
@@ -351,7 +351,7 @@ export class SurvivalRun implements SurvivalRunView {
           Object.entries(effect.stats).map(([key, value]) => [key, (value ?? 0) * level]),
         );
         applyStatEffects(
-          runner,
+          combatant,
           [{ key: 'augment:' + augment.id, stats, ticks: 1e9, maxStacks: 1 }],
           match.tick,
           this.#player,
@@ -427,13 +427,13 @@ export class SurvivalRun implements SurvivalRunView {
   /** After the match steps: falls, gems, levels and the end of the run. */
   afterStep() {
     const match = this.#match;
-    const player = match.runners[this.#player]!;
+    const player = match.combatants[this.#player]!;
     for (const entry of this.#reserve) {
       if (!entry.out) continue;
-      const runner = match.runners[entry.slot]!;
-      if (runner.respawn && entry.fell === null) {
+      const combatant = match.combatants[entry.slot]!;
+      if (combatant.respawn && entry.fell === null) {
         entry.fell = match.tick;
-        this.#fall(entry, runner);
+        this.#fall(entry, combatant);
       } else if (entry.fell !== null && match.tick - entry.fell > this.#ticks(2.5)) {
         // Its fall has played: back into reserve.
         entry.out = false;
@@ -520,7 +520,7 @@ export class SurvivalRun implements SurvivalRunView {
         ? this.#reserve.find((reserve) => reserve.kind === kind && reserve.fell !== null)
         : undefined);
     if (!entry) return;
-    const player = this.#match.runners[this.#player]!;
+    const player = this.#match.combatants[this.#player]!;
     const angle = this.#random.range(0, 2 * Math.PI);
     const distance = this.#random.range(spawnRing.near, spawnRing.far);
     const point = this.#pickPoint(
@@ -535,11 +535,11 @@ export class SurvivalRun implements SurvivalRunView {
     entry.out = true;
     entry.fell = null;
     this.#match.summon(entry.slot);
-    const runner = this.#match.runners[entry.slot]!;
+    const combatant = this.#match.combatants[entry.slot]!;
     const { enemyDamagePercent = 0, enemyToughnessPercent = 0 } = this.#current;
     if (enemyDamagePercent || enemyToughnessPercent)
       applyStatEffects(
-        runner,
+        combatant,
         [
           {
             key: 'survival:round',
@@ -564,7 +564,7 @@ export class SurvivalRun implements SurvivalRunView {
     const tick = this.#match.tick;
     const every = this.#ticks(lightning.everySeconds);
     if ((tick - this.#lightningStart) % every !== 0) return;
-    const player = this.#match.runners[this.#player]!;
+    const player = this.#match.combatants[this.#player]!;
     for (let index = 0; index < lightning.count; index++) {
       const angle = this.#random.range(0, 2 * Math.PI);
       const away = index === 0 ? 0 : this.#random.range(1.5, lightning.spread);
@@ -596,13 +596,13 @@ export class SurvivalRun implements SurvivalRunView {
       // Lightning falls from the sky: everything in its column is struck, the player and monsters
       // lured into it, on any ground and however high they jump.
       const warded = !!this.#special('lightningWard');
-      for (const runner of match.runners) {
-        if (runner.respawn || (warded && runner.slot === this.#player)) continue;
+      for (const combatant of match.combatants) {
+        if (combatant.respawn || (warded && combatant.slot === this.#player)) continue;
         if (
-          Math.hypot(runner.x - strike.x, runner.z - strike.z) <= strike.radius &&
-          areaReaches('sky', runner, undefined)
+          Math.hypot(combatant.x - strike.x, combatant.z - strike.z) <= strike.radius &&
+          areaReaches('sky', combatant, undefined)
         )
-          match.strikeFromArena(runner.slot, strike.damage, strike.stunSeconds);
+          match.strikeFromArena(combatant.slot, strike.damage, strike.stunSeconds);
       }
     }
     const fade = this.#ticks(strikeAfterglow);
@@ -611,20 +611,20 @@ export class SurvivalRun implements SurvivalRunView {
 
   #steer() {
     const match = this.#match;
-    const player = match.runners[this.#player]!;
+    const player = match.combatants[this.#player]!;
     this.#field?.retarget(player);
     const crowd = this.#reserve
       .filter((entry) => entry.out && entry.fell === null)
       .map((entry) => {
-        const { slot, x, z, respawn } = match.runners[entry.slot]!;
+        const { slot, x, z, respawn } = match.combatants[entry.slot]!;
         return { slot, x, z, respawn, bodyRadius: monsterKinds[entry.kind].bodyRadius };
       });
     for (const entry of this.#reserve) {
       if (!entry.out || entry.fell !== null) continue;
-      const runner = match.runners[entry.slot]!;
-      if (runner.respawn) continue;
+      const combatant = match.combatants[entry.slot]!;
+      if (combatant.respawn) continue;
       // A monster left far behind comes back on the ring around the player.
-      if (Math.hypot(runner.x - player.x, runner.z - player.z) > strayDistance) {
+      if (Math.hypot(combatant.x - player.x, combatant.z - player.z) > strayDistance) {
         const angle = this.#random.range(0, 2 * Math.PI);
         const point = this.#pickPoint(
           {
@@ -647,16 +647,16 @@ export class SurvivalRun implements SurvivalRunView {
     }
   }
 
-  #fall(entry: Reserve, runner: { x: number; z: number }) {
+  #fall(entry: Reserve, combatant: { x: number; z: number }) {
     const kind = monsterKinds[entry.kind];
     this.#kills++;
     this.#match.addRage(this.#player, rageForKill + this.#runTotals.rageOnKill);
     const blast = this.#special('deathBlast');
     if (blast) {
       const { radius, powerScale } = blast.effect;
-      const power = this.#match.runners[this.#player]!.stats.power;
-      this.#hurtAround(runner, radius, power * powerScale * blast.level, entry.slot);
-      this.#flourish({ kind: 'blast', x: runner.x, z: runner.z, radius });
+      const power = this.#match.combatants[this.#player]!.stats.power;
+      this.#hurtAround(combatant, radius, power * powerScale * blast.level, entry.slot);
+      this.#flourish({ kind: 'blast', x: combatant.x, z: combatant.z, radius });
     }
     if (this.#gems.length >= pickup.max) {
       // Too many on the ground: the oldest one grows instead of a new one appearing.
@@ -666,8 +666,8 @@ export class SurvivalRun implements SurvivalRunView {
     }
     this.#gems.push({
       id: this.#nextId++,
-      x: runner.x,
-      z: runner.z,
+      x: combatant.x,
+      z: combatant.z,
       value: kind.experience,
       drawn: false,
     });
@@ -705,9 +705,9 @@ export class SurvivalRun implements SurvivalRunView {
     for (let at = level - levels + 1; at <= level; at++) this.#picksOwed.push(at);
     if (!this.#choices) this.#offer();
     const match = this.#match;
-    const runner = match.runners[this.#player]!;
+    const combatant = match.combatants[this.#player]!;
     applyStatEffects(
-      runner,
+      combatant,
       [
         {
           key: 'survival:growth',
@@ -726,7 +726,7 @@ export class SurvivalRun implements SurvivalRunView {
       this.#player,
       match.tickRate,
     );
-    match.restore(this.#player, runner.stats.hp * growth.healShare * levels);
+    match.restore(this.#player, combatant.stats.hp * growth.healShare * levels);
   }
 
   #flourish(flourish: Omit<SurvivalFlourish, 'id' | 'tick'> & Partial<SurvivalFlourish>) {
@@ -742,12 +742,15 @@ export class SurvivalRun implements SurvivalRunView {
     const match = this.#match;
     return this.#reserve
       .filter((entry) => entry.out && entry.fell === null && entry.slot !== except)
-      .map((entry) => match.runners[entry.slot]!)
-      .filter((runner) => !runner.respawn)
-      .map((runner) => ({ runner, away: Math.hypot(runner.x - point.x, runner.z - point.z) }))
+      .map((entry) => match.combatants[entry.slot]!)
+      .filter((combatant) => !combatant.respawn)
+      .map((combatant) => ({
+        combatant,
+        away: Math.hypot(combatant.x - point.x, combatant.z - point.z),
+      }))
       .filter(({ away }) => away <= radius)
-      .sort((a, b) => a.away - b.away || a.runner.slot - b.runner.slot)
-      .map(({ runner }) => runner);
+      .sort((a, b) => a.away - b.away || a.combatant.slot - b.combatant.slot)
+      .map(({ combatant }) => combatant);
   }
 
   #hurtAround(point: CombatPoint, radius: number, amount: number, except?: number) {
@@ -766,7 +769,7 @@ export class SurvivalRun implements SurvivalRunView {
       // A burn's tick is no basic attack, even when a basic attack left the burn.
       if (hit.lingering) continue;
       if (typeof hit.target !== 'number' || hit.amount >= 0) continue;
-      const struck = match.runners[hit.target];
+      const struck = match.combatants[hit.target];
       if (!struck || !this.enemyKind(hit.target)) continue;
       const next = this.#monstersNear(struck, reach, hit.target).slice(0, targets * chain.level);
       for (const monster of next) {
@@ -787,7 +790,7 @@ export class SurvivalRun implements SurvivalRunView {
     const { radius, everySeconds, powerScale } = aura.effect;
     const match = this.#match;
     if ((match.tick - this.#start) % this.#ticks(everySeconds) !== 0) return;
-    const player = match.runners[this.#player]!;
+    const player = match.combatants[this.#player]!;
     if (player.respawn) return;
     const reach = radius + 0.4 * (aura.level - 1);
     this.#hurtAround(player, reach, player.stats.power * powerScale * aura.level);
@@ -799,7 +802,7 @@ export class SurvivalRun implements SurvivalRunView {
     const share = this.#runTotals.regenPercentPerSecond;
     const match = this.#match;
     if (!share || (match.tick - this.#start) % match.tickRate !== 0) return;
-    const player = match.runners[this.#player]!;
+    const player = match.combatants[this.#player]!;
     match.restore(this.#player, (player.stats.hp * share) / 100);
   }
 }

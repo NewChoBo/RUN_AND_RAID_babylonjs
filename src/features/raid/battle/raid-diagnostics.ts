@@ -30,7 +30,7 @@ export function installRaidDiagnostics(read: () => RaidDiagnosticsView) {
           replay,
           course,
         } = read();
-        const runner = match?.runners[slot];
+        const runner = match?.combatants[slot];
         return {
           ready: true,
           started,
@@ -47,8 +47,8 @@ export function installRaidDiagnostics(read: () => RaidDiagnosticsView) {
               replay,
               hero: runner.hero,
               ...(match.training && { training: { ...match.training } }),
-              health: match.runners.map((r) => r.hp),
-              deaths: match.runners.map((r) => r.deaths),
+              health: match.combatants.map((r) => r.hp),
+              deaths: match.combatants.map((r) => r.deaths),
               camera: course?.cameraPosition(),
               damage: [...match.damage],
               position: { x: runner.x, z: runner.z, height: raidRunnerHeight(runner) },

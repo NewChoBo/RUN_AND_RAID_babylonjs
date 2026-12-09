@@ -50,11 +50,11 @@ type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) =
 export interface CombatEffectScene {
   readonly view: CombatView;
   readonly subtick: number;
-  /** Where each runner is drawn, by slot. A runner's own position when absent. */
+  /** Where each combatant is drawn, by slot. A combatant's own position when absent. */
   readonly positions: readonly CombatPoint[];
-  /** The world height of the runner's feet. */
+  /** The world height of the combatant's feet. */
   height(slot: number): number;
-  /** Where a runner's body faces, in radians from +Z towards +X. Straight ahead when absent. */
+  /** Where a combatant's body faces, in radians from +Z towards +X. Straight ahead when absent. */
   facing?(slot: number): number | undefined;
   /** Hit fragments spread across the plane that faces this camera. */
   readonly camera: CameraPose;
@@ -209,7 +209,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const { age, duration } = effect;
     const radius = action.footprint?.radius ?? 0;
     const fade = 1 - age / duration;
-    const tickRate = view.runners[action.slot]!.tickRate;
+    const tickRate = view.combatants[action.slot]!.tickRate;
     const pulse = groundPulseLight(effect, reducedMotion, tickRate);
     if (pulse) {
       const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
@@ -405,7 +405,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           streak(between(Math.max(0, drop.progress - 0.16)), tip, longshot.trail, 0.5, 0.045);
       }
     } else if (action.fx !== 'custom') {
-      // Every other area shows the boundary it hits. A finishing spin turns around its runner.
+      // Every other area shows the boundary it hits. A finishing spin turns around its combatant.
       const center = isFullMoonSpin(action)
         ? (positions[action.slot] ?? action.to)
         : groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
@@ -437,15 +437,18 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           closed: true,
           width: rangeLineMetres,
           ink: {
-            color: areaEffectColors(view.runners[action.slot]!.hero, action.skillId, action.visual)
-              .boundary,
+            color: areaEffectColors(
+              view.combatants[action.slot]!.hero,
+              action.skillId,
+              action.visual,
+            ).boundary,
             opacity: 0.7 * fade,
           },
         });
       } else if (radius > 0) {
         const isField = action.attackKind === 'field';
         const field = isField ? skillFx(action.skillId)?.fieldLight : undefined;
-        const hero = view.runners[action.slot]!.hero;
+        const hero = view.combatants[action.slot]!.hero;
         rim(
           center,
           radius,
@@ -457,35 +460,35 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     }
   }
 
-  for (const runner of view.runners) {
-    if (!runner.respawn && runner.spin) {
-      const point = positions[runner.slot] ?? runner;
+  for (const combatant of view.combatants) {
+    if (!combatant.respawn && combatant.spin) {
+      const point = positions[combatant.slot] ?? combatant;
       const color = areaEffectColors(
-        runner.hero,
-        `${runner.hero}:${skillKeys[runner.spin.skill]}`,
-        combatAttackEffect(runner.hero, runner.spin.skill).visual,
+        combatant.hero,
+        `${combatant.hero}:${skillKeys[combatant.spin.skill]}`,
+        combatAttackEffect(combatant.hero, combatant.spin.skill).visual,
       ).boundary;
-      rim(point, runner.spin.radius, color, 0.7);
+      rim(point, combatant.spin.radius, color, 0.7);
       const rotation = now * 0.26;
-      const y = height(runner.slot) + 0.8;
+      const y = height(combatant.slot) + 0.8;
       const onCircle = (angle: number): Vec3 => ({
-        x: point.x + runner.spin!.radius * Math.sin(angle),
+        x: point.x + combatant.spin!.radius * Math.sin(angle),
         y,
-        z: point.z + runner.spin!.radius * Math.cos(angle),
+        z: point.z + combatant.spin!.radius * Math.cos(angle),
       });
       for (let blade = 0; blade < 3; blade++) {
         const angle = rotation + (blade * Math.PI * 2) / 3;
         streak(onCircle(angle - 0.7), onCircle(angle), color, 0.68, 0.085);
       }
     }
-    for (const shot of runner.heroView.airArrows ?? []) {
+    for (const shot of combatant.heroView.airArrows ?? []) {
       const age = now - shot.tick;
       const path = airArrowPath(
         shot,
         age,
         roadTick,
         groundPointAfter,
-        runner.tickRate,
+        combatant.tickRate,
         undefined,
         groundAt,
       );
@@ -522,11 +525,11 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   }
 
   for (const impact of view.areaImpacts) {
-    const runner = view.runners[impact.slot];
-    if (!runner) continue;
-    const point = groundPointAfter(impact, Math.max(0, roadTick - impact.tick), runner.tickRate);
-    const seconds = (now - impact.tick) / runner.tickRate;
-    const areaFlames = skillFx(`${runner.hero}:${skillKeys[impact.skill]}`)?.areaFlames;
+    const combatant = view.combatants[impact.slot];
+    if (!combatant) continue;
+    const point = groundPointAfter(impact, Math.max(0, roadTick - impact.tick), combatant.tickRate);
+    const seconds = (now - impact.tick) / combatant.tickRate;
+    const areaFlames = skillFx(`${combatant.hero}:${skillKeys[impact.skill]}`)?.areaFlames;
     if (areaFlames && seconds >= 0 && seconds < areaFlames.seconds)
       // Flare Q: flames inside the recorded splash circle.
       for (const flame of sampleAreaFlames(areaFlames, impact.radius, seconds, reducedMotion)
@@ -542,16 +545,16 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           flame.opacity,
           fireInk,
         );
-    const sample = sampleAreaImpactRim(runner.hero, impact, seconds);
+    const sample = sampleAreaImpactRim(combatant.hero, impact, seconds);
     if (!sample) continue;
     rim(
       point,
       sample.radius,
       sample.color ??
         areaEffectColors(
-          runner.hero,
-          `${runner.hero}:${skillKeys[impact.skill]}`,
-          combatAttackEffect(runner.hero, impact.skill).visual,
+          combatant.hero,
+          `${combatant.hero}:${skillKeys[impact.skill]}`,
+          combatAttackEffect(combatant.hero, impact.skill).visual,
         ).boundary,
       sample.opacity,
     );
@@ -563,7 +566,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
     const altitude = (shot.height ?? trace?.fromY ?? 0.95) + (shot.slope ?? 0) * travel;
     const tip = at(point, altitude);
-    const arrows = arrowColors(shot.hero, shotElement(view.runners, shot));
+    const arrows = arrowColors(shot.hero, shotElement(view.combatants, shot));
     const color = arrows
       ? (shotDraw(shot)?.color ?? arrows.arrow)
       : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual);
@@ -582,11 +585,11 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   }
 
   for (const recorded of view.homingShots) {
-    const { shot, point } = homing.frame(recorded, view.runners, view.tick, subtick);
+    const { shot, point } = homing.frame(recorded, view.combatants, view.tick, subtick);
     if (shot.impactTick !== null) continue;
 
     const tip = at(point, point.height);
-    const arrows = arrowColors(shot.hero, shotElement(view.runners, shot));
+    const arrows = arrowColors(shot.hero, shotElement(view.combatants, shot));
     const block = shotDraw(shot)?.block;
     if (arrows) {
       arrow(
@@ -606,7 +609,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       streak(at(shot.previous, shot.previous.height), tip, block.color, 0.55, 0.11);
     } else {
       // A shot laid over with an element takes the element's colour.
-      const element = shotElement(view.runners, shot);
+      const element = shotElement(view.combatants, shot);
       ball(
         tip,
         0.17,
@@ -637,12 +640,12 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const outcome = impactOutcome(hit);
     if (!outcome || hit.visual === 'heal' || hit.visual === 'support') continue;
     const age = now - hit.tick;
-    const source = hit.from === null ? undefined : view.runners[hit.from];
+    const source = hit.from === null ? undefined : view.combatants[hit.from];
     const skillContact = contactLight(hit, source?.hero, age, reducedMotion);
     if (skillContact) {
       const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
-      const onRunner = typeof hit.target === 'number';
-      for (const sample of contactBurstLights(hit, point, source, onRunner, skillContact))
+      const onCombatant = typeof hit.target === 'number';
+      for (const sample of contactBurstLights(hit, point, source, onCombatant, skillContact))
         sprite(spot(sample), sample.width, sample.width, sample.opacity, sample, sample.rotation);
       if (skillContact.only) continue;
     }

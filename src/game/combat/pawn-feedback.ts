@@ -19,32 +19,32 @@ export interface PawnConditions {
 }
 
 export function pawnConditions(
-  view: Pick<CombatView, 'tick' | 'runners'>,
-  runner: CombatantView,
+  view: Pick<CombatView, 'tick' | 'combatants'>,
+  combatant: CombatantView,
 ): PawnConditions {
   const { tick } = view;
   let frostbite = 0;
   let poison = false;
   let burn = false;
-  for (const source of view.runners) {
-    const expires = source.heroView.frostbiteUntil?.get(runner.slot);
+  for (const source of view.combatants) {
+    const expires = source.heroView.frostbiteUntil?.get(combatant.slot);
     if (expires !== undefined) frostbite = Math.max(frostbite, expires - tick);
     poison ||=
-      source.heroView.poison?.target === runner.slot ||
-      (source.heroView.poisonedTargets?.has(runner.slot) ?? false);
+      source.heroView.poison?.target === combatant.slot ||
+      (source.heroView.poisonedTargets?.has(combatant.slot) ?? false);
     burn ||= source.afflictions.some(
-      (held) => held.element === 'fire' && held.target === runner.slot,
+      (held) => held.element === 'fire' && held.target === combatant.slot,
     );
   }
   return {
-    stun: runner.stunned,
-    stagger: runner.staggered,
-    knockUp: runner.launchDuration ? runner.jumping : 0,
-    slow: activeSlow(runner),
-    haste: runner.hasteTicks,
-    silence: runner.silenced,
-    taunt: Math.max(0, (runner.taunt?.until ?? 0) - tick),
-    blind: Math.max(0, runner.blindUntil - tick),
+    stun: combatant.stunned,
+    stagger: combatant.staggered,
+    knockUp: combatant.launchDuration ? combatant.jumping : 0,
+    slow: activeSlow(combatant),
+    haste: combatant.hasteTicks,
+    silence: combatant.silenced,
+    taunt: Math.max(0, (combatant.taunt?.until ?? 0) - tick),
+    blind: Math.max(0, combatant.blindUntil - tick),
     frostbite,
     poison,
     burn,

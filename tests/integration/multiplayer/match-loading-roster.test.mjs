@@ -25,7 +25,7 @@ test('a private match shows each human in their simulation team with the actual 
     { actor: 7, hero: 'longshot' },
   ];
   const round = new RaidRound(seats);
-  const heroes = round.match.runners.map((runner) => runner.hero);
+  const heroes = round.match.combatants.map((runner) => runner.hero);
   const humans = seats.map((seat) => ({
     ...seat,
     slot: round.slot(seat.actor),
@@ -68,7 +68,7 @@ test('manual bot picks keep their teams and reserve their heroes before automati
   assert.deepEqual(heroes, ['hammer', 'flare', 'longshot', 'kali']);
   const match = new RaidMatch(heroes);
   assert.deepEqual(
-    match.runners.map(({ hero, team }) => [hero, team]),
+    match.combatants.map(({ hero, team }) => [hero, team]),
     [
       ['hammer', 0],
       ['flare', 0],

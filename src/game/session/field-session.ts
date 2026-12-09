@@ -42,7 +42,7 @@ export interface FieldInput {
 /** Tick state copied for hosts that cannot read the match itself. */
 export interface FieldSnapshot {
   readonly tick: number;
-  readonly runners: readonly Readonly<
+  readonly combatants: readonly Readonly<
     CombatPoint & { hp: number; kills: number; cooldowns: readonly number[] }
   >[];
   readonly height: number;
@@ -121,7 +121,7 @@ export class FieldSession<
   ) {
     this.match = match;
     this.playerSlot = playerSlot;
-    this.definition = heroDefinition(this.runner.hero);
+    this.definition = heroDefinition(this.combatant.hero);
     this.terrain = terrain;
     this.fieldVision = fieldVision;
     this.#openGround = openGround;
@@ -153,23 +153,23 @@ export class FieldSession<
     this.#sight ??= createVisionGrid(ground, rules, {
       cell: terrain ? sightCells.terrain : sightCells.open,
     });
-    this.#sight.update(this.match.runners, this.runner.team);
+    this.#sight.update(this.match.combatants, this.combatant.team);
     return this.#sight;
   }
 
-  get runner() {
-    return this.match.runners[this.playerSlot]!;
+  get combatant() {
+    return this.match.combatants[this.playerSlot]!;
   }
   get hero() {
-    return this.runner.hero;
+    return this.combatant.hero;
   }
   get position() {
-    const { x, z } = this.runner;
+    const { x, z } = this.combatant;
     return { x, z };
   }
   /** Height of the hero's feet: the ground it stands on and its jump. */
   get height() {
-    return feetHeight(this.runner);
+    return feetHeight(this.combatant);
   }
   get tick() {
     return this.match.tick;
@@ -183,8 +183,8 @@ export class FieldSession<
   get combatView(): CombatView & Pick<CombatMatch, 'basicProjectiles'> {
     return this.match;
   }
-  positionAfter(runner: CombatantView, ticks: number) {
-    return this.match.positionAfter(runner, ticks);
+  positionAfter(combatant: CombatantView, ticks: number) {
+    return this.match.positionAfter(combatant, ticks);
   }
   actionTargetPoint(slot: number, target: CombatTarget) {
     return this.match.actionTargetPoint(slot, target);
@@ -194,7 +194,9 @@ export class FieldSession<
   }
   get facing() {
     return (
-      combatActionFacing(this.runner, this.action) ?? this.#directControl?.facing ?? this.runner.yaw
+      combatActionFacing(this.combatant, this.action) ??
+      this.#directControl?.facing ??
+      this.combatant.yaw
     );
   }
 
@@ -203,45 +205,45 @@ export class FieldSession<
   }
 
   skillRange(slot: Skill) {
-    return this.match.skillRange(this.runner.slot, slot).range;
+    return this.match.skillRange(this.combatant.slot, slot).range;
   }
 
   previewSkill(slot: Skill, point: CombatPoint | null, target?: number) {
-    return this.match.previewSkill(this.runner.slot, slot, point, target);
+    return this.match.previewSkill(this.combatant.slot, slot, point, target);
   }
 
   previewRepeat(slot: Skill) {
-    return this.match.previewRepeat(this.runner.slot, slot);
+    return this.match.previewRepeat(this.combatant.slot, slot);
   }
 
   canUseSkill(slot: Skill) {
-    return canUseCombatSkill(this.runner, slot, this.match.skillRule(this.playerSlot, slot));
+    return canUseCombatSkill(this.combatant, slot, this.match.skillRule(this.playerSlot, slot));
   }
 
   get usesJet() {
-    return this.runner.jetFuel !== undefined;
+    return this.combatant.jetFuel !== undefined;
   }
 
   /** Release held thrust even when a paused host cannot step. */
   releaseControls() {
-    if (this.usesJet) this.match.jump(this.runner.slot, false);
+    if (this.usesJet) this.match.jump(this.combatant.slot, false);
   }
 
   readHud() {
-    const runner = this.runner;
+    const combatant = this.combatant;
     return {
-      hp: runner.hp,
-      maxHp: runner.stats.hp,
-      kills: runner.kills,
-      respawnTicks: runner.respawn,
-      shieldMode: runner.heroView.shieldMode,
-      canJump: canPressJump(runner),
-      airJump: hasAirJump(runner),
+      hp: combatant.hp,
+      maxHp: combatant.stats.hp,
+      kills: combatant.kills,
+      respawnTicks: combatant.respawn,
+      shieldMode: combatant.heroView.shieldMode,
+      canJump: canPressJump(combatant),
+      airJump: hasAirJump(combatant),
       skills: fieldSkills.map((_, index) => {
         const slot = index as Skill;
         return {
-          cooldown: runner.cooldowns[slot]!,
-          duration: runner.cooldownDurations[slot]!,
+          cooldown: combatant.cooldowns[slot]!,
+          duration: combatant.cooldownDurations[slot]!,
           available: this.canUseSkill(slot),
         };
       }),
@@ -250,11 +252,11 @@ export class FieldSession<
 
   /** Copy tick data for engine hosts. The Babylon effects view consumes a richer in-process view. */
   readSnapshot(): FieldSnapshot {
-    const { healthChanges, runners, tick } = this.combatView;
+    const { healthChanges, combatants, tick } = this.combatView;
     const { action } = this;
     return {
       tick,
-      runners: runners.map(({ x, z, hp, kills, cooldowns }) => ({
+      combatants: combatants.map(({ x, z, hp, kills, cooldowns }) => ({
         x,
         z,
         hp,
@@ -293,15 +295,15 @@ export class FieldSession<
       this.match.step(input.directBasic ? this.playerSlot : -1, input.directBasic);
     else this.match.step(input.auto || input.shoot ? this.playerSlot : -1, yaw);
     this.afterStep();
-    const runners = this.match.runners;
-    const team = this.runner.team;
+    const combatants = this.match.combatants;
+    const team = this.combatant.team;
     for (const change of this.match.healthChanges)
       if (
         change.tick === this.tick &&
         change.amount < 0 &&
         change.from !== null &&
-        runners[change.from]?.team === team &&
-        (typeof change.target !== 'number' || runners[change.target]?.team !== team)
+        combatants[change.from]?.team === team &&
+        (typeof change.target !== 'number' || combatants[change.target]?.team !== team)
       )
         this.damage -= change.amount;
   }
@@ -315,7 +317,7 @@ export class FieldSession<
     this.match.applyMovement(this.playerSlot, {
       side: magnitude,
       brake: 0,
-      yaw: magnitude ? Math.atan2(x, z) : this.runner.yaw,
+      yaw: magnitude ? Math.atan2(x, z) : this.combatant.yaw,
       steeringStrength: magnitude,
     });
     if (input.jump === 'release') this.match.jump(this.playerSlot, false);
@@ -340,7 +342,7 @@ export class FieldSession<
       } else if (point) {
         cast(
           rule.kind === 'direction'
-            ? { dx: point.x - this.runner.x, dz: point.z - this.runner.z }
+            ? { dx: point.x - this.combatant.x, dz: point.z - this.combatant.z }
             : point,
         );
       }
@@ -348,8 +350,8 @@ export class FieldSession<
     const aim =
       input.aim ??
       (input.target && {
-        x: input.target.x - this.runner.x,
-        z: input.target.z - this.runner.z,
+        x: input.target.x - this.combatant.x,
+        z: input.target.z - this.combatant.z,
       });
     return input.shoot && aim ? Math.atan2(aim.x, aim.z) : undefined;
   }

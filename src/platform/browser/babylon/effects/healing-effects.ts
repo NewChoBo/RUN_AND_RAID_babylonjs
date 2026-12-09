@@ -144,7 +144,7 @@ export function createHealingEffects(
     );
   }
   return (
-    view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges' | 'healingFlights'> &
+    view: Pick<CombatView, 'combatants' | 'tick' | 'result' | 'healthChanges' | 'healingFlights'> &
       Partial<Pick<CombatView, 'actions'>>,
     positions: readonly CombatPoint[],
     subtick: number,
@@ -155,7 +155,7 @@ export function createHealingEffects(
   ) => {
     const now = view.tick + subtick;
     function visible(slot: number) {
-      const r = view.runners[slot]!;
+      const r = view.combatants[slot]!;
       return !r.respawn && (r.team === localTeam || (r.heroView.concealedUntil ?? 0) <= view.tick);
     }
     let count = 0;
@@ -170,7 +170,7 @@ export function createHealingEffects(
         const startY = flight.elevation + 0.5 * barHeight(flight.victim);
         const origin = groundPointAfter(flight, Math.max(0, roadTick - flight.started));
         const endY =
-          feetHeight(view.runners[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
+          feetHeight(view.combatants[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
         fx.mote.setEnabled(true);
         fx.mesh.setEnabled(true);
         for (let i = 0; i <= segments; i++) {
@@ -233,7 +233,7 @@ export function createHealingEffects(
       for (const change of view.healthChanges) {
         const displayTick = change.displayTick ?? change.tick;
         if (change.amount <= 0 || typeof change.target !== 'number' || displayTick > now) continue;
-        const source = change.from === null ? undefined : view.runners[change.from];
+        const source = change.from === null ? undefined : view.combatants[change.from];
         const customCast =
           source && typeof change.skill === 'number'
             ? skillFx(`${source.hero}:${skillKeys[change.skill]}`)?.alliedHealPulse
@@ -241,7 +241,7 @@ export function createHealingEffects(
         if (!customCast)
           lastHeal[change.target] = Math.max(lastHeal[change.target] ?? -Infinity, displayTick);
       }
-    for (const r of view.runners) {
+    for (const r of view.combatants) {
       const age = now - (lastHeal[r.slot] ?? -Infinity);
       if (age < 0 || age >= pulseTicks || !visible(r.slot)) {
         pulses[r.slot]?.crosses.setEnabled(false);
@@ -260,7 +260,7 @@ export function createHealingEffects(
       fx.glow.scaling.setAll(1.1 + 0.5 * t);
       fx.glow.visibility = 0.85 * fadeOut(t);
     }
-    for (let slot = view.runners.length; slot < pulses.length; slot++) {
+    for (let slot = view.combatants.length; slot < pulses.length; slot++) {
       pulses[slot]?.crosses.setEnabled(false);
       pulses[slot]?.glow.setEnabled(false);
     }

@@ -16,7 +16,7 @@ const sidestep = { ...idle, move: { x: 1, z: 0 } };
 function field(map) {
   const game = new HeroPractice('hammer', 'run', 11, map);
   const { match, run } = game;
-  const enemy = match.runners.find((r) => run.reserveKind(r.slot) === 'spitter');
+  const enemy = match.combatants.find((r) => run.reserveKind(r.slot) === 'spitter');
   match.relocate(0, { x: 0, z: -10 });
   match.summon(enemy.slot);
   game.step(idle);
@@ -57,33 +57,33 @@ test('a spore aims at release, flies straight and deals basic damage on contact'
     assert.equal(enemy.x, 0);
   }
   const shot = stepUntilShot(game);
-  const yaw = Math.atan2(game.runner.x - enemy.x, game.runner.z - enemy.z);
+  const yaw = Math.atan2(game.combatant.x - enemy.x, game.combatant.z - enemy.z);
   assert.ok(Math.abs(shot.dx - Math.sin(yaw)) < 1e-10);
-  const initial = game.runner.hp;
+  const initial = game.combatant.hp;
   for (let i = 0; i < game.tickRate * 2 && game.match.basicProjectiles.length; i++) game.step(idle);
   const hit = game.match.healthChanges.find((h) => h.from === enemy.slot && h.target === 0);
   assert.equal(hit.skill, 'basic');
   assert.equal(hit.beforeDefense, kind.damage);
-  assert.ok(initial > game.runner.hp);
-  assert.equal(initial - game.runner.hp, hit.afterDefense);
+  assert.ok(initial > game.combatant.hp);
+  assert.equal(initial - game.combatant.hp, hit.afterDefense);
 });
 
 test('stepping sideways after release dodges the spore and replays identically', () => {
   const replay = () => {
     const { game } = field();
     stepUntilShot(game);
-    const hp = game.runner.hp;
+    const hp = game.combatant.hp;
     const frames = [];
     for (let i = 0; i < 50; i++) {
       game.step(sidestep);
       frames.push([
-        game.runner.x,
-        game.runner.hp,
+        game.combatant.x,
+        game.combatant.hp,
         ...game.match.basicProjectiles.map((p) => [p.x, p.z]),
       ]);
     }
     assert.equal(game.match.basicProjectiles.length, 0);
-    assert.equal(game.runner.hp, hp);
+    assert.equal(game.combatant.hp, hp);
     return frames;
   };
   assert.deepEqual(replay(), replay());
@@ -113,8 +113,8 @@ test('a high wall hides prey and prevents a windup', () => {
 test('a wall below the sight line stops the spore in flight', () => {
   const { game } = field(wall(1.05));
   stepUntilShot(game);
-  const initial = game.runner.hp;
+  const initial = game.combatant.hp;
   for (let i = 0; i < game.tickRate; i++) game.step(idle);
   assert.equal(game.match.basicProjectiles.length, 0);
-  assert.equal(game.runner.hp, initial);
+  assert.equal(game.combatant.hp, initial);
 });

@@ -13,8 +13,8 @@ test('Vallet Q shows a dark round from a fixed muzzle flash and detonates only o
   const scene = new Scene(engine);
   const draw = createCombatEffects(scene, raidEffectSpace);
   const match = new RaidMatch(['vallet', 'jade', 'flare', 'hammer']);
-  const [caster, , target, nearby] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  const [caster, , target, nearby] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 999;
   Object.assign(caster, { x: 0, z: -15 });
   Object.assign(target, { x: -1.3, z: -8 });
   Object.assign(nearby, { x: -0.4, z: -8 });
@@ -72,8 +72,8 @@ test('Flare basic follows a single homing shot with a tapered wake and a brief c
   const scene = new Scene(engine);
   const draw = createCombatEffects(scene, raidEffectSpace);
   const match = new RaidMatch(['flare', 'jade', 'abyss', 'hammer']);
-  const [caster, ally, target, other] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  const [caster, ally, target, other] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 999;
   Object.assign(caster, { x: 4, z: -10, basic: 0 });
   Object.assign(ally, { x: -6, z: -15 });
   Object.assign(target, { x: 5.1, z: -3 });
@@ -123,7 +123,7 @@ test('orb and wake track a rearward flight, reuse geometry, and keep just the st
     ink = new StandardMaterial('fallback', scene);
   const draw = createFlyingShots(scene, () => ink, raidEffectSpace.homing);
   const match = new RaidMatch(['flare', 'jade', 'abyss', 'hammer']);
-  const caster = match.runners[0];
+  const caster = match.combatants[0];
   caster.x = 2;
   caster.z = -10;
   assert.ok(match.cast(0, 0, { dx: 0, dz: -1 }));

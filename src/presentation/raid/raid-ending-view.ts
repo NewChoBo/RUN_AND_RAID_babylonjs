@@ -81,13 +81,13 @@ function advanceRunner(r: EndingRunner, tick: number) {
 /** Advance a released homing effect to its last recipient without delivering a combat hit. */
 function finishFlight(
   shot: { x: number; z: number; height: number; target: RaidTarget },
-  runners: readonly RaidRunner[],
+  combatants: readonly RaidRunner[],
   wagonTick: number,
   speed: number,
 ) {
   const target =
     typeof shot.target === 'number'
-      ? runners[shot.target]
+      ? combatants[shot.target]
       : shot.target === 'wagon'
         ? wagonContact(shot, wagonTick)
         : undefined;
@@ -107,7 +107,7 @@ function finishFlight(
 function snapshot(final: RaidView) {
   return {
     tick: final.tick,
-    runners: final.runners.map((r) => copyRunner(r, final.tick)),
+    combatants: final.combatants.map((r) => copyRunner(r, final.tick)),
     actions: final.actions,
     areaImpacts: final.areaImpacts,
     healthChanges: final.healthChanges,
@@ -136,14 +136,14 @@ export function createRaidEndingView(final: RaidView): (elapsedTicks: number) =>
     if (end < view.tick) Object.assign(view, snapshot(final));
     while (view.tick < end) {
       view.tick++;
-      for (const r of view.runners) {
+      for (const r of view.combatants) {
         advanceRunner(r, view.tick);
         if (r.afflictions.length)
           r.afflictions = r.afflictions.filter((held) => held.next > view.tick);
       }
-      for (const r of view.runners) {
+      for (const r of view.combatants) {
         const dagger = r.heroView.trackingDagger;
-        if (dagger && finishFlight(dagger, view.runners, final.tick, daggerSpeed / RAID_HZ))
+        if (dagger && finishFlight(dagger, view.combatants, final.tick, daggerSpeed / RAID_HZ))
           r.heroView.trackingDagger = null;
       }
       view.endedProjectiles = [];
@@ -159,7 +159,7 @@ export function createRaidEndingView(final: RaidView): (elapsedTicks: number) =>
       view.homingShots = view.homingShots.filter((shot) => {
         if (shot.impactTick !== null) return false;
         shot.previous = { x: shot.x, z: shot.z, height: shot.height };
-        if (finishFlight(shot, view.runners, final.tick, shot.metersPerTick))
+        if (finishFlight(shot, view.combatants, final.tick, shot.metersPerTick))
           shot.impactTick = view.tick;
         return true;
       });

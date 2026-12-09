@@ -21,8 +21,8 @@ import {
 import { fadeOut, flashOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 type ImpactView = Pick<CombatView, 'tick' | 'result' | 'healthChanges'> & {
-  readonly runners: readonly Pick<
-    CombatView['runners'][number],
+  readonly combatants: readonly Pick<
+    CombatView['combatants'][number],
     'hero' | 'team' | 'heroView' | 'x' | 'z'
   >[];
 };
@@ -179,8 +179,8 @@ export function createHitEffects(
       const outcome = impactOutcome(hit);
       // Boss discharges and positive health changes already have their own contact effects.
       if (view.result || !outcome || hit.from === null) continue;
-      const sourceRunner = view.runners[hit.from];
-      const attacker = sourceRunner?.hero;
+      const sourceCombatant = view.combatants[hit.from];
+      const attacker = sourceCombatant?.hero;
       const kind = impactShape(hit, attacker);
       if (!kind) continue;
       const age = view.tick + subtick - hit.tick;
@@ -189,12 +189,12 @@ export function createHitEffects(
       const contact = contactLight(hit, attacker, age, reducedMotion);
       const light = contact?.light;
       if (contact?.only ? !light && !contact.afterglow : age >= duration) continue;
-      const target = typeof hit.target === 'number' ? view.runners[hit.target] : undefined;
+      const target = typeof hit.target === 'number' ? view.combatants[hit.target] : undefined;
       if (target && target.team !== team && (target.heroView.concealedUntil ?? 0) > view.tick)
         continue;
       const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
       if (contact?.only) {
-        for (const sample of contactBurstLights(hit, point, sourceRunner, !!target, contact))
+        for (const sample of contactBurstLights(hit, point, sourceCombatant, !!target, contact))
           bursts.draw(
             sample.x,
             sample.y,
@@ -272,7 +272,7 @@ export function createHitEffects(
       mesh.visibility = opacity;
       mesh.setEnabled(true);
       for (const sample of contact
-        ? contactBurstLights(hit, point, sourceRunner, !!target, contact, drift)
+        ? contactBurstLights(hit, point, sourceCombatant, !!target, contact, drift)
         : [])
         bursts.draw(
           sample.x,

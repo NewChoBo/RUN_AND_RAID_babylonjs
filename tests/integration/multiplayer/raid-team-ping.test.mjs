@@ -29,8 +29,8 @@ test('the focus pointer follows its marked enemy above the health bar, changes t
   const marker = scene.getMeshByName('team attack request');
   const arrow = scene.getMeshByName('team ping ground arrow');
   const match = new RaidMatch(['hammer', 'rildin', 'magnus', 'kali']);
-  const [, , giant, assassin] = match.runners;
-  const positions = match.runners.map(({ x, z }) => ({ x, z }));
+  const [, , giant, assassin] = match.combatants;
+  const positions = match.combatants.map(({ x, z }) => ({ x, z }));
   const barHeight = (slot) => (slot === giant.slot ? 3.2 : 2);
   function draw(view = match, slot = 0) {
     render(view, positions, 0.5, slot, barHeight, wagonCenter(view.tick + 0.5), 5.85);
@@ -76,7 +76,7 @@ test('the focus pointer follows its marked enemy above the health bar, changes t
   assert.deepEqual(marker.position.asArray(), [carriage.x, 5.85, carriage.z]);
   assert.equal(arrow.isEnabled(), false);
   assert.ok(marker.isEnabled());
-  draw({ calls: match.calls, runners: match.runners, tick: match.calls[0].until });
+  draw({ calls: match.calls, combatants: match.combatants, tick: match.calls[0].until });
   assert.equal(marker.isEnabled(), false);
   assert.ok(match.callTarget(1, 'retreat'));
   draw();
@@ -116,7 +116,7 @@ function arrowTip(mesh, origin, target) {
 test('both movement arrows stay in the centre lane as the viewer, sender and wagon change lanes', (t) => {
   const { render, mesh } = setup(t);
   const match = new RaidMatch(['hammer', 'rildin', 'magnus', 'kali']);
-  const positions = match.runners.map(({ x, z }) => ({ x, z }));
+  const positions = match.combatants.map(({ x, z }) => ({ x, z }));
   assert.equal(mesh.isEnabled(), false);
   assert.equal(mesh.isPickable, false);
   for (const movement of ['advance', 'retreat']) {
@@ -139,10 +139,10 @@ test('both movement arrows stay in the centre lane as the viewer, sender and wag
       });
     }
     // Falling while a teammate's call is active keeps the road marker visible.
-    match.runners[0].respawn = 60;
+    match.combatants[0].respawn = 60;
     render(match, positions, 0, 0, () => 2, wagonCenter(match.tick), 5.85);
     assert.deepEqual(arrowVertices(mesh), fixed);
-    match.runners[0].respawn = 0;
+    match.combatants[0].respawn = 0;
   }
 });
 
@@ -159,7 +159,7 @@ test('each team sees its own replayed call and a fresh round clears a previously
   assert.ok(guest.replay(host.advance(1)));
   function draw(round, actor) {
     const { match } = round;
-    render(match, match.runners, 0, round.slot(actor), () => 2, wagonCenter(match.tick), 5.85);
+    render(match, match.combatants, 0, round.slot(actor), () => 2, wagonCenter(match.tick), 5.85);
   }
   // Both peers accepted the same calls. Only the appropriate visual reaches each allied viewer.
   assert.deepEqual(guest.match.calls, host.match.calls);
@@ -169,7 +169,7 @@ test('each team sees its own replayed call and a fresh round clears a previously
   draw(guest, 4);
   assert.equal(mesh.isEnabled(), false);
   assert.ok(marker.isEnabled());
-  const rival = guest.match.runners[guest.slot(1)];
+  const rival = guest.match.combatants[guest.slot(1)];
   assert.equal(marker.position.x, rival.x);
   assert.equal(marker.position.z, rival.z);
   draw(new RaidRound(seats), 4);

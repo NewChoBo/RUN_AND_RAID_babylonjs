@@ -10,15 +10,15 @@ const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 /** The hero standing on a floor `floor` high. */
 function standing(floor = 0) {
   const practice = new HeroPractice('hammer', 'slime');
-  return Object.assign(practice.runner, { floor });
+  return Object.assign(practice.combatant, { floor });
 }
 /** The hero near the top of a jump from a floor `floor` high. */
 function flying(floor = 0) {
   const practice = new HeroPractice('hammer', 'slime');
   practice.step({ ...idle, jump: true });
   for (let i = 0; i < 12; i++) practice.step(idle);
-  assert.ok(combatantHeight(practice.runner) > 2.2, 'high in its jump');
-  return Object.assign(practice.runner, { floor });
+  assert.ok(combatantHeight(practice.combatant) > 2.2, 'high in its jump');
+  return Object.assign(practice.combatant, { floor });
 }
 
 test('a burst meets bodies near the ground at its centre, not on a ledge or high in the air', () => {

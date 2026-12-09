@@ -13,8 +13,8 @@ function field(hero, self, dummies) {
   const { match, terrain } = practice;
   const place = (runner, { x, z }) =>
     Object.assign(runner, { x, z, floor: terrain.groundAt(x, z), basic: 0 });
-  place(match.runners[0], self);
-  match.runners
+  place(match.combatants[0], self);
+  match.combatants
     .slice(1)
     .forEach((dummy, index) => place(dummy, dummies[index] ?? { x: 25, z: -25 + 2 * index }));
   return { practice, match };
@@ -30,7 +30,7 @@ test('a blow on the ground misses a dummy on a ledge above it and strikes one be
   ]);
   practice.step({ ...idle, skill: 'q' });
   for (let i = 0; i < 20; i++) practice.step(idle);
-  assert.equal(match.runners[1].floor, 1.6);
+  assert.equal(match.combatants[1].floor, 1.6);
   assert.ok(!struck(match, 1), 'the ledge dummy is out of reach');
   assert.ok(struck(match, 2), 'the dummy beside it is struck');
 });

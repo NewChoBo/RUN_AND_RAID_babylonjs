@@ -3,7 +3,7 @@ import type { RaidPoint, RaidRunner, Skill } from '../raid-view.ts';
 export interface RaidBotContext {
   readonly runner: RaidRunner;
   readonly partner: RaidRunner;
-  readonly runners: readonly RaidRunner[];
+  readonly combatants: readonly RaidRunner[];
   readonly tick: number;
   readonly target?: RaidRunner;
   readonly distance: number;

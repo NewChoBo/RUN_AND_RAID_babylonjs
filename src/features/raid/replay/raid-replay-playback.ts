@@ -51,7 +51,7 @@ export function createRaidPlayback(
       previous = performance.now();
     },
     view(next) {
-      if (viewSlot === next || !player.match.runners[next]) return;
+      if (viewSlot === next || !player.match.combatants[next]) return;
       viewSlot = next;
       lastHudTick = -1;
       audio.skipPast(player.match);
@@ -60,12 +60,12 @@ export function createRaidPlayback(
   });
 
   function updateControls() {
-    const { result, runners, tick } = player.match;
+    const { result, combatants, tick } = player.match;
     const verdict =
       result &&
       (result.winner === 'draw'
         ? 'draw'
-        : result.winner === runners[viewSlot]!.team
+        : result.winner === combatants[viewSlot]!.team
           ? 'win'
           : 'lose');
     controls.update(preparation + tick, playing, verdict ? t('raid', verdict) : undefined);

@@ -50,7 +50,7 @@ export interface RaidView {
   readonly endedProjectiles: readonly RaidProjectile[];
   readonly actions: readonly CombatAction[];
   readonly areaImpacts: CombatView['areaImpacts'];
-  readonly runners: readonly CombatantView[];
+  readonly combatants: readonly CombatantView[];
   readonly damage: readonly number[];
   readonly leadChanges: number;
   readonly tick: number;

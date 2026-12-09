@@ -4,10 +4,10 @@ import { RaidMatch, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
 
 function arena(hero, rival = 'abyss') {
   const match = new RaidMatch([hero, 'jade', rival, 'longshot']);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
-  match.runners[2].z = 4;
-  match.runners[3].x = 6;
+  match.combatants[2].z = 4;
+  match.combatants[3].x = 6;
   return match;
 }
 const advance = (match, n) => {
@@ -18,7 +18,7 @@ const burnHits = (match, target) =>
 
 test('a burn goes out when the one who lit it falls, and never lands in a burst on revival', () => {
   const m = arena('flare', 'longshot');
-  const [flare, , rival] = m.runners;
+  const [flare, , rival] = m.combatants;
   assert.ok(m.cast(0, 2, 2));
   m.step();
   assert.equal(flare.afflictions.length, 1);
@@ -43,7 +43,7 @@ test('a burn goes out when the one who lit it falls, and never lands in a burst 
 
 test('a burn from fire laid over the attacks does not feed the attacker own hit rules', () => {
   const m = arena('flare');
-  const [flare, , target] = m.runners;
+  const [flare, , target] = m.combatants;
   // Fire over Flare's skills: Flame Burst leaves a burn of its own next to Ignite.
   flare.rageLoadout = {
     ...flare.rageLoadout,

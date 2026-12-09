@@ -39,7 +39,7 @@ import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 type Exhibit = (typeof trainingExhibits)[number];
 type ExhibitFrame = Pick<
   RaidView,
-  'tick' | 'runners' | 'healthChanges' | 'healingFlights' | 'result'
+  'tick' | 'combatants' | 'healthChanges' | 'healingFlights' | 'result'
 >;
 const {
   loopTicks,
@@ -216,8 +216,8 @@ export function createRaidTrainingGallery(scene: Scene) {
     draw(view: RaidView, viewer: RaidPoint, subtick: number, still: boolean) {
       const dummySlot = view.training?.dummySlot;
       if (dummySlot == null) return;
-      const template = view.runners[dummySlot]!;
-      const runners: RaidRunner[] = [],
+      const template = view.combatants[dummySlot]!;
+      const combatants: RaidRunner[] = [],
         positions: RaidPoint[] = [],
         healthChanges: RaidHealthChange[] = [];
       // Keep one slot per exhibit. The scene frustum culls off-screen meshes.
@@ -227,7 +227,7 @@ export function createRaidTrainingGallery(scene: Scene) {
         const runner = sampleRunner(template, exhibit, slot, view.tick, age);
         const point = samplePosition(exhibit, runner, age, subtick);
         const elevation = raidRunnerHeight(runner, subtick);
-        runners.push(runner);
+        combatants.push(runner);
         positions.push(point);
         display.label.position.y = display.dummy.height + 0.97 + elevation;
         const { full, fadeOut } = trainingExhibitLabelRange;
@@ -274,7 +274,7 @@ export function createRaidTrainingGallery(scene: Scene) {
       icons.end();
       visible = true;
       drawEffects(
-        { tick: view.tick, result: null, runners, healthChanges, healingFlights: [] },
+        { tick: view.tick, result: null, combatants, healthChanges, healingFlights: [] },
         positions,
         subtick,
         still,
@@ -286,7 +286,7 @@ export function createRaidTrainingGallery(scene: Scene) {
       mist.end();
       icons.end();
       drawEffects(
-        { tick: 0, result: null, runners: [], healthChanges: [], healingFlights: [] },
+        { tick: 0, result: null, combatants: [], healthChanges: [], healingFlights: [] },
         [],
         0,
         true,

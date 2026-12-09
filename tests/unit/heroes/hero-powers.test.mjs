@@ -45,7 +45,7 @@ test('a power rewrites its skill only for the loadout that holds it, and keeps t
 
 function practice(hero, powers) {
   const run = new HeroPractice(hero, 'run', 3);
-  run.match.growSkills(0, { ...run.runner.rageLoadout, powers });
+  run.match.growSkills(0, { ...run.combatant.rageLoadout, powers });
   return run;
 }
 
@@ -69,7 +69,7 @@ test("Hof's turrets stand longer and take more with his powers", () => {
   const place = (game) => {
     assert.ok(game.match.cast(0, 0, { x: 2, z: 2 }));
     game.match.step();
-    return game.runner.heroView.characterState.turrets[0];
+    return game.combatant.heroView.characterState.turrets[0];
   };
   const a = place(plain);
   const b = place(strong);
@@ -83,8 +83,14 @@ test('every third level offers the hero powers, and taking one changes the skill
   const run = game.run;
   const offers = [];
   for (let guard = 0; run.level < survivalStageOne.powerEvery + 1 && guard < 200; guard++) {
-    run.gems.push({ id: 1e6 + guard, x: game.runner.x, z: game.runner.z, value: 5, drawn: true });
-    game.match.runners[0].hp = game.match.runners[0].stats.hp;
+    run.gems.push({
+      id: 1e6 + guard,
+      x: game.combatant.x,
+      z: game.combatant.z,
+      value: 5,
+      drawn: true,
+    });
+    game.match.combatants[0].hp = game.match.combatants[0].stats.hp;
     game.step(idle);
     while (run.choices) {
       offers.push(run.choices[0].kind);
@@ -96,14 +102,14 @@ test('every third level offers the hero powers, and taking one changes the skill
   assert.equal(offers.filter((kind) => kind === 'power').length, 1);
   const taken = Object.keys(run.powerLevels);
   assert.equal(taken.length, 1);
-  assert.deepEqual(game.runner.rageLoadout.powers, run.powerLevels);
+  assert.deepEqual(game.combatant.rageLoadout.powers, run.powerLevels);
 });
 
 test('fire arrows set what Longshot hits alight, and the burn goes out on its own', () => {
   const auto = { ...idle, auto: true };
   const burning = (powers) => {
     const run = practice('longshot', powers);
-    const burns = () => run.runner.afflictions;
+    const burns = () => run.combatant.afflictions;
     for (let i = 0; i < 600 && !burns().length; i++) run.step(auto);
     return { run, burns };
   };
@@ -115,7 +121,7 @@ test('fire arrows set what Longshot hits alight, and the burn goes out on its ow
   assert.ok(burn, 'a fire arrow sets its mark alight');
   assert.equal(burn.remaining, 3);
   assert.equal(burn.element, 'fire');
-  const target = run.match.runners[burn.target];
+  const target = run.match.combatants[burn.target];
   const before = target.hp;
   // Stop attacking: only the burn hurts now, once a second for three seconds.
   for (let i = 0; i < 3 * 30 + 5; i++) run.step(idle);
@@ -126,8 +132,8 @@ test('fire arrows set what Longshot hits alight, and the burn goes out on its ow
 test('fire arrows lay fire over every Longshot attack, and the arrows take its colours', () => {
   const plain = practice('longshot', undefined);
   const fire = practice('longshot', { 'longshot:fire-arrows': 2 });
-  assert.deepEqual(attackInfusions(plain.runner), []);
-  const [infusion] = attackInfusions(fire.runner);
+  assert.deepEqual(attackInfusions(plain.combatant), []);
+  const [infusion] = attackInfusions(fire.combatant);
   assert.equal(infusion.element, 'fire');
   assert.equal(infusion.onHit.seconds, 6, 'each level burns three seconds longer');
   for (const skill of ['basic', 0, 1, 2, 3]) assert.equal(infusionFor([infusion], skill), infusion);
@@ -156,14 +162,14 @@ test('any hero burns what it hits with fire laid over its attacks from its loado
     attacks: 'basic',
     onHit: { kind: 'burn', seconds: 2, powerScale: 0.5 },
   };
-  run.match.growSkills(0, { ...run.runner.rageLoadout, infusions: [fire] });
+  run.match.growSkills(0, { ...run.combatant.rageLoadout, infusions: [fire] });
   const auto = { ...idle, auto: true };
-  for (let i = 0; i < 600 && !run.runner.afflictions.length; i++) run.step(auto);
-  const [burn] = run.runner.afflictions;
+  for (let i = 0; i < 600 && !run.combatant.afflictions.length; i++) run.step(auto);
+  const [burn] = run.combatant.afflictions;
   assert.ok(burn, 'a basic hit leaves a burn');
   assert.equal(burn.key, fire.id);
   assert.equal(burn.skill, undefined, 'it counts as the basic attack that left it');
-  const target = run.match.runners[burn.target];
+  const target = run.match.combatants[burn.target];
   const before = target.hp;
   for (let i = 0; i < 2 * 30 + 5; i++) run.step(idle);
   assert.ok(target.hp < before, 'the basic guard does not stop the burn');
@@ -185,8 +191,8 @@ test('two heroes that share one loadout object still get their own skills and el
 function slimeDamage(hero, key, powers, offset, ticks = 6 * 30) {
   const practice = new HeroPractice(hero, 'slime', 1);
   const { match } = practice;
-  const self = match.runners[0];
-  const slime = match.runners[1];
+  const self = match.combatants[0];
+  const slime = match.combatants[1];
   if (powers) self.rageLoadout = { ...self.rageLoadout, powers };
   self.rage = 100;
   Object.assign(slime, { x: self.x + offset.x, z: self.z + offset.z });

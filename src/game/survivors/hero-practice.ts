@@ -208,9 +208,9 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       tickRate,
     );
     // The practice fields start with the ultimate ready; a run earns it.
-    if (!running) roster.runners[0]!.rage = 100;
+    if (!running) roster.combatants[0]!.rage = 100;
     if (encounter === 'practice' || proving)
-      for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
+      for (const combatant of roster.combatants.slice(1)) combatant.trainingDummy = true;
     let run: SurvivalRun | undefined;
     const speedOf = (body: SurvivalPosition) =>
       run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1;
@@ -240,18 +240,19 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       tickRate,
       rulesVersion: SURVIVAL_RULES_VERSION,
       // The player's hero regenerates; monsters and dummies keep their wounds.
-      regeneration: (runner) => (runner.slot === 0 ? heroRegeneration(runner.hero) : undefined),
+      regeneration: (combatant) =>
+        combatant.slot === 0 ? heroRegeneration(combatant.hero) : undefined,
       training:
         encounter === 'practice' || proving
           ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 }
           : undefined,
       npcBasicAttack: running
-        ? (runner) => {
-            const kind = kindOf(runner.slot);
+        ? (combatant) => {
+            const kind = kindOf(combatant.slot);
             return kind && monsterKinds[kind];
           }
         : encounter === 'slime' || battle
-          ? (runner) => (runner.slot ? slime : undefined)
+          ? (combatant) => (combatant.slot ? slime : undefined)
           : undefined,
       hitRules: {
         knockoutVisibleTicks: 4 * tickRate,
@@ -271,10 +272,10 @@ export class HeroPractice extends FieldSession<PracticeInput> {
             victim.slot === 0 ? secondsToTicks(0.27, tickRate) : 0,
         }),
         // A pushed or pulled body stops at a wall or a ledge it could not climb.
-        forceMotion: (runner, attacker, motion) =>
-          applyForcedMotion(runner, attacker, motion, (point) =>
+        forceMotion: (combatant, attacker, motion) =>
+          applyForcedMotion(combatant, attacker, motion, (point) =>
             terrain.clip
-              ? terrain.clip(runner, terrain.bound(point), runner.floor)
+              ? terrain.clip(combatant, terrain.bound(point), combatant.floor)
               : terrain.bound(point),
           ),
       },
@@ -285,7 +286,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
             : running
               ? (run?.spawnPoint(slot) ?? { x: 0, z: 0 })
               : encounter === 'slime' && slot
-                ? slimeSpawn(roster.runners[0]!)
+                ? slimeSpawn(roster.combatants[0]!)
                 : (enemies[slot - 1] ?? start),
         protectionTicks: (slot) => (slot === 0 ? secondsToTicks(1.5, tickRate) : 0),
       },
@@ -326,21 +327,21 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     const run = this.run;
     if (run && input.upgrade) run.upgrade(fieldSkills.indexOf(input.upgrade) as Skill);
     if (this.encounter === 'slime') {
-      this.#field?.retarget(this.runner);
+      this.#field?.retarget(this.combatant);
       steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED, this.#field);
     }
     if (this.structures) {
-      const enemies = this.match.runners.slice(1);
+      const enemies = this.match.combatants.slice(1);
       const objective = this.structures.items.find(
-        (item) => item.vitals.team === this.runner.team && item.vitals.hp > 0,
+        (item) => item.vitals.team === this.combatant.team && item.vitals.hp > 0,
       );
       const aim =
-        objective && deployablePoint(objective, enemies.find((e) => !e.respawn) ?? this.runner);
+        objective && deployablePoint(objective, enemies.find((e) => !e.respawn) ?? this.combatant);
       const prey =
         objective && aim
           ? { ...aim, floor: objective.box.bottom, targetId: objective.targetId }
           : this.playerSlot;
-      this.#field?.retarget(aim ?? this.runner);
+      this.#field?.retarget(aim ?? this.combatant);
       for (const enemy of enemies)
         steerMonster(
           this.match,
@@ -361,10 +362,10 @@ export class HeroPractice extends FieldSession<PracticeInput> {
   }
   get mapBattleState(): MapBattleState | undefined {
     if (!this.structures) return;
-    const players = this.match.runners;
+    const players = this.match.combatants;
     return {
-      kills: this.runner.kills,
-      playerAlive: !this.runner.respawn && this.runner.hp > 0,
+      kills: this.combatant.kills,
+      playerAlive: !this.combatant.respawn && this.combatant.hp > 0,
       participants: players.length,
       alive: players.filter((r) => !r.respawn && r.hp > 0).length,
       destroyed: this.structures.destroyed,

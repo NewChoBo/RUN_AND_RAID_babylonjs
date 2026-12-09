@@ -10,8 +10,8 @@ function advanceTo(match, tick) {
 
 test('Vallet begins a visible windup and launches, sounds and hits in order', () => {
   const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);
-  const [caster, ally, target, other] = match.runners;
-  for (const runner of match.runners) runner.basic = 300;
+  const [caster, ally, target, other] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 300;
   Object.assign(caster, { x: 0, z: -15, rage: 100 });
   Object.assign(ally, { x: -6, z: -15 });
   Object.assign(target, { x: 0, z: -12 });
@@ -35,20 +35,20 @@ test('Vallet begins a visible windup and launches, sounds and hits in order', ()
 test('Vallet windup can be interrupted', () => {
   const heroes = ['vallet', 'jade', 'flare', 'bastion'];
   const match = new RaidMatch(heroes);
-  match.runners[0].rage = 100;
+  match.combatants[0].rage = 100;
   assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
   advanceTo(match, RAID_HZ - 1);
-  match.runners[0].stunned = 3;
+  match.combatants[0].stunned = 3;
   advanceTo(match, RAID_HZ);
   assert.equal(match.actions[0].cancelledAt, RAID_HZ);
   assert.equal(match.projectiles.length, 0);
-  assert.equal(match.runners[0].heroView.ultimateRecasts, 0);
+  assert.equal(match.combatants[0].heroView.ultimateRecasts, 0);
 });
 
 test('Vallet can aim a second charged shot with no extra rage and cannot fire a third', () => {
   const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);
-  const [caster] = match.runners;
-  for (const runner of match.runners) runner.basic = 9999;
+  const [caster] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 9999;
   caster.rage = 100;
   assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
   advanceTo(match, RAID_HZ);
@@ -66,8 +66,8 @@ test('Vallet can aim a second charged shot with no extra rage and cannot fire a 
 test('Vallet loses the unfired follow-up when its window expires or he is knocked out', () => {
   for (const knockedOut of [false, true]) {
     const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);
-    const [caster] = match.runners;
-    for (const runner of match.runners) runner.basic = 9999;
+    const [caster] = match.combatants;
+    for (const runner of match.combatants) runner.basic = 9999;
     caster.rage = 100;
     assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
     advanceTo(match, RAID_HZ);
@@ -86,10 +86,10 @@ test('Vallet’s explosive round deals damage on arrival to the selected target 
   const heroes = ['vallet', 'jade', 'flare', 'bastion'];
   const setup = () => {
     const match = new RaidMatch(heroes);
-    for (const runner of match.runners) runner.basic = 300;
-    Object.assign(match.runners[0], { x: 0, z: -15 });
-    Object.assign(match.runners[2], { x: 0, z: -9 });
-    Object.assign(match.runners[3], { x: 1, z: -9 });
+    for (const runner of match.combatants) runner.basic = 300;
+    Object.assign(match.combatants[0], { x: 0, z: -15 });
+    Object.assign(match.combatants[2], { x: 0, z: -9 });
+    Object.assign(match.combatants[3], { x: 1, z: -9 });
     return match;
   };
   const match = setup();
@@ -111,9 +111,9 @@ test('Vallet’s explosive round deals damage on arrival to the selected target 
 
 function lineup() {
   const match = new RaidMatch(['hammer', 'jade', 'rend', 'bastion']);
-  for (const runner of match.runners)
+  for (const runner of match.combatants)
     Object.assign(runner, { basic: 300, brake: 0.4, appliedBrake: 0.4 });
-  const [hammer, ally, target, splash] = match.runners;
+  const [hammer, ally, target, splash] = match.combatants;
   Object.assign(hammer, { x: 0, z: -15, rage: 100 });
   Object.assign(ally, { x: -8, z: -22 });
   Object.assign(target, { x: 0, z: -9 });
@@ -230,10 +230,10 @@ const qProjectiles = [
 
 function castQ(hero, metres) {
   const match = new RaidMatch([hero, 'jade', 'rend', 'bastion']);
-  for (const runner of match.runners)
+  for (const runner of match.combatants)
     Object.assign(runner, { basic: 300, brake: 0.4, appliedBrake: 0.4, x: 0, z: -15 });
-  const target = match.runners[2];
-  match.runners[3].x = 8;
+  const target = match.combatants[2];
+  match.combatants[3].x = 8;
   target.x = 0.55;
   const dz = Math.sqrt(metres ** 2 - target.x ** 2);
   target.z += dz;
@@ -267,7 +267,7 @@ test('an unreleased Q is interrupted by stun', () => {
   for (const [hero, release] of qProjectiles) {
     const { match } = castQ(hero, 7);
     advanceTo(match, release - 1);
-    match.runners[0].stunned = 1;
+    match.combatants[0].stunned = 1;
     advanceTo(match, release + 12);
     assert.equal(match.actions[0].cancelledAt, release, hero);
     assert.equal(match.healthChanges.length, 0, hero);

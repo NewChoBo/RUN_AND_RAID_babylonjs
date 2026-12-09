@@ -11,16 +11,16 @@ import { areaRadius } from './attack-area.ts';
 import { secondsToTicks } from '../session/tick-time.ts';
 import { attackArea, attackWindupTicks, isProjectileAttack } from './attack-rule.ts';
 import type {
-  CombatAction as RaidAction,
+  CombatAction,
   CombatAreaImpact,
-  CombatPoint as RaidPoint,
-  Combatant as Runner,
+  CombatPoint,
+  Combatant,
   Skill,
 } from './combat-state.ts';
 import type { HomingShotView } from './projectiles/homing-shots.ts';
 
-type RaidActionCue = Omit<
-  RaidAction,
+type CombatActionCue = Omit<
+  CombatAction,
   | 'facing'
   | 'cancelledAt'
   | 'releaseTick'
@@ -36,15 +36,15 @@ type RaidActionCue = Omit<
   cancelledAt?: number;
   releaseTick?: number;
   recoveryUntil?: number;
-  trackedTarget?: RaidAction['trackedTarget'];
-  flightTrace?: RaidAction['flightTrace'];
-  impactOrigin?: RaidPoint;
-  motionImpact?: RaidAction['motionImpact'];
-  footprint?: RaidAction['footprint'];
+  trackedTarget?: CombatAction['trackedTarget'];
+  flightTrace?: CombatAction['flightTrace'];
+  impactOrigin?: CombatPoint;
+  motionImpact?: CombatAction['motionImpact'];
+  footprint?: CombatAction['footprint'];
   sound: { readonly clip: CombatSoundId; tick: number };
 };
 interface ScheduledRelease {
-  cue: RaidActionCue;
+  cue: CombatActionCue;
   afterHits: boolean;
   release: () => void;
   track?: () => void;
@@ -54,25 +54,25 @@ const releaseSoundKeys = { basic: 'basic', 0: 'q', 1: 'w', 2: 'e', 3: 'r' } as c
 /** Combat cues and windups share a lifetime on the authoritative match clock. */
 export class CombatActionTimeline {
   #sequence = 0;
-  readonly #actions: RaidActionCue[] = [];
+  readonly #actions: CombatActionCue[] = [];
   readonly #areaImpacts: CombatAreaImpact[] = [];
   readonly #charging = new Map<number, ScheduledRelease>();
-  readonly #runners: readonly Runner[];
+  readonly #runners: readonly Combatant[];
   readonly #heroes: readonly HeroRuntime[];
 
-  readonly #skill: (runner: Runner, slot: Skill) => CombatSkillDefinition;
+  readonly #skill: (combatant: Combatant, slot: Skill) => CombatSkillDefinition;
 
   constructor(
-    runners: readonly Runner[],
+    combatants: readonly Combatant[],
     heroes: readonly HeroRuntime[],
-    skill: (runner: Runner, slot: Skill) => CombatSkillDefinition,
+    skill: (combatant: Combatant, slot: Skill) => CombatSkillDefinition,
   ) {
     this.#skill = skill;
-    this.#runners = runners;
+    this.#runners = combatants;
     this.#heroes = heroes;
   }
 
-  get actions(): readonly RaidActionCue[] {
+  get actions(): readonly CombatActionCue[] {
     return this.#actions;
   }
   get areaImpacts(): readonly CombatAreaImpact[] {
@@ -157,11 +157,11 @@ export class CombatActionTimeline {
   }
   record(
     combat: HeroCombat,
-    skill: RaidAction['skill'],
-    point: RaidPoint,
-    phase?: RaidAction['phase'],
+    skill: CombatAction['skill'],
+    point: CombatPoint,
+    phase?: CombatAction['phase'],
     detail?: Pick<
-      RaidAction,
+      CombatAction,
       | 'lines'
       | 'comboStep'
       | 'basicSpeed'
@@ -195,7 +195,7 @@ export class CombatActionTimeline {
       !(attack.kind === 'area' && attack.on === 'counter')
         ? attackArea(attack)
         : undefined;
-    const action: RaidActionCue = {
+    const action: CombatActionCue = {
       id: ++this.#sequence,
       tick,
       slot: r.slot,
@@ -250,7 +250,7 @@ export class CombatActionTimeline {
     this.#actions.push(action);
     return action;
   }
-  faceFrom(first: number, facing: number | undefined, target?: RaidAction['trackedTarget']) {
+  faceFrom(first: number, facing: number | undefined, target?: CombatAction['trackedTarget']) {
     if (facing === undefined && target === undefined) return;
     for (let i = first; i < this.#actions.length; i++) {
       const cue = this.#actions[i]!;
@@ -266,7 +266,7 @@ export class CombatActionTimeline {
     }
   }
   scheduleRelease(
-    cue: RaidActionCue,
+    cue: CombatActionCue,
     tick: number,
     ticks: number,
     release: () => void,

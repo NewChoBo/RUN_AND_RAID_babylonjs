@@ -12,7 +12,7 @@ namespace RunAndRaid.UnityHost
     {
         [Serializable] public sealed class Lens { public float fov, near, far; }
         [Serializable] public sealed class CameraFrame { public Vector3 eye, look; }
-        [Serializable] public sealed class Runner { public float x, z, hp, maxHp; public int kills; public int[] cooldowns; }
+        [Serializable] public sealed class Combatant { public float x, z, hp, maxHp; public int kills; public int[] cooldowns; }
         [Serializable] public sealed class Clip { public string name; public float length; }
         [Serializable] public sealed class Models { public Clip[] hero, slime; public float heroHeight; public Box heroBox, slimeBox; }
         [Serializable] public sealed class Box { public float halfWidth, halfDepth, height; }
@@ -39,7 +39,7 @@ namespace RunAndRaid.UnityHost
         [Serializable] public sealed class Polyline { public string id, name, color; public Vector3[] points; }
         [Serializable] public sealed class LinePose { public string id; public Vector3 position; public float yaw, length; }
         [Serializable] public sealed class Aim { public LinePose[] lines; public string color; public Ring[] rings; public AimLine line; }
-        [Serializable] public sealed class Hud { public int tick; public Runner[] runners; public bool playerTookHit, enemyTookHit; }
+        [Serializable] public sealed class Hud { public int tick; public Combatant[] combatants; public bool playerTookHit, enemyTookHit; }
 
         [Serializable]
         public sealed class Frame

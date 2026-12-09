@@ -43,7 +43,7 @@ import { HeroPractice } from '#game/survivors/hero-practice.ts';
 const JET_CAPACITY = hofTuning.jet.capacity;
 
 function matchMotion(match, rig) {
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   let yaw = 0;
   let playback;
   const presenter = createRaidRunnerMotion(runner.hero, {
@@ -99,8 +99,8 @@ test('Hammer and Longshot play their authored full-body basic in Raid and plant 
       });
     const close = (a, b) => Math.abs(a.dot(b)) > 1 - 1e-6;
     const raid = new RaidMatch(hero);
-    const runner = raid.runners[0];
-    for (const teammate of raid.runners.slice(1)) teammate.basic = 999;
+    const runner = raid.combatants[0];
+    for (const teammate of raid.combatants.slice(1)) teammate.basic = 999;
     runner.z = RAID_FRONT_Z;
     runner.appliedBrake = 0;
     assert.ok(raid.move(0, 0, 0));
@@ -168,8 +168,8 @@ for (const [hero, skill, clip, basicHit] of [
     const match = new RaidMatch([hero, 'theresa', 'flare', 'jade'], undefined, [], {
       2: { hp: 10000 },
     });
-    const [player, ally, target, other] = match.runners;
-    for (const runner of match.runners) Object.assign(runner, { brake: 0.4, appliedBrake: 0.4 });
+    const [player, ally, target, other] = match.combatants;
+    for (const runner of match.combatants) Object.assign(runner, { brake: 0.4, appliedBrake: 0.4 });
     Object.assign(player, { x: 0, z: -19, rage: 100, basic: 0 });
     Object.assign(ally, { x: -7, z: -24 });
     Object.assign(target, { x: 0, z: -17.5 });
@@ -220,8 +220,8 @@ test('a stunned or staggered chaser retains leg motion at the same wagon-relativ
   const thigh = asset.transformNodes.find((node) => node.name === 'Bip001 L Thigh');
   for (const control of ['stunned', 'staggered']) {
     const match = new RaidMatch('hammer');
-    const runner = match.runners[0];
-    for (const r of match.runners) r.basic = 999;
+    const runner = match.combatants[0];
+    for (const r of match.combatants) r.basic = 999;
     runner[control] = 15;
     const draw = matchMotion(match, new ModelMotion(asset.animationGroups, ['idle', 'run']));
     const position = { x: runner.x, z: runner.z };
@@ -256,8 +256,8 @@ test('Kali preserves the authored pelvis rotation through basic, Q and R while k
     [3, 'fury'],
   ]) {
     const match = new RaidMatch('kali');
-    const runner = match.runners[0];
-    for (const r of match.runners) r.basic = 999;
+    const runner = match.combatants[0];
+    for (const r of match.combatants) r.basic = 999;
     runner.z = RAID_FRONT_Z;
     if (skill === 'basic') {
       runner.basic = 0;
@@ -306,7 +306,7 @@ test('Longshot uses the authored jump pose on takeoff and a distinct pose on the
   const legs = model.transformNodes.filter((node) => /^Bip001 [LR] (Thigh|Calf)$/.test(node.name));
   assert.equal(legs.length, 4);
 
-  const jumpTime = () => airJumpTime(motion, practice.runner.air, tickRate, 0.5);
+  const jumpTime = () => airJumpTime(motion, practice.combatant.air, tickRate, 0.5);
   practice.step({ ...input, jump: true });
   assert.equal(jumpTime(), undefined);
   for (let i = 0; i < 7; i++) practice.step({ ...input, jump: false });
@@ -409,8 +409,8 @@ test('Wanderer boot tips stay bound to the foot and a slash can overlay continui
 
 test('a knock-up starts at the current jump or knock-up height and lands on its last tick', () => {
   const m = new RaidMatch(['theresa', 'theresa', 'longshot', 'hammer']);
-  const target = m.runners[2];
-  for (const r of m.runners) {
+  const target = m.combatants[2];
+  for (const r of m.combatants) {
     r.basic = 9999;
     r.x = r.z = 0;
   }
@@ -436,12 +436,12 @@ test('a knock-up starts at the current jump or knock-up height and lands on its 
 
 test('a thrown hammer interrupts airborne Rolling Shot and lets the archer fall from impact', () => {
   const m = new RaidMatch(['hammer', 'theresa', 'longshot', 'hammer']);
-  const archer = m.runners[2];
-  for (const r of m.runners) {
+  const archer = m.combatants[2];
+  for (const r of m.combatants) {
     r.basic = 9999;
     r.x = 0;
   }
-  m.runners[0].rage = 100;
+  m.combatants[0].rage = 100;
   assert.ok(m.cast(0, 3, archer.slot));
   const release = m.actions.at(-1).releaseTick;
   while (m.tick < release - 5) m.step();
@@ -469,8 +469,8 @@ test('a thrown hammer interrupts airborne Rolling Shot and lets the archer fall 
 
 test('a knocked-out runner stays on the same paving while the chase camera continues with the wagon', () => {
   const match = new RaidMatch(['rend', 'rime', 'longshot', 'abyss']);
-  const [attacker, , victim] = match.runners;
-  for (const runner of match.runners) runner.basic = 9999;
+  const [attacker, , victim] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 9999;
   victim.hp = 1;
   victim.deaths = 1;
   assert.equal(raidCorpsePose(victim), null);
@@ -686,7 +686,7 @@ test('a missing skill take and a finished dash-only skill allow the next raid ba
     ['hammer', 0, ['run', 'basic']],
     ['longshot', 2, ['run', 'basic', 'field']],
   ]) {
-    const [runner] = new RaidMatch(hero).runners;
+    const [runner] = new RaidMatch(hero).combatants;
     const motion = new CombatMotion(hero);
     const clips = { has: (name) => available.includes(name), duration: () => 1 };
     const cues = [
@@ -728,7 +728,7 @@ const stationary = { move: { x: 0, z: 0 }, auto: false, shoot: false };
 test('basics and targeted skills face their moving target through the authored take', () => {
   for (const input of [{ auto: true }, { skill: 'r', skillTarget: 2 }]) {
     const practice = new HeroPractice('longshot');
-    const { match, runner } = practice;
+    const { match, combatant: runner } = practice;
     practice.step({ ...stationary, ...input });
     const cue = practice.action;
     assert.equal(cue.trackedTarget, input.skillTarget ?? 1);
@@ -744,7 +744,7 @@ test('basics and targeted skills face their moving target through the authored t
         cue,
       );
     };
-    const target = match.runners[cue.trackedTarget];
+    const target = match.combatants[cue.trackedTarget];
     target.x = runner.x + 1;
     target.z = runner.z;
     assert.equal(aim(cue.tick), Math.PI / 2);
@@ -758,7 +758,7 @@ test('basics and targeted skills face their moving target through the authored t
 test('the last combat heading persists until a new direction is pressed', () => {
   const practice = new HeroPractice('longshot');
   const heading = new CombatHeading();
-  const runner = { ...practice.runner, yaw: -Math.PI / 2, steeringStrength: 1 };
+  const runner = { ...practice.combatant, yaw: -Math.PI / 2, steeringStrength: 1 };
   const face = (tick, actionFacing) => heading.update(runner, tick, runner.yaw, actionFacing);
   assert.equal(face(0), -Math.PI / 2);
   assert.equal(face(1, 0), 0);
@@ -787,7 +787,7 @@ test('ordinary grounded attacks can layer strides while jumps, dashes and spins 
   };
   const resolve = (runner, cue = basic) =>
     motion.resolve(clips, runner, [cue], { tick: 3, subtick: 0 });
-  const runner = practice.runner;
+  const runner = practice.combatant;
   const grounded = resolve(runner);
   assert.equal(grounded.stride, true);
   assert.equal(grounded.pose.clip, 'basic');
@@ -811,7 +811,7 @@ function practiceMotion(practice, durations) {
   const motion = new CombatMotion(practice.hero);
   const clips = { has: (name) => name in durations, duration: (name) => durations[name] ?? 0 };
   return () =>
-    motion.resolve(clips, practice.runner, practice.match.actions, {
+    motion.resolve(clips, practice.combatant, practice.match.actions, {
       tick: practice.tick,
       subtick: 0,
     }).pose;
@@ -819,9 +819,9 @@ function practiceMotion(practice, durations) {
 
 test('Rildin shows his shortened follow-up, hits on its contact frame, then recovers for a normal basic', () => {
   const practice = new HeroPractice('rildin');
-  const { match, runner } = practice;
+  const { match, combatant: runner } = practice;
   const pose = practiceMotion(practice, { basic: 1, bolt: 1.1 });
-  const target = match.runners[1];
+  const target = match.combatants[1];
   const startingHp = target.hp;
   assert.ok(match.cast(0, 1));
   assert.equal(pose().clip, 'bolt');

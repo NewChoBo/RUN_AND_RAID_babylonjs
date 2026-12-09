@@ -104,7 +104,7 @@ test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createHitEffects(scene, createFlameMaterial(scene));
-  const { runners } = new RaidMatch();
+  const { combatants } = new RaidMatch();
   const hit = {
     visual: 'physical',
     tick: 1,
@@ -116,16 +116,16 @@ test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
     elevation: 0,
   };
   const glint = () => scene.getMeshByName('impact glint').material;
-  draw({ runners, tick: 1, healthChanges: [{ ...hit, impact: 'heavy' }] }, 0, 0, false);
+  draw({ combatants, tick: 1, healthChanges: [{ ...hit, impact: 'heavy' }] }, 0, 0, false);
   const coarse = glint();
   assert.match(coarse.name, /glint\/0\.75\//);
   assert.equal(
     coarse.diffuseTexture,
     lightSpriteMaterial(scene, '#ffeeaa', 'glint', 0.8).diffuseTexture,
   );
-  draw({ runners, tick: 1, healthChanges: [{ ...hit, impact: 'light' }] }, 0, 0, false);
+  draw({ combatants, tick: 1, healthChanges: [{ ...hit, impact: 'light' }] }, 0, 0, false);
   assert.notEqual(glint().diffuseTexture, coarse.diffuseTexture);
-  draw({ runners, tick: 1, healthChanges: [{ ...hit, impact: 'heavy' }] }, 0, 0, false);
+  draw({ combatants, tick: 1, healthChanges: [{ ...hit, impact: 'heavy' }] }, 0, 0, false);
   assert.equal(glint(), coarse);
 });
 
@@ -138,7 +138,7 @@ test('six damage families draw distinct contacts and expire without reallocating
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,
   );
-  const { runners } = new RaidMatch();
+  const { combatants } = new RaidMatch();
   const types = ['physical', 'magic', 'fire', 'poison', 'ice', 'lightning'];
   const healthChanges = types.map((visual, i) => ({
     visual,
@@ -150,7 +150,7 @@ test('six damage families draw distinct contacts and expire without reallocating
     z: 2,
     elevation: 1,
   }));
-  const view = { runners, tick: 1, healthChanges };
+  const view = { combatants, tick: 1, healthChanges };
   const active = () => scene.meshes.filter((mesh) => mesh.isEnabled());
   const bodies = () => active().filter((mesh) => mesh.name.endsWith(' hit'));
   draw(view, 0, 0, false);
@@ -178,7 +178,7 @@ test('six damage families draw distinct contacts and expire without reallocating
   assert.equal(fire.position.y, ground);
   draw(view, 0.9, 0, false);
   assert.ok(fire.position.y > ground);
-  runners[2].heroView.concealedUntil = 10;
+  combatants[2].heroView.concealedUntil = 10;
   draw(view, 0, 0, false);
   assert.deepEqual(active(), []);
   draw(view, 0, 1, false);
@@ -231,11 +231,12 @@ test('weapon contacts keep separate silhouettes alongside the elemental hit effe
     z: 2,
     elevation: 0,
   }));
-  const runners = [
+  const combatants = [
     ...cases.map(([hero]) => ({ hero, team: 0, heroView: {} })),
     { hero: 'rend', team: 1, heroView: {} },
   ];
-  const at = (tick, healthChanges = changes) => draw({ runners, tick, healthChanges }, 0, 0, false);
+  const at = (tick, healthChanges = changes) =>
+    draw({ combatants, tick, healthChanges }, 0, 0, false);
   const live = () => scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.name.endsWith(' hit'));
   at(1);
   assert.deepEqual(live(), []);
@@ -292,7 +293,7 @@ test('local contact lights and silhouettes follow the age of each hit and settle
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,
   );
-  const { runners } = new RaidMatch();
+  const { combatants } = new RaidMatch();
   const kinds = ['magic', 'fire', 'poison', 'ice', 'lightning'];
   const hits = kinds.map((visual, i) => ({
     visual,
@@ -306,7 +307,7 @@ test('local contact lights and silhouettes follow the age of each hit and settle
   }));
   hits.push({ ...hits[3], tick: 13, x: 10 });
   const frame = (tick, reduced = false) =>
-    draw({ tick, runners, healthChanges: hits }, 0, 0, reduced, 10);
+    draw({ tick, combatants, healthChanges: hits }, 0, 0, reduced, 10);
   const mesh = (name) => scene.getMeshByName(name);
   frame(11);
   const arc = mesh('lightning hit'),
@@ -360,7 +361,7 @@ test('a fully absorbed hit still renders its elemental contact and a shield halo
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,
   );
-  const { runners } = new RaidMatch();
+  const { combatants } = new RaidMatch();
   const healthChanges = [
     {
       visual: 'ice',
@@ -374,20 +375,20 @@ test('a fully absorbed hit still renders its elemental contact and a shield halo
       elevation: 0,
     },
   ];
-  draw({ runners, tick: 1, healthChanges }, 0, 0, false);
+  draw({ combatants, tick: 1, healthChanges }, 0, 0, false);
   assert.equal(scene.meshes.length, 0);
-  draw({ runners, tick: 2, healthChanges }, 0, 0, false);
+  draw({ combatants, tick: 2, healthChanges }, 0, 0, false);
   assert.ok(scene.getMeshByName('ice hit').isEnabled());
   const halo = scene.getMeshByName('impact glint');
   assert.ok(halo.isEnabled());
   assert.match(halo.material.name, /halo/);
-  draw({ runners, tick: 6, healthChanges }, 0, 0, false);
+  draw({ combatants, tick: 6, healthChanges }, 0, 0, false);
   assert.ok(!halo.isEnabled());
 });
 
 test('Magnus magnetic field keeps its magic hit when a shield taunt is cast in the same fight', () => {
   const match = new RaidMatch(['magnus', 'froze', 'hammer', 'kali']);
-  for (const r of match.runners) Object.assign(r, { x: r.slot * 0.4, z: 1, basic: 999 });
+  for (const r of match.combatants) Object.assign(r, { x: r.slot * 0.4, z: 1, basic: 999 });
   assert.ok(match.cast(0, 1));
   assert.ok(match.cast(0, 3));
   assert.ok(match.cast(0, 1));
@@ -398,7 +399,7 @@ test('Magnus magnetic field keeps its magic hit when a shield taunt is cast in t
     ['physical'],
   );
   for (let i = 1; i < RAID_HZ; i++) match.step();
-  assert.ok(match.runners[0].heroView.shieldMode);
+  assert.ok(match.combatants[0].heroView.shieldMode);
   assert.ok(
     match.healthChanges.some((h) => h.tick === RAID_HZ && h.target === 2 && h.visual === 'magic'),
   );
@@ -413,7 +414,7 @@ test('a confirmed hit accents its own contact for 117 ms and overlaps select one
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,
   );
-  const { runners } = new RaidMatch();
+  const { combatants } = new RaidMatch();
   const basic = {
     visual: 'physical',
     tick: 10,
@@ -427,7 +428,7 @@ test('a confirmed hit accents its own contact for 117 ms and overlaps select one
   const heavy = { ...basic, impact: 'heavy', visual: 'ice', amount: -25, x: 0.5 };
   const repeated = { ...heavy, impact: 'repeated', amount: -30, x: 3 };
   const frame = (time, hits, reduced = false) =>
-    draw({ tick: Math.floor(time), runners, healthChanges: hits }, time % 1, 0, reduced, 10);
+    draw({ tick: Math.floor(time), combatants, healthChanges: hits }, time % 1, 0, reduced, 10);
   const glints = () => scene.meshes.filter((m) => m.name === 'impact glint' && m.isEnabled());
 
   frame(9.9, [basic]);
@@ -454,7 +455,7 @@ test('a confirmed hit accents its own contact for 117 ms and overlaps select one
   assert.deepEqual(glints(), []);
   frame(10, [heavy], true);
   assert.deepEqual(glints(), []);
-  runners[2].heroView.concealedUntil = 15;
+  combatants[2].heroView.concealedUntil = 15;
   frame(10, [heavy]);
   assert.deepEqual(glints(), []);
 });

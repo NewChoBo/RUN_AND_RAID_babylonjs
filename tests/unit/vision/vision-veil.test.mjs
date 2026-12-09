@@ -11,7 +11,7 @@ await loadHeroes(['hammer']);
 function walked(z) {
   const practice = new HeroPractice('hammer', 'terrain', 1);
   practice.vision = practice.fieldVision;
-  const hero = practice.match.runners[0];
+  const hero = practice.match.combatants[0];
   for (let at = hero.z; at <= z; at += 0.5) {
     hero.z = at;
     void practice.sight;
@@ -65,7 +65,7 @@ test('a body in ground the side does not see is hidden, and fades back in', asyn
     await import('../../../src/presentation/survivors/survival-frame.ts');
   const { practice, hero } = walked(17);
   // Behind the north wall (x -4..4, z 20.5..21.5).
-  const dummy = practice.match.runners[1];
+  const dummy = practice.match.combatants[1];
   Object.assign(dummy, { x: 0, z: 24, floor: 0 });
   const clips = { has: () => true, duration: () => 1 };
   const frames = createSurvivalFrames(practice, {

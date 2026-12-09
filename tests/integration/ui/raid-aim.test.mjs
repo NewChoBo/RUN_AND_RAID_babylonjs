@@ -36,7 +36,7 @@ test('ground aim can pick tiles beyond the movement boundary and clips distant o
       const match = new RaidMatch(skill === 1 ? 'hammer' : 'rend');
       match.move(0, 0.5, 0.4);
       for (let tick = 0; tick < 12; tick++) match.step();
-      const caster = match.runners[0];
+      const caster = match.combatants[0];
       caster.z = 7;
       const { eye, look } = raidCameraPose(caster);
       camera.position.set(eye.x, eye.y, eye.z);
@@ -86,8 +86,8 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
   camera.maxZ = RAID_CAMERA.far;
 
   const match = new RaidMatch('kaiken');
-  const runner = match.runners[0];
-  for (const pawn of match.runners) Object.assign(pawn, { basic: 10000, z: -35 });
+  const runner = match.combatants[0];
+  for (const pawn of match.combatants) Object.assign(pawn, { basic: 10000, z: -35 });
   Object.assign(runner, { x: -1.2, z: RAID_FRONT_Z });
   const { eye, look } = raidCameraPose(runner, raidCameraRig('field'));
   camera.position.set(eye.x, eye.y, eye.z);
@@ -151,7 +151,7 @@ function guide(aim) {
 
 test('the ground guide starts at the caster, stops at reach and shows a field at its true radius', () => {
   const match = new RaidMatch();
-  const player = match.runners[0];
+  const player = match.combatants[0];
   const duelist = new RaidMatch('rend');
   const targeted = duelist.previewSkill(0, 1, WAGON, 'wagon');
   let shown = guide(targeted);
@@ -180,7 +180,7 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
     for (const { x, z } of shown.rim.points.slice(1, -1))
       assert.ok(Math.abs(Math.hypot(x - player.x, z - player.z) - shot.range) < 1e-9);
   }
-  archer.runners[0].rage = 100;
+  archer.combatants[0].rage = 100;
   const ultimate = archer.previewSkill(0, 3, null, 'wagon');
   assert.equal(ultimate.status, 'ready');
   shown = guide(ultimate);
@@ -191,7 +191,7 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
   );
   const swordsman = new RaidMatch('kaiken');
   swordsman.move(0, 0, 0.4);
-  swordsman.runners[0].appliedBrake = 0.4;
+  swordsman.combatants[0].appliedBrake = 0.4;
   const blades = swordsman.previewSkill(0, 1, { x: 9, z: 4 });
   shown = guide(blades);
   assert.equal(shown.lanes.length, 3);
@@ -249,7 +249,7 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
 test('cast range extends beyond the movement boundary while the dash path and leap impact match body travel', () => {
   const frontOfGuide = ({ range }) => range.center.z + range.radius;
   const match = new RaidMatch('rildin');
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   Object.assign(runner, { x: 0, z: RAID_FRONT_Z - 0.2 });
   assert.ok(match.move(0, 1, 0));
   const dash = match.previewSkill(0, 2, null);
@@ -257,7 +257,7 @@ test('cast range extends beyond the movement boundary while the dash path and le
   while (runner.dash) match.step();
   assert.ok(Math.hypot(dash.dash.end.x - runner.x, dash.dash.end.z - runner.z) < 1e-6);
   const hammer = new RaidMatch('hammer');
-  const jumper = hammer.runners[0];
+  const jumper = hammer.combatants[0];
   Object.assign(jumper, { x: RAID_RUN_LIMIT_X - 2, z: RAID_FRONT_Z });
   const requested = { x: RAID_RUN_LIMIT_X + 1, z: WAGON.z + 5 };
   const leap = hammer.previewSkill(0, 1, requested);
@@ -286,7 +286,7 @@ test('cast range extends beyond the movement boundary while the dash path and le
     leap.landingImpact,
   );
   const kaiken = new RaidMatch('kaiken');
-  kaiken.runners[0].z = RAID_FRONT_Z;
+  kaiken.combatants[0].z = RAID_FRONT_Z;
   const shot = kaiken.previewSkill(0, 0, WAGON);
   assert.ok(Math.abs(frontOfGuide(guide(shot)) - RAID_FRONT_Z - shot.range) < 1e-6);
 });
@@ -300,8 +300,8 @@ test('targeted dashes and blinks preview the bounded arrival separately from the
     ['froze', 1],
   ]) {
     const match = new RaidMatch(hero);
-    const [runner, , target] = match.runners;
-    for (const pawn of match.runners) pawn.basic = 99;
+    const [runner, , target] = match.combatants;
+    for (const pawn of match.combatants) pawn.basic = 99;
     Object.assign(runner, { x: 0, z: RAID_FRONT_Z - 1, rage: 100 });
     Object.assign(target, { x: 1, z: WAGON.z + 1, stunned: 40 });
     const aim = match.previewSkill(0, skill, null, target.slot);
@@ -328,8 +328,8 @@ test('targeted dashes and blinks preview the bounded arrival separately from the
 function sceneOf(bodies, wagonActive = false) {
   const box = { foot: 0, head: 1, halfWidth: 0.5, halfDepth: 0.5 };
   return {
-    frame: { wagon: wagonCenter(0), wagonActive, view: { runners: [] } },
-    runners: bodies.map((body) => body && { box, ally: false, pickable: true, yaw: 0, ...body }),
+    frame: { wagon: wagonCenter(0), wagonActive, view: { combatants: [] } },
+    combatants: bodies.map((body) => body && { box, ally: false, pickable: true, yaw: 0, ...body }),
     barHeight: () => 2,
   };
 }
@@ -477,7 +477,7 @@ test('the guide stays on the caster a frame draws between ticks', () => {
 test('a placed aim stays under a still cursor while the caster is drawn between ticks', () => {
   const bounds = { left: 0, top: 0, width: 800, height: 400 };
   const match = new RaidMatch('hammer');
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   Object.assign(runner, { x: 1, z: 4 });
   const cursorGround = { x: 3, z: 9 };
   const centres = [];
@@ -514,8 +514,8 @@ test('a placed aim stays under a still cursor while the caster is drawn between 
 
 test('the ring on a named target follows that target as it is drawn', () => {
   const match = new RaidMatch(['flare', 'jade', 'abyss', 'hammer']);
-  Object.assign(match.runners[0], { x: 0, z: -15 });
-  Object.assign(match.runners[2], { x: 1, z: -9 });
+  Object.assign(match.combatants[0], { x: 0, z: -15 });
+  Object.assign(match.combatants[2], { x: 1, z: -9 });
   const aim = match.previewSkill(0, 2, null, 2);
   assert.equal(aim.status, 'ready');
   const caster = { x: 0.1, z: -14.8 };

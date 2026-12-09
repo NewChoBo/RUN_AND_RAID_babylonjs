@@ -30,7 +30,7 @@ test('the fourth player can win a free-for-all, and every side tied at the top d
 
 test('allies share a score in a three-sided match with non-contiguous side IDs', () => {
   const game = new Deathmatch(teams(9, 15, 9, 3), { scoreLimit: 2, timeLimitTicks: 300 });
-  assert.equal(game.players[0].runner.team, game.players[2].runner.team);
+  assert.equal(game.players[0].combatant.team, game.players[2].combatant.team);
   ko(game, 2, 1);
   game.step([]);
   ko(game, 0, 3);

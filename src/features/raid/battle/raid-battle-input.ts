@@ -101,7 +101,7 @@ export function createRaidBattleInput(battle: RaidBattle, actions: InputActions)
         if (tutorial.controls.jump && actions.order('jump')) actions.lessonJumped(tutorial);
         return;
       }
-      const runner = battle.match.runners[battle.slot]!;
+      const runner = battle.match.combatants[battle.slot]!;
       if (!canPressJump(runner)) return;
       const jet = down === true && runner.jetFuel !== undefined;
       if (jet) jets.add(source);

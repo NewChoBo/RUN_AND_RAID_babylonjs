@@ -15,7 +15,7 @@ const camera = { eye: { x: 7, y: 10, z: 5 }, look: { x: 7, y: 5, z: 15 } };
 
 function field(hero) {
   const practice = new HeroPractice(hero, 'terrain', 1);
-  const [runner, dummy] = practice.match.runners;
+  const [runner, dummy] = practice.match.combatants;
   Object.assign(runner, { x: 7, z: 15, floor: ledge, rage: 100, basic: 0 });
   Object.assign(dummy, { ...target, floor: ledge });
   assert.equal(practice.terrain.groundAt(runner.x, runner.z), ledge);
@@ -26,10 +26,10 @@ function field(hero) {
 // action offsets, recorded homing heights, artwork and camera-facing vectors stay identical.
 function sceneAt(practice, zero = 0) {
   const match = practice.combatView;
-  const runners = match.runners.map((r) => ({ ...r, floor: r.floor - zero }));
+  const combatants = match.combatants.map((r) => ({ ...r, floor: r.floor - zero }));
   const view = {
     tick: match.tick,
-    runners,
+    combatants,
     actions: match.actions,
     knockouts: match.knockouts,
     homingShots: match.homingShots,
@@ -39,11 +39,11 @@ function sceneAt(practice, zero = 0) {
   };
   return {
     view,
-    positions: runners,
+    positions: combatants,
     camera,
     subtick: 0.5,
     reducedMotion: false,
-    height: (slot) => feetHeight(runners[slot], 0.5),
+    height: (slot) => feetHeight(combatants[slot], 0.5),
     groundAt: (x, z) => practice.terrain.groundAt(x, z) - zero,
   };
 }
@@ -60,7 +60,7 @@ for (const hero of ['hammer', 'longshot', 'kali', 'alice', 'froze', 'hof']) {
       if (hero === 'hof' && skill === 'r') {
         practice.step({ ...idle, skill: 'q', target });
         for (let i = 0; i < 20; i++) practice.step(idle);
-        practice.match.runners[0].rage = 100;
+        practice.match.combatants[0].rage = 100;
       }
       const slot = skill === 'basic' ? skill : 'qwer'.indexOf(skill);
       for (let i = 0; i < 64; i++) {
@@ -161,8 +161,8 @@ test('the survival scene puts the arrow rain boundary on the raised terrace', ()
 
 test('homing release and aim use the separate floors of the shooter and airborne target', () => {
   const practice = field('longshot');
-  const { runners } = practice.match;
-  const [shooter, victim] = runners;
+  const { combatants } = practice.match;
+  const [shooter, victim] = combatants;
   Object.assign(victim, { x: 3, z: 15, floor: 0, jumping: 10 });
   const shot = {
     x: shooter.x,
@@ -174,13 +174,13 @@ test('homing release and aim use the separate floors of the shooter and airborne
   };
   shot.origin = shot.previous = { x: shot.x, z: shot.z, height: 1 };
   const homing = createFxHomingSampler(undefined, undefined, practice.terrain.groundAt);
-  assert.equal(homing.sample(shot, runners, 0, 0).height, feetHeight(shooter) + 1);
-  assert.equal(homing.aim(shot, runners, 0, 0.5).height, feetHeight(victim, 0.5) + 1);
+  assert.equal(homing.sample(shot, combatants, 0, 0).height, feetHeight(shooter) + 1);
+  assert.equal(homing.aim(shot, combatants, 0, 0.5).height, feetHeight(victim, 0.5) + 1);
 });
 
 test('straight arrows and their wakes keep their launch height over lower ground', () => {
   const practice = field('longshot');
-  const runner = practice.match.runners[0];
+  const runner = practice.match.combatants[0];
   Object.assign(runner, { x: 5.5, z: 15 });
   practice.step({ ...idle, skill: 'q', target: { x: 0, z: 15 } });
   for (let i = 0; i < 35; i++) {

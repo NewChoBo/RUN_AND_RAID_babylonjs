@@ -155,7 +155,7 @@ export function createFieldHud(
       castShield = !!hud.shieldMode;
       const view = practice.combatView;
       castBar.update(castGauge(view, practice.playerSlot));
-      const player = view.runners[practice.playerSlot];
+      const player = view.combatants[practice.playerSlot];
       if (attackButton && player) {
         const unavailable = !!(player.respawn || player.basic || player.stunned);
         if (attackButton.disabled !== unavailable) attackButton.disabled = unavailable;

@@ -114,7 +114,7 @@ export class RaidRound {
     if (!this.#pendingCounts[slot]) return -1;
     // The countdown keeps one steering sample per seat.
     if (beforeStart) return this.#pending.findIndex((order) => order.slot === slot);
-    const dash = this.match.runners[slot]!.dash;
+    const dash = this.match.combatants[slot]!.dash;
     if (dash?.airSteering || dash?.steeredRun) return -1;
     let previous = -1;
     for (let i = 0; i < this.#pending.length; i++) {
@@ -137,7 +137,7 @@ export class RaidRound {
       this.#pendingCounts[slot]! >= perSeatLimit
     )
       return false;
-    const command = readRaidCommand(input.action, input.payload, this.match.runners.length);
+    const command = readRaidCommand(input.action, input.payload, this.match.combatants.length);
     if (!command || (beforeStart && command.action !== 'move')) return false;
     const { aimId, castInterruptions } = input;
     if (
@@ -173,7 +173,7 @@ export class RaidRound {
           const { slot } = order;
           if (
             castInterruptions !== undefined &&
-            castInterruptions !== this.match.runners[slot]!.castInterruptions
+            castInterruptions !== this.match.combatants[slot]!.castInterruptions
           )
             continue;
           // Retries of the same aim can arrive even after the skill is ready again.
@@ -240,7 +240,7 @@ export class RaidRound {
       const orders: Order[] = [];
       for (const o of frame) {
         if (!record(o) || typeof o.slot !== 'number' || !this.#human.has(o.slot)) return false;
-        const command = readRaidCommand(o.action, o.payload, this.match.runners.length);
+        const command = readRaidCommand(o.action, o.payload, this.match.combatants.length);
         if (!command) return false;
         orders.push({ slot: o.slot, ...command });
       }

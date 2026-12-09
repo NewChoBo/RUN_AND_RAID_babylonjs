@@ -23,8 +23,8 @@ import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-dr
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
-  const [caster, ally, enemy, spare] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  const [caster, ally, enemy, spare] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 999;
   Object.assign(caster, { x: 0, z: -3 });
   Object.assign(ally, { x: -7, z: -7 });
   Object.assign(enemy, { x: 9, z: 9 });
@@ -159,7 +159,7 @@ test('Rolling Shot splashes each arrow on its damage tick and leaves the beam be
   const impacts = [];
   while (match.tick < 60) {
     match.step();
-    for (const shot of match.runners[0].heroView.airArrows ?? []) shots.set(shot.tick, shot);
+    for (const shot of match.combatants[0].heroView.airArrows ?? []) shots.set(shot.tick, shot);
     for (const impact of match.areaImpacts)
       if (!impacts.some((seen) => seen.tick === impact.tick)) impacts.push(impact);
   }
@@ -198,8 +198,8 @@ test('Rolling Shot splashes each arrow on its damage tick and leaves the beam be
 test('Rolling Shot checks both sides of the first arrow’s 1.5 m splash from its landing point', () => {
   const { match, enemy, spare } = lineup('longshot');
   assert.ok(match.cast(0, 2));
-  while (!match.runners[0].heroView.airArrows?.length && match.tick < 30) match.step();
-  const shot = match.runners[0].heroView.airArrows?.[0];
+  while (!match.combatants[0].heroView.airArrows?.length && match.tick < 30) match.step();
+  const shot = match.combatants[0].heroView.airArrows?.[0];
   assert.ok(shot);
   const center = raidGroundPointAfter(shot, rollingShot.arrowFlightTicks, 30);
   const damageTick = shot.tick + rollingShot.arrowFlightTicks;
@@ -272,7 +272,7 @@ test('Babylon and the shared draw list show the same hammer ground pulse layers'
     draws = combatEffectDraws({
       view: match,
       subtick: 0,
-      positions: match.runners.map((r) => ({ x: r.x, z: r.z })),
+      positions: match.combatants.map((r) => ({ x: r.x, z: r.z })),
       height: () => 0,
       camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
       reducedMotion: false,

@@ -17,8 +17,8 @@ import { createCombatEffects } from '../../../src/platform/browser/babylon/effec
 test('heroes borrowing Hammer’s ultimate deal its damage without animating his thrown prop', () => {
   for (const hero of ['orc', 'general']) {
     const match = new RaidMatch([hero, 'jade', 'flare', 'swift']);
-    const [caster, ally, target, other] = match.runners;
-    for (const runner of match.runners) runner.basic = 300;
+    const [caster, ally, target, other] = match.combatants;
+    for (const runner of match.combatants) runner.basic = 300;
     Object.assign(caster, { x: 0, z: -13, rage: 100 });
     Object.assign(ally, { x: -5, z: -13 });
     Object.assign(target, { x: 0, z: -6 });
@@ -72,9 +72,9 @@ test('each Hammer skin launches its equipped weapon and restores it after contac
       z: 0,
       impactTick: null,
     };
-    draw({ tick: 16, runners: [], actions: [], homingShots: [] }, 0);
+    draw({ tick: 16, combatants: [], actions: [], homingShots: [] }, 0);
     assert.equal(scene.getMeshByName('Hammer thrown weapon'), null);
-    draw({ tick: 17, runners: [], actions: [], homingShots: [shot] }, 0);
+    draw({ tick: 17, combatants: [], actions: [], homingShots: [shot] }, 0);
     const thrown = scene.getMeshByName('Hammer thrown weapon');
     const wake = scene.getMeshByName('Hammer flight wake');
     assert.ok(thrown?.isEnabled(), skin);
@@ -88,11 +88,11 @@ test('each Hammer skin launches its equipped weapon and restores it after contac
     const launchRotation = thrown.rotationQuaternion.clone();
     shot.x = 1;
     shot.z = 3;
-    draw({ tick: 21, runners: [], actions: [], homingShots: [shot] }, 0);
+    draw({ tick: 21, combatants: [], actions: [], homingShots: [shot] }, 0);
     assert.deepEqual(thrown.position.asArray(), [1, 1.3, 3], skin);
     assert.ok(!launchRotation.equals(thrown.rotationQuaternion), skin);
     shot.impactTick = 26;
-    draw({ tick: 26, runners: [], actions: [], homingShots: [shot] }, 0);
+    draw({ tick: 26, combatants: [], actions: [], homingShots: [shot] }, 0);
     assert.ok(!thrown.isEnabled(), skin);
     assert.ok(!wake.isEnabled(), skin);
     assert.deepEqual([...body.getIndices()], original, skin);
@@ -109,8 +109,8 @@ for (const targetMovesAway of [false, true]) {
       groundPointAfter: ({ x, z }, ticks) => ({ x, z: z - ticks / 4 }),
     });
     const match = new RaidMatch(['hammer', 'jade', 'flare', 'swift']);
-    const [caster, ally, target, other] = match.runners;
-    for (const runner of match.runners) runner.basic = 300;
+    const [caster, ally, target, other] = match.combatants;
+    for (const runner of match.combatants) runner.basic = 300;
     Object.assign(caster, { x: 0, z: -13, rage: 100 });
     Object.assign(ally, { x: -5, z: -13 });
     Object.assign(target, { x: 0, z: -6 });

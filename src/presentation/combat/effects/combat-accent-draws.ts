@@ -80,7 +80,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       if (cue.fx !== 'arrowRain' || !cue.footprint) continue;
       const effect = visibleActionEffect(view, cue, now);
       if (!effect) continue;
-      const rate = view.runners[cue.slot]!.tickRate;
+      const rate = view.combatants[cue.slot]!.tickRate;
       const center = groundPulseCenter(effect, roadTick, groundPointAfter, rate);
       const rim = (radius: number, thickness: number, y: number, color: string, opacity: number) =>
         draws.push(
@@ -128,44 +128,47 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
 
   const bursting = new Set<string>();
   for (const action of view.actions) {
-    const runner = view.runners[action.slot];
+    const combatant = view.combatants[action.slot];
     const radius = action.footprint?.radius;
-    if (!runner || action.skill === 'basic' || action.fx === 'custom') continue;
+    if (!combatant || action.skill === 'basic' || action.fx === 'custom') continue;
     if (!radius || action.footprint?.halfAngle !== undefined) continue;
     bursting.add(action.slot + '/' + action.skill);
     // A spin throws its own strokes for as long as it turns.
-    if (runner.spin?.skill === action.skill && !isFullMoonSpin(action)) continue;
+    if (combatant.spin?.skill === action.skill && !isFullMoonSpin(action)) continue;
     const style = styleFor(action.skillId, burstStrays);
     const effect = style && visibleActionEffect(view, action, now);
     if (!effect) continue;
     const center = isFullMoonSpin(action)
       ? (positions[action.slot] ?? action.to)
-      : groundPulseCenter(effect, roadTick, groundPointAfter, runner.tickRate);
-    const age = (effect.age * authoredCombatHz) / runner.tickRate;
+      : groundPulseCenter(effect, roadTick, groundPointAfter, combatant.tickRate);
+    const age = (effect.age * authoredCombatHz) / combatant.tickRate;
     add(
       center,
       groundAt(center.x, center.z),
       style,
-      areaEffectColors(runner.hero, action.skillId, action.visual).boundary,
+      areaEffectColors(combatant.hero, action.skillId, action.visual).boundary,
       sampleStrayStrokes(style, action.id, radius, age, countFor(style, action.skill)),
     );
   }
 
   for (const impact of view.areaImpacts) {
-    const runner = view.runners[impact.slot];
+    const combatant = view.combatants[impact.slot];
     // The action of a burst already threw the strokes of its own hit.
-    if (!runner || bursting.has(impact.slot + '/' + impact.skill)) continue;
-    const skillId = `${runner.hero}:${skillKeys[impact.skill]}` as const;
+    if (!combatant || bursting.has(impact.slot + '/' + impact.skill)) continue;
+    const skillId = `${combatant.hero}:${skillKeys[impact.skill]}` as const;
     const style = styleFor(skillId, burstStrays);
     if (!style) continue;
-    const point = groundPointAfter(impact, Math.max(0, roadTick - impact.tick), runner.tickRate);
-    const age = ((now - impact.tick) * authoredCombatHz) / runner.tickRate;
+    const point = groundPointAfter(impact, Math.max(0, roadTick - impact.tick), combatant.tickRate);
+    const age = ((now - impact.tick) * authoredCombatHz) / combatant.tickRate;
     add(
       point,
       groundAt(point.x, point.z),
       style,
-      areaEffectColors(runner.hero, skillId, combatAttackEffect(runner.hero, impact.skill).visual)
-        .boundary,
+      areaEffectColors(
+        combatant.hero,
+        skillId,
+        combatAttackEffect(combatant.hero, impact.skill).visual,
+      ).boundary,
       sampleStrayStrokes(
         style,
         impact.tick * 31 + impact.slot * 7 + impact.skill,
@@ -176,29 +179,32 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     );
   }
 
-  for (const runner of view.runners) {
-    const spin = runner.spin;
-    if (runner.respawn || !spin) continue;
-    const spinId = `${runner.hero}:${skillKeys[spin.skill]}` as const;
+  for (const combatant of view.combatants) {
+    const spin = combatant.spin;
+    if (combatant.respawn || !spin) continue;
+    const spinId = `${combatant.hero}:${skillKeys[spin.skill]}` as const;
     const style = styleFor(spinId, whirlStrays);
     if (!style) continue;
     const turned =
-      ((spin.duration - spin.remaining + subtick) * authoredCombatHz) / runner.tickRate;
+      ((spin.duration - spin.remaining + subtick) * authoredCombatHz) / combatant.tickRate;
     const round = Math.floor(turned / style.lifeTicks);
     add(
-      positions[runner.slot] ?? runner,
-      scene.height(runner.slot),
+      positions[combatant.slot] ?? combatant,
+      scene.height(combatant.slot),
       style,
-      areaEffectColors(runner.hero, spinId, combatAttackEffect(runner.hero, spin.skill).visual)
-        .boundary,
+      areaEffectColors(
+        combatant.hero,
+        spinId,
+        combatAttackEffect(combatant.hero, spin.skill).visual,
+      ).boundary,
       sampleStrayStrokes(
         style,
-        runner.slot * 97 + round * 13 + 5,
+        combatant.slot * 97 + round * 13 + 5,
         spin.radius,
         turned - round * style.lifeTicks,
         countFor(style, spin.skill),
         // Flung the way the weapon turns.
-        heroFx(runner.hero)?.weaponTrail?.spinTurn ?? clockwise,
+        heroFx(combatant.hero)?.weaponTrail?.spinTurn ?? clockwise,
       ),
     );
   }
@@ -277,11 +283,11 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
 
   // An area hit with no effect of its own still sends a shockwave out to its edge.
   for (const action of view.actions) {
-    const runner = view.runners[action.slot];
+    const combatant = view.combatants[action.slot];
     const radius = action.footprint?.radius;
-    if (!runner || action.skill === 'basic' || action.fx === 'custom') continue;
+    if (!combatant || action.skill === 'basic' || action.fx === 'custom') continue;
     if (!radius || action.footprint?.halfAngle !== undefined) continue;
-    if (runner.spin?.skill === action.skill && !isFullMoonSpin(action)) continue;
+    if (combatant.spin?.skill === action.skill && !isFullMoonSpin(action)) continue;
     const fx = skillFx(action.skillId);
     const hasOwn =
       fx?.groundPulse || fx?.vortex || fx?.firePillar || fx?.pulseWave || fx?.hammerImpact;
@@ -293,11 +299,11 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (!effect) continue;
     const center = isFullMoonSpin(action)
       ? (positions[action.slot] ?? action.to)
-      : groundPulseCenter(effect, roadTick, groundPointAfter, runner.tickRate);
-    const age = (effect.age * authoredCombatHz) / runner.tickRate;
+      : groundPulseCenter(effect, roadTick, groundPointAfter, combatant.tickRate);
+    const age = (effect.age * authoredCombatHz) / combatant.tickRate;
     if (age >= style.lifeTicks) continue;
     const { boundary } = areaEffectColors(
-      runner.hero,
+      combatant.hero,
       action.skillId,
       action.visual,
       action.attackKind === 'field',
@@ -320,8 +326,9 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   // A cut leaves its crescent in the air in front of the cutter. A skill that throws a blade
   // wave is not cut here: the blade is its cut, drawn where the blade flies.
   for (const action of view.actions) {
-    const runner = view.runners[action.slot];
-    if (!runner || runner.respawn || action.skill === 'basic' || action.phase === 'dash') continue;
+    const combatant = view.combatants[action.slot];
+    if (!combatant || combatant.respawn || action.skill === 'basic' || action.phase === 'dash')
+      continue;
     if (skillFx(action.skillId)?.bladeWave) continue;
     const style = arcStyle(action.skillId);
     const effect = style && visibleActionEffect(view, action, now);
@@ -335,25 +342,25 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
           ? 5.4
           : style.sweep;
     crescents(
-      positions[action.slot] ?? runner,
+      positions[action.slot] ?? combatant,
       scene.height(action.slot),
       action.facing ?? Math.atan2(action.to.x - action.from.x, action.to.z - action.from.z),
       sampleSlashArc(
         style,
         action.id,
-        (effect.age * authoredCombatHz) / runner.tickRate,
+        (effect.age * authoredCombatHz) / combatant.tickRate,
         footprint?.radius ?? slashArcReach,
         sweep,
         (action.comboStep ?? action.id) % 2 ? -1 : 1,
       ),
       style.color,
-      style.echoColor ?? heroFx(runner.hero)?.tint ?? attackColor(runner.hero, action.visual),
+      style.echoColor ?? heroFx(combatant.hero)?.tint ?? attackColor(combatant.hero, action.visual),
     );
   }
 
   // What a skill sends flying trails speed lines. A blade wave is drawn here whole.
   for (const shot of view.projectiles) {
-    const tickRate = view.runners[shot.caster]?.tickRate ?? authoredCombatHz;
+    const tickRate = view.combatants[shot.caster]?.tickRate ?? authoredCombatHz;
     const skillId = `${shot.hero}:${skillKeys[shot.skill]}` as const;
     const fx = skillFx(skillId);
     const travel = projectileAdvance(shot, subtick);
@@ -461,26 +468,26 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   }
 
   // A dash leaves a wake behind the mover for as long as it is fast.
-  for (const runner of view.runners) {
-    const dash = runner.dash;
-    if (!dash || runner.respawn) continue;
-    const own = skillFx(`${runner.hero}:${skillKeys[dash.skill]}`)?.dashWake;
+  for (const combatant of view.combatants) {
+    const dash = combatant.dash;
+    if (!dash || combatant.respawn) continue;
+    const own = skillFx(`${combatant.hero}:${skillKeys[dash.skill]}`)?.dashWake;
     const style = own === false ? undefined : (own ?? defaultDashWake);
     const dx = dash.to.x - dash.from.x;
     const dz = dash.to.z - dash.from.z;
     const distance = Math.hypot(dx, dz);
-    const speed = (distance * runner.tickRate) / Math.max(1, dash.ticks);
+    const speed = (distance * combatant.tickRate) / Math.max(1, dash.ticks);
     if (!style || speed < dashWakeSpeed) continue;
     trailing(
-      positions[runner.slot] ?? runner,
-      scene.height(runner.slot),
+      positions[combatant.slot] ?? combatant,
+      scene.height(combatant.slot),
       dx / distance,
       dz / distance,
       sampleDashWake(
         style,
-        runner.slot * 53 + dash.skill * 7 + 3,
-        ((dash.elapsed + subtick) * authoredCombatHz) / runner.tickRate,
-        (dash.ticks * authoredCombatHz) / runner.tickRate,
+        combatant.slot * 53 + dash.skill * 7 + 3,
+        ((dash.elapsed + subtick) * authoredCombatHz) / combatant.tickRate,
+        (dash.ticks * authoredCombatHz) / combatant.tickRate,
         speed,
       ),
       style.color,
@@ -504,7 +511,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     z: (-toward.z * toward.y) / level,
   };
   for (const hit of view.healthChanges) {
-    const source = hit.from === null ? undefined : view.runners[hit.from];
+    const source = hit.from === null ? undefined : view.combatants[hit.from];
     if (!source || hit.skill === undefined || hit.skill === 'basic') continue;
     if (impactOutcome(hit) !== 'damage') continue;
     const own = skillFx(`${source.hero}:${skillKeys[hit.skill]}`)?.hitBurst;
@@ -567,37 +574,37 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   }
 
   // What hangs about a hero all the time.
-  for (const runner of view.runners) {
-    const aura = heroFx(runner.hero)?.aura;
-    if (!aura || runner.respawn) continue;
+  for (const combatant of view.combatants) {
+    const aura = heroFx(combatant.hero)?.aura;
+    if (!aura || combatant.respawn) continue;
     wisps(
-      positions[runner.slot] ?? runner,
-      scene.height(runner.slot),
+      positions[combatant.slot] ?? combatant,
+      scene.height(combatant.slot),
       aura,
-      sampleAuraWisps(aura, runner.slot * 41 + 7, (now * authoredCombatHz) / runner.tickRate),
+      sampleAuraWisps(aura, combatant.slot * 41 + 7, (now * authoredCombatHz) / combatant.tickRate),
     );
   }
 
   // A guard the body holds itself stands in front of it; no shell closes around it.
-  for (const runner of view.runners) {
-    const style = heroFx(runner.hero)?.guard;
-    if (!style || runner.respawn) continue;
-    const { guarding, reducedDamage } = healthMeter(runner, view.tick);
+  for (const combatant of view.combatants) {
+    const style = heroFx(combatant.hero)?.guard;
+    if (!style || combatant.respawn) continue;
+    const { guarding, reducedDamage } = healthMeter(combatant, view.tick);
     if (!guarding && !reducedDamage) continue;
-    const ticks = authoredCombatHz / runner.tickRate;
+    const ticks = authoredCombatHz / combatant.tickRate;
     const left = Math.max(
-      guarding ? (runner.heroView.guardUntil ?? 0) - now : 0,
-      reducedDamage ? runner.shield - subtick : 0,
+      guarding ? (combatant.heroView.guardUntil ?? 0) - now : 0,
+      reducedDamage ? combatant.shield - subtick : 0,
     );
-    // The guard was taken up by the runner's latest skill.
+    // The guard was taken up by the combatant's latest skill.
     let since = Infinity;
     for (const action of view.actions)
-      if (action.slot === runner.slot && action.skill !== 'basic' && action.tick <= now)
+      if (action.slot === combatant.slot && action.skill !== 'basic' && action.tick <= now)
         since = Math.min(since, now - action.tick);
-    const mark = sampleGuardMark(style, runner.slot * 53 + 11, since * ticks, left * ticks);
-    const at = positions[runner.slot] ?? runner;
-    const lift = scene.height(runner.slot);
-    const facing = scene.facing?.(runner.slot) ?? 0;
+    const mark = sampleGuardMark(style, combatant.slot * 53 + 11, since * ticks, left * ticks);
+    const at = positions[combatant.slot] ?? combatant;
+    const lift = scene.height(combatant.slot);
+    const facing = scene.facing?.(combatant.slot) ?? 0;
     const sin = Math.sin(facing);
     const cos = Math.cos(facing);
     const place = (point: { x: number; y: number; z: number }) => ({
@@ -634,19 +641,25 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   }
 
   // A charged shell crackles, and any shell flashes where it has just taken a hit.
-  for (const runner of view.runners) {
-    const { barrier, barrierSource } = healthMeter(runner, view.tick);
+  for (const combatant of view.combatants) {
+    const { barrier, barrierSource } = healthMeter(combatant, view.tick);
     const style = barrier > 0 ? skillFx(barrierSource)?.barrier : undefined;
-    if (!style || runner.respawn) continue;
-    const at = positions[runner.slot] ?? runner;
-    const lift = scene.height(runner.slot);
-    const clock = (now * authoredCombatHz) / runner.tickRate;
+    if (!style || combatant.respawn) continue;
+    const at = positions[combatant.slot] ?? combatant;
+    const lift = scene.height(combatant.slot);
+    const clock = (now * authoredCombatHz) / combatant.tickRate;
     // The latest hit this shell soaked up.
     let taken: (typeof view.healthChanges)[number] | undefined;
     for (const hit of view.healthChanges)
-      if (hit.target === runner.slot && (hit.absorbed ?? 0) > 0 && hit.tick >= (taken?.tick ?? 0))
+      if (
+        hit.target === combatant.slot &&
+        (hit.absorbed ?? 0) > 0 &&
+        hit.tick >= (taken?.tick ?? 0)
+      )
         taken = hit;
-    const sinceHit = taken ? ((now - taken.tick) * authoredCombatHz) / runner.tickRate : Infinity;
+    const sinceHit = taken
+      ? ((now - taken.tick) * authoredCombatHz) / combatant.tickRate
+      : Infinity;
     if (sinceHit >= 0 && sinceHit < 5)
       draws.push({
         kind: 'sprite',
@@ -664,7 +677,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (!style.arcs) continue;
     // A hit sets more of them off for a moment.
     const surge = sinceHit >= 0 && sinceHit < 6 ? style.arcs.count : 0;
-    for (const arc of sampleBarrierArcs(style.arcs, runner.slot * 71 + 9, clock, surge)) {
+    for (const arc of sampleBarrierArcs(style.arcs, combatant.slot * 71 + 9, clock, surge)) {
       for (let index = 1; index < arc.points.length; index++) {
         const from = arc.points[index - 1]!;
         const to = arc.points[index]!;
@@ -692,11 +705,11 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   // A skill that strikes along lines lights each of them: a band on the ground as wide as the
   // hit, a column where they start, and bolts down their length.
   for (const action of view.actions) {
-    const runner = view.runners[action.slot];
+    const combatant = view.combatants[action.slot];
     const style = skillFx(action.skillId)?.lightLanes;
     const lines = action.lines;
-    if (!style || !runner || !lines?.length) continue;
-    const age = ((now - action.tick) * authoredCombatHz) / runner.tickRate;
+    if (!style || !combatant || !lines?.length) continue;
+    const age = ((now - action.tick) * authoredCombatHz) / combatant.tickRate;
     const lanes = sampleLightLanes(style, action.id + 23, age, lines.length);
     if (!lanes) continue;
     const [{ from: origin }] = lines as [(typeof lines)[number]];
@@ -764,14 +777,14 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
 
   // A skill that winds up gathers on its caster until it is released.
   for (const action of view.actions) {
-    const runner = view.runners[action.slot];
+    const combatant = view.combatants[action.slot];
     const style = skillFx(action.skillId)?.gathering;
     const release = action.releaseTick;
-    if (!style || !runner || runner.respawn || release === undefined) continue;
+    if (!style || !combatant || combatant.respawn || release === undefined) continue;
     if (now >= release || now >= (action.cancelledAt ?? Infinity)) continue;
-    const center = positions[action.slot] ?? runner;
+    const center = positions[action.slot] ?? combatant;
     const lift = scene.height(action.slot);
-    const scale = authoredCombatHz / runner.tickRate;
+    const scale = authoredCombatHz / combatant.tickRate;
     const gathering = sampleGathering(
       style,
       action.id + 11,
@@ -811,12 +824,13 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
 
   // Cast auras wind around their caster from the cast, whatever the skill does afterwards.
   for (const action of view.actions) {
-    const runner = view.runners[action.slot];
+    const combatant = view.combatants[action.slot];
     const aura = skillFx(action.skillId)?.castAura;
-    if (!aura || !runner || runner.respawn || now >= (action.cancelledAt ?? Infinity)) continue;
-    const center = positions[action.slot] ?? runner;
+    if (!aura || !combatant || combatant.respawn || now >= (action.cancelledAt ?? Infinity))
+      continue;
+    const center = positions[action.slot] ?? combatant;
     const lift = scene.height(action.slot);
-    const age = ((now - action.tick) * authoredCombatHz) / runner.tickRate;
+    const age = ((now - action.tick) * authoredCombatHz) / combatant.tickRate;
     if (age < 0 || age >= aura.ticks) continue;
     for (const { points, opacity } of sampleCastAura(aura, action.id, age))
       for (let index = 1; index < points.length; index++) {

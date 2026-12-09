@@ -10,14 +10,14 @@ import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
 
 function practice(hero, playerAspect) {
   const match = new RaidMatch(hero, playerAspect);
-  for (const runner of match.runners)
+  for (const runner of match.combatants)
     Object.assign(runner, { basic: 10000, brake: 0.4, appliedBrake: 0.4, z: -30 });
   return match;
 }
 
 test('a frontal slash and a basic reach the wagon flank when its nearest corner lies outside their cone', () => {
   const match = practice('rildin');
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   const center = wagonCenter(0);
   runner.x = center.x - WAGON_BODY.halfWidth - 2;
   runner.z = center.z - WAGON_BODY.halfDepth - 1;
@@ -36,7 +36,7 @@ test('a frontal slash and a basic reach the wagon flank when its nearest corner 
 
 test('a ground cast can clip the body, while a just-clear circle misses it', () => {
   const match = practice('longshot');
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   const center = wagonCenter(0);
   runner.z = 4;
   const { radius } = match.skillRange(0, 1);
@@ -58,7 +58,7 @@ test('a sliver of wagon side on screen permits a basic only inside the visible a
   let aspect = 1.3;
   const match = practice('longshot', () => aspect);
   for (let i = 0; i < 180; i++) match.step();
-  const caster = match.runners[0];
+  const caster = match.combatants[0];
   const center = wagonCenter(match.tick);
   caster.x = center.x - WAGON_BODY.halfWidth - 6.6;
   caster.z = 8;
@@ -84,7 +84,7 @@ test('a projectile clips the right wheel of the shifted wagon and a parallel sho
     [0.4, false],
   ]) {
     const match = practice('flare');
-    const runner = match.runners[0];
+    const runner = match.combatants[0];
     // Sample the straight part of the wagon's right-hand leg for both shots.
     while (match.tick < 6 * RAID_HZ) match.step();
     const center = wagonCenter(match.tick);
@@ -100,7 +100,7 @@ test('a projectile clips the right wheel of the shifted wagon and a parallel sho
 
 test('the wide edge of a piercing blade can cross the body once while its centre line passes beside it', () => {
   const match = practice('swift');
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   Object.assign(runner, { x: wagonCenter(0).x + WAGON_BODY.halfWidth + 2, z: 5 });
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   while (match.projectiles.length) match.step();
@@ -109,7 +109,7 @@ test('the wide edge of a piercing blade can cross the body once while its centre
 
 test('a fireball hitting a rival beside the wagon also splashes the nearby hull once', () => {
   const match = practice('flare');
-  const [caster, , rival] = match.runners;
+  const [caster, , rival] = match.combatants;
   // The splash reaches 1.5 m from where the fireball meets the rival.
   caster.x = rival.x = wagonCenter(0).x + WAGON_BODY.halfWidth + 0.5;
   caster.z = 5;
@@ -126,7 +126,7 @@ test('a fireball hitting a rival beside the wagon also splashes the nearby hull 
 
 test('Dark Blades sweeping along the rear of the carriage scores only once per dash', () => {
   const match = practice('kali');
-  const caster = match.runners[0];
+  const caster = match.combatants[0];
   Object.assign(caster, { x: 1.4, z: 8.4, rage: 100 });
   assert.ok(match.cast(0, 3, { dx: -1, dz: 0.4 }));
   while (caster.dash) match.step();

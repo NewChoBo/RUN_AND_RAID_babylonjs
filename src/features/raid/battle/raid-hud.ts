@@ -147,7 +147,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     // A keyboard-armed skill can point to either half of the screen.
     if (aiming !== null && !stick.pad.hidden) stick.reset();
     stick.pad.hidden = aiming !== null;
-    const runner = view.runners[slot]!;
+    const runner = view.combatants[slot]!;
     root.toggleAttribute('data-training', !!view.training);
     if (view.training) {
       trainingPanel ??= createRaidTrainingHud(root, actions.changeTrainingHero, actions.leave);
@@ -212,7 +212,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     result.show(view, view.result, slot, online, outfits, onSkip);
   }
   function updateEnding(view: RaidView, slot: number, elapsedTicks: number) {
-    const runner = view.runners[slot]!;
+    const runner = view.combatants[slot]!;
     updateRespawn(runner.respawn, elapsedTicks);
     updateActivity(view, runner, elapsedTicks);
   }
@@ -289,7 +289,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       hidePerformance();
     },
     updateSpectator(view: RaidView, slot: number) {
-      const runner = view.runners[slot]!;
+      const runner = view.combatants[slot]!;
       updateScore(view, runner);
       updateRunnerStatus(view, runner);
       updateRespawn(runner.respawn);

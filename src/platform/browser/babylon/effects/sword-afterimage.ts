@@ -393,7 +393,7 @@ export function createSwordAfterimage(
           style.skills?.includes(cue.skill) ||
           (cue.phase && style.phases?.includes(cue.phase)))
       ) {
-        // A knockback or pull can instantly move the runner between two samples.
+        // A knockback or pull can instantly move the combatant between two samples.
         if (Vector3.DistanceSquared(previousOrigin, origin) > 1) hideTrail();
         previousOrigin.copyFrom(origin);
         for (const ribbon of ribbons) ribbon.draw(cue, now, origin, empowered);

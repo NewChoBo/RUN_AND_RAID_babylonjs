@@ -18,7 +18,7 @@ function motionOf(practice) {
   const motion = new CombatMotion(practice.hero);
   const clips = { has: () => true, duration: () => 1.5 };
   return () =>
-    motion.resolve(clips, practice.runner, practice.match.actions, {
+    motion.resolve(clips, practice.combatant, practice.match.actions, {
       tick: practice.tick,
       subtick: 0,
     }).pose;
@@ -71,7 +71,7 @@ test('every skill with a known strike shows it on the tick it lands or leaves', 
   for (const hero of heroes) {
     for (const [skill, key] of keys.entries()) {
       const practice = new HeroPractice(hero);
-      practice.runner.rage = 100;
+      practice.combatant.rage = 100;
       const pose = motionOf(practice);
       practice.step({ ...stationary, skill: key, target: { x: 0, z: 2.25 }, skillTarget: 1 });
       const action = practice.action;
@@ -83,7 +83,7 @@ test('every skill with a known strike shows it on the tick it lands or leaves', 
       const lands = action.releaseTick ?? action.tick;
       while (practice.tick < lands) practice.step(stationary);
       const at = pose();
-      const { dash, leap, spin } = practice.runner;
+      const { dash, leap, spin } = practice.combatant;
       if (at?.clip !== shown.clip || dash || leap || spin) continue;
       const expected =
         lands > action.tick ? strike : strike - 2 / 30 + (practice.tick - action.tick) / RAID_HZ;

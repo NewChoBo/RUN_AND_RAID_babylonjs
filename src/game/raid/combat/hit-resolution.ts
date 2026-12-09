@@ -23,9 +23,9 @@ export function raidHitRules(wagon: RaidWagonContest, tickRate: number): CombatH
     forceMotion: applyRaidForcedMotion,
     recovery: { flightTicks: raidRecoveryFlightTicks(tickRate), heal: raidKnockoutHeal },
     objective: {
-      beginHits(runners) {
-        bonuses[0] = raidBossBonusPercent(runners, 0);
-        bonuses[1] = raidBossBonusPercent(runners, 1);
+      beginHits(combatants) {
+        bonuses[0] = raidBossBonusPercent(combatants, 0);
+        bonuses[1] = raidBossBonusPercent(combatants, 1);
       },
       strike(attacker, amount) {
         const damage = wagon.strike(attacker.team, amount, bonuses[attacker.team]!);

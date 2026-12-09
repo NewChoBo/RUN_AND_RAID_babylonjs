@@ -21,8 +21,8 @@ import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-dr
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
-  const [caster, ally, enemy, spare] = match.runners;
-  for (const runner of match.runners) Object.assign(runner, { basic: 999, rage: 100 });
+  const [caster, ally, enemy, spare] = match.combatants;
+  for (const runner of match.combatants) Object.assign(runner, { basic: 999, rage: 100 });
   Object.assign(caster, { x: 0, z: -10 });
   Object.assign(ally, { x: -7, z: -16 });
   Object.assign(enemy, { x: 30, z: 9 });
@@ -56,7 +56,7 @@ function renderers(t) {
       draws = combatEffectDraws({
         view: match,
         subtick: 0,
-        positions: match.runners.map((r) => ({ x: r.x, z: r.z })),
+        positions: match.combatants.map((r) => ({ x: r.x, z: r.z })),
         height: () => 0,
         camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
         reducedMotion: false,

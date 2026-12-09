@@ -201,7 +201,7 @@ export function createSurvivalRunHud(
 
   return {
     /** Read the run and repaint what changed. */
-    paint(view: { readonly runners: readonly { hp: number; stats: { hp: number } }[] }) {
+    paint(view: { readonly combatants: readonly { hp: number; stats: { hp: number } }[] }) {
       set(round, t('survivors', 'round', { round: run.round, rounds: run.rounds }));
       set(phase, t('survivors', run.phase === 'break' ? 'roundBreak' : roundNames[run.roundKind]));
       const left = run.phaseTicksLeft;
@@ -221,10 +221,10 @@ export function createSurvivalRunHud(
       );
       set(points, run.skillPoints ? t('survivors', 'skillPoints', { count: run.skillPoints }) : '');
 
-      const bossRunner = run.bossSlot === undefined ? undefined : view.runners[run.bossSlot];
-      boss.hidden = !bossRunner || bossRunner.hp <= 0;
-      if (bossRunner)
-        bossFill.style.transform = `scaleX(${Math.max(0, bossRunner.hp / bossRunner.stats.hp)})`;
+      const bossCombatant = run.bossSlot === undefined ? undefined : view.combatants[run.bossSlot];
+      boss.hidden = !bossCombatant || bossCombatant.hp <= 0;
+      if (bossCombatant)
+        bossFill.style.transform = `scaleX(${Math.max(0, bossCombatant.hp / bossCombatant.stats.hp)})`;
 
       upgrades.hidden = !run.skillPoints || !!run.outcome;
       for (const { slot, control, rank } of upgradeButtons) {

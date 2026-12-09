@@ -14,7 +14,7 @@ export function combatDecoyStyle(hero: CombatantView['hero']) {
 }
 
 export function sampleCombatDecoy(
-  runner: CombatantView,
+  combatant: CombatantView,
   viewer: Team,
   now: number,
   roadTick: number,
@@ -24,23 +24,23 @@ export function sampleCombatDecoy(
     tickRate: number,
   ) => CombatPoint = fixedGroundPoint,
 ) {
-  const decoy = runner.heroView.decoy;
-  const style = combatDecoyStyle(runner.hero);
+  const decoy = combatant.heroView.decoy;
+  const style = combatDecoyStyle(combatant.hero);
   if (!decoy || !style || now < decoy.tick || now >= decoy.until) return;
-  const ally = runner.team === viewer;
+  const ally = combatant.team === viewer;
   return {
-    point: groundPointAfter(decoy, Math.max(0, roadTick - decoy.tick), runner.tickRate),
+    point: groundPointAfter(decoy, Math.max(0, roadTick - decoy.tick), combatant.tickRate),
     facing: decoy.facing,
-    poseSeconds: (now - decoy.tick) / runner.tickRate,
+    poseSeconds: (now - decoy.tick) / combatant.tickRate,
     hp: decoy.hp,
-    maxHp: runner.stats.hp,
+    maxHp: combatant.stats.hp,
     ally,
     casterOpacity: ally ? style.allyOpacity : 1,
   };
 }
 
-export function sampleDecoyImpact(runner: CombatantView, impact: CombatAreaImpact, age: number) {
-  const style = combatDecoyStyle(runner.hero);
+export function sampleDecoyImpact(combatant: CombatantView, impact: CombatAreaImpact, age: number) {
+  const style = combatDecoyStyle(combatant.hero);
   if (style?.skill !== impact.skill || age < 0 || age >= style.rim.seconds) return;
   const { flash, rim } = style;
   const progress = Math.min(1, age / flash.seconds);

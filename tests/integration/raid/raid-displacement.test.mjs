@@ -7,18 +7,18 @@ import { raidVisualRunnerPosition } from '#presentation/raid/raid-ending-view.ts
 
 function prepare() {
   const match = new RaidMatch(['magnus', 'magnus', 'froze', 'alice']);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { x: 0, z: 0, basic: 10000, brake: 0.4, appliedBrake: 0.4 });
   // Magnus's shove reaches 1.5 m.
-  match.runners[2].z = 1.5;
-  match.runners[1].z = 3;
+  match.combatants[2].z = 1.5;
+  match.combatants[1].z = 3;
   return match;
 }
 
 test('a target blinking mid-rush does not teleport Drizz off his dash path', () => {
   const match = new RaidMatch(['drizz', 'alice', 'froze', 'jade']);
-  const [drizz, alice, froze, jade] = match.runners;
-  for (const r of match.runners)
+  const [drizz, alice, froze, jade] = match.combatants;
+  for (const r of match.combatants)
     Object.assign(r, { x: 0, z: 0, basic: 10000, brake: 0.4, appliedBrake: 0.4 });
   Object.assign(alice, { x: -6, z: 5 });
   froze.z = 5;
@@ -38,7 +38,7 @@ test('a target blinking mid-rush does not teleport Drizz off his dash path', () 
 
 test('shielded pushes keep the body continuous on a second hit and settle at the combat position', () => {
   const m = prepare(),
-    target = m.runners[2];
+    target = m.combatants[2];
   target.barrier = { amount: 100, until: 100 };
   assert.ok(m.cast(0, 0));
   m.step();
@@ -70,7 +70,7 @@ test('shielded pushes keep the body continuous on a second hit and settle at the
 test('a blink goes directly to its target even during a push, and a lethal push carries the fallen body', () => {
   for (const lethal of [false, true]) {
     const m = prepare(),
-      target = m.runners[2];
+      target = m.combatants[2];
     if (lethal) target.hp = 1;
     assert.ok(m.cast(0, 0));
     m.step();

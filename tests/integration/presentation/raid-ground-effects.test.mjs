@@ -63,8 +63,8 @@ test('Flare Q draws one fire burst on contact within the actual splash rim and n
   const flames = () => scene.meshes.filter((m) => m.isEnabled() && m.name === 'area impact flame');
   for (const hit of [true, false]) {
     const { match } = new HeroPractice('flare');
-    const [caster, ally, target, other] = match.runners;
-    for (const runner of match.runners) runner.basic = 999;
+    const [caster, ally, target, other] = match.combatants;
+    for (const runner of match.combatants) runner.basic = 999;
     Object.assign(caster, { x: 0, z: -10 });
     Object.assign(ally, { x: -7, z: -15 });
     Object.assign(target, { x: hit ? 0 : 6, z: -1 });
@@ -101,8 +101,8 @@ test('Freesia W blinds basic-hit skills at contact, including an already release
   const draw = createRaidEffects(scene);
   for (const hero of ['rildin', 'vallet', 'flare']) {
     const match = new RaidMatch(['freesia', 'jade', hero, 'hammer']);
-    const [caster, ally, attacker, other] = match.runners;
-    for (const runner of match.runners) runner.basic = 999;
+    const [caster, ally, attacker, other] = match.combatants;
+    for (const runner of match.combatants) runner.basic = 999;
     const attackerZ = hero === 'vallet' ? -12 : -8;
     Object.assign(caster, { x: 0, z: -5 });
     Object.assign(ally, { x: -7, z: -12 });
@@ -150,8 +150,8 @@ test('Freesia E leaves a road-anchored double and hits only on its two-second ex
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['freesia', 'jade', 'flare', 'hammer']);
   const rate = match.tickRate;
-  const [caster, , inside, outside] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  const [caster, , inside, outside] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 999;
   const origin = { x: 0.2, z: -2 };
   Object.assign(caster, { ...origin, hp: caster.hp - 15 });
   assert.ok(match.cast(0, 2));
@@ -201,8 +201,8 @@ test('Freesia E leaves a road-anchored double and hits only on its two-second ex
 
 test('Freesia E removes a knocked-out caster’s double without leaving a delayed attack', () => {
   const match = new RaidMatch(['freesia', 'jade', 'flare', 'hammer']);
-  const [caster, , attacker] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  const [caster, , attacker] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 999;
   Object.assign(caster, { x: 0, z: -2, hp: 1 });
   Object.assign(attacker, { x: 0, z: -2 });
   assert.ok(match.cast(0, 2));
@@ -242,8 +242,8 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['abyss', 'jade', 'flare', 'hammer']);
-  const [caster, ally, core, outer] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  const [caster, ally, core, outer] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 999;
   const outerX = outer.runLimitX;
   const point = { x: outerX - 4.4, z: -2 };
   const allyX = point.x - 3;
@@ -297,8 +297,8 @@ test('Freesia Q applies three target-bound pulses to the allies and opponents it
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['freesia', 'hammer', 'flare', 'longshot']);
-  const [freesia, ally, victim, late] = match.runners;
-  for (const r of match.runners) Object.assign(r, { z: -18, basic: 9999 });
+  const [freesia, ally, victim, late] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { z: -18, basic: 9999 });
   freesia.x = 0;
   ally.x = -2.9;
   ally.hp -= 40;
@@ -348,11 +348,11 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createCombatEffects(scene);
-  const { match, runner } = new HeroPractice('freesia');
-  const victim = match.runners[1];
+  const { match, combatant: runner } = new HeroPractice('freesia');
+  const victim = match.combatants[1];
   const first = { x: -7, z: 2 };
   const second = { x: 7, z: 2 };
-  for (const enemy of match.runners.slice(1)) Object.assign(enemy, { x: 20, z: 20 });
+  for (const enemy of match.combatants.slice(1)) Object.assign(enemy, { x: 20, z: 20 });
   const activeMeshes = (name) => scene.meshes.filter((m) => m.name === name && m.isEnabled());
   const step = () => match.step(-1);
   assert.ok(match.cast(0, 3, first));
@@ -413,8 +413,8 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
 
 test('Freesia R spends one rage bar and closes the unused recast after three seconds', () => {
   const match = new RaidMatch(['freesia', 'hammer', 'flare', 'longshot']);
-  for (const runner of match.runners) runner.basic = 999;
-  const [freesia] = match.runners;
+  for (const runner of match.combatants) runner.basic = 999;
+  const [freesia] = match.combatants;
   freesia.rage = 100;
   assert.ok(match.cast(0, 3, { x: freesia.x, z: freesia.z - 7 }));
   assert.equal(freesia.rage, 0);
@@ -432,10 +432,10 @@ test('Abyss E follows the phased runner and ends with the active phase', (t) => 
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
-  for (const r of match.runners) r.basic = 999;
+  for (const r of match.combatants) r.basic = 999;
   assert.ok(match.cast(0, 2));
-  const expires = match.runners[0].heroView.phasedUntil;
-  const positions = [{ x: 2, z: -5 }, ...match.runners.slice(1)];
+  const expires = match.combatants[0].heroView.phasedUntil;
+  const positions = [{ x: 2, z: -5 }, ...match.combatants.slice(1)];
   draw(match, 0, [], 0, false, match.tick, positions);
   const aura = scene.getMeshByName('runner phase aura');
   assert.ok(aura?.isEnabled());
@@ -458,7 +458,7 @@ test('Abyss W lays a dark pit with a violet rim without moving the damage bounda
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
-  Object.assign(match.runners[0], { x: 0, z: -20 });
+  Object.assign(match.combatants[0], { x: 0, z: -20 });
   assert.ok(match.cast(0, 1, { x: 0, z: -16 }));
   draw(match, 0);
   const rim = scene.getMeshByName('raid impact rim');
@@ -480,9 +480,9 @@ test('Abyss Q bursts at first damage and leaves other magic contacts using their
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
-  for (const r of match.runners) Object.assign(r, { basic: 999, x: 8, z: -20 });
-  Object.assign(match.runners[0], { x: 0, z: -20 });
-  Object.assign(match.runners[2], { x: 0, z: -15 });
+  for (const r of match.combatants) Object.assign(r, { basic: 999, x: 8, z: -20 });
+  Object.assign(match.combatants[0], { x: 0, z: -20 });
+  Object.assign(match.combatants[2], { x: 0, z: -15 });
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   const burst = () => scene.meshes.find((m) => m.name === 'skill contact burst' && m.isEnabled());
   const hit = () =>
@@ -511,8 +511,8 @@ test('Swift R places its crossed glint on the single recorded contact', (t) => {
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['swift', 'hammer', 'flare', 'longshot']);
-  const [swift, , target, neighbor] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  const [swift, , target, neighbor] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 999;
   Object.assign(swift, { x: 0, z: -18, rage: 100 });
   Object.assign(target, { x: 0, z: -13 });
   Object.assign(neighbor, { x: 0.5, z: -13 });
@@ -543,8 +543,8 @@ test('Jade E highlights recorded link endpoints without adding damage to its all
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['jade', 'hammer', 'flare', 'longshot']);
-  for (const r of match.runners) Object.assign(r, { basic: 999, x: 0 });
-  match.runners.forEach((r, i) => {
+  for (const r of match.combatants) Object.assign(r, { basic: 999, x: 0 });
+  match.combatants.forEach((r, i) => {
     r.z = [-8, -2, 4, -30][i];
   });
   assert.ok(match.cast(0, 0, 0));
@@ -605,7 +605,7 @@ test('Alice E gold ward follows the active barrier on herself or an ally', (t) =
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const match = new RaidMatch(['alice', 'jade', 'flare', 'swift']);
-  const [alice, ally, enemy] = match.runners;
+  const [alice, ally, enemy] = match.combatants;
   Object.assign(alice, { x: 0, z: -8 });
   Object.assign(ally, { x: 2, z: -7 });
   Object.assign(enemy, { x: 0, z: -4 });
@@ -652,7 +652,7 @@ test('Freesia W uses the cyan ward for both receivers and removes it at expiry',
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const match = new RaidMatch(['freesia', 'jade', 'flare', 'swift']);
-  const [caster, ally] = match.runners;
+  const [caster, ally] = match.combatants;
   Object.assign(caster, { x: 0, z: -8 });
   Object.assign(ally, { x: 2, z: -7 });
   const protection = createCombatProtection(scene, 'recipient');
@@ -699,8 +699,8 @@ test('Alice Q places a gold-white burst on its 3-metre knockback footprint', (t)
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const match = new RaidMatch(['alice', 'hammer', 'flare', 'longshot']);
-  const [caster, ally, inner, outer] = match.runners;
-  for (const r of match.runners) Object.assign(r, { basic: 999, z: -20 });
+  const [caster, ally, inner, outer] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { basic: 999, z: -20 });
   caster.x = 0;
   ally.x = -2;
   inner.x = 2.9;
@@ -729,8 +729,8 @@ test('Vallet basic flashes at the shot origin and then hits on arrival', (t) => 
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['vallet', 'hammer', 'flare', 'longshot']);
-  for (const runner of match.runners) Object.assign(runner, { basic: 999, x: 0, z: -20 });
-  const [vallet, , target, other] = match.runners;
+  for (const runner of match.combatants) Object.assign(runner, { basic: 999, x: 0, z: -20 });
+  const [vallet, , target, other] = match.combatants;
   vallet.basic = 0;
   target.z = -12;
   other.x = 12;
@@ -765,7 +765,7 @@ test('Vallet W fires forward and deals the same damage once along the actual rec
   const scene = new Scene(engine);
   const draw = createCombatEffects(scene);
   const { match } = new HeroPractice('vallet');
-  const [vallet, forward, rear, outside, airborne, ...other] = match.runners;
+  const [vallet, forward, rear, outside, airborne, ...other] = match.combatants;
   Object.assign(forward, { x: 0, z: vallet.z + 4.5 });
   Object.assign(rear, { x: 0, z: vallet.z - 1.75 });
   Object.assign(outside, { x: 1, z: rear.z });
@@ -802,7 +802,7 @@ test('Vallet W fires forward and deals the same damage once along the actual rec
 
 test('interrupting Vallet W stops the recoil collision but leaves its released pellets in flight', () => {
   const { match } = new HeroPractice('vallet');
-  const [vallet, forward, rear, ...other] = match.runners;
+  const [vallet, forward, rear, ...other] = match.combatants;
   Object.assign(forward, { x: 0, z: vallet.z + 4.5 });
   Object.assign(rear, { x: 0, z: vallet.z - 1.75 });
   for (const runner of other) Object.assign(runner, { x: 12, z: 10 });
@@ -826,8 +826,8 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
     2: { hp: 1000 },
     3: { hp: 1000 },
   });
-  const [vallet, ally, near, far] = match.runners;
-  for (const runner of match.runners) runner.basic = 9999;
+  const [vallet, ally, near, far] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 9999;
   Object.assign(vallet, { x: 0, z: -28, rage: 100 });
   Object.assign(ally, { x: -6, z: -28 });
   Object.assign(near, { x: 0, z: -25 });
@@ -874,8 +874,8 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const match = new RaidMatch(['flare', 'hammer', 'alice', 'longshot']);
-  for (const runner of match.runners) Object.assign(runner, { basic: 999, z: -20 });
-  const [caster, ally, inner, outer] = match.runners;
+  for (const runner of match.combatants) Object.assign(runner, { basic: 999, z: -20 });
+  const [caster, ally, inner, outer] = match.combatants;
   caster.x = 0;
   ally.x = -2;
   const { radius } = match.skillRange(0, 1);
@@ -920,7 +920,7 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   // while it grew, and now falls behind with the road.
   const sinceCast = match.tick - cue.tick;
   assert.equal(ground.position.z, raidGroundPointAfter(cue.to, sinceCast - burstLeadTicks).z);
-  assert.ok(ground.position.z < match.runners[0].z);
+  assert.ok(ground.position.z < match.combatants[0].z);
   assert.ok(ground.visibility < firstOpacity);
   assert.ok(
     motes().every(
@@ -955,8 +955,8 @@ test('Froze R spreads a pale ground light up to its recorded radius', (t) => {
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['froze', 'hammer', 'flare', 'longshot']);
-  for (const runner of match.runners) Object.assign(runner, { x: 0, basic: 999 });
-  const [froze, , inside, outside] = match.runners;
+  for (const runner of match.combatants) Object.assign(runner, { x: 0, basic: 999 });
+  const [froze, , inside, outside] = match.combatants;
   Object.assign(froze, { z: -24, rage: 100 });
   inside.z = -18.1;
   outside.z = -17.9;
@@ -984,8 +984,8 @@ test('Theresa R distinguishes the cast column from its later healing and damage 
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['theresa', 'hammer', 'flare', 'longshot']);
-  for (const runner of match.runners) Object.assign(runner, { x: 0, z: -25, basic: 999 });
-  const [theresa, ally, enemy, outside] = match.runners;
+  for (const runner of match.combatants) Object.assign(runner, { x: 0, z: -25, basic: 999 });
+  const [theresa, ally, enemy, outside] = match.combatants;
   theresa.rage = 100;
   ally.hp -= 40;
   enemy.z += 2;
@@ -1026,10 +1026,10 @@ test('Vallet E reads the same skill footprint for damage and FX on moving and st
     [raid, 2, 3, raidGroundPointAfter],
     [practice.match, 1, 2, undefined],
   ]) {
-    const [caster] = match.runners;
-    for (const actor of match.runners) actor.basic = 999;
-    Object.assign(match.runners[inner], { x: caster.x + radius - 0.1, z: caster.z });
-    Object.assign(match.runners[outer], { x: caster.x - radius - 0.1, z: caster.z });
+    const [caster] = match.combatants;
+    for (const actor of match.combatants) actor.basic = 999;
+    Object.assign(match.combatants[inner], { x: caster.x + radius - 0.1, z: caster.z });
+    Object.assign(match.combatants[outer], { x: caster.x - radius - 0.1, z: caster.z });
     assert.equal(match.skillRange(0, 2).radius, radius);
     assert.ok(match.cast(0, 2));
     assert.ok(match.cast(0, 2));
@@ -1059,8 +1059,8 @@ test('Drizz E expands a violet landing shockwave within its damage and slow boun
   const scene = new Scene(engine);
   const draw = createCombatEffects(scene);
   const { match } = new HeroPractice('drizz');
-  const [caster, near, outside] = match.runners;
-  for (const actor of match.runners) actor.basic = 999;
+  const [caster, near, outside] = match.combatants;
+  for (const actor of match.combatants) actor.basic = 999;
   const { radius } = match.skillRange(0, 2);
   assert.equal(radius, 3);
   Object.assign(near, { x: caster.x + radius - 0.1, z: caster.z });
@@ -1093,7 +1093,7 @@ test('Hof R draws a separate world-anchored blast using its deployment radius', 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const { match, runner } = new HeroPractice('hof');
+  const { match, combatant: runner } = new HeroPractice('hof');
   const origin = { x: 0, z: 3 };
   assert.ok(match.cast(0, 0, origin));
   const { range, radius, areaCenter } = match.skillRange(0, 3);
@@ -1123,11 +1123,11 @@ test('Hammer E shows its damage boundary in both raid and practice', (t) => {
   ]) {
     const scene = new Scene(engine);
     const draw = createCombatEffects(scene);
-    const [caster] = match.runners;
+    const [caster] = match.combatants;
     const { radius } = match.previewSkill(0, 2, null);
-    for (const runner of match.runners) runner.basic = 999;
-    Object.assign(match.runners[inside], { x: caster.x + radius - 0.05, z: caster.z });
-    Object.assign(match.runners[outside], { x: caster.x - radius - 0.05, z: caster.z });
+    for (const runner of match.combatants) runner.basic = 999;
+    Object.assign(match.combatants[inside], { x: caster.x + radius - 0.05, z: caster.z });
+    Object.assign(match.combatants[outside], { x: caster.x - radius - 0.05, z: caster.z });
     assert.ok(match.cast(0, 2));
     assert.equal(caster.spin.radius, radius);
     for (let tick = 0; tick < caster.spin.interval; tick++) match.step();
@@ -1150,9 +1150,9 @@ test('Flare Q draws the splash at the actual projectile contact and keeps its ra
   const scene = new Scene(engine);
   const draw = createCombatEffects(scene);
   const { match } = new HeroPractice('flare');
-  for (const actor of match.runners) actor.basic = 999;
-  Object.assign(match.runners[2], { x: 1.25, z: 2.25 });
-  Object.assign(match.runners[3], { x: -1.75, z: 2.25 });
+  for (const actor of match.combatants) actor.basic = 999;
+  Object.assign(match.combatants[2], { x: 1.25, z: 2.25 });
+  Object.assign(match.combatants[3], { x: -1.75, z: 2.25 });
   const { radius } = match.skillRange(0, 0);
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   draw(match, 0);
@@ -1184,11 +1184,11 @@ test('an incoming orb keeps its shape at first contact, then its pooled mesh swi
     ['flare', 'Flare fireball'],
   ]) {
     const match = new RaidMatch(['hammer', 'hof', hero, 'jade']);
-    const [target, , caster] = match.runners;
+    const [target, , caster] = match.combatants;
     target.x = caster.x - 1.12;
     target.z = caster.z;
     target.stunned = 2;
-    for (const runner of match.runners) runner.basic = 999;
+    for (const runner of match.combatants) runner.basic = 999;
     assert.ok(match.cast(caster.slot, 0, { dx: -1, dz: 0 }));
     const release = match.actions.at(-1).releaseTick;
     while (match.tick < release) match.step();
@@ -1242,7 +1242,7 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
     draw = createRaidEffects(scene),
     match = new RaidMatch('longshot');
   const point = { x: 2, z: 3 };
-  for (const runner of match.runners) runner.basic = 1000;
+  for (const runner of match.combatants) runner.basic = 1000;
   assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
   assert.ok(match.cast(0, 1, point));
   const radius = match.skillRange(0, 1).radius;
@@ -1345,7 +1345,7 @@ test('survival uses the shared rain effect at its fixed ground position', (t) =>
 test('Arrow Rain first damages on landing and pulses four times in the same footprint', () => {
   const { match } = new HeroPractice('longshot');
   const center = { x: 0, z: 4 };
-  const [, inside, outside] = match.runners;
+  const [, inside, outside] = match.combatants;
   Object.assign(inside, { x: 2.9, z: center.z });
   Object.assign(outside, { x: 3.1, z: center.z });
   assert.ok(match.cast(0, 1, center));
@@ -1419,7 +1419,7 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   draw(practice.match, 0);
   const basic = scene.getMeshByName('Longshot basic arrow');
   const basicSpeed = practice.match.homingShots[0].metersPerTick;
-  practice.runner.basic = 0;
+  practice.combatant.basic = 0;
   practice.step({ ...input, skill: 'r', skillTarget: 2 });
   const cue = practice.action;
   draw(practice.match, 0);
@@ -1505,7 +1505,7 @@ test('an interrupted Longshot charge clears its wind without a release burst', (
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['longshot', 'theresa', 'flare', 'jade']);
-  const [caster, , target] = match.runners;
+  const [caster, , target] = match.combatants;
   Object.assign(caster, { x: 0, z: -10, rage: 100 });
   Object.assign(target, { x: 0, z: -4 });
   assert.ok(match.cast(0, 3, target.slot));
@@ -1528,10 +1528,10 @@ test('Ignite marks one target, flashes separately from periodic damage, and clea
   const scene = new Scene(engine),
     draw = createRaidEffects(scene);
   const match = new RaidMatch(['flare', 'hammer', 'hammer', 'jade']);
-  for (const r of match.runners) r.basic = 1000;
-  const target = match.runners[2];
-  target.x = match.runners[0].x;
-  target.z = match.runners[0].z + 2;
+  for (const r of match.combatants) r.basic = 1000;
+  const target = match.combatants[2];
+  target.x = match.combatants[0].x;
+  target.z = match.combatants[0].z + 2;
   assert.equal(match.skillRange(0, 2).range, 10);
   assert.ok(match.cast(0, 2, 2));
   draw(match, 0);
@@ -1579,8 +1579,8 @@ test('Fire Pillar warns at its full radius, then hits the current occupants once
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch(['flare', 'hammer', 'hammer', 'jade']);
-  const [caster, , enters, leaves] = match.runners;
-  for (const runner of match.runners) runner.basic = 1000;
+  const [caster, , enters, leaves] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 1000;
   Object.assign(caster, { x: 0, z: -5, rage: 100 });
   const point = { x: 0, z: 0 };
   Object.assign(enters, { x: 0, z: -11 });
@@ -1643,7 +1643,7 @@ test('Dark Blades follows the moving caster, layers two cuts and finishes with t
   const scene = new Scene(engine),
     draw = createRaidEffects(scene),
     match = new RaidMatch('kali');
-  const r = match.runners[0];
+  const r = match.combatants[0];
   r.rage = 100;
   assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
   for (const tick of [5, 21, 28]) {
@@ -1685,17 +1685,17 @@ test('Full Moon keeps its damage boundary on the runner with either weapon effec
         mesh.material?.name === 'kaiken rim ink',
     );
     assert.ok(ring);
-    assert.equal(ring.position.x, match.runners[0].x);
-    assert.equal(ring.position.z, match.runners[0].z);
+    assert.equal(ring.position.x, match.combatants[0].x);
+    assert.equal(ring.position.z, match.combatants[0].z);
     assert.equal(ring.position.z, spin.to.z);
     hasWeapon = true;
     draw(match, 0.5);
     assert.ok(ring.isEnabled());
     assert.equal(ring.scaling.x, spin.footprint.radius);
     hasWeapon = false;
-    if (age === 5) match.runners[0].x += 0.25;
+    if (age === 5) match.combatants[0].x += 0.25;
     if (age === 8) {
-      match.runners[0].stunned = 1;
+      match.combatants[0].stunned = 1;
       draw(match, 0.5);
       assert.ok(!ring.isEnabled());
     }
@@ -1711,9 +1711,9 @@ test('Hammer slam follows the authored downswing; a completed impact stays on it
   const scene = new Scene(engine),
     draw = createRaidEffects(scene);
   const match = new RaidMatch('hammer');
-  const hammer = match.runners[0],
-    enemy = match.runners[2];
-  for (const r of match.runners) r.basic = 999;
+  const hammer = match.combatants[0],
+    enemy = match.combatants[2];
+  for (const r of match.combatants) r.basic = 999;
   enemy.x = hammer.x;
   enemy.z = hammer.z;
   const hp = enemy.hp;
@@ -1769,8 +1769,8 @@ test('losing a Hammer swing during wind-up suppresses its cosmetic burst', (t) =
   // A skill pressed during the swing's cast time waits for it instead of cancelling it
   // (docs/architecture/SKILL-INPUT.md), so only a knockout loses the swing.
   const match = new RaidMatch('hammer'),
-    hammer = match.runners[0];
-  for (const r of match.runners) r.basic = 999;
+    hammer = match.combatants[0];
+  for (const r of match.combatants) r.basic = 999;
   assert.ok(match.cast(0, 0));
   for (let i = 0; i < 6; i++) match.step();
   hammer.deaths = 1;
@@ -1790,9 +1790,9 @@ test('Hammer landing and melee effects appear on the authoritative impact tick',
   const scene = new Scene(engine),
     draw = createRaidEffects(scene);
   const match = new RaidMatch('hammer');
-  for (const r of match.runners) r.basic = 999;
+  for (const r of match.combatants) r.basic = 999;
   assert.ok(match.cast(0, 1, { x: 0, z: 1 }));
-  while (match.runners[0].leap.elapsed < RAID_LEAP_TICKS - 1) match.step();
+  while (match.combatants[0].leap.elapsed < RAID_LEAP_TICKS - 1) match.step();
   const part = (name) => scene.meshes.find((m) => m.name === name && m.isEnabled());
   draw(match, 0.99);
   assert.ok(!part('ground pulse ring'));
@@ -1812,8 +1812,8 @@ test('Hammer landing and melee effects appear on the authoritative impact tick',
     ['kaiken', 6],
   ]) {
     const melee = new RaidMatch(hero);
-    for (const r of melee.runners) r.basic = 999;
-    const [caster, , target] = melee.runners;
+    for (const r of melee.combatants) r.basic = 999;
+    const [caster, , target] = melee.combatants;
     target.x = caster.x;
     target.z = caster.z + 1;
     caster.basic = 0;
@@ -1841,8 +1841,8 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
     scene.meshes.find((mesh) => mesh.name === 'ground pulse ring' && mesh.isEnabled());
   const cracks = () => scene.getMeshByName('ground pulse cracks');
   const match = new RaidMatch('vallet');
-  const [runner, , target] = match.runners;
-  for (const pawn of match.runners) pawn.basic = 99;
+  const [runner, , target] = match.combatants;
+  for (const pawn of match.combatants) pawn.basic = 99;
   Object.assign(runner, { x: 0, z: 5 });
   Object.assign(target, { x: 0, z: 7, stunned: 29 });
   assert.ok(match.cast(0, 2));
@@ -1881,7 +1881,7 @@ test('Magnus shield Q hits along the charge at half-second intervals with contac
   const scene = new Scene(engine);
   const draw = createCombatEffects(scene);
   const { match } = new HeroPractice('magnus');
-  const [magnus, near, outside, ...other] = match.runners;
+  const [magnus, near, outside, ...other] = match.combatants;
   for (const runner of other) Object.assign(runner, { x: -12, z: -12 });
   assert.ok(match.cast(0, 3));
   for (let i = 0; i < match.tickRate; i++) match.step(-1);
@@ -1917,9 +1917,9 @@ test('an interrupted targeted dash produces no arrival flash or contact damage',
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const match = new RaidMatch('theresa');
-  const [runner, , target] = match.runners;
+  const [runner, , target] = match.combatants;
   Object.assign(target, { x: runner.x, z: runner.z + 3 });
-  for (const pawn of match.runners) pawn.basic = 99;
+  for (const pawn of match.combatants) pawn.basic = 99;
   assert.ok(match.cast(0, 1, target.slot));
   match.step();
   runner.stunned = 5;
@@ -1938,7 +1938,7 @@ test('Chain Slash draws the frontal sector at its cast-time reach even after a l
   const match = new RaidMatch('rildin');
   assert.ok(match.cast(0, 0));
   const slash = match.actions[0];
-  match.runners[0].rage = 100;
+  match.combatants[0].rage = 100;
   assert.ok(match.cast(0, 3));
   assert.equal(match.previewSkill(0, 0, null).radius, 6.5);
   assert.deepEqual(slash.footprint, { radius: 5, halfAngle: Math.PI / 4 });
@@ -2167,7 +2167,7 @@ test('advancing lightning shows each launch and flashes on its current road tile
     [15, 'pillar', RAID_LIGHTNING.advancingHalfWaveDelay],
   ]) {
     const boss = new RaidBoss();
-    const runners = new RaidMatch().runners;
+    const combatants = new RaidMatch().combatants;
     const start = firstWarningTick + turn * attackIntervalTicks;
     const { windup } = RAID_COUNTERS[kind];
     const ticksPerRow = raidElectricRowStepTicks(kind);
@@ -2177,7 +2177,7 @@ test('advancing lightning shows each launch and flashes on its current road tile
     for (let offset = 0; offset <= lastSample; offset++) {
       boss.step(
         start + offset,
-        runners,
+        combatants,
         () => 0,
         () => {},
       );
@@ -2215,7 +2215,7 @@ test('persistent ground rings and sigils stay on the same road tile between tick
   while (match.tick < 38) match.step();
   const aim = { x: 0.8, z: 7 };
   const roadZ = aim.z + raidRoadTravel(match.tick);
-  const casters = match.runners.filter((runner) => runner.hero !== 'hammer');
+  const casters = match.combatants.filter((runner) => runner.hero !== 'hammer');
   for (const caster of casters)
     assert.ok(match.cast(caster.slot, caster.hero === 'freesia' ? 0 : 1, aim));
   for (const now of [38, 38.5, 38.5, 40, 53, 66, 67, 68]) {

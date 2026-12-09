@@ -14,7 +14,7 @@ export interface RaidPlayer {
 function cast(match: RaidMatch, slot: number, aim: RaidCastInput) {
   const { skill } = aim;
   if ('repeat' in aim) return match.repeatCast(slot, skill);
-  const caster = match.runners[slot];
+  const caster = match.combatants[slot];
   if (!caster) return false;
   const kind = raidAimKind(caster.hero, skill);
   if ('dx' in aim)
@@ -45,7 +45,7 @@ export function createRaidFeature(match: RaidMatch): GameFeature<RaidPlayer, Rai
   const handle =
     (action: RaidCommandName): CommandHandler<RaidPlayer, RaidCommand> =>
     ({ slot }, payload) => {
-      const command = readRaidCommand(action, payload, match.runners.length);
+      const command = readRaidCommand(action, payload, match.combatants.length);
       return command && applyRaidCommand(match, slot, command)
         ? { ok: true, event: command }
         : { ok: false, error: 'raid.unavailable' };

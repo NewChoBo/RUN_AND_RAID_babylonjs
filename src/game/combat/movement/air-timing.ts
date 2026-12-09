@@ -20,18 +20,18 @@ export function combatAirMovementAt(tickRate: number) {
   return movement;
 }
 
-export function isAirborne(runner: Pick<CombatantView, 'jumping' | 'leap' | 'air'>) {
-  return !!(runner.jumping || runner.leap || runner.air);
+export function isAirborne(combatant: Pick<CombatantView, 'jumping' | 'leap' | 'air'>) {
+  return !!(combatant.jumping || combatant.leap || combatant.air);
 }
 
 /** A forced launch or an active hero skill may replace the ordinary jump duration. */
 export function activeJumpTicks(
-  runner: Pick<CombatantView, 'tickRate' | 'launchDuration' | 'heroView'>,
+  combatant: Pick<CombatantView, 'tickRate' | 'launchDuration' | 'heroView'>,
 ) {
-  const { escapeTicks, escapeDurationTicks } = runner.heroView;
+  const { escapeTicks, escapeDurationTicks } = combatant.heroView;
   return (
-    runner.launchDuration ||
+    combatant.launchDuration ||
     (escapeTicks ? escapeDurationTicks : undefined) ||
-    standardJumpTicks(runner.tickRate)
+    standardJumpTicks(combatant.tickRate)
   );
 }

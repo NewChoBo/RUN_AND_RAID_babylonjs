@@ -241,7 +241,7 @@ export function createRaidBattleFrames(
   }
   const canStepLocalBattle = () => !battle.match.result;
   function stepLocalBattle() {
-    const wasOut = battle.match.runners[battle.slot]!.respawn > 0;
+    const wasOut = battle.match.combatants[battle.slot]!.respawn > 0;
     const tutorialStep = battle.tutorial?.current;
     battle.solo!.step();
     if (battle.tutorial && battle.tutorial.current !== tutorialStep) {
@@ -253,7 +253,7 @@ export function createRaidBattleFrames(
       clock.resetTicks();
       return;
     }
-    if (wasOut && !battle.match.runners[battle.slot]!.respawn) input.move();
+    if (wasOut && !battle.match.combatants[battle.slot]!.respawn) input.move();
   }
 
   function renderFrame() {
@@ -289,7 +289,7 @@ export function createRaidBattleFrames(
       if (!battle.round) input.move();
     }
     const dt = elapsed / 1000;
-    const wasRespawning = battle.match.runners[battle.slot]!.respawn > 0;
+    const wasRespawning = battle.match.combatants[battle.slot]!.respawn > 0;
     const localSubtick = battle.round
       ? 0
       : clock.advance(dt, battle.match.tickRate, canStepLocalBattle, stepLocalBattle);
@@ -297,13 +297,13 @@ export function createRaidBattleFrames(
       finishMatch();
       return;
     }
-    const respawning = battle.match.runners[battle.slot]!.respawn > 0;
+    const respawning = battle.match.combatants[battle.slot]!.respawn > 0;
     if (battle.round) {
       if (onlineRespawning && !respawning) input.move();
       onlineRespawning = respawning;
     }
     const lostAim = aim.clearInterrupted();
-    const call = activeTeamCall(battle.match, battle.match.runners[battle.slot]!.team);
+    const call = activeTeamCall(battle.match, battle.match.combatants[battle.slot]!.team);
     if (
       call !== lastHudCall ||
       Math.floor(battle.match.tick / 3) !== Math.floor(lastHudTick / 3) ||
@@ -312,7 +312,7 @@ export function createRaidBattleFrames(
     ) {
       hud.update(battle.match, aim.keyboardSkill, battle.slot);
     } else if (battle.match.tick !== lastHudTick)
-      hud.updateCombatControls(battle.match.runners[battle.slot]!, aim.keyboardSkill);
+      hud.updateCombatControls(battle.match.combatants[battle.slot]!, aim.keyboardSkill);
     lastHudTick = battle.match.tick;
     lastHudCall = call;
     // Aim from this frame's ticks before drawing it. An aim measured from the last tick names a

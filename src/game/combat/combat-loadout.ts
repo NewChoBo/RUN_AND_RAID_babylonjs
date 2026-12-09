@@ -25,11 +25,11 @@ export interface CombatLoadout extends RageLoadout {
  * loadout grows that skill.
  */
 export function grownPower(
-  runner: { readonly stats: { readonly power: number }; readonly rageLoadout: CombatLoadout },
+  combatant: { readonly stats: { readonly power: number }; readonly rageLoadout: CombatLoadout },
   skill: number | undefined,
 ) {
-  const grown = skill === undefined ? 0 : (runner.rageLoadout.skillPowerPercent?.[skill] ?? 0);
-  return grown ? runner.stats.power * (1 + grown / 100) : runner.stats.power;
+  const grown = skill === undefined ? 0 : (combatant.rageLoadout.skillPowerPercent?.[skill] ?? 0);
+  return grown ? combatant.stats.power * (1 + grown / 100) : combatant.stats.power;
 }
 
 export interface CombatModifiers extends DefenseModifiers {

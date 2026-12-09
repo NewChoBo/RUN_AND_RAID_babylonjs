@@ -63,7 +63,7 @@ export function createHammerSpinTrail(scene: Scene, roughness: number) {
   data.uvs = uvs;
   data.applyToMesh(mesh, true);
 
-  // Store caster-relative positions so moving the runner doesn't stretch the rings down the road.
+  // Store caster-relative positions so moving the combatant doesn't stretch the rings down the road.
   const history = Array.from({ length: trailTicks * 2 + 2 }, () => ({
     at: 0,
     angle: 0,

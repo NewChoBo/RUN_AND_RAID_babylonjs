@@ -25,9 +25,9 @@ test('the zone waits, shrinks in match ticks and can eliminate the last opposing
   assert.equal(game.safeRadius(90), 1);
   for (let i = 0; i < 89; i++) game.step([]);
   assert.equal(game.match.result, null);
-  assert.equal(game.match.runners[3].hp, 0);
+  assert.equal(game.match.combatants[3].hp, 0);
   game.step([]);
-  assert.equal(game.match.runners[1].hp, game.match.runners[1].stats.hp);
+  assert.equal(game.match.combatants[1].hp, game.match.combatants[1].stats.hp);
   assert.deepEqual(game.match.result, { reason: 'last-standing', winner: 7 });
 });
 test('eliminated solo players stay out and simultaneous final eliminations draw', () => {
@@ -37,8 +37,8 @@ test('eliminated solo players stay out and simultaneous final eliminations draw'
   });
   game.match.strikeFromArena(0, 9999);
   for (let i = 0; i < 120; i++) game.step([]);
-  assert.equal(game.match.runners[0].hp, 0);
-  assert.ok(game.match.runners[0].respawn);
+  assert.equal(game.match.combatants[0].hp, 0);
+  assert.ok(game.match.combatants[0].respawn);
   game.match.strikeFromArena(1, 9999);
   game.match.strikeFromArena(2, 9999);
   game.step([]);

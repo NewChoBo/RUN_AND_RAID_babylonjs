@@ -3,8 +3,8 @@ import { actionLocked } from '../crowd-control.ts';
 import type { Combatant, CombatantView } from '../combat-state.ts';
 import { combatAirMovementAt } from '../combatant-height.ts';
 
-export const isJetFiring = (runner: CombatantView) =>
-  runner[PAWN_JUMP_BEHAVIOR]?.isFiring?.(runner) ?? false;
+export const isJetFiring = (combatant: CombatantView) =>
+  combatant[PAWN_JUMP_BEHAVIOR]?.isFiring?.(combatant) ?? false;
 
 export function hasAirJump(r: CombatantView) {
   return !!r[PAWN_JUMP_BEHAVIOR]?.canAirJump?.(r);

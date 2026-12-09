@@ -18,7 +18,10 @@ import type { Skill } from '#game/combat/combat-state.ts';
  * sounds stage by stage (docs/architecture/AUDIO.md), and the shared synthesized clips where a
  * hero has none adopted. Random values (pitch, voice chance) come from the host.
  */
-export type CombatSoundView = Pick<CombatMatch, 'tick' | 'actions' | 'runners' | 'healthChanges'> &
+export type CombatSoundView = Pick<
+  CombatMatch,
+  'tick' | 'actions' | 'combatants' | 'healthChanges'
+> &
   Partial<Pick<CombatMatch, 'areaImpacts' | 'knockouts'>>;
 
 export interface SoundRequest {
@@ -111,14 +114,14 @@ export function createCombatSounds(tickRate: number, random: () => number) {
   function collect(view: CombatSoundView, slot: number, emit: boolean) {
     const out: SoundRequest[] = [];
     const { tick } = view;
-    const listener = view.runners[slot];
+    const listener = view.combatants[slot];
     const seconds = (ticks: number) => ticks / tickRate;
     const late = (at: number) => !emit || seconds(tick - at) > lateSeconds;
     /** Role and distance from the listener: their own sounds stay whole. */
     function heard(source: number | null, at: { x: number; z: number } | undefined, range: number) {
       if (source === slot) return 1;
-      const runner = source === null ? undefined : view.runners[source];
-      const role = runner && listener && runner.team === listener.team ? 0.55 : 0.85;
+      const combatant = source === null ? undefined : view.combatants[source];
+      const role = combatant && listener && combatant.team === listener.team ? 0.55 : 0.85;
       if (!listener || !at || !Number.isFinite(listener.x)) return role;
       return role * falloff(Math.hypot(at.x - listener.x, at.z - listener.z), range);
     }
@@ -161,7 +164,7 @@ export function createCombatSounds(tickRate: number, random: () => number) {
 
     // --- Casts: every stage of a cast is heard once, at its own tick. -------------------------
     for (const action of view.actions) {
-      const owner = view.runners[action.slot];
+      const owner = view.combatants[action.slot];
       const profile = heroSounds(action.hero);
       let state = actions.get(action);
       if (!state) {
@@ -252,28 +255,28 @@ export function createCombatSounds(tickRate: number, random: () => number) {
     }
 
     // --- Leaps, area events and hero cues. ------------------------------------------------------
-    for (const runner of view.runners) {
-      const profile = heroSounds(runner.hero);
-      const leap = runner.leap;
+    for (const combatant of view.combatants) {
+      const profile = heroSounds(combatant.hero);
+      const leap = combatant.leap;
       if (leap && !seen.has(leap)) {
         seen.add(leap);
         if (emit && seconds(leap.elapsed) <= lateSeconds) {
           const sounds = skillSounds(
             profile,
-            Boolean(runner.heroView.shieldMode),
+            Boolean(combatant.heroView.shieldMode),
             slotKeys[leap.skill],
           );
-          play(sounds?.leap, takeLevel * heard(runner.slot, runner, 18), 0.025);
+          play(sounds?.leap, takeLevel * heard(combatant.slot, combatant, 18), 0.025);
         }
       }
-      for (const cue of runner.heroView.soundCues ?? []) {
+      for (const cue of combatant.heroView.soundCues ?? []) {
         if (seen.has(cue) || cue.tick > tick) continue;
         seen.add(cue);
         if (late(cue.tick)) continue;
         const sound = profile?.cues?.[cue.clip];
         if (adoptedIn(sound))
-          play(sound, takeLevel * 0.7 * heard(runner.slot, runner, 18), 0.05, cue.clip);
-        else out.push({ clip: cue.clip, volume: runner.slot === slot ? 0.28 : 0.14 });
+          play(sound, takeLevel * 0.7 * heard(combatant.slot, combatant, 18), 0.05, cue.clip);
+        else out.push({ clip: cue.clip, volume: combatant.slot === slot ? 0.28 : 0.14 });
       }
     }
     const areas = new Set<string>();
@@ -283,10 +286,10 @@ export function createCombatSounds(tickRate: number, random: () => number) {
       const key = `${area.slot}:${area.skill}:${area.tick}`;
       if (late(area.tick) || areas.has(key)) continue;
       areas.add(key);
-      const runner = view.runners[area.slot];
+      const combatant = view.combatants[area.slot];
       const sounds = skillSounds(
-        heroSounds(runner?.hero),
-        Boolean(runner?.heroView.shieldMode),
+        heroSounds(combatant?.hero),
+        Boolean(combatant?.heroView.shieldMode),
         slotKeys[area.skill],
       );
       play(
@@ -318,11 +321,11 @@ export function createCombatSounds(tickRate: number, random: () => number) {
       if (
         (change.displayTick !== undefined &&
           typeof change.target === 'number' &&
-          view.runners[change.target]?.respawn) ||
+          view.combatants[change.target]?.respawn) ||
         late(displayTick)
       )
         continue;
-      const attacker = change.from === null ? undefined : view.runners[change.from];
+      const attacker = change.from === null ? undefined : view.combatants[change.from];
       const sounds = skillSounds(
         heroSounds(attacker?.hero),
         Boolean(attacker?.heroView.shieldMode),

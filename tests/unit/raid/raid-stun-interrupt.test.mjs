@@ -6,7 +6,7 @@ import { stun as stunEffect } from '../../../src/game/raid/combat/raid-control.t
 
 function battle(hero, opponent = 'flare') {
   const match = new RaidMatch([hero, 'alice', opponent, 'jade']);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   const step = (ticks) => {
     for (let i = 0; i < ticks; i++) match.step();
@@ -21,8 +21,8 @@ function battle(hero, opponent = 'flare') {
     });
     step(1);
   };
-  const caster = match.runners[0];
-  return { match, caster, attacker: match.runners[2], step, stun };
+  const caster = match.combatants[0];
+  return { match, caster, attacker: match.combatants[2], step, stun };
 }
 
 test('a stun interrupts Emergency Escape at its current height without the landing blast', () => {

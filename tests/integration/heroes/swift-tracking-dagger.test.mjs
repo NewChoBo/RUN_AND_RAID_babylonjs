@@ -9,7 +9,7 @@ import { createSwiftDaggerFx } from '../../../src/platform/browser/babylon/effec
 
 function practice() {
   const match = new RaidMatch(['swift', 'rime', 'rildin', 'rime']);
-  for (const [slot, r] of match.runners.entries())
+  for (const [slot, r] of match.combatants.entries())
     Object.assign(r, { basic: 1000, brake: 0.4, x: slot % 2 ? 2 : 0, z: slot < 2 ? 0 : 7 });
   return match;
 }
@@ -20,7 +20,7 @@ function step(match, ticks) {
 
 test('the archived runner with a borrowed kit keeps its instant mark', () => {
   const match = new RaidMatch(['silurian', 'rime', 'rildin', 'kali']);
-  const [caster, , enemy] = match.runners;
+  const [caster, , enemy] = match.combatants;
   Object.assign(caster, { x: 0, z: 0 });
   Object.assign(enemy, { x: 0, z: 7 });
   assert.ok(match.cast(0, 2, 2));
@@ -31,7 +31,7 @@ test('the archived runner with a borrowed kit keeps its instant mark', () => {
 
 test('tracking dagger follows only the selected target and starts the five-second mark on impact', () => {
   const match = practice(),
-    [caster, , target, other] = match.runners;
+    [caster, , target, other] = match.combatants;
   assert.equal(match.cast(0, 2, 1), false);
   target.z = 13;
   assert.equal(match.cast(0, 2, 2), false);
@@ -66,7 +66,7 @@ test('tracking dagger follows only the selected target and starts the five-secon
 test('deflection, interruption during the throw and deaths leave no stray mark', () => {
   for (const outcome of ['block', 'windup', 'target knockout', 'caster knockout']) {
     const match = practice(),
-      [caster, , target] = match.runners;
+      [caster, , target] = match.combatants;
     assert.ok(match.cast(0, 2, 2));
     if (outcome === 'windup') caster.stunned = 3;
     else {
@@ -98,7 +98,7 @@ test('released dagger flies from the throwing hand and disappears at wagon impac
       raidEffectSpace.objectiveContact,
     );
   const match = practice(),
-    [caster] = match.runners;
+    [caster] = match.combatants;
   const rig = new TransformNode('swift facing', scene);
   const hand = new TransformNode('Bip001 L Hand', scene);
   hand.parent = rig;

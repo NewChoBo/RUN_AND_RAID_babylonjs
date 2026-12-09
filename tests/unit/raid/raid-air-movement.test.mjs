@@ -16,10 +16,10 @@ const JET_CAPACITY = hofTuning.jet.capacity;
 
 function practice(hero) {
   const match = new RaidMatch(hero);
-  for (const r of match.runners) r.basic = 1000;
+  for (const r of match.combatants) r.basic = 1000;
   return {
     match,
-    r: match.runners[0],
+    r: match.combatants[0],
     step(n) {
       for (let i = 0; i < n; i++) match.step();
     },
@@ -192,13 +192,13 @@ test('host and peer replay held jet, release and both jump presses on the same t
       assert.ok(host.enqueue(1, { seq: tick + 1, action: 'jump', payload: tick !== 18 }));
     assert.ok(peer.replay(JSON.parse(JSON.stringify(host.advance(1)))));
     for (const slot of [0, 2]) {
-      const a = host.match.runners[slot],
-        b = peer.match.runners[slot];
+      const a = host.match.combatants[slot],
+        b = peer.match.combatants[slot];
       assert.deepEqual(a.air, b.air);
       assert.equal(a.jetFuel, b.jetFuel);
     }
-    if (tick === 17) assert.ok(host.match.runners[0].jetFuel < JET_CAPACITY);
-    if (tick === 12) assert.ok(host.match.runners[2].air.second);
+    if (tick === 17) assert.ok(host.match.combatants[0].jetFuel < JET_CAPACITY);
+    if (tick === 12) assert.ok(host.match.combatants[2].air.second);
   }
 });
 

@@ -37,9 +37,9 @@ interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   readonly castRecoveryTicks?: number;
   readonly requiresJump?: true;
   /** Ordinary skills can only start on the ground. This opt-in permits a use or recast in the air. */
-  readonly allowsAirCast?: true | ((runner: CombatantView) => boolean);
+  readonly allowsAirCast?: true | ((combatant: CombatantView) => boolean);
   readonly noRageCost?: true;
-  readonly available?: (runner: CombatantView) => boolean;
+  readonly available?: (combatant: CombatantView) => boolean;
   /** Additional caster travel, for attacks with recoil, a charge or a backstep. */
   readonly selfDash?: (read: CombatRead, cast: ResolvedCast) => SelfDash | undefined;
   readonly origin?: (read: CombatRead) => CombatPoint;
@@ -94,7 +94,7 @@ export interface AllyTargetSkill extends TargetSkill {
 export interface GroundSkill<
   A extends FieldAttack | NonAttacking = FieldAttack | NonAttacking,
 > extends RangedSkill<'field', A> {
-  /** Persistent installations occupy the same ground as runners. */
+  /** Persistent installations occupy the same ground as combatants. */
   readonly placement?: 'walkable';
 }
 

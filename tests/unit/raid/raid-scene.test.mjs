@@ -103,7 +103,7 @@ test('a runner is a stand-in body until its model loads, then a posed node of th
   assert.equal(kinds(first.frame, 'shape').length, 4);
   assert.equal(kinds(first.frame, 'ring').length, 4);
   assert.equal(kinds(first.frame, 'bar').length, 4);
-  assert.ok(first.state.runners.every((mark) => mark.node === undefined && !mark.animated));
+  assert.ok(first.state.combatants.every((mark) => mark.node === undefined && !mark.animated));
 
   await load();
   match.move(0, 0.5, 0);
@@ -112,22 +112,22 @@ test('a runner is a stand-in body until its model loads, then a posed node of th
   assert.equal(asked.length, 3, 'a held model is not asked for again');
   assert.deepEqual(
     frame.nodes.map(({ id, model }) => [id, model]),
-    match.runners.map(({ slot, hero }) => [slot, raidHeroModel(hero)]),
+    match.combatants.map(({ slot, hero }) => [slot, raidHeroModel(hero)]),
   );
   assert.equal(kinds(frame, 'shape').length, 0);
   for (const node of frame.nodes) {
     assert.ok(node.pose?.length, 'a loaded runner is posed in its first frame');
-    assert.deepEqual(node.position, state.runners[node.id].position);
-    assert.equal(node.yaw, state.runners[node.id].yaw);
+    assert.deepEqual(node.position, state.combatants[node.id].position);
+    assert.equal(node.yaw, state.combatants[node.id].yaw);
   }
   // The bar of a model with its own size sits over its measured head.
   const [bar] = kinds(frame, 'bar');
   assert.ok(Math.abs(bar.anchor.y - (box.head + 0.26)) < 1e-9);
   assert.equal(state.barHeight(0), box.head + 0.26);
   // The cursor picks a box as tall as the model.
-  assert.equal(state.runners[0].box.head, box.head);
-  assert.equal(state.runners[0].ally, true);
-  assert.equal(state.runners[2].ally, false);
+  assert.equal(state.combatants[0].box.head, box.head);
+  assert.equal(state.combatants[0].ally, true);
+  assert.equal(state.combatants[2].ally, false);
 });
 
 test('the local ring, team rings and basic reach are told apart, and an aim replaces the reach', async () => {
@@ -144,7 +144,7 @@ test('the local ring, team rings and basic reach are told apart, and an aim repl
   const reach = kinds(frame, 'polyline');
   assert.equal(reach.length, 1);
   const [origin] = reach[0].points;
-  assert.deepEqual([origin.x, origin.z], [match.runners[0].x, match.runners[0].z]);
+  assert.deepEqual([origin.x, origin.z], [match.combatants[0].x, match.combatants[0].z]);
   assert.deepEqual(reach[0].points.at(-1), origin);
 
   const aim = match.previewSkill(0, 1, { x: 1, z: 6 });
@@ -196,7 +196,7 @@ test('a model that fails to load is asked for again with the next match or when 
   await load([raidHeroModel('rend')]);
   const failed = scene.frame(present(), null);
   assert.equal(failed.frame.nodes.length, 3);
-  assert.equal(failed.state.runners[1].node, undefined);
+  assert.equal(failed.state.combatants[1].node, undefined);
   assert.equal(asked.length, 4, 'the same match does not ask again');
 
   const retry = scene.prepare('rend');

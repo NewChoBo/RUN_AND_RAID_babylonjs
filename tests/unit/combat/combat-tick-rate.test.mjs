@@ -35,7 +35,7 @@ test('cooldowns and measured attack frames keep their duration at higher rates',
 
 test('raid crowd control keeps delayed slows and stagger protection on the match clock', () => {
   for (const rate of rates) {
-    const [runner] = new RaidMatch('hammer').runners;
+    const [runner] = new RaidMatch('hammer').combatants;
     applyCrowdControl(runner, [slow(60, 40, 15), stagger(12)], 8, 1, rate);
     close(runner.slows[0].ticks / rate, 2);
     close(runner.slows[0].delay / rate, 0.5);
@@ -71,7 +71,7 @@ test('the common combat clock has one immutable rate per instance', () => {
 test('jump duration, peak height, jet fuel and respawn windows preserve their real-time units', () => {
   for (const tickRate of [...rates, 45]) {
     const {
-      runners: [runner, jetRunner],
+      combatants: [runner, jetRunner],
     } = createRaidRunnerRoster(['hammer', 'hof'], [], undefined, tickRate);
     assert.equal(startRaidJump(runner), true);
     const jumpTicks = standardJumpTicks(tickRate);
@@ -99,7 +99,7 @@ test('jump duration, peak height, jet fuel and respawn windows preserve their re
 
 test('Vallet E reports its actual jump duration and an active launch takes precedence', () => {
   const match = new RaidMatch(['vallet', 'hammer', 'alice', 'longshot']);
-  const [runner] = match.runners;
+  const [runner] = match.combatants;
   assert.ok(match.cast(0, 2));
   const duration = runner.tickRate * 2;
   assert.equal(runner.jumping, duration);
@@ -112,7 +112,7 @@ test('Vallet E reports its actual jump duration and an active launch takes prece
 
 test('ground movement and brake transitions use elapsed time at every tested rate', () => {
   function travel(tickRate) {
-    const [base] = new RaidMatch('hammer').runners;
+    const [base] = new RaidMatch('hammer').combatants;
     const runner = { ...base, x: 0, z: -4, side: 0.4, brake: 1, tickRate };
     let field = { x: 0, z: 0 };
     for (let i = 0; i < tickRate; i++) {

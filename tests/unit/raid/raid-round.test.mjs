@@ -68,8 +68,8 @@ test('aimed casts notify host and guest only once the host admits the cast', () 
   const slot = host.slot(7),
     enemy = host.slot(12);
   for (const { match } of [host, guest]) {
-    Object.assign(match.runners[slot], { x: 0, z: 6 });
-    Object.assign(match.runners[enemy], { x: 0, z: 7 });
+    Object.assign(match.combatants[slot], { x: 0, z: 6 });
+    Object.assign(match.combatants[enemy], { x: 0, z: 7 });
   }
   const request = (seq, target, aimId = 1) => ({
     seq,
@@ -98,7 +98,7 @@ test('aimed casts notify host and guest only once the host admits the cast', () 
   assert.deepEqual(guestCasts, hostCasts);
 
   const waitForReady = () => {
-    while (host.match.runners[slot].cooldowns[0] > 0) assert.ok(guest.replay(host.advance(1)));
+    while (host.match.combatants[slot].cooldowns[0] > 0) assert.ok(guest.replay(host.advance(1)));
   };
   waitForReady();
   assert.ok(host.enqueue(7, request(4, enemy)));
@@ -125,13 +125,13 @@ test('a cast sent before stun cannot fire on a delayed arrival after recovery', 
   const host = new RaidRound(seats),
     guest = new RaidRound(seats);
   const slot = host.slot(7);
-  const prior = host.match.runners[slot].castInterruptions;
+  const prior = host.match.combatants[slot].castInterruptions;
   const payload = { skill: 1, dx: 1, dz: 0 };
   for (const { match } of [host, guest])
-    applyCrowdControl(match.runners[slot], [stun(2)], match.tick, null);
+    applyCrowdControl(match.combatants[slot], [stun(2)], match.tick, null);
   assert.ok(guest.replay(host.advance(2)));
-  assert.equal(host.match.runners[slot].stunned, 0);
-  const current = host.match.runners[slot].castInterruptions;
+  assert.equal(host.match.combatants[slot].stunned, 0);
+  const current = host.match.combatants[slot].castInterruptions;
   assert.equal(current, prior + 1);
   assert.ok(
     host.enqueue(7, { seq: 1, aimId: 1, castInterruptions: prior, action: 'cast', payload }),
@@ -149,7 +149,7 @@ test('a cast sent before stun cannot fire on a delayed arrival after recovery', 
 test('countdown steering keeps the latest input per seat for the first tick', () => {
   const host = new RaidRound(players);
   const peer = new RaidRound(players);
-  const before = structuredClone(host.match.runners);
+  const before = structuredClone(host.match.combatants);
   const [first, second] = players;
   for (let seq = 1; seq <= 30; seq++) {
     assert.ok(
@@ -174,15 +174,15 @@ test('countdown steering keeps the latest input per seat for the first tick', ()
     false,
   );
   assert.equal(host.match.tick, 0);
-  assert.deepEqual(host.match.runners, before);
+  assert.deepEqual(host.match.combatants, before);
   const batch = host.advance(1);
   assert.equal(batch.frames[0].length, 2);
-  const moving = host.match.runners[host.slot(first.actor)];
+  const moving = host.match.combatants[host.slot(first.actor)];
   assert.ok(moving.x > before[moving.slot].x);
   assert.equal(moving.brake, 0.5);
-  assert.equal(host.match.runners[host.slot(second.actor)].side, 0);
+  assert.equal(host.match.combatants[host.slot(second.actor)].side, 0);
   assert.ok(peer.replay(batch));
-  assert.deepEqual(peer.match.runners, host.match.runners);
+  assert.deepEqual(peer.match.combatants, host.match.combatants);
 });
 
 test('movement bursts leave room for casts and jumps and preserve steering around them', () => {
@@ -216,9 +216,9 @@ test('movement bursts leave room for casts and jumps and preserve steering aroun
   assert.ok(peer.replay(batch));
   assert.equal(peer.inputCursor(1).seq, 15);
   assert.equal(peer.inputCursor(2).seq, 13);
-  assert.deepEqual(peer.match.runners, host.match.runners);
+  assert.deepEqual(peer.match.combatants, host.match.combatants);
 
-  assert.ok(host.match.runners[longshot].dash?.airSteering);
+  assert.ok(host.match.combatants[longshot].dash?.airSteering);
   assert.ok(host.enqueue(1, move(16, -0.75)));
   assert.ok(host.enqueue(1, move(17, 1)));
   const aerial = host.advance(1);
@@ -227,7 +227,7 @@ test('movement bursts leave room for casts and jumps and preserve steering aroun
     [-0.75, 1],
   );
   assert.ok(peer.replay(aerial));
-  assert.deepEqual(peer.match.runners, host.match.runners);
+  assert.deepEqual(peer.match.combatants, host.match.combatants);
 });
 
 test('the three sword users and moving Hammer spin replay from the same four-player inputs', () => {
@@ -247,7 +247,7 @@ test('the three sword users and moving Hammer spin replay from the same four-pla
   assert.ok(host.enqueue(1, { seq: 2, action: 'cast', payload: { skill: 0 } }));
   for (let i = 0; i < 16; i++) {
     assert.ok(guest.replay(JSON.parse(JSON.stringify(host.advance(6)))));
-    assert.deepEqual(guest.match.runners, host.match.runners);
+    assert.deepEqual(guest.match.combatants, host.match.combatants);
     assert.deepEqual(guest.match.projectiles, host.match.projectiles);
     assert.deepEqual(guest.match.healthChanges, host.match.healthChanges);
     assert.deepEqual(guest.match.damage, host.match.damage);
@@ -262,7 +262,7 @@ test('two Full Moon taps replay the forward dash and one spin at the interruptio
     const frames = host.advance(4);
     assert.equal(frames.frames[0].length, 1);
     assert.ok(guest.replay(JSON.parse(JSON.stringify(frames))));
-    assert.deepEqual(guest.match.runners, host.match.runners);
+    assert.deepEqual(guest.match.combatants, host.match.combatants);
     assert.deepEqual(guest.match.actions, host.match.actions);
   }
   const phases = host.match.actions.filter((a) => a.slot === host.slot(1) && a.skill === 2);
@@ -279,11 +279,11 @@ test('host and peer select the nearest basic target independently of pings, targ
   const host = new RaidRound(roster);
   const peer = new RaidRound(roster);
   for (const { match } of [host, peer]) {
-    for (const runner of match.runners)
+    for (const runner of match.combatants)
       Object.assign(runner, { x: 0, z: 6, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
-    match.runners[0].basic = 0;
-    match.runners[2].z = 7;
-    match.runners[3].z = 7.6;
+    match.combatants[0].basic = 0;
+    match.combatants[2].z = 7;
+    match.combatants[3].z = 7.6;
   }
   const legacy = { action: 'lock', payload: 'wagon' };
   assert.equal(host.enqueue(1, { ...legacy, seq: 1 }), false);
@@ -294,8 +294,8 @@ test('host and peer select the nearest basic target independently of pings, targ
   for (const repeat of [false, true]) {
     if (repeat) {
       for (const { match } of [host, peer]) {
-        match.runners[0].basic = 0;
-        match.runners[0].cooldowns[1] = 0;
+        match.combatants[0].basic = 0;
+        match.combatants[0].cooldowns[1] = 0;
       }
       assert.ok(host.enqueue(1, { seq: 3, action: 'cast', payload: { skill: 1, repeat: true } }));
     }
@@ -311,13 +311,17 @@ test('host and peer select the nearest basic target independently of pings, targ
       [
         [
           3,
-          -raidChampionDamage(host.match.runners[3].hero, 'unconfirmed', 3 * HEROES.rend.power, {
+          -raidChampionDamage(host.match.combatants[3].hero, 'unconfirmed', 3 * HEROES.rend.power, {
             armor: 12,
           }),
         ],
         [
           2,
-          -raidChampionDamage(host.match.runners[2].hero, 'unconfirmed', HEROES.rend.basicAttack),
+          -raidChampionDamage(
+            host.match.combatants[2].hero,
+            'unconfirmed',
+            HEROES.rend.basicAttack,
+          ),
         ],
       ],
     );
@@ -333,8 +337,8 @@ test('the latest valid attack request guides its team bot, replays and expires',
   const own = host.slot(actor),
     enemy = host.slot(roster[1].actor);
   for (const round of [host, peer]) {
-    round.match.runners[1].x = 0;
-    round.match.runners[enemy].x = 3;
+    round.match.combatants[1].x = 0;
+    round.match.combatants[enemy].x = 3;
   }
   for (const [seq, target] of [own, 'wagon', enemy, enemy].entries())
     assert.ok(host.enqueue(actor, { seq: seq + 1, action: 'call', payload: target }));
@@ -344,17 +348,19 @@ test('the latest valid attack request guides its team bot, replays and expires',
     ['wagon', enemy, enemy],
   );
   assert.ok(peer.replay(first));
-  assert.equal(host.match.runners[1].side, 1);
+  assert.equal(host.match.combatants[1].side, 1);
   assert.deepEqual(host.match.calls, peer.match.calls);
   assert.equal(host.match.calls[1], null);
   for (let i = 6; i < RAID_PING_VISIBLE_TICKS; i += 6) assert.ok(peer.replay(host.advance(6)));
   assert.equal(host.match.calls[0], null);
   assert.deepEqual(host.match.calls, peer.match.calls);
-  assert.deepEqual(host.match.runners, peer.match.runners);
+  assert.deepEqual(host.match.combatants, peer.match.combatants);
   for (const team of [0, 1])
     assert.equal(
       host.match.damage[team],
-      host.match.runners.filter((r) => r.team === team).reduce((sum, r) => sum + r.wagonDamage, 0),
+      host.match.combatants
+        .filter((r) => r.team === team)
+        .reduce((sum, r) => sum + r.wagonDamage, 0),
     );
 });
 test('drag pings address the two stable enemy seats from either team, even outside the camera', () => {
@@ -365,7 +371,7 @@ test('drag pings address the two stable enemy seats from either team, even outsi
     for (const [index, intent] of ['enemy1', 'enemy2'].entries()) {
       const host = new RaidRound(players),
         peer = new RaidRound(players);
-      for (const round of [host, peer]) round.match.runners[expected[index]].z = -45;
+      for (const round of [host, peer]) round.match.combatants[expected[index]].z = -45;
       assert.equal(host.match.canTarget(host.slot(actor), expected[index]), false);
       assert.ok(host.enqueue(actor, { seq: 1, action: 'call', payload: intent }));
       assert.ok(peer.replay(host.advance(1)));
@@ -390,19 +396,19 @@ test('movement pings survive replay, guide the team bot and leave human controls
     assert.ok(peer.replay(frames));
     assert.equal(host.match.calls[0].movement, movement);
     assert.equal(host.match.calls[1], null);
-    assert.equal(host.match.runners[1].brake, Number(movement === 'retreat'));
-    assert.equal(host.match.runners[0].brake, 0);
+    assert.equal(host.match.combatants[1].brake, Number(movement === 'retreat'));
+    assert.equal(host.match.combatants[0].brake, 0);
     for (let i = 6; i < RAID_PING_VISIBLE_TICKS; i += 6) assert.ok(peer.replay(host.advance(6)));
     assert.equal(host.match.calls[0], null);
-    assert.deepEqual(peer.match.runners, host.match.runners);
+    assert.deepEqual(peer.match.combatants, host.match.combatants);
   }
 });
 test('a focus ping requires a living enemy and clears when that target falls', () => {
   const match = new RaidRound(players).match;
-  match.runners[2].respawn = 5;
+  match.combatants[2].respawn = 5;
   assert.equal(match.callTarget(0, 'enemy1'), false);
   assert.ok(match.callTarget(0, 'enemy2'));
-  match.runners[3].respawn = 5;
+  match.combatants[3].respawn = 5;
   match.step();
   assert.equal(match.calls[0], null);
 });
@@ -411,14 +417,14 @@ test('a knocked-out player can send team pings during respawn while combat comma
   const host = new RaidRound(players);
   const peer = new RaidRound(players);
   for (const round of [host, peer]) {
-    for (const r of round.match.runners) r.basic = 1000;
-    Object.assign(round.match.runners[0], { hp: 1, x: 0, z: 2 });
-    Object.assign(round.match.runners[2], { x: 0, z: 0 });
-    Object.assign(round.match.runners[3], { x: 0, z: 6 });
+    for (const r of round.match.combatants) r.basic = 1000;
+    Object.assign(round.match.combatants[0], { hp: 1, x: 0, z: 2 });
+    Object.assign(round.match.combatants[2], { x: 0, z: 0 });
+    Object.assign(round.match.combatants[3], { x: 0, z: 6 });
   }
   assert.ok(host.enqueue(12, { seq: 1, action: 'cast', payload: { skill: 1, target: 0 } }));
   assert.ok(peer.replay(host.advance(1)));
-  assert.ok(host.match.runners[0].respawn > 0);
+  assert.ok(host.match.combatants[0].respawn > 0);
   assert.equal(host.match.canTarget(0, 3), false);
   assert.equal(host.match.canSeeTarget(0, 3), true);
   let seq = 0;
@@ -446,7 +452,7 @@ test('a knocked-out player can send team pings during respawn while combat comma
       null,
     ]);
     assert.deepEqual(peer.match.calls, host.match.calls);
-    assert.ok(peer.match.runners[0].respawn > 0);
+    assert.ok(peer.match.combatants[0].respawn > 0);
   }
 });
 
@@ -478,7 +484,7 @@ test('two to four players alternate teams and each runner is assigned once', () 
       [0, 2, 1, 3].slice(0, count),
     );
     assert.equal(seats[0].hero, 'jade');
-    assert.equal(new Set(round.match.runners.map((r) => r.hero)).size, 4);
+    assert.equal(new Set(round.match.combatants.map((r) => r.hero)).size, 4);
   }
   for (const roster of [
     [],
@@ -641,7 +647,7 @@ test('each player can fill their own input budget and submit again on the next t
 test('local authority and network replay run the same commands, bots and combat through the result', () => {
   const round = new RaidRound(players.slice(0, 2));
   const local = new RaidSimulation(
-    new RaidMatch(round.match.runners.map((r) => r.hero)),
+    new RaidMatch(round.match.combatants.map((r) => r.hero)),
     new Set([0, 2]),
   );
   const guest = new RaidRound(players.slice(0, 2));
@@ -656,7 +662,7 @@ test('local authority and network replay run the same commands, bots and combat 
       assert.equal(match.tick, local.match.tick);
       assert.deepEqual(match.damage, local.match.damage);
       assert.equal(match.leadChanges, local.match.leadChanges);
-      assert.deepEqual(match.runners, local.match.runners);
+      assert.deepEqual(match.combatants, local.match.combatants);
     }
   }
   assert.deepEqual(guest.match.result, local.match.result);
@@ -677,11 +683,11 @@ test('the host binds input to the sender and a guest reproduces the same complet
   assert.equal(first.frames[0][0].slot, 2);
   assert.equal(guest.replay(first), true);
   assert.equal(guest.replay(first), false);
-  assert.equal(guest.match.runners[2].side, -0.75);
-  assert.equal(guest.match.runners[0].side, 0);
+  assert.equal(guest.match.combatants[2].side, -0.75);
+  assert.equal(guest.match.combatants[0].side, 0);
   while (!host.match.result)
     assert.equal(guest.replay(JSON.parse(JSON.stringify(host.advance(6)))), true);
-  for (const key of ['runners', 'tick', 'damage', 'actions', 'result', 'projectiles'])
+  for (const key of ['combatants', 'tick', 'damage', 'actions', 'result', 'projectiles'])
     assert.deepEqual(guest.match[key], host.match[key]);
 });
 
@@ -703,11 +709,11 @@ test('mixed cast inputs are rejected before a sequence number or a peer tick is 
     false,
   );
   assert.equal(peer.match.tick, 0);
-  assert.equal(peer.match.runners[slot].side, 0);
+  assert.equal(peer.match.combatants[slot].side, 0);
   const batch = host.advance(1);
   assert.deepEqual(batch.frames, [
     [{ slot, action: 'move', payload: { side: 0.5, brake: 1, yaw: Math.PI / 2 } }],
   ]);
   assert.ok(peer.replay(batch));
-  assert.deepEqual(peer.match.runners, host.match.runners);
+  assert.deepEqual(peer.match.combatants, host.match.combatants);
 });

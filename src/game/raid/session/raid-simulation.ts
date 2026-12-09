@@ -18,14 +18,14 @@ export class RaidSimulation {
     recorder?.begin(match, humans);
     this.#bots = match.training
       ? []
-      : match.runners
+      : match.combatants
           .filter((runner) => !humans.has(runner.slot))
           .map((runner) => createRaidBotController(runner, this.dispatch));
   }
 
   dispatch = (slot: number, action: RaidCommandName, payload?: unknown) => {
-    if (!Number.isInteger(slot) || slot < 0 || slot >= this.match.runners.length) return false;
-    const command = readRaidCommand(action, payload, this.match.runners.length);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= this.match.combatants.length) return false;
+    const command = readRaidCommand(action, payload, this.match.combatants.length);
     return command !== null && this.dispatchCommand(slot, command);
   };
 
@@ -35,7 +35,7 @@ export class RaidSimulation {
     const recorder = this.#recorder;
     if (!recorder || !this.#humans.has(slot)) return applyRaidCommand(match, slot, command);
 
-    const runner = match.runners[slot]!;
+    const runner = match.combatants[slot]!;
     const { side, brake, yaw, steeringStrength } = runner;
     if (!applyRaidCommand(match, slot, command)) return false;
     if (

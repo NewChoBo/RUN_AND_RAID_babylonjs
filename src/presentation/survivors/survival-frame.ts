@@ -52,7 +52,7 @@ export interface SurvivalSceneSource {
   readonly action: CombatAction | undefined;
   /** The rounds, monsters, gems and lightning of a run. */
   readonly run?: SurvivalRunView;
-  positionAfter(runner: CombatantView, ticks: number): SurvivalPosition;
+  positionAfter(combatant: CombatantView, ticks: number): SurvivalPosition;
   actionTargetPoint(slot: number, target: CombatTarget): Readonly<SurvivalPosition> | undefined;
 }
 
@@ -166,7 +166,7 @@ export function createSurvivalFrames(
 
   return (input: SurvivalFrameInput): SurvivalFrame => {
     const view = source.combatView;
-    const { tick, runners } = view;
+    const { tick, combatants } = view;
     const { position, subtick, dt } = input;
     const aimYaw = input.aim ? combatAimFacing(input.aim) : undefined;
     let tell: SurvivalFrame['tell'];
@@ -174,22 +174,22 @@ export function createSurvivalFrames(
     let swing: SurvivalFrame['swing'];
     // In a fog, a body of another side shows only while the player's side sees it: where the
     // grid sees its ground, or, without a grid, where its eyes reach it.
-    const player = runners[source.playerSlot];
+    const player = combatants[source.playerSlot];
     const sight = source.vision && player ? source.sight : undefined;
     const seen =
       source.vision && player && !sight
-        ? visibleSlots(runners, player.team, source.vision, source.terrain?.rayBlocked)
+        ? visibleSlots(combatants, player.team, source.vision, source.terrain?.rayBlocked)
         : undefined;
     const unseen = (slot: number) => {
       if (sight) {
-        const runner = runners[slot]!;
-        return runner.team !== player!.team && !sight.seen(runner.x, runner.z);
+        const combatant = combatants[slot]!;
+        return combatant.team !== player!.team && !sight.seen(combatant.x, combatant.z);
       }
       return !!seen && !seen.has(slot);
     };
     const fogged = !!sight || !!seen;
-    const shown = runners.map((runner): SurvivalActorFrame => {
-      const slot = runner.slot;
+    const shown = combatants.map((combatant): SurvivalActorFrame => {
+      const slot = combatant.slot;
       if (slot === source.playerSlot) {
         const frame = present({ ...input, aimYaw, view, action: source.action });
         swing = frame.swing;
@@ -205,24 +205,24 @@ export function createSurvivalFrames(
         return {
           slot,
           kind: 'hero',
-          visible: !runner.respawn,
+          visible: !combatant.respawn,
           position: { x: position.x, y: input.height, z: position.z },
           yaw: input.look?.yaw ?? frame.yaw,
           ...pose(slot, models.hero, playback, dt),
-          vitals: healthMeter(runner, tick),
+          vitals: healthMeter(combatant, tick),
           hit: survivalTargetHit(view, slot),
-          shadow: !runner.respawn,
-          ground: runner.floor,
+          shadow: !combatant.respawn,
+          ground: combatant.floor,
           barHeight: models.heroHeight + bars.hero.lift,
           // Over the shoulder the hero's own bar would stand in the middle of the view; the HUD
           // shows its health.
           ...(!input.look && {
             bar: { width: bars.hero.width, thickness: bars.hero.thickness, ally: true },
           }),
-          fuel: jetFuelShare(runner),
+          fuel: jetFuelShare(combatant),
         };
       }
-      const point = runner.respawn ? runner : source.positionAfter(runner, subtick);
+      const point = combatant.respawn ? combatant : source.positionAfter(combatant, subtick);
       const run = source.run;
       const reserved = run?.reserveKind(slot);
       if (run && reserved) {
@@ -235,14 +235,14 @@ export function createSurvivalFrames(
                 monsterModels[kind].clips,
                 clips.clips,
                 view,
-                runner,
+                combatant,
                 subtick,
                 FIELD_DORMANT_TICKS,
               )
             : undefined;
         if (motion?.charge !== undefined && !unseen(slot))
           tells.push({
-            position: { x: point.x, y: runner.floor, z: point.z },
+            position: { x: point.x, y: combatant.floor, z: point.z },
             radius: 'projectile' in monsterKinds[reserved] ? 0.55 : monsterKinds[reserved].reach,
             opacity: 0.42 + motion.charge * 0.58,
           });
@@ -260,16 +260,16 @@ export function createSurvivalFrames(
           kind: 'monster',
           model,
           visible: !!playback,
-          position: { x: point.x, y: feetHeight(runner, subtick), z: point.z },
-          ...(!runner.respawn && { yaw: runner.yaw }),
+          position: { x: point.x, y: feetHeight(combatant, subtick), z: point.z },
+          ...(!combatant.respawn && { yaw: combatant.yaw }),
           ...(playback && clips && pose(slot, clips.clips, playback, dt)),
-          vitals: healthMeter(runner, tick),
+          vitals: healthMeter(combatant, tick),
           hit: survivalTargetHit(view, slot),
-          shadow: !!playback && !runner.respawn,
-          ground: runner.floor,
+          shadow: !!playback && !combatant.respawn,
+          ground: combatant.floor,
           barHeight: monsterModels[reserved].headHeight,
           // Only the boss always shows its bar; the rest show it once they are hurt.
-          ...((slot === run.bossSlot || runner.hp < runner.stats.hp) && {
+          ...((slot === run.bossSlot || combatant.hp < combatant.stats.hp) && {
             bar: {
               width: slot === run.bossSlot ? bars.enemy.width * 2 : bars.enemy.width,
               thickness: bars.enemy.thickness,
@@ -284,7 +284,7 @@ export function createSurvivalFrames(
       ) {
         const enemy = survivalSlimeFrame(
           view,
-          runner,
+          combatant,
           models.slime,
           point,
           subtick,
@@ -293,7 +293,7 @@ export function createSurvivalFrames(
         );
         if (enemy.tellOpacity !== undefined && !unseen(slot)) {
           const ring = {
-            position: { ...enemy.position, y: runner.floor },
+            position: { ...enemy.position, y: combatant.floor },
             radius: slime.reach,
             opacity: enemy.tellOpacity,
           };
@@ -314,8 +314,8 @@ export function createSurvivalFrames(
           ...(playback && pose(slot, models.slime, playback, dt)),
           vitals: enemy.vitals,
           hit: survivalTargetHit(view, slot),
-          shadow: !runner.respawn,
-          ground: runner.floor,
+          shadow: !combatant.respawn,
+          ground: combatant.floor,
           barHeight: slimeHeadHeight,
           bar: { width: bars.enemy.width, thickness: bars.enemy.thickness, ally: false },
         };
@@ -323,12 +323,12 @@ export function createSurvivalFrames(
       return {
         slot,
         kind: 'target',
-        visible: !runner.respawn,
-        position: { x: point.x, y: feetHeight(runner, subtick), z: point.z },
-        vitals: healthMeter(runner, tick),
+        visible: !combatant.respawn,
+        position: { x: point.x, y: feetHeight(combatant, subtick), z: point.z },
+        vitals: healthMeter(combatant, tick),
         hit: survivalTargetHit(view, slot),
-        shadow: !runner.respawn,
-        ground: runner.floor,
+        shadow: !combatant.respawn,
+        ground: combatant.floor,
         barHeight: survivalPracticeTarget.box.head,
       };
     });
@@ -343,7 +343,7 @@ export function createSurvivalFrames(
       if (amount === 0) return { ...actor, visible: false, shadow: false, bar: undefined };
       return { ...actor, opacity: amount, ...(amount < 0.5 && { bar: undefined }) };
     });
-    const floor = runners[source.playerSlot]?.floor ?? 0;
+    const floor = combatants[source.playerSlot]?.floor ?? 0;
     cameraFloor =
       cameraFloor === undefined || input.reducedMotion
         ? floor

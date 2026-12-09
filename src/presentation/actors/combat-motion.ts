@@ -123,30 +123,32 @@ export class CombatMotion {
 
   stanceClip(
     motion: MotionClips | undefined,
-    runner: CombatantView,
+    combatant: CombatantView,
     kind: StanceClip,
     fallback: string,
   ) {
     const alternate = this.profile.shield?.[kind];
-    return runner.heroView.shieldMode && alternate && motion?.has(alternate) ? alternate : fallback;
+    return combatant.heroView.shieldMode && alternate && motion?.has(alternate)
+      ? alternate
+      : fallback;
   }
 
   resolve(
     motion: MotionClips | undefined,
-    runner: CombatantView,
+    combatant: CombatantView,
     actions: readonly CombatAction[],
     clock: MotionClock,
   ): MotionFrame {
     const { tick, subtick, settlingLeap } = clock;
-    const { tickRate, heroView, dash, leap, spin, air } = runner;
+    const { tickRate, heroView, dash, leap, spin, air } = combatant;
     const now = tick + subtick;
-    const groundedStun = runner.stunned > 0 && !runner.jumping && !leap;
+    const groundedStun = combatant.stunned > 0 && !combatant.jumping && !leap;
     if (!motion) return { groundedStun };
-    let take = this.playback.update(actions, runner.slot, now, tickRate, (cue) => {
+    let take = this.playback.update(actions, combatant.slot, now, tickRate, (cue) => {
       const { skill } = cue;
       let clip =
         skill === 'basic'
-          ? this.stanceClip(motion, runner, 'basic', 'basic')
+          ? this.stanceClip(motion, combatant, 'basic', 'basic')
           : (this.profile.castClips ?? skills)[skill];
       const combo = this.profile.comboClipPrefix;
       const finisher = this.profile.finisher;
@@ -155,7 +157,7 @@ export class CombatMotion {
       if (finisher && cue.phase === 'spin' && skill === finisher.skill && motion.has(finisher.clip))
         clip = finisher.clip;
       if (this.profile.dashCastClip && cue.phase === 'dash')
-        clip = this.stanceClip(motion, runner, 'dash', this.profile.dashCastClip);
+        clip = this.stanceClip(motion, combatant, 'dash', this.profile.dashCastClip);
       const start =
         skill === this.profile.continueLeapSkill && cue.phase === 'ground'
           ? cue.tick - leapTravelTicks(tickRate)
@@ -176,7 +178,7 @@ export class CombatMotion {
         ...(fitted?.skill !== skill && { strike: clipStrikeSeconds(this.hero, clip, skill) }),
       };
     });
-    if (isAirborne(runner)) {
+    if (isAirborne(combatant)) {
       this.playback.endBasicPose();
       if (take?.cue.skill === 'basic') take = undefined;
     }
@@ -196,13 +198,16 @@ export class CombatMotion {
     } else if (dash && !(take?.cue.skill === dash.skill && take.cue.comboStep)) {
       frame.lookTarget =
         dash.target ?? (take?.cue.skill === dash.skill ? take.cue.trackedTarget : undefined);
-      const clip = this.usable(motion, this.stanceClip(motion, runner, 'dash', skills[dash.skill]));
+      const clip = this.usable(
+        motion,
+        this.stanceClip(motion, combatant, 'dash', skills[dash.skill]),
+      );
       const seconds = (dash.elapsed + subtick) / tickRate;
       const entry = dash.sustainRun ? motion.duration(clip) : Infinity;
       frame.pose =
         seconds >= entry
           ? {
-              clip: this.usable(motion, this.stanceClip(motion, runner, 'run', 'run')),
+              clip: this.usable(motion, this.stanceClip(motion, combatant, 'run', 'run')),
               seconds: seconds - entry,
               loop: true,
             }
@@ -214,7 +219,7 @@ export class CombatMotion {
         seconds: (heroView.rootDuration - heroView.rootedTicks + subtick) / tickRate,
       };
       frame.swing = actions.find(
-        (cue) => cue.slot === runner.slot && cue.phase === 'spin' && cue.skill === skill,
+        (cue) => cue.slot === combatant.slot && cue.phase === 'spin' && cue.skill === skill,
       );
     } else if (spin) {
       const clip = this.skillClip(motion, spin.skill);
@@ -234,7 +239,7 @@ export class CombatMotion {
       const sustained = this.profile.sustained;
       if (airJump !== undefined && !take) {
         frame.pose = { clip: 'airJump', seconds: airJump };
-      } else if (air && !take && runner.jetFuel !== undefined && jet && motion.has(jet.rise)) {
+      } else if (air && !take && combatant.jetFuel !== undefined && jet && motion.has(jet.rise)) {
         frame.pose = {
           clip: air.speed >= 0 ? jet.rise : jet.fall,
           seconds: (air.elapsed + subtick) / tickRate,
@@ -249,7 +254,7 @@ export class CombatMotion {
         if (
           !dash &&
           !air &&
-          !runner.jumping &&
+          !combatant.jumping &&
           take.clip !== 'run' &&
           !this.profile.fullBodyAttacks?.includes(take.cue.skill) &&
           take.cue.phase !== 'dash' &&
@@ -258,12 +263,12 @@ export class CombatMotion {
         )
           frame.stride = true;
         if (take.clip !== 'run' && take.cue.phase !== 'spin') frame.swing = take.cue;
-      } else if (runner.jumping) {
+      } else if (combatant.jumping) {
         const elapsed = air
           ? Math.min(air.elapsed + subtick, standardJumpTicks(tickRate) - 1)
-          : activeJumpTicks(runner) - runner.jumping + subtick;
+          : activeJumpTicks(combatant) - combatant.jumping + subtick;
         frame.pose = {
-          clip: this.stanceClip(motion, runner, 'jump', 'jump'),
+          clip: this.stanceClip(motion, combatant, 'jump', 'jump'),
           seconds: elapsed / tickRate,
         };
       } else if (heroView.orbTicks && sustained && motion.has(sustained.clip)) {
@@ -287,18 +292,18 @@ export class CombatHeading {
   private yaw = 0;
 
   update(
-    runner: CombatantView,
+    combatant: CombatantView,
     tick: number,
     movementFacing: number,
     actionFacing: number | undefined,
   ) {
-    if (tick < this.tick || runner.deaths !== this.deaths) {
+    if (tick < this.tick || combatant.deaths !== this.deaths) {
       this.yaw = 0;
       this.movementYaw = undefined;
     }
     this.tick = tick;
-    this.deaths = runner.deaths;
-    const movementYaw = runner.steeringStrength > 0 ? runner.yaw : undefined;
+    this.deaths = combatant.deaths;
+    const movementYaw = combatant.steeringStrength > 0 ? combatant.yaw : undefined;
     if (actionFacing !== undefined) this.yaw = actionFacing;
     else if (movementYaw !== undefined && movementYaw !== this.movementYaw)
       this.yaw = movementFacing;
@@ -308,7 +313,7 @@ export class CombatHeading {
 }
 
 export function combatPoseFacing(
-  runner: CombatantView,
+  combatant: CombatantView,
   frame: MotionFrame,
   from: CombatPoint,
   targetPoint: (target: CombatTarget) => CombatPoint | undefined,
@@ -321,7 +326,7 @@ export function combatPoseFacing(
   return (
     (point && pointFacing(from, point)) ??
     combatActionFacing(
-      runner,
+      combatant,
       cue?.trackedTarget === undefined || target !== undefined ? cue : undefined,
     )
   );

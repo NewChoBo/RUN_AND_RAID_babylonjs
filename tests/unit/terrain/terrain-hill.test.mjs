@@ -35,7 +35,7 @@ test('the running body follows a gentle hill over the crest and stops on a steep
   for (const hill of [gentle, steep]) {
     const map = bake([hill]);
     const practice = new HeroPractice('hammer', 'practice', 1, map);
-    const body = practice.match.runners[0];
+    const body = practice.match.combatants[0];
     Object.assign(body, { x: -11, z: 0, floor: 0 });
     let highest = 0;
     for (let tick = 0; tick < 300 && body.x < 11; tick++) {

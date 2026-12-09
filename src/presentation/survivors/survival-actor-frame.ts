@@ -16,18 +16,18 @@ export function survivalTargetHit(view: Pick<CombatView, 'tick' | 'healthChanges
 
 export function survivalSlimeFrame(
   view: Pick<CombatView, 'tick' | 'actions' | 'healthChanges'>,
-  runner: CombatantView,
+  combatant: CombatantView,
   clips: MotionClips,
   point: SurvivalPosition,
   subtick: number,
   reducedMotion: boolean,
-  respawnTicks = secondsToTicks(slimeEncounter.respawnSeconds, runner.tickRate),
+  respawnTicks = secondsToTicks(slimeEncounter.respawnSeconds, combatant.tickRate),
 ) {
-  const pose = slimeMotion(clips, view, runner, subtick, respawnTicks);
+  const pose = slimeMotion(clips, view, combatant, subtick, respawnTicks);
   return {
-    position: { x: point.x, y: feetHeight(runner, subtick), z: point.z },
-    yaw: runner.respawn ? undefined : runner.yaw,
-    vitals: healthMeter(runner, view.tick),
+    position: { x: point.x, y: feetHeight(combatant, subtick), z: point.z },
+    yaw: combatant.respawn ? undefined : combatant.yaw,
+    vitals: healthMeter(combatant, view.tick),
     playback: pose && {
       clip: pose.clip,
       seconds: pose.loop && reducedMotion ? 0 : pose.seconds,

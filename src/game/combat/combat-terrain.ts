@@ -188,21 +188,21 @@ export function mapTerrain(
   };
 }
 
-export function locomotionSpeedScale(runner: CombatantView) {
-  return (1 - (activeSlow(runner)?.percent ?? 0) / 100) * (runner.hasteTicks ? 1.2 : 1);
+export function locomotionSpeedScale(combatant: CombatantView) {
+  return (1 - (activeSlow(combatant)?.percent ?? 0) / 100) * (combatant.hasteTicks ? 1.2 : 1);
 }
 
-export function terrainRunnerPositionAfter(
+export function terrainCombatantPositionAfter(
   terrain: CombatTerrain,
-  runner: CombatantView,
+  combatant: CombatantView,
   ticks: number,
   strength: number,
 ) {
   return terrain.move(
-    runner,
-    runner.yaw,
-    strength * ticks * locomotionSpeedScale(runner),
-    runner.tickRate,
+    combatant,
+    combatant.yaw,
+    strength * ticks * locomotionSpeedScale(combatant),
+    combatant.tickRate,
   );
 }
 
@@ -211,9 +211,9 @@ export function terrainSkillGeometry(terrain: CombatTerrain, tickRate: number): 
   const floorAt = terrain.floorAt;
   return {
     ...(floorAt && {
-      aerialPath(runner, rule, skill) {
+      aerialPath(combatant, rule, skill) {
         const ticks = authoredTicksAtRate(AERIAL_LANDING_TICK, tickRate);
-        const start = { x: runner.x, z: runner.z };
+        const start = { x: combatant.x, z: combatant.z };
         const dash = {
           skill,
           from: start,
@@ -223,10 +223,10 @@ export function terrainSkillGeometry(terrain: CombatTerrain, tickRate: number): 
           aerialVolley: true,
           aerialFlightOnly: true as const,
           airSteering: true as const,
-          takeoffHeight: combatantHeight(runner),
+          takeoffHeight: combatantHeight(combatant),
           aerialApexMetres: rule.aerialApexMetres,
         };
-        const projected = { ...runner, air: null, jumping: 0, dash };
+        const projected = { ...combatant, air: null, jumping: 0, dash };
         const path = [{ ...start, y: feetHeight(projected) }];
         for (let tick = 1; tick <= ticks; tick++) {
           Object.assign(projected, ground.positionAfter(projected, 1));
@@ -251,16 +251,17 @@ export function terrainSkillGeometry(terrain: CombatTerrain, tickRate: number): 
     ...(terrain.placeable && { canLandAt: terrain.placeable }),
     groundAreaActive: (point, radius) => planarDistance(point, terrain.bound(point)) <= radius,
     groundPointAfter: (point) => point,
-    dashEnd: (point, ticks, travel, runner) => ground.planDash(runner, point, ticks, travel).end,
+    dashEnd: (point, ticks, travel, combatant) =>
+      ground.planDash(combatant, point, ticks, travel).end,
   };
 }
 
 /** Ground that stands still: bodies run where they steer, and stop at the terrain's boundary. */
 export function terrainGround(terrain: CombatTerrain): CombatGround {
-  function steeringPositionAfter(runner: CombatantView, ticks: number): CombatPoint {
-    const { x, z, steeringStrength } = runner;
+  function steeringPositionAfter(combatant: CombatantView, ticks: number): CombatPoint {
+    const { x, z, steeringStrength } = combatant;
     if (!steeringStrength || !ticks) return { x, z };
-    return terrainRunnerPositionAfter(terrain, runner, ticks, steeringStrength);
+    return terrainCombatantPositionAfter(terrain, combatant, ticks, steeringStrength);
   }
   return {
     positionAfter(r, ticks) {
@@ -286,7 +287,7 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
         return { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
       }
       // Keep steering intent through a stagger so held controls resume on recovery.
-      return terrainRunnerPositionAfter(terrain, r, ticks, r.side);
+      return terrainCombatantPositionAfter(terrain, r, ticks, r.side);
     },
     planDash(from, point, ticks, travel) {
       const { aerialVolley } = travel;
@@ -314,9 +315,9 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
         ...(aerialVolley && { aerialFlightOnly: true, ticks: landingTicks }),
       };
     },
-    restingPoint: (runner, point) => {
+    restingPoint: (combatant, point) => {
       const bounded = terrain.bound(point);
-      return terrain.clip?.(runner, bounded, runner.floor) ?? bounded;
+      return terrain.clip?.(combatant, bounded, combatant.floor) ?? bounded;
     },
     ...(terrain.land && { landingPoint: terrain.land }),
     ...(terrain.verticalContact && { verticalContact: terrain.verticalContact }),
@@ -373,8 +374,8 @@ export function terrainSight(terrain: CombatTerrain, base: CombatSight = openSig
 /** Nothing hides a body, and a basic attack follows the attacker's aim. */
 export const openSight: CombatSight = {
   canSee: () => true,
-  basicReaches(runner, point, aimYaw) {
-    const yaw = pointFacing(runner, point);
+  basicReaches(combatant, point, aimYaw) {
+    const yaw = pointFacing(combatant, point);
     return aimYaw === undefined || yaw === undefined || Math.cos(yaw - aimYaw) >= Math.SQRT1_2;
   },
 };

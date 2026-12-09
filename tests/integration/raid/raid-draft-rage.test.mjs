@@ -53,7 +53,7 @@ test('Froze’s E rank transfers from the draft to both peers and sets her shiel
       assert.ok(isRaidRoster(seats));
       const { match } = new RaidRound(seats);
       assert.ok(match.cast(0, 2));
-      assert.equal(match.runners[0].cooldowns[2], (11 - rank) * 30);
+      assert.equal(match.combatants[0].cooldowns[2], (11 - rank) * 30);
     }
   }
 });
@@ -94,7 +94,7 @@ test('a roster transfers ready and timed-out selections to the actor’s simulat
   const guest = new RaidRound(JSON.parse(JSON.stringify(snapshot.seats)));
   for (const round of [host, guest]) {
     assert.deepEqual(
-      round.match.runners.map((runner) => runner.rageLoadout),
+      round.match.combatants.map((runner) => runner.rageLoadout),
       [{ counterRank: 4 }, {}, { swiftRageBonus: true }, {}],
     );
   }
@@ -165,7 +165,7 @@ test('equipment and skill ranks use the same values on both room peers and in th
   assert.ok(host.enqueue(1, { seq: 1, action: 'cast', payload: { skill: 0 } }));
   assert.ok(guest.replay(host.advance(1)));
   for (const { match } of [host, guest]) {
-    const runner = match.runners[0];
+    const runner = match.combatants[0];
     assert.equal(runner.stats.hp, 273.5);
     assert.equal(healthMeter(runner, 1).max, 273.5);
     assert.equal(runner.stats.basicAttack, 23.65);
@@ -177,8 +177,8 @@ test('equipment and skill ranks use the same values on both room peers and in th
   assert.equal(isRaidReplayTape({ ...tape, version: 46 }), false);
   const replay = await createRaidReplayPlayer(JSON.parse(JSON.stringify(tape)));
   replay.seek(1);
-  assert.equal(replay.match.runners[0].cooldownDurations[0], 150);
-  assert.equal(replay.match.runners[0].stats.hp, 273.5);
+  assert.equal(replay.match.combatants[0].cooldownDurations[0], 150);
+  assert.equal(replay.match.combatants[0].stats.hp, 273.5);
   replay.seek(tape.durationTicks);
   assert.deepEqual(replay.match.damage, guest.match.damage);
 });

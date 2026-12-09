@@ -78,7 +78,8 @@ interface CombatSight {
 
 import로 드러나지 않는 결합도 있다.
 
-- **공용 상태에 남은 마차전 개념.** [`combat-state.ts`](../../src/game/combat/combat-state.ts)의 전투원에 차선 폭(`runLimitX`), 마차 피해(`wagonDamage`), 감속 입력(`brake`·`appliedBrake`)이 있고, 돌진에 도로 고정 여부(`aerialRoadAnchored`)가, 같은 파일에 팀 핑 타입이 있다. 이동 입력의 형식(`side`·`brake`·`yaw`)도 마차전의 반원 패드에서 왔다. 생존전은 쓰지 않는 값을 채워 넘긴다.
+- **공용 상태에 남은 마차전 개념.** [`combat-state.ts`](../../src/game/combat/combat-state.ts)의 전투원에 차선 폭(`runLimitX`), 마차 피해(`wagonDamage`), 감속 입력(`brake`·`appliedBrake`)이 있고, 돌진에 도로 고정 여부(`aerialRoadAnchored`)가 있다. 이동 입력의 형식(`side`·`brake`·`yaw`)도 마차전의 반원 패드에서 왔다. 생존전은 쓰지 않는 값을 채워 넘긴다.
+- **공용 전투의 이름(정리됨).** 공용 전투가 전투원을 마차전 용어인 `runner`로 부르던 것을 `combatant`로 바꿨다. 경기와 뷰의 `combatants`, `combatantAt`, 공용 폴더의 변수와 주석이 해당한다. 마차전 코드 안의 `runner`는 모드 용어라 그대로 둔다. 저장된 경기 기록과 기준 경기 추적 파일의 `runners` 키는 데이터 형식이라 유지한다.
 - **지면 계약이 둘로 나뉘어 있다.** 스킬 조준이 쓰는 [`SkillGeometry`](../../src/game/combat/skills/skill-targeting.ts)(경계, 설 수 있는 자리, 지면 지점의 이동, 돌진 끝)와 `CombatGround`가 같은 지면을 따로 묻는다. `SkillGeometry`는 전투원마다 하나씩 만든다.
 - **스킬 아이콘의 영웅 분기.** [`skill-icon.ts`](../../src/features/combat/skill-icon.ts)는 매그너스와 프로즈를 가른다. 아이콘 설정을 영웅별 콘텐츠로 옮긴다. 카이켄 Q·W의 방향 유지 시간과 해머 R의 착탄점 기록은 [영웅 모션 설정](../../src/content/combat/hero-motion.ts)에 있다.
 - **레이드 이름의 별칭.** `src/game/raid/`의 모듈 열 개가 공용 전투의 타입과 함수를 `Raid` 이름으로 다시 내보낸다(`RaidRunner`, `raidPointFacing`, `raidMovementInput` 등). 레이드 코드와 테스트가 공용 이름을 직접 쓰게 바꾸고 별칭을 지운다.

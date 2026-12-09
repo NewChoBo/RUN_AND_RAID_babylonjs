@@ -20,7 +20,7 @@ export function skillAimKind(rule: SkillInputRule): SkillAimKind {
 export type SkillInput = CombatPoint | CombatTarget | ShotDirection;
 export function castInput(
   rule: SkillInfo,
-  runner: CombatPoint,
+  combatant: CombatPoint,
   input: SkillInput | undefined,
 ): { point: CombatPoint | null; target?: CombatTarget; direction?: ShotDirection } | null {
   if (usesSteering(rule)) return input === undefined ? { point: null } : null;
@@ -29,7 +29,7 @@ export function castInput(
       return input === undefined ? { point: null } : null;
     case 'direction': {
       if (!input || typeof input !== 'object' || !('dx' in input)) return null;
-      return { point: { x: runner.x + input.dx, z: runner.z + input.dz }, direction: input };
+      return { point: { x: combatant.x + input.dx, z: combatant.z + input.dz }, direction: input };
     }
     case 'ward':
       return typeof input === 'number' ? { point: null, target: input } : null;

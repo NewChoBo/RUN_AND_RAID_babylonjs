@@ -59,13 +59,13 @@ const advance = (practice, ticks, input = idle) => {
   for (let i = 0; i < ticks && !practice.run.outcome; i++) practice.step(input);
 };
 const onField = ({ run, match }) =>
-  match.runners.filter((runner) => runner.slot && !runner.respawn && run.enemyKind(runner.slot));
+  match.combatants.filter((runner) => runner.slot && !runner.respawn && run.enemyKind(runner.slot));
 
 test('a run reserves its monsters, opens with a banner and brings a wave around the player', () => {
   const game = run();
   const { practice, run: state, match } = game;
   const reserved = Object.values(survivalStageOne.pool).reduce((sum, n) => sum + n, 0);
-  assert.equal(match.runners.length, 1 + reserved);
+  assert.equal(match.combatants.length, 1 + reserved);
   assert.equal(onField(game).length, 0);
   assert.equal(state.phase, 'intro');
   assert.equal(state.round, 1);
@@ -74,7 +74,7 @@ test('a run reserves its monsters, opens with a banner and brings a wave around 
   const wave = onField(game);
   assert.equal(wave.length, survivalStageOne.rounds[0].wave.minimum);
   for (const monster of wave) {
-    const away = Math.hypot(monster.x - practice.runner.x, monster.z - practice.runner.z);
+    const away = Math.hypot(monster.x - practice.combatant.x, monster.z - practice.combatant.z);
     assert.ok(away > 10 && away < 18, `spawned ${away} m away`);
     assert.equal(monster.hp, monsterKinds.slime.hp);
   }
@@ -85,7 +85,7 @@ test('the same seed and input replay the same run', () => {
     const game = run(seed);
     const input = { ...idle, auto: true };
     advance(game.practice, 900, input);
-    return game.match.runners.map(({ x, z, hp }) => [x.toFixed(4), z.toFixed(4), hp]);
+    return game.match.combatants.map(({ x, z, hp }) => [x.toFixed(4), z.toFixed(4), hp]);
   };
   assert.deepEqual(play(9), play(9));
   assert.notDeepEqual(play(9), play(10));
@@ -102,8 +102,8 @@ test('fallen monsters drop gems; gathering them levels up and gives skill points
   // Walk over each gem to gather it.
   for (let guard = 0; state.gems.length && guard < 2000; guard++) {
     const gem = state.gems[0];
-    const dx = gem.x - practice.runner.x;
-    const dz = gem.z - practice.runner.z;
+    const dx = gem.x - practice.combatant.x;
+    const dz = gem.z - practice.combatant.z;
     const d = Math.hypot(dx, dz) || 1;
     // A level-up waits for an augment to be taken.
     practice.step({ ...idle, move: { x: dx / d, z: dz / d }, ...(state.choices && { choose: 0 }) });
@@ -115,10 +115,10 @@ test('fallen monsters drop gems; gathering them levels up and gives skill points
   practice.step({ ...idle, upgrade: 'q' });
   assert.equal(state.skillRanks[0], 2);
   assert.equal(state.skillPoints, points - 1);
-  assert.deepEqual(practice.runner.rageLoadout.ranks, [2, 1, 1]);
-  assert.equal(practice.runner.rageLoadout.skillPowerPercent[0], 20);
+  assert.deepEqual(practice.combatant.rageLoadout.ranks, [2, 1, 1]);
+  assert.equal(practice.combatant.rageLoadout.skillPowerPercent[0], 20);
   // Growth from levels raises the hero's damage.
-  assert.ok(practice.runner.statEffects.some(({ key }) => key === 'survival:growth'));
+  assert.ok(practice.combatant.statEffects.some(({ key }) => key === 'survival:growth'));
 });
 
 test('arena lightning warns, then strikes whoever stands in its ring', () => {
@@ -128,7 +128,7 @@ test('arena lightning warns, then strikes whoever stands in its ring', () => {
   const hazard = survivalStageOne.rounds.findIndex((round) => round.kind === 'hazard');
   for (let guard = 0; state.round - 1 < hazard && guard < 40000; guard++) {
     for (const monster of onField(game)) match.strikeFromArena(monster.slot, 999, 0);
-    practice.runner.hp = practice.runner.stats.hp;
+    practice.combatant.hp = practice.combatant.stats.hp;
     practice.step(idle);
   }
   assert.equal(state.roundKind, 'hazard');
@@ -136,13 +136,13 @@ test('arena lightning warns, then strikes whoever stands in its ring', () => {
   for (let guard = 0; !state.strikes.length && guard < 200; guard++) practice.step(idle);
   const [ring] = state.strikes;
   assert.ok(ring, 'a ring warns');
-  assert.ok(Math.hypot(ring.x - practice.runner.x, ring.z - practice.runner.z) < 0.01);
-  const hp = practice.runner.hp;
+  assert.ok(Math.hypot(ring.x - practice.combatant.x, ring.z - practice.combatant.z) < 0.01);
+  const hp = practice.combatant.hp;
   while (match.tick <= ring.strikeTick) practice.step(idle);
   const struck = match.healthChanges.find(
     (hit) => hit.target === practice.playerSlot && hit.tick === ring.strikeTick + 1,
   );
-  assert.ok(struck || practice.runner.hp < hp, 'the strike landed on the player');
+  assert.ok(struck || practice.combatant.hp < hp, 'the strike landed on the player');
 });
 
 test('a boss round lasts until its boss falls, and a fallen player ends the run', () => {
@@ -151,7 +151,7 @@ test('a boss round lasts until its boss falls, and a fallen player ends the run'
   const bossRound = survivalStageOne.rounds.findIndex((round) => round.kind === 'boss');
   for (let guard = 0; state.round - 1 < bossRound && guard < 40000; guard++) {
     for (const monster of onField(game)) match.strikeFromArena(monster.slot, 999, 0);
-    practice.runner.hp = practice.runner.stats.hp;
+    practice.combatant.hp = practice.combatant.stats.hp;
     practice.step(idle);
   }
   advance(practice, ticksOf(survivalStageOne.introSeconds) + 2);
@@ -159,7 +159,7 @@ test('a boss round lasts until its boss falls, and a fallen player ends the run'
   const boss = state.bossSlot;
   assert.equal(state.enemyKind(boss), 'kingSlime');
   assert.equal(state.phaseTicksLeft, 0);
-  practice.runner.hp = practice.runner.stats.hp;
+  practice.combatant.hp = practice.combatant.stats.hp;
   match.strikeFromArena(boss, 1e6, 0);
   practice.step(idle);
   assert.equal(state.phase, 'break');
@@ -179,7 +179,7 @@ test('a crowd biting at once hurts the player as one bite every 0.27 s', () => {
   advance(practice, ticksOf(survivalStageOne.introSeconds) + 2);
   const bites = [];
   for (let i = 0; i < ticksOf(12); i++) {
-    practice.runner.hp = practice.runner.stats.hp;
+    practice.combatant.hp = practice.combatant.stats.hp;
     practice.step(idle);
     for (const hit of match.healthChanges)
       if (hit.target === 0 && hit.amount < 0 && hit.tick === match.tick && hit.from !== null)
@@ -194,7 +194,7 @@ function reachRound(game, index) {
   const { practice, run: state, match } = game;
   for (let guard = 0; state.round - 1 < index && guard < 60000; guard++) {
     for (const monster of onField(game)) match.strikeFromArena(monster.slot, 999, 0);
-    practice.runner.hp = practice.runner.stats.hp;
+    practice.combatant.hp = practice.combatant.stats.hp;
     practice.step(state.choices ? { ...idle, choose: 0 } : idle);
   }
   assert.equal(state.round - 1, index);
@@ -208,7 +208,7 @@ test('the last boss falling wins the run on that tick, even if the player falls 
   reachRound(game, last);
   advance(practice, ticksOf(survivalStageOne.introSeconds) + 2);
   assert.equal(state.phase, 'fight');
-  practice.runner.hp = practice.runner.stats.hp;
+  practice.combatant.hp = practice.combatant.stats.hp;
   match.strikeFromArena(state.bossSlot, 1e6, 0);
   match.strikeFromArena(practice.playerSlot, 1e6, 0);
   practice.step(idle);
@@ -224,7 +224,7 @@ test('lightning still warning when a fight ends does not fall in the break', () 
   reachRound(game, hazard);
   let pending = 0;
   for (let guard = 0; state.phase !== 'break' && guard < 4000; guard++) {
-    practice.runner.hp = practice.runner.stats.hp;
+    practice.combatant.hp = practice.combatant.stats.hp;
     pending = state.strikes.filter((strike) => strike.strikeTick > match.tick + 1).length;
     practice.step(state.choices ? { ...idle, choose: 0 } : idle);
   }
@@ -263,7 +263,7 @@ test("the player's damage counts only the player's side striking others, and an 
   advance(practice, ticksOf(survivalStageOne.introSeconds) + 2);
   for (let guard = 0; !onField(game).length && guard < 300; guard++) practice.step(idle);
   const [monster] = onField(game);
-  Object.assign(monster, { x: practice.runner.x + 1, z: practice.runner.z });
+  Object.assign(monster, { x: practice.combatant.x + 1, z: practice.combatant.z });
   for (let i = 0; i < 30 && !practice.damage; i++) practice.step({ ...idle, auto: true });
   assert.ok(practice.damage > 0, 'the player struck the monster');
   const dealt = practice.damage;

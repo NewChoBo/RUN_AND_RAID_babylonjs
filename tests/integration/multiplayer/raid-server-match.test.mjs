@@ -24,14 +24,14 @@ test('a headless server binds input to the session actor and two peers follow it
   const applyBatches = (batches) => {
     for (const batch of batches)
       for (const peer of peers) assert.ok(peer.replay(JSON.parse(JSON.stringify(batch))));
-    assert.deepEqual(peers[0].match.runners, peers[1].match.runners);
+    assert.deepEqual(peers[0].match.combatants, peers[1].match.combatants);
   };
   now += startDelayMs + Math.ceil(1000 / server.tickRate);
   const first = server.advance();
   assert.equal(first[0].frames[0][0].slot, peers[0].slot(41));
   applyBatches(first);
   assert.equal(peers[0].match.tick, 1);
-  assert.equal(peers[0].match.runners[peers[0].slot(41)].side, 1);
+  assert.equal(peers[0].match.combatants[peers[0].slot(41)].side, 1);
 
   server.setDeparted([41]);
   assert.equal(server.submitInput(41, { ...move, seq: 2 }), false);
@@ -39,7 +39,7 @@ test('a headless server binds input to the session actor and two peers follow it
   now += Math.ceil(1000 / server.tickRate);
   applyBatches(server.advance());
   assert.equal(peers[1].match.tick, 2);
-  assert.equal(peers[1].match.runners[peers[1].slot(41)].side, 0);
+  assert.equal(peers[1].match.combatants[peers[1].slot(41)].side, 0);
 
   for (let elapsed = 0; elapsed <= ROUND_TICKS && !server.result; elapsed += server.tickRate) {
     now += 1000;

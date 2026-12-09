@@ -37,8 +37,8 @@ export function steerMonster(
   >[] = [],
   field?: Pick<FlowField, 'directionAt'>,
 ) {
-  const player = typeof prey === 'number' ? match.runners[prey] : prey;
-  const enemy = match.runners[slot];
+  const player = typeof prey === 'number' ? match.combatants[prey] : prey;
+  const enemy = match.combatants[slot];
   if (!player || !enemy || enemy.respawn) return;
   let dx = player.x - enemy.x;
   let dz = player.z - enemy.z;

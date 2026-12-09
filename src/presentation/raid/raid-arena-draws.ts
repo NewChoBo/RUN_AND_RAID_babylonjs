@@ -258,7 +258,7 @@ export function raidPingDraws({
 }: Pick<RaidPresentationFrame, 'view' | 'player' | 'wagon'>): Draw[] {
   const call = activeTeamCall(view, player.team);
   if (!call || !('target' in call)) return [];
-  const runner = call.target === 'wagon' ? undefined : view.runners[call.target];
+  const runner = call.target === 'wagon' ? undefined : view.combatants[call.target];
   const target = call.target === 'wagon' ? wagon : runner;
   if (!target) return [];
   return [

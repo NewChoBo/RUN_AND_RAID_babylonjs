@@ -15,14 +15,15 @@ function field(t) {
   const scene = new Scene(engine);
   const render = createFrozeEffects(scene, raidEffectSpace.homing);
   const match = new RaidMatch(['froze', 'rildin', 'magnus', 'kali']);
-  for (const r of match.runners) Object.assign(r, { basic: 9999, x: 0, z: r.slot === 2 ? 7 : 0 });
+  for (const r of match.combatants)
+    Object.assign(r, { basic: 9999, x: 0, z: r.slot === 2 ? 7 : 0 });
   return {
     match,
     scene,
     draw(view = match, sub = 0, team = 0, reduced = false) {
       render(
         view,
-        view.runners.map((r) => raidRunnerPositionAfter(r, sub)),
+        view.combatants.map((r) => raidRunnerPositionAfter(r, sub)),
         sub,
         team,
         reduced,
@@ -47,7 +48,7 @@ test('Froze shows exactly the remaining reserve and keeps its orbit on the airbo
   );
   assert.equal(stock[0].getTotalIndices(), 8 * 3);
   assert.ok(stock.every((m) => m.scaling.x / m.scaling.y < 0.25 && m.scaling.x === m.scaling.z));
-  const r = match.runners[0];
+  const r = match.combatants[0];
   assert.ok(match.cast(0, 1, 1));
   draw();
   assert.equal(crystals().length, 3);
@@ -89,7 +90,7 @@ test('Froze shows exactly the remaining reserve and keeps its orbit on the airbo
 
 test('the oriented ice lance puts its tip on the simulated flight and final contact, including height', (t) => {
   const { match, scene, draw, crystals, lance } = field(t);
-  const foe = match.runners[2];
+  const foe = match.combatants[2];
   foe.jumping = 15;
   assert.ok(match.cast(0, 0, 2));
   const release = match.actions.at(-1).releaseTick;
@@ -102,7 +103,7 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
     const m = lance();
     assert.ok(m?.isEnabled() && !m.isPickable);
     const tip = Vector3.TransformCoordinates(Vector3.UpReadOnly, m.computeWorldMatrix(true));
-    const pos = raidEffectSpace.homing.sample(shot, match.runners, match.tick, sub);
+    const pos = raidEffectSpace.homing.sample(shot, match.combatants, match.tick, sub);
     assert.ok(Vector3.Distance(tip, new Vector3(pos.x, pos.height, pos.z)) < 1e-5);
     const glint = scene.getMeshByName('Froze lance glint');
     assert.ok(glint.isEnabled() && !glint.isPickable);
@@ -122,7 +123,7 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
   assert.equal(lance(), undefined);
   assert.ok(!scene.getMeshByName('Froze lance glint').isEnabled());
   foe.heroView.concealedUntil = 0;
-  match.runners[0].respawn = 200;
+  match.combatants[0].respawn = 200;
   for (let i = 0; i < 20 && shot.impactTick === null; i++) {
     match.step();
     checkTip(0.35);
@@ -140,14 +141,14 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
 test('only a successful guard shows a hip-height sword orbit that follows Froze and clears on expiry', (t) => {
   const { scene, draw } = field(t);
   const match = new RaidMatch(['froze', 'longshot', 'flare', 'hammer']);
-  const [froze] = match.runners;
+  const [froze] = match.combatants;
   const blades = () =>
     scene.meshes.filter((m) => m.name === 'Froze orbiting ice blade' && m.isEnabled());
   assert.ok(match.cast(0, 2));
   draw(match);
   assert.equal(blades().length, 0);
   // Flame Burst reaches 3 m, so Flare stands next to the guard she breaks against.
-  Object.assign(match.runners[2], { x: froze.x + 2, z: froze.z });
+  Object.assign(match.combatants[2], { x: froze.x + 2, z: froze.z });
   assert.ok(match.cast(2, 1));
   match.step();
   froze.heroView.iceCrystals = 0;
@@ -168,11 +169,16 @@ test('only a successful guard shows a hip-height sword orbit that follows Froze 
   const still = root.rotation.y;
   draw(match, 0.8, 0, true);
   assert.equal(root.rotation.y, still);
-  draw({ ...match, runners: match.runners, homingShots: [], tick: 91, result: null });
+  draw({ ...match, combatants: match.combatants, homingShots: [], tick: 91, result: null });
   assert.equal(blades().length, 0);
   draw(match);
   assert.deepEqual(blades(), active);
-  draw({ runners: match.runners, homingShots: [], tick: 3, result: { reason: 'time', winner: 0 } });
+  draw({
+    combatants: match.combatants,
+    homingShots: [],
+    tick: 3,
+    result: { reason: 'time', winner: 0 },
+  });
   assert.equal(blades().length, 0);
 });
 
@@ -187,7 +193,7 @@ test('spending the final crystal, passive recharge and match end are reflected i
   }
   const ended = () =>
     draw({
-      runners: match.runners,
+      combatants: match.combatants,
       homingShots: match.homingShots,
       tick: match.tick,
       result: { reason: 'time', winner: 0 },

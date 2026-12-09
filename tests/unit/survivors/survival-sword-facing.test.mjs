@@ -15,8 +15,8 @@ test('on open ground Rildin slashes the way he heads, every way, without a backs
   ]) {
     const practice = new HeroPractice('rildin', 'slime', 1);
     const { match } = practice;
-    const hero = match.runners[0];
-    const slime = match.runners[1];
+    const hero = match.combatants[0];
+    const slime = match.combatants[1];
     // Head that way for a moment, then stand with the slime just in front.
     practice.step({ ...idle, move: { x, z } });
     practice.step(idle);

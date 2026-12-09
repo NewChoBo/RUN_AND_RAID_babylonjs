@@ -11,7 +11,7 @@ const wallSouth = 20.5;
 
 function field(hero, at, encounter = 'terrain') {
   const practice = new HeroPractice(hero, encounter, 1);
-  const runner = practice.match.runners[0];
+  const runner = practice.match.combatants[0];
   Object.assign(runner, {
     x: at.x,
     z: at.z,
@@ -50,7 +50,7 @@ test('a dash on the ground stops at a wall instead of passing or sinking into it
 
 test('a push stops at a wall', () => {
   const { practice } = field('alice', { x: 0, z: 17.5 });
-  const dummy = practice.match.runners[1];
+  const dummy = practice.match.combatants[1];
   Object.assign(dummy, { x: 0, z: 18.5, floor: 0, trainingDummy: false });
   practice.step({ ...idle, skill: 'q' });
   for (let i = 0; i < 30; i++) practice.step(idle);
@@ -81,14 +81,14 @@ test('a leap up onto a ledge stands on it the tick it lands', () => {
 
 test('bodies start, and come back, on the ground where they stand', () => {
   const practice = new HeroPractice('hammer', 'terrain', 1);
-  const floors = practice.match.runners.map((r) => r.floor);
+  const floors = practice.match.combatants.map((r) => r.floor);
   assert.deepEqual(
     floors,
-    practice.match.runners.map((r) => practice.terrain.groundAt(r.x, r.z)),
+    practice.match.combatants.map((r) => practice.terrain.groundAt(r.x, r.z)),
   );
   assert.ok(floors.includes(4.2), 'the dummy on the high ledge starts on it');
   // The player falls on the high ledge and comes back at the field's start, on its ground.
-  const runner = practice.match.runners[0];
+  const runner = practice.match.combatants[0];
   Object.assign(runner, { x: 8, z: 15, floor: 4.2 });
   runner.hp = 0;
   runner.respawn = 1;

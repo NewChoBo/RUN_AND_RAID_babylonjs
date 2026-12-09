@@ -75,15 +75,15 @@ export function createIgnitionFx(
   const embers = createFlightLights(scene, 'ignite ember');
   const flashes = createFlightLights(scene, 'ignite mark flash');
   return (
-    view: Pick<CombatView, 'runners' | 'tick'>,
+    view: Pick<CombatView, 'combatants' | 'tick'>,
     subtick: number,
     roadTick = view.tick + subtick,
     reducedMotion = false,
   ) => {
-    for (const caster of view.runners) {
+    for (const caster of view.combatants) {
       for (const burn of caster.afflictions) {
         if (burn.element !== 'fire') continue;
-        const target = typeof burn.target === 'number' ? view.runners[burn.target] : undefined;
+        const target = typeof burn.target === 'number' ? view.combatants[burn.target] : undefined;
         if (target?.respawn) continue;
         const center = target
           ? actorPosition(target, subtick, roadTick < view.tick + subtick)

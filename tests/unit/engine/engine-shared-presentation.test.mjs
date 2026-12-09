@@ -206,7 +206,7 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
   assert.ok(hero.shadow && slime.shadow);
   assert.deepEqual(
     { x: slime.position.x, z: slime.position.z },
-    practice.positionAfter(practice.combatView.runners[1], 0.5),
+    practice.positionAfter(practice.combatView.combatants[1], 0.5),
   );
   assert.equal(frame.aim, undefined);
   assert.deepEqual(

@@ -46,8 +46,8 @@ export class Deathmatch extends ArenaMatch {
   protected settle() {
     for (const hit of this.match.knockouts) {
       if (hit.tick !== this.match.tick || hit.attacker === null) continue;
-      const team = this.match.runners[hit.attacker]!.team;
-      if (team !== this.match.runners[hit.victim]!.team)
+      const team = this.match.combatants[hit.attacker]!.team;
+      if (team !== this.match.combatants[hit.victim]!.team)
         this.#scores.set(team, this.#scores.get(team)! + 1);
     }
     const high = Math.max(...this.scores.values());

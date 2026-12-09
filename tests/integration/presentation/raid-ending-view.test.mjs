@@ -21,7 +21,7 @@ import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts'
 function terminal(match, extra = {}) {
   return {
     tick: match.tick,
-    runners: match.runners,
+    combatants: match.combatants,
     actions: match.actions,
     calls: match.calls,
     damage: match.damage,
@@ -52,7 +52,7 @@ test('the shared raid frame holds the camera and road at the verdict while effec
   presentation.render(match, 0, 0.25, 0, []);
   const chase = frame.camera;
   assert.equal(frame.roadTick, match.tick + 0.25);
-  presentation.showAim({ kind: 'target', origin: match.runners[0], target: 'wagon' });
+  presentation.showAim({ kind: 'target', origin: match.combatants[0], target: 'wagon' });
   presentation.render(match, 0, 0.25, 0, []);
   assert.ok(Math.abs(frame.camera.eye.z - chase.eye.z + 8.5) < 1e-9);
   assert.equal(frame.camera.eye.y, 4.48);
@@ -70,7 +70,7 @@ test('the shared raid frame holds the camera and road at the verdict while effec
 
 test('ending presentation lands active leaps, dashes and jet flight, and never resurrects a defeated runner', () => {
   const match = new RaidMatch(['longshot', 'hof', 'hammer', 'jade']);
-  const [archer, pilot, hammer, down] = match.runners;
+  const [archer, pilot, hammer, down] = match.combatants;
   assert.ok(match.move(archer.slot, 1, 0));
   assert.ok(match.cast(archer.slot, 2));
   assert.ok(match.jump(pilot.slot, true));
@@ -84,23 +84,23 @@ test('ending presentation lands active leaps, dashes and jet flight, and never r
   const sample = createRaidEndingView(final),
     view = sample(0);
   const end = raidRunnerPositionAfter(archer, archer.dash.ticks - archer.dash.elapsed);
-  assert.ok(view.runners[1].air && !view.runners[1].air.thrust);
+  assert.ok(view.combatants[1].air && !view.combatants[1].air.thrust);
   assert.equal(sample(1.9), view);
   assert.equal(view.tick, final.tick + 1);
-  assert.equal(view.runners[0].dash.elapsed, archer.dash.elapsed + 1);
-  assert.equal(view.runners[2].leap.elapsed, hammer.leap.elapsed + 1);
+  assert.equal(view.combatants[0].dash.elapsed, archer.dash.elapsed + 1);
+  assert.equal(view.combatants[2].leap.elapsed, hammer.leap.elapsed + 1);
   sample(90);
-  assert.equal(view.runners[0].dash, null);
-  assert.ok(Math.hypot(view.runners[0].x - end.x, view.runners[0].z - end.z) < 1e-8);
-  assert.equal(view.runners[2].leap, null);
-  assert.equal(view.runners[1].air, null);
-  assert.equal(raidRunnerHeight(view.runners[1]), 0);
-  assert.equal(view.runners[3].respawn, 1);
-  assert.equal(raidVisualRunnerPosition(view.runners[0], 0.5, true), view.runners[0]);
-  assert.equal(view.runners[3].hp, 0);
+  assert.equal(view.combatants[0].dash, null);
+  assert.ok(Math.hypot(view.combatants[0].x - end.x, view.combatants[0].z - end.z) < 1e-8);
+  assert.equal(view.combatants[2].leap, null);
+  assert.equal(view.combatants[1].air, null);
+  assert.equal(raidRunnerHeight(view.combatants[1]), 0);
+  assert.equal(view.combatants[3].respawn, 1);
+  assert.equal(raidVisualRunnerPosition(view.combatants[0], 0.5, true), view.combatants[0]);
+  assert.equal(view.combatants[3].hp, 0);
   assert.deepEqual(structuredClone(final), saved);
   assert.equal(sample(0), view);
-  assert.deepEqual(view.runners[0].dash, archer.dash);
+  assert.deepEqual(view.combatants[0].dash, archer.dash);
 });
 
 test('only already telegraphed cells discharge and expire on the stationary road without changing combat', () => {
@@ -127,15 +127,15 @@ test('only already telegraphed cells discharge and expire on the stationary road
   assert.equal(sample(2 + RAID_COUNTERS.pillar.active).hazard, null);
   assert.equal(sample(200).hazard, null);
   assert.deepEqual(
-    view.runners.map((r) => r.hp),
-    final.runners.map((r) => r.hp),
+    view.combatants.map((r) => r.hp),
+    final.combatants.map((r) => r.hp),
   );
   assert.deepEqual(structuredClone(final), saved);
 });
 
 test('released bolts, ice lances and healing finish on the presentation clock without enqueueing impacts', () => {
   const match = new RaidMatch(['kaiken', 'froze', 'hammer', 'jade']);
-  const target = match.runners[2];
+  const target = match.combatants[2];
   target.z = 2;
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   const release = match.actions.at(-1).releaseTick;
@@ -215,7 +215,7 @@ test('a Hammer knocked out before the downswing cannot produce a new slam during
   const match = new RaidMatch('hammer');
   assert.ok(match.cast(0, 0));
   match.step();
-  Object.assign(match.runners[0], { hp: 0, deaths: 1, respawn: raidRespawnTicks(1) });
+  Object.assign(match.combatants[0], { hp: 0, deaths: 1, respawn: raidRespawnTicks(1) });
   const final = terminal(match),
     sample = createRaidEndingView(final);
   for (const age of [1, 9, 18]) {

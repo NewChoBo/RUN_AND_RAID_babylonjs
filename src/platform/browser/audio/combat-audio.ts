@@ -26,7 +26,7 @@ export function createCombatAudio(play: Play, tickRate: number, takes?: TakePlay
 
   function prepare(view: CombatSoundView) {
     if (!takes) return;
-    for (const runner of view.runners) {
+    for (const runner of view.combatants) {
       if (prepared.has(runner.hero)) continue;
       prepared.add(runner.hero);
       takes.prepare(heroSoundIds(runner.hero));

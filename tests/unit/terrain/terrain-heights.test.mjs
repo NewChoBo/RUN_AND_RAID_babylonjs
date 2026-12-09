@@ -12,11 +12,11 @@ const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 function field(hero, at, dummyAt) {
   const practice = new HeroPractice(hero, 'terrain', 1);
   const ground = (p) => practice.terrain.groundAt(p.x, p.z);
-  const [runner, dummy] = practice.match.runners;
+  const [runner, dummy] = practice.match.combatants;
   Object.assign(runner, { ...at, floor: ground(at), rage: 100 });
   Object.assign(dummy, { ...dummyAt, floor: ground(dummyAt), trainingDummy: false });
   // The other dummies stand well away so that only `dummy` can be struck.
-  for (const other of practice.match.runners.slice(2))
+  for (const other of practice.match.combatants.slice(2))
     Object.assign(other, { x: 25, z: -25, floor: ground({ x: 25, z: -25 }) });
   return { practice, runner, dummy };
 }
@@ -83,7 +83,7 @@ test('a hit on a ledge marks its number at the height of the body struck', () =>
 
 test('a slime on a ledge is drawn standing on it', () => {
   const { combatView: view } = new HeroPractice('longshot', 'slime');
-  const runner = { ...view.runners[1], floor: 2.6 };
+  const runner = { ...view.combatants[1], floor: 2.6 };
   const clips = { has: () => true, duration: () => 1 };
   const frame = survivalSlimeFrame(
     { tick: 4, actions: [], healthChanges: [] },

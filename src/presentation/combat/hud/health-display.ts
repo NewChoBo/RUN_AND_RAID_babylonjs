@@ -7,23 +7,23 @@ import {
 
 // Original footage shows divisions. The unit here uses restoration HP.
 export const HP_PER_SEGMENT = 25;
-export function healthMeter(runner: CombatantView, tick: number) {
-  const alive = !runner.respawn && runner.hp > 0;
+export function healthMeter(combatant: CombatantView, tick: number) {
+  const alive = !combatant.respawn && combatant.hp > 0;
   const shield =
-    alive && runner.barrier && runner.barrier.until > tick && runner.barrier.amount > 0
-      ? runner.barrier
+    alive && combatant.barrier && combatant.barrier.until > tick && combatant.barrier.amount > 0
+      ? combatant.barrier
       : null;
-  const hp = alive ? runner.hp : 0;
+  const hp = alive ? combatant.hp : 0;
   const barrier = shield?.amount ?? 0;
   return {
     hp,
     barrier,
     ...(shield?.source && { barrierSource: shield.source }),
     total: hp + barrier,
-    max: runner.stats.hp + (shield?.capacity ?? barrier),
-    invulnerable: alive && respawnProtected(runner, tick),
-    reducedDamage: alive && runner.shield > 0,
-    guarding: alive && (runner.heroView.guardUntil ?? 0) > tick,
+    max: combatant.stats.hp + (shield?.capacity ?? barrier),
+    invulnerable: alive && respawnProtected(combatant, tick),
+    reducedDamage: alive && combatant.shield > 0,
+    guarding: alive && (combatant.heroView.guardUntil ?? 0) > tick,
   };
 }
 export type CombatVitals = ReturnType<typeof healthMeter>;

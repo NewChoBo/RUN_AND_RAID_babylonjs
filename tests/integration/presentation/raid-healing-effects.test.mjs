@@ -12,15 +12,15 @@ function setup(t, heroes = ['hammer', 'theresa', 'swift', 'freesia']) {
   const scene = new Scene(engine);
   const draw = createHealingEffects(scene, raidEffectSpace.groundPointAfter);
   const match = new RaidMatch(heroes);
-  for (const r of match.runners) r.basic = 999;
-  const render = (reduced = false) => draw(match, match.runners, 0, 0, () => 2, reduced);
+  for (const r of match.combatants) r.basic = 999;
+  const render = (reduced = false) => draw(match, match.combatants, 0, 0, () => 2, reduced);
   const enabled = (name) => scene.meshes.filter((mesh) => mesh.name === name && mesh.isEnabled());
   return { match, scene, render, enabled };
 }
 
 test('knockout light arcs from the fallen runner and gives way to a single pulse on the moving recipient', (t) => {
   const { match, scene, render, enabled } = setup(t);
-  const [killer, , victim, other] = match.runners;
+  const [killer, , victim, other] = match.combatants;
   killer.hp -= 4;
   Object.assign(killer, { x: -2, z: 0 });
   Object.assign(victim, { x: 0.5, z: 0, hp: 1 });
@@ -66,7 +66,7 @@ test('knockout light arcs from the fallen runner and gives way to a single pulse
 
 test('Alice W casts an allied healing seal at full HP and keeps it on a moving recipient', (t) => {
   const { match, render, enabled } = setup(t, ['alice', 'jade', 'flare', 'swift']);
-  const [caster, ally, enemy] = match.runners;
+  const [caster, ally, enemy] = match.combatants;
   Object.assign(caster, { x: 0, z: -9 });
   Object.assign(ally, { x: 2, z: -8 });
   Object.assign(enemy, { x: 0, z: -5 });
@@ -114,7 +114,7 @@ test('Alice W casts an allied healing seal at full HP and keeps it on a moving r
 test('Theresa heals herself and her injured ally immediately, with no KO flight or effect for overheal', (t) => {
   for (const missing of [0, 6]) {
     const { match, render, enabled } = setup(t);
-    const [ally, caster] = match.runners;
+    const [ally, caster] = match.combatants;
     caster.x = ally.x;
     caster.z = ally.z;
     caster.hp -= missing;

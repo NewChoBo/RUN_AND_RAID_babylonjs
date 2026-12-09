@@ -6,12 +6,12 @@ import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { currentActorPosition, type FxActorPosition } from '../effect-space.ts';
 
-/** The mist under a phased runner, as wide as the area its skill hits. */
-export function phaseAura(runner: CombatantView, now: number, reducedMotion: boolean) {
-  if ((runner.heroView.phasedUntil ?? 0) <= now) return;
-  const phaseAuraStyle = skillFx(`${runner.hero}:e`)?.phaseAura;
+/** The mist under a phased combatant, as wide as the area its skill hits. */
+export function phaseAura(combatant: CombatantView, now: number, reducedMotion: boolean) {
+  if ((combatant.heroView.phasedUntil ?? 0) <= now) return;
+  const phaseAuraStyle = skillFx(`${combatant.hero}:e`)?.phaseAura;
   if (!phaseAuraStyle) return;
-  const area = attackArea(heroDefinition(runner.hero).skills[2].attack);
+  const area = attackArea(heroDefinition(combatant.hero).skills[2].attack);
   const radius = typeof area?.radius === 'number' ? area.radius : 0;
   return {
     ...phaseAuraStyle,
@@ -101,32 +101,32 @@ export function createRestMistSampler(actorPosition: FxActorPosition = currentAc
   const ended: (number | undefined)[] = [];
   let last = -Infinity;
   return (
-    view: Pick<CombatView, 'runners' | 'tick'>,
+    view: Pick<CombatView, 'combatants' | 'tick'>,
     subtick: number,
     roadTick = view.tick + subtick,
     reducedMotion = false,
-    // A runner the viewer cannot see now, such as a concealed rival, shows no mist.
-    hidden: (runner: CombatantView) => boolean = () => false,
+    // A combatant the viewer cannot see now, such as a concealed rival, shows no mist.
+    hidden: (combatant: CombatantView) => boolean = () => false,
   ): RestMistSprite[] => {
     const now = view.tick + subtick;
     // A replay seeking backwards starts over.
     if (now < last) began.length = ended.length = 0;
     last = now;
     const sprites: RestMistSprite[] = [];
-    for (const runner of view.runners) {
-      const slot = runner.slot;
-      if (runner.resting && !runner.respawn && !hidden(runner)) {
+    for (const combatant of view.combatants) {
+      const slot = combatant.slot;
+      if (combatant.resting && !combatant.respawn && !hidden(combatant)) {
         if (began[slot] === undefined || ended[slot] !== undefined) began[slot] = view.tick;
         ended[slot] = undefined;
       } else if (began[slot] !== undefined && ended[slot] === undefined) {
-        ended[slot] = runner.respawn ? -Infinity : view.tick;
+        ended[slot] = combatant.respawn ? -Infinity : view.tick;
       }
       const start = began[slot];
-      if (start === undefined || runner.respawn || hidden(runner)) continue;
+      if (start === undefined || combatant.respawn || hidden(combatant)) continue;
       const end = ended[slot];
       const sample = sampleRestMist(
-        (now - start) / runner.tickRate,
-        end === undefined ? undefined : (now - end) / runner.tickRate,
+        (now - start) / combatant.tickRate,
+        end === undefined ? undefined : (now - end) / combatant.tickRate,
         reducedMotion,
       );
       if (!sample) {
@@ -134,8 +134,8 @@ export function createRestMistSampler(actorPosition: FxActorPosition = currentAc
         if (end !== undefined) began[slot] = ended[slot] = undefined;
         continue;
       }
-      const center = actorPosition(runner, subtick, roadTick < now);
-      const floor = feetHeight(runner, subtick);
+      const center = actorPosition(combatant, subtick, roadTick < now);
+      const floor = feetHeight(combatant, subtick);
       const place = (kind: RestMistSprite['kind']) => (p: (typeof sample.puffs)[number]) =>
         sprites.push({ kind, ...p, x: center.x + p.x, y: floor + p.y, z: center.z + p.z });
       sample.puffs.forEach(place('mist'));

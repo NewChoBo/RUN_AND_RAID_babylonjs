@@ -4,8 +4,9 @@ import { HEROES, RAID_HZ, RaidMatch } from '../../../src/game/raid/raid-match.ts
 
 function practice() {
   const match = new RaidMatch(['vallet', 'hammer', 'alice', 'longshot']);
-  for (const r of match.runners) Object.assign(r, { basic: 1000, brake: 0.4, appliedBrake: 0.4 });
-  const shooter = match.runners[0];
+  for (const r of match.combatants)
+    Object.assign(r, { basic: 1000, brake: 0.4, appliedBrake: 0.4 });
+  const shooter = match.combatants[0];
   Object.assign(shooter, { basic: 0, x: 0, z: 7 });
   const advance = (ticks) => {
     for (let i = 0; i < ticks; i++) match.step();
@@ -105,7 +106,7 @@ test('casting at the cap refreshes three seconds; automatic landing does not ref
 
 test('knockout clears the firing bonus and escape state before respawn', () => {
   const { match, shooter, advance, shots } = practice();
-  const enemy = match.runners[2];
+  const enemy = match.combatants[2];
   Object.assign(enemy, { x: 0, z: 5 });
   shooter.hp = 1;
   assert.ok(match.cast(0, 2));

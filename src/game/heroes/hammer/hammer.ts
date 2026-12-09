@@ -31,8 +31,8 @@ const hammerEvents: HeroEvents = {
     const opponents = combat.opponentCount(combat.self, passive.radiusMetres);
     return { armor: opponents * passive.armorPerEnemy };
   },
-  resistsControl(runner) {
-    return runner.spinTicks > 0;
+  resistsControl(combatant) {
+    return combatant.spinTicks > 0;
   },
 };
 const slam = sweep(

@@ -19,7 +19,7 @@ import { ReferenceTrackMixer } from '../../fixtures/reference-track-mixer.ts';
  */
 function scriptedCalls(hero) {
   const match = new RaidMatch(hero);
-  const runner = match.runners[0];
+  const runner = match.combatants[0];
   const calls = [];
   let clips;
   const presenter = createRaidRunnerMotion(hero, {
@@ -47,7 +47,8 @@ function scriptedCalls(hero) {
     record(table) {
       clips = table;
       for (let wait = 0; wait < 12; wait++) frame({ waitingSeconds: wait / 30 });
-      const enemy = () => match.runners.find((other) => other.team !== runner.team && other.hp > 0);
+      const enemy = () =>
+        match.combatants.find((other) => other.team !== runner.team && other.hp > 0);
       const run = (ticks, speed) => {
         for (let tick = 0; tick < ticks; tick++) {
           runner.rage = 100;

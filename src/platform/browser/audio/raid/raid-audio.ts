@@ -18,7 +18,7 @@ export function createRaidAudio(player: MusicPlayer) {
   function electricCue(view: RaidView, slot: number) {
     const counter = view.hazard;
     if (!counter) return;
-    const runner = view.runners[slot]!;
+    const runner = view.combatants[slot]!;
     const activeTicks = counter.activeTicks ?? RAID_COUNTERS[counter.kind].active;
     let newest = lastDischargeTick;
     let volume = 0;
@@ -68,7 +68,7 @@ export function createRaidAudio(player: MusicPlayer) {
     update(view: RaidView, slot: number) {
       electricCue(view, slot);
       combat.update(view, slot);
-      const call = view.calls[view.runners[slot]!.team];
+      const call = view.calls[view.combatants[slot]!.team];
       if (call && !seenCalls.has(call)) {
         seenCalls.add(call);
         effects.play('ping', 0.44, 1, Infinity);

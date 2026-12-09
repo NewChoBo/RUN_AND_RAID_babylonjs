@@ -20,7 +20,7 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
   const scene = new Scene(engine),
     draw = createDashWind(scene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch('kaiken'),
-    runner = match.runners[0];
+    runner = match.combatants[0];
   assert.ok(match.cast(0, 0, { dx: 0.6, dz: -0.8 }));
   // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
   const halfMoon = match.actions.at(-1);
@@ -54,7 +54,7 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
   rematch.step();
   draw(rematch, 0.5);
   assert.ok(wind.isEnabled() && wind.rotation.y < 0);
-  rematch.runners[0].stunned = 3;
+  rematch.combatants[0].stunned = 3;
   draw(rematch, 0.5);
   assert.ok(!wind.isEnabled());
   assert.equal(scene.meshes.length, 2);
@@ -67,7 +67,7 @@ test('Swift and Kaiken retain distinct shoulder ribbons when pooled meshes chang
   const draw = createDashWind(scene, undefined, raidEffectSpace.dashPosition);
   function cast(hero) {
     const match = new RaidMatch(hero);
-    const [runner, , enemy] = match.runners;
+    const [runner, , enemy] = match.combatants;
     enemy.x = runner.x + 3;
     enemy.z = runner.z;
     const aim = hero === 'swift' ? enemy.slot : undefined;
@@ -123,8 +123,8 @@ test('Swift W keeps a longer ribbon behind the actual dash and hides it on arriv
   const scene = new Scene(engine);
   const draw = createDashWind(scene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch(['swift', 'hammer', 'flare', 'longshot']);
-  for (const runner of match.runners) runner.basic = 999;
-  const [swift, , target] = match.runners;
+  for (const runner of match.combatants) runner.basic = 999;
+  const [swift, , target] = match.combatants;
   Object.assign(swift, { x: 0, z: -24 });
   Object.assign(target, { x: 0, z: -15 });
   assert.ok(match.cast(0, 1, target.slot));
@@ -170,7 +170,7 @@ test('dash streamlines start at both posed shoulders on a charging Magnus skin',
   assert.ok(left && right);
   const draw = createDashWind(scene, () => ({ left, right }), raidEffectSpace.dashPosition);
   const match = new RaidMatch('magnus');
-  match.runners[0].rage = 100;
+  match.combatants[0].rage = 100;
   assert.ok(match.cast(0, 3));
   assert.ok(match.cast(0, 0));
   for (const time of [1, 2, 3, 4]) {
@@ -199,10 +199,10 @@ test('recoil, airborne volleys and shadow blades retain their own effects', (t) 
     ['kali', 3],
   ]) {
     const match = new RaidMatch(hero);
-    match.runners[0].rage = 100;
+    match.combatants[0].rage = 100;
     if (hero === 'longshot') assert.ok(match.move(0, 1, 0));
     assert.ok(match.cast(0, skill, hero === 'longshot' ? undefined : { dx: 1, dz: 0 }));
-    assert.ok(match.runners[0].dash);
+    assert.ok(match.combatants[0].dash);
     match.step();
     draw(match, 0.5);
   }
@@ -215,11 +215,11 @@ test('Drizz leaves shoulder wind to other rushes even after his thrown hand conn
   const drawScene = new Scene(engine),
     draw = createDashWind(drawScene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch(['drizz', 'magnus', 'swift', 'hof']);
-  const [drizz, , target] = match.runners;
+  const [drizz, , target] = match.combatants;
   target.x = drizz.x;
   target.z = drizz.z + 3;
   drizz.rage = 100;
-  for (const r of match.runners) r.basic = 999;
+  for (const r of match.combatants) r.basic = 999;
   assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
   draw(match, 0.5);
   assert.equal(drawScene.meshes.length, 0);
@@ -233,7 +233,7 @@ test('Drizz leaves shoulder wind to other rushes even after his thrown hand conn
   assert.ok(left.isEnabled() && right.isEnabled());
   assert.equal(left.geometry, right.geometry);
   assert.equal(left.material, right.material);
-  while (match.runners[1].dash) match.step();
+  while (match.combatants[1].dash) match.step();
   draw(match, 0.5);
   assert.ok(!left.isEnabled() && !right.isEnabled());
 });

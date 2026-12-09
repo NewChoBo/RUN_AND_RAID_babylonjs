@@ -57,9 +57,9 @@ async function openSurvival(renderer, canvas) {
     () => false,
   );
   const preview = (skill) => {
-    const runners = practice.combatView.runners;
-    const team = runners[practice.playerSlot].team;
-    const enemy = runners.find((runner) => runner.team !== team && !runner.respawn);
+    const combatants = practice.combatView.combatants;
+    const team = combatants[practice.playerSlot].team;
+    const enemy = combatants.find((runner) => runner.team !== team && !runner.respawn);
     return practice.previewSkill(skill, enemy ? { x: enemy.x, z: enemy.z } : null, enemy?.slot);
   };
   let seconds = 0;
@@ -136,8 +136,9 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
   await loadRaidHeroes(lineup);
   await Promise.all(lineup.map((hero) => course.prepareRunner(hero)));
   const match = new RaidMatch(lineup, course.viewAspect);
-  const player = match.runners[0];
-  const enemy = () => match.runners.find((runner) => runner.team !== player.team && runner.hp > 0);
+  const player = match.combatants[0];
+  const enemy = () =>
+    match.combatants.find((runner) => runner.team !== player.team && runner.hp > 0);
   const preview = (skill) => {
     const target = enemy();
     return match.previewSkill(0, skill, target ? { x: target.x, z: target.z } : null, target?.slot);
@@ -150,7 +151,7 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
       // A capture can hold the rivals where it wants them: `away` sends them out of reach, a
       // point stands the nearest one that far from the player.
       if (rival) {
-        const foes = match.runners.filter((runner) => runner.team !== player.team);
+        const foes = match.combatants.filter((runner) => runner.team !== player.team);
         if (rival === 'away')
           for (const foe of foes) Object.assign(foe, { x: player.x, z: player.z - 40 });
         else if (foes[0]) Object.assign(foes[0], { x: player.x + rival.x, z: player.z + rival.z });

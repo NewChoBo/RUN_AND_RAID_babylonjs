@@ -184,7 +184,7 @@ export async function saveRaidRecord(
       ticks: view.tick,
       result: { ...view.result },
       damage: [view.damage[0]!, view.damage[1]!],
-      runners: view.runners.map(({ hero, kills, deaths, assists, wagonDamage }, index) => ({
+      runners: view.combatants.map(({ hero, kills, deaths, assists, wagonDamage }, index) => ({
         hero,
         outfit: outfits[index],
         kills,

@@ -81,7 +81,7 @@ async function connect(index, waiting = () => {}) {
       if (!firstScore && game.scores.get(1) === 1)
         firstScore = JSON.stringify([
           game.match.tick,
-          game.players[0].readSnapshot().runners,
+          game.players[0].readSnapshot().combatants,
           game.readStandings(),
           [...game.scores],
         ]);
@@ -171,7 +171,7 @@ async function verify(worker) {
           p.game.match.result,
           [...p.game.scores],
           p.game.readStandings(),
-          p.game.players[0].readSnapshot().runners,
+          p.game.players[0].readSnapshot().combatants,
         ]),
       ),
     ).size,

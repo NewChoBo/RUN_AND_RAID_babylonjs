@@ -70,18 +70,18 @@ function compare(trace, runtime) {
   for (const key of ['rulesVersion', 'tickRate']) assert.equal(actual[key], reference[key], key);
   for (const key of ['hammer', 'longshot']) {
     assert.equal(actual[key].length, reference[key].length, key);
-    for (const [index, { height, runners, ...state }] of actual[key].entries()) {
+    for (const [index, { height, combatants, ...state }] of actual[key].entries()) {
       const {
         height: expectedHeight,
-        runners: expectedRunners,
+        combatants: expectedCombatants,
         ...expectedState
       } = reference[key][index];
       const label = `${runtime} ${key}, tick ${index + 1}`;
       assert.deepEqual(state, expectedState, label);
       assert.ok(Math.abs(height - expectedHeight) <= 0.0001, `${label} height`);
-      assert.equal(runners.length, expectedRunners.length, label);
-      for (const [slot, { x, z, ...runner }] of runners.entries()) {
-        const { x: expectedX, z: expectedZ, ...expectedRunner } = expectedRunners[slot];
+      assert.equal(combatants.length, expectedCombatants.length, label);
+      for (const [slot, { x, z, ...runner }] of combatants.entries()) {
+        const { x: expectedX, z: expectedZ, ...expectedRunner } = expectedCombatants[slot];
         assert.deepEqual(runner, expectedRunner, `${label} slot ${slot}`);
         assert.ok(Math.abs(x - expectedX) <= 0.0001, `${label} slot ${slot} x`);
         assert.ok(Math.abs(z - expectedZ) <= 0.0001, `${label} slot ${slot} z`);

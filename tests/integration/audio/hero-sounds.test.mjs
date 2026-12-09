@@ -64,7 +64,7 @@ function heardAfterCast(hero, skill, shield) {
     2: { hp: 10000 },
     1: { hp: 300 },
   });
-  const [player, ally, target, other] = match.runners;
+  const [player, ally, target, other] = match.combatants;
   const cast = (key) => {
     const rule = raidSkill(hero, key);
     if (rule.kind === 'target') return match.cast(0, key, target.slot);
@@ -78,7 +78,7 @@ function heardAfterCast(hero, skill, shield) {
   const step = (ticks) => {
     for (let i = 0; i < ticks; i++) match.step(1);
   };
-  for (const runner of match.runners) runner.basic = 10000;
+  for (const runner of match.combatants) runner.basic = 10000;
   player.rage = 100;
   if (shield) {
     cast(3);

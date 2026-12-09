@@ -48,7 +48,7 @@ function duelTarget(view: RaidBotWorld, r: RaidRunner, partner: RaidRunner) {
   const mustScore =
     !urgent &&
     (view.damage[1 - r.team]! - view.damage[r.team]! > WAGON_HP * 0.2 ||
-      raidBossBonusPercent(view.runners, r.team) > 0);
+      raidBossBonusPercent(view.combatants, r.team) > 0);
   const struck = new Set<number>();
   for (const change of view.healthChanges)
     if (
@@ -65,7 +65,7 @@ function duelTarget(view: RaidBotWorld, r: RaidRunner, partner: RaidRunner) {
   const skirmish = (phase === 1 && rank === 1) || (phase === 2 && rank === 0);
   let best: RaidRunner | undefined;
   let bestScore = Infinity;
-  for (const rival of view.runners) {
+  for (const rival of view.combatants) {
     if (rival.team === r.team || !view.canTarget(r.slot, rival.slot)) continue;
     const distance = Math.hypot(rival.x - r.x, rival.z - r.z);
     const health = rival.hp / rival.stats.hp;
@@ -173,7 +173,7 @@ function pillarEscapeX(
 type RaidBotWorld = Pick<
   RaidMatch,
   | 'tickRate'
-  | 'runners'
+  | 'combatants'
   | 'damage'
   | 'tick'
   | 'healthChanges'
@@ -195,7 +195,7 @@ export function driveRaidBots(
   send: RaidOrder,
   humanSlots: ReadonlySet<number> = soloSlot,
 ) {
-  for (const runner of view.runners)
+  for (const runner of view.combatants)
     if (!humanSlots.has(runner.slot)) driveRaidBot(view, runner, send, raidBotPolicy(runner.hero));
 }
 
@@ -206,7 +206,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   if (r.respawn || (view.tick + rank * 4) % steeringTicks !== 0) return;
   let nearest: RaidRunner | undefined;
   let nearestDistance = Infinity;
-  for (const other of view.runners) {
+  for (const other of view.combatants) {
     if (!view.canTarget(r.slot, other.slot)) continue;
     const distance = Math.hypot(other.x - r.x, other.z - r.z);
     if (distance < nearestDistance) {
@@ -214,12 +214,12 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
       nearestDistance = distance;
     }
   }
-  const partner = view.runners.find((other) => other.team === r.team && other.slot !== r.slot)!;
+  const partner = view.combatants.find((other) => other.team === r.team && other.slot !== r.slot)!;
   const call = view.calls[r.team];
   const target =
     call && 'target' in call && view.canTarget(r.slot, call.target)
       ? typeof call.target === 'number'
-        ? view.runners[call.target]
+        ? view.combatants[call.target]
         : undefined
       : duelTarget(view, r, partner);
   // Keep the team's preferred lane while it faces the hull. Follow the near wheel when it passes.
@@ -318,7 +318,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const plan = policy?.({
     runner: r,
     partner,
-    runners: view.runners,
+    combatants: view.combatants,
     tick: view.tick,
     target,
     distance,

@@ -121,7 +121,7 @@ const training: BabylonCustom = ({ scene, shadows }) => {
     const { view, match, focus, positions, subtick, frameTick, reducedMotion } = local.frame;
     gallery ??= createRaidTrainingGallery(scene);
     gallery.draw(view, focus, subtick, reducedMotion);
-    const target = view.runners[match.training?.dummySlot ?? -1];
+    const target = view.combatants[match.training?.dummySlot ?? -1];
     if (!target) return dummy?.hide();
     const lastHit = view.healthChanges.reduce(
       (last, change) =>
@@ -203,7 +203,7 @@ function createHeroWear(scene: Scene, hero: RaidHero) {
     hide,
     draw(mark: RaidRunnerMark, shown: LoadedBabylonModel | undefined, local: RaidSceneLocal) {
       const { view, subtick } = local.frame;
-      const runner = view.runners[mark.slot]!;
+      const runner = view.combatants[mark.slot]!;
       const { x, y, z } = mark.position;
       wear(shown, mark.animated);
       anchor.setEnabled(true);
@@ -244,7 +244,7 @@ const combat: BabylonCustom = ({ scene, node }) => {
     const local = sceneOf(draws);
     worn.length = 0;
     if (local)
-      for (const mark of local.runners) {
+      for (const mark of local.combatants) {
         // The practice dummy is drawn with the training ground.
         if (!mark || mark.slot === local.frame.match.training?.dummySlot) continue;
         let wear = wears.get(mark.hero);

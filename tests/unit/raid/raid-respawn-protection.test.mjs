@@ -12,14 +12,14 @@ import { healthMeterPainter } from '../../../src/ui/combat-health-meter.ts';
 
 function arena(heroes) {
   const match = new RaidMatch(heroes);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { x: -1.6, z: -6, brake: 0.4, appliedBrake: 0.4, basic: 10000 });
   return match;
 }
 
 test('a real knockout grants 45 ticks of invulnerability from revival, with movement and attacks enabled', () => {
   const match = arena(['froze', 'jade', 'drizz', 'flare']);
-  const [runner, , attacker] = match.runners;
+  const [runner, , attacker] = match.combatants;
   const maxHp = runner.hp;
   assert.equal(healthMeter(runner, match.tick).invulnerable, false);
   runner.hp = 1;
@@ -75,7 +75,7 @@ test('a real knockout grants 45 ticks of invulnerability from revival, with move
 
 test('a revived runner keeps Ice Shield against a spell, rejects Ignite and shield-piercing shots, and resumes taking hits after expiry', () => {
   const match = arena(['froze', 'jade', 'flare', 'longshot']);
-  const [froze, , flare, archer] = match.runners;
+  const [froze, , flare, archer] = match.combatants;
   const hp = froze.hp;
   froze.respawn = 1;
   match.step();
@@ -106,7 +106,7 @@ test('a revived runner keeps Ice Shield against a spell, rejects Ignite and shie
 
 test('a poisoned basic on the revival tick cannot damage the runner or consume the poison', () => {
   const match = arena(['froze', 'jade', 'kali', 'flare']);
-  const [runner, ally, kali] = match.runners;
+  const [runner, ally, kali] = match.combatants;
   const hp = runner.hp;
   ally.x = 6;
   runner.respawn = 1;
@@ -145,7 +145,7 @@ test('both damage and control-only field pulses respect the revival window', (t)
         },
       );
     const match = arena(['froze', 'jade', 'abyss', 'flare']);
-    const [runner] = match.runners;
+    const [runner] = match.combatants;
     const hp = runner.hp;
     runner.respawn = 1;
     match.step();
@@ -159,7 +159,7 @@ test('both damage and control-only field pulses respect the revival window', (t)
 
 test('shared HUD and overhead meter repaint on entry and expiry even at full health', () => {
   const match = arena(['kali', 'jade', 'hammer', 'flare']);
-  const [runner] = match.runners;
+  const [runner] = match.combatants;
   const rects = [];
   const ctx = {
     fillStyle: '',

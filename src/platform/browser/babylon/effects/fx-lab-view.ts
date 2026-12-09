@@ -196,7 +196,7 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
         {
           tick: age,
           result: null,
-          runners: [
+          combatants: [
             { hero, team: 0, heroView: {}, x: rig.position.x, z: rig.position.z },
             { hero: 'rend', team: 1, heroView: {}, x: target.position.x, z: target.position.z },
           ],

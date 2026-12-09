@@ -40,19 +40,19 @@ export function createQuarryMarks(
     subtick: number,
     barHeight: (slot: number) => number,
   ) => {
-    for (const caster of view.runners) {
+    for (const caster of view.combatants) {
       const target = caster.heroView.quarry;
-      const runner = typeof target === 'number' ? view.runners[target] : undefined;
+      const combatant = typeof target === 'number' ? view.combatants[target] : undefined;
       const objective =
         typeof target === 'string' ? objectiveMark?.(target, view.tick + subtick) : undefined;
-      const point = runner ? positions[runner.slot] : objective;
-      if (caster.respawn || runner?.respawn || !point) {
+      const point = combatant ? positions[combatant.slot] : objective;
+      if (caster.respawn || combatant?.respawn || !point) {
         marks[caster.slot]?.setEnabled(false);
         continue;
       }
       const mark = (marks[caster.slot] ??= makeMark());
-      const height = runner
-        ? barHeight(runner.slot) + feetHeight(runner, subtick)
+      const height = combatant
+        ? barHeight(combatant.slot) + feetHeight(combatant, subtick)
         : objective!.height;
       mark.position.set(point.x, height, point.z);
       mark.setEnabled(true);

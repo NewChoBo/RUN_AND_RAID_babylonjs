@@ -1,10 +1,10 @@
 import { RAID_KNOCKOUT_RECOVERY, ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
 import type { RaidRunner, RaidView, Team } from '../raid-view.ts';
 
-export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
+export function raidBossBonusPercent(combatants: readonly RaidRunner[], attackingTeam: number) {
   return (
     RAID_KNOCKOUT_RECOVERY.wagonDamageBonusPerEnemy *
-    runners.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length
+    combatants.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length
   );
 }
 

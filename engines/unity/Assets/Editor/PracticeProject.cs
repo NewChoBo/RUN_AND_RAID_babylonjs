@@ -100,7 +100,7 @@ namespace RunAndRaid.UnityEditorHost
                 layered |= !string.IsNullOrEmpty(hero.legs.clip);
             }
 
-            if (frame.hud.runners[0].z <= initial.hud.runners[0].z || !jumped || !playerHit || !enemyHit)
+            if (frame.hud.combatants[0].z <= initial.hud.combatants[0].z || !jumped || !playerHit || !enemyHit)
                 throw new InvalidOperationException($"Practice QA failed. jump={jumped}, playerHit={playerHit}, enemyHit={enemyHit}");
             UnityEngine.Debug.Log($"Raid Unity practice PASS. rules={session.Rules.rulesVersion} tickRate={session.Rules.tickRate} ticks={frame.hud.tick} " +
                 $"heroClips={models.hero.Length} slimeClips={models.slime.Length} layeredLegs={layered} colorSpace={PlayerSettings.colorSpace} " +

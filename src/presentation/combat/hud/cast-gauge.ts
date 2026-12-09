@@ -14,18 +14,18 @@ export interface CastGauge {
 }
 
 /**
- * The cast gauge of a runner: which skill they are winding up and how far along it is, from 0 to
+ * The cast gauge of a combatant: which skill they are winding up and how far along it is, from 0 to
  * 1. Nothing while they are not winding up a skill, or once the windup was broken. A HUD shows
  * it for the player, the way the original showed a bar with the skill's icon while a skill with
  * a cast time was being cast.
  */
 export function castGauge(
-  view: Pick<CombatView, 'actions' | 'runners' | 'tick'>,
+  view: Pick<CombatView, 'actions' | 'combatants' | 'tick'>,
   slot: number,
   subtick = 0,
 ): CastGauge | undefined {
-  const runner = view.runners[slot];
-  if (!runner || runner.respawn) return;
+  const combatant = view.combatants[slot];
+  if (!combatant || combatant.respawn) return;
   const now = view.tick + subtick;
   for (let index = view.actions.length - 1; index >= 0; index--) {
     const cue = view.actions[index]!;
@@ -34,11 +34,11 @@ export function castGauge(
     if (release === undefined || cue.cancelledAt !== undefined) return;
     const windup = release - cue.tick;
     if (now < cue.tick || now >= release) return;
-    if ((windup * authoredCombatHz) / runner.tickRate < shortestShown) return;
+    if ((windup * authoredCombatHz) / combatant.tickRate < shortestShown) return;
     return {
       skill: cue.skill,
       fraction: (now - cue.tick) / windup,
-      remainingSeconds: (release - now) / runner.tickRate,
+      remainingSeconds: (release - now) / combatant.tickRate,
     };
   }
 }

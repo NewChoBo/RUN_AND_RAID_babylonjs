@@ -11,11 +11,11 @@ import { createFlyingShots } from '../../../src/platform/browser/babylon/effects
 
 function lineup() {
   const match = new RaidMatch(['drizz', 'alice', 'froze', 'jade']);
-  for (const runner of match.runners)
+  for (const runner of match.combatants)
     Object.assign(runner, { x: 0, z: -4, basic: 10000, brake: 0.4, appliedBrake: 0.4 });
-  match.runners[1].x = -5;
-  match.runners[2].z = 3;
-  match.runners[3].x = 5;
+  match.combatants[1].x = -5;
+  match.combatants[2].z = 3;
+  match.combatants[3].x = 5;
   return match;
 }
 
@@ -45,7 +45,7 @@ test('an absorbed Drizz Q passes its skin hand to the moving victim and releases
   );
   await equipDrizz(scene);
   const match = lineup(),
-    victim = match.runners[2];
+    victim = match.combatants[2];
   victim.barrier = { amount: 100, until: 100 };
   function drawAt(subtick, reduced = false) {
     draw(match, subtick, 0, reduced, match.tick + subtick);
@@ -104,8 +104,8 @@ test('miss, control immunity, wagon and hidden bodies do not receive a grasp', a
   await equipDrizz(scene);
   for (const outcome of ['miss', 'immune', 'wagon', 'hidden victim', 'hidden caster']) {
     const match = lineup(),
-      victim = match.runners[2],
-      caster = match.runners[0];
+      victim = match.combatants[2],
+      caster = match.combatants[0];
     const team = outcome === 'hidden caster' ? 1 : 0;
     if (outcome === 'immune') victim.controlGuardUntil = 100;
     if (outcome === 'wagon') {
@@ -121,7 +121,7 @@ test('miss, control immunity, wagon and hidden bodies do not receive a grasp', a
       const view = {
         tick: match.tick,
         endedProjectiles: match.endedProjectiles,
-        runners: match.runners.map((r) =>
+        combatants: match.combatants.map((r) =>
           r === hidden ? { ...r, heroView: { ...r.heroView, concealedUntil: 100 } } : r,
         ),
       };
@@ -153,7 +153,7 @@ test('Drizz R leaves mist behind his own rush and follows its bearing through a 
   const scene = new Scene(engine),
     draw = createDrizzGrasp(scene, raidEffectSpace.actorPosition);
   const match = lineup(),
-    caster = match.runners[0];
+    caster = match.combatants[0];
   caster.rage = 100;
   assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
   draw(match, 0.5, 0, false, 0.5);

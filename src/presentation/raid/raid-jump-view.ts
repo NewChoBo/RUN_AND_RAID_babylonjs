@@ -3,9 +3,9 @@ import type { RaidRunner, RaidView } from '#game/raid/raid-view.ts';
 
 /** The first published tick of a bot or network jump already includes one full physics step. */
 export function presentRaidTakeoffs(view: RaidView, subtick: number, immediateSlot: number | null) {
-  let runners: RaidRunner[] | undefined;
+  let combatants: RaidRunner[] | undefined;
   const apex = RAID_JUMP_TICKS / 2;
-  for (const r of view.runners) {
+  for (const r of view.combatants) {
     if (
       !r.jumping ||
       r.slot === immediateSlot ||
@@ -22,15 +22,15 @@ export function presentRaidTakeoffs(view: RaidView, subtick: number, immediateSl
     // with matching speed, so the descent and the exact landing time stay intact.
     const left = (apex - age) / (apex - 1);
     const skipped = left * left * (3 - 2 * left);
-    runners ??= [...view.runners];
-    runners[r.slot] = { ...r, jumping: r.jumping + skipped };
+    combatants ??= [...view.combatants];
+    combatants[r.slot] = { ...r, jumping: r.jumping + skipped };
   }
-  if (!runners) return view;
+  if (!combatants) return view;
   // RaidMatch exposes its state through getters. Only the rendered runners are copied.
   return {
     tick: view.tick,
     ...(view.training && { training: view.training }),
-    runners,
+    combatants,
     actions: view.actions,
     areaImpacts: view.areaImpacts,
     healthChanges: view.healthChanges,

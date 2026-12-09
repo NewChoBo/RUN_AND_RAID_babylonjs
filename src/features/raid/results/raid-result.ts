@@ -74,7 +74,7 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
     outfits: readonly (string | undefined)[],
     onSkip?: () => void,
   ) {
-    const player = view.runners[slot]!;
+    const player = view.combatants[slot]!;
     const outcome =
       result.winner === 'draw' ? 'draw' : result.winner === player.team ? 'win' : 'lose';
     const verdict = t('raid', outcome);
@@ -102,7 +102,7 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
     leadCount.textContent = t('raid', 'resultLeadChanges', { count: view.leadChanges });
     retry.hidden = online;
 
-    renderTable(view.runners, view.damage, slot);
+    renderTable(view.combatants, view.damage, slot);
 
     if (!dialog.open) dialog.showModal();
     title.focus({ preventScroll: true });

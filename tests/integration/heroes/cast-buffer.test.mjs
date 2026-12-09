@@ -5,8 +5,8 @@ import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 /** Skill presses during a wind-up or just before a cooldown ends. docs/architecture/SKILL-INPUT.md */
 function arena(hero) {
   const match = new RaidMatch(hero);
-  for (const r of match.runners) r.basic = 999;
-  match.runners[0].rage = 100;
+  for (const r of match.combatants) r.basic = 999;
+  match.combatants[0].rage = 100;
   return match;
 }
 
@@ -48,12 +48,12 @@ test('another skill still cuts a long charge short, except in its last quarter s
 
 test('a held press is dropped once its time runs out or a newer press replaces it', () => {
   const match = arena('froze');
-  const [, , target] = match.runners;
+  const [, , target] = match.combatants;
   assert.ok(match.cast(0, 0, target.slot));
   assert.ok(match.cast(0, 1, target.slot));
   assert.ok(match.cast(0, 0, target.slot), 'the latest press replaces the held blink');
   assert.equal(match.bufferedCast(0)?.skill, 0);
-  match.runners[0].heroView.iceCrystals = 0;
+  match.combatants[0].heroView.iceCrystals = 0;
   for (let i = 0; i < 20; i++) match.step();
   assert.equal(match.bufferedCast(0), null, 'with no crystal left the held press expires');
 });

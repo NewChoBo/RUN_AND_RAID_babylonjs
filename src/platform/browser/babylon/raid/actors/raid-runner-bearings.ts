@@ -36,10 +36,10 @@ export function createRunnerBearings(scene: Scene) {
     active: boolean,
     subtick = 0,
   ) => {
-    const local = view.runners[slot]!;
+    const local = view.combatants[slot]!;
     const origin = raidCorpsePose(local, subtick) ?? positions[slot]!;
     for (const [index, marker] of markers.entries()) {
-      const target = view.runners[index];
+      const target = view.combatants[index];
       if (
         !active ||
         !target ||

@@ -29,7 +29,7 @@ export interface VisionGrid {
   /** Rises each time state changes. */
   readonly version: number;
   /** Refresh on a change of observer cell, floor or standing status. Returns whether state changed. */
-  update(runners: readonly Observer[], team: number): boolean;
+  update(combatants: readonly Observer[], team: number): boolean;
   /** Whether the cell under (x, z) is seen now. False outside the grid. */
   seen(x: number, z: number): boolean;
 }
@@ -144,10 +144,10 @@ export function createVisionGrid(
     get version() {
       return version;
     },
-    update(runners, team) {
+    update(combatants, team) {
       let count = 0;
       let dirty = false;
-      for (const body of runners) {
+      for (const body of combatants) {
         if (body.team !== team || body.respawn) continue;
         const c = Math.floor((body.x - minX) / cell);
         const r = Math.floor((body.z - minZ) / cell);
@@ -178,7 +178,7 @@ export function createVisionGrid(
       }
       if (!dirty && count === observers.length) return false;
       observers.length = count;
-      for (const body of runners) {
+      for (const body of combatants) {
         if (body.team === team && !body.respawn) reveal(body);
       }
       let changed = false;

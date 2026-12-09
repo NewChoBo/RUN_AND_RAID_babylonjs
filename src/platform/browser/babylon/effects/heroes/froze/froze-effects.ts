@@ -108,7 +108,7 @@ export function createFrozeEffects(scene: Scene, homing = createFxHomingSampler(
     const concealed = (r: CombatantView) =>
       r.team !== team && (r.heroView.concealedUntil ?? 0) > view.tick;
     if (!view.result) {
-      for (const r of view.runners) {
+      for (const r of view.combatants) {
         const phase = reducedMotion
           ? 0
           : ((view.tick + subtick) / r.tickRate) * crystalFx.turnRadiansPerSecond;
@@ -146,12 +146,12 @@ export function createFrozeEffects(scene: Scene, homing = createFxHomingSampler(
         if (heroKit(recorded.hero) !== 'froze') continue;
         const { shot, point: sample } = homing.frame(
           recorded,
-          view.runners,
+          view.combatants,
           view.tick,
           subtick || 1,
         );
-        const caster = view.runners[shot.caster]!;
-        const target = typeof shot.target === 'number' ? view.runners[shot.target] : undefined;
+        const caster = view.combatants[shot.caster]!;
+        const target = typeof shot.target === 'number' ? view.combatants[shot.target] : undefined;
         if (concealed(caster) || (target && concealed(target))) continue;
         const mesh = (lances[lanceCount++] ??= piece('lance'));
 

@@ -117,8 +117,8 @@ test('bearings follow fallen bodies, hide concealed rivals and clear after the m
   assert.equal(rival.isEnabled(), true);
 
   const meshCount = scene.meshes.length;
-  match.runners[2].heroView.concealedUntil = match.tick;
-  Object.assign(match.runners[2], { x: 6, z: 6, deaths: 1, respawn: raidRespawnTicks(1) - 12 });
+  match.combatants[2].heroView.concealedUntil = match.tick;
+  Object.assign(match.combatants[2], { x: 6, z: 6, deaths: 1, respawn: raidRespawnTicks(1) - 12 });
   positions[1] = { ...positions[0] };
   draw(0, true, 0.5);
   assert.equal(visible().length, 2);
@@ -126,16 +126,20 @@ test('bearings follow fallen bodies, hide concealed rivals and clear after the m
   assert.equal(rival.isEnabled(), true);
   // In 12.5 ticks the fallen body has travelled 2.5 m rearward with the ground.
   checkDirection(rival, positions[0], { x: 6, z: 3.5 });
-  Object.assign(match.runners[0], { ...positions[0], deaths: 1, respawn: raidRespawnTicks(1) - 7 });
+  Object.assign(match.combatants[0], {
+    ...positions[0],
+    deaths: 1,
+    respawn: raidRespawnTicks(1) - 7,
+  });
   draw(0, true, 0.5);
   assert.equal(visible().length, 3);
   const localCorpse = { x: 3, z: 2.5 };
   checkDirection(rival, localCorpse, { x: 6, z: 3.5 });
   checkDirection(arrow(1), localCorpse, positions[1]);
-  match.runners[0].respawn = 0;
+  match.combatants[0].respawn = 0;
   draw(0, false);
   assert.equal(visible().length, 0);
-  match.runners[2].respawn = 0;
+  match.combatants[2].respawn = 0;
   positions[1].z++;
   draw();
   assert.equal(visible().length, 3);

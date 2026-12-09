@@ -18,9 +18,9 @@ function field(partner = 'longshot') {
     'rend',
     partner === 'alice' ? 'longshot' : 'alice',
   ]);
-  for (const r of match.runners) Object.assign(r, { basic: 1e9, x: 0, z: 0 });
-  const [hammer] = match.runners;
-  const alice = match.runners.find((r) => r.hero === 'alice');
+  for (const r of match.combatants) Object.assign(r, { basic: 1e9, x: 0, z: 0 });
+  const [hammer] = match.combatants;
+  const alice = match.combatants.find((r) => r.hero === 'alice');
   // The last tick Hammer took any hit, shielded or not.
   let lastHurt = 0;
   const step = () => {
@@ -99,9 +99,9 @@ test('a helmet raises regeneration and Holy Aura lends allies three quarters of 
 
 test('a training dummy keeps its wounds', () => {
   const practice = new HeroPractice('hammer');
-  const dummy = practice.match.runners[1];
+  const dummy = practice.match.combatants[1];
   assert.ok(dummy.trainingDummy);
-  practice.match.runners[0].basic = 1e9;
+  practice.match.combatants[0].basic = 1e9;
   dummy.hp = dummy.stats.hp / 2;
   for (let i = 0; i < 8 * practice.match.tickRate; i++) {
     const before = dummy.hp;

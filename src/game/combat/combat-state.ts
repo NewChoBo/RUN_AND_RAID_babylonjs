@@ -62,13 +62,11 @@ export interface HealingFlight extends Readonly<CombatPoint> {
   readonly killer: number;
   readonly target: number;
 }
-export type RaidMovementPing = 'advance' | 'retreat';
-export type RaidPing = RaidMovementPing | 'enemy1' | 'enemy2';
 /** Effective HP delta and barrier absorption at contact. A null source is the boss. */
 export interface HealthChange extends Readonly<CombatPoint> {
   readonly visual: CombatAttackVisual;
   readonly skill?: Skill | 'basic';
-  /** Which defense applies to the contact. Wagon and boss hits bypass runner defenses. */
+  /** Which defense applies to the contact. Wagon and boss hits bypass combatant defenses. */
   readonly school?: DamageSchool;
   readonly beforeDefense?: number;
   readonly afterDefense?: number;
@@ -239,7 +237,7 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
   deaths: number;
   assists: number;
 }
-/** Aiming at a protected runner is allowed. Status and damage are checked on contact. */
+/** Aiming at a protected combatant is allowed. Status and damage are checked on contact. */
 export function respawnProtected(
   target: (CombatPoint & { readonly respawnInvulnerableUntil?: number }) | undefined,
   tick: number,

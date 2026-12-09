@@ -12,10 +12,10 @@ import { attackInfusions } from '#game/heroes/infusion.ts';
  * Undefined for a plain shot.
  */
 export function shotElement(
-  runners: CombatView['runners'],
+  combatants: CombatView['combatants'],
   shot: { readonly caster: number; readonly skill: number | 'basic' },
 ): CombatElement | undefined {
-  const caster = runners[shot.caster];
+  const caster = combatants[shot.caster];
   return caster && infusionFor(attackInfusions(caster), shot.skill)?.element;
 }
 

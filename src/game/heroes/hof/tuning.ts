@@ -20,7 +20,7 @@ export const hofTuning = {
     hpPerRank: 55,
     contactRadius: 0.44,
   },
-  targetHeight: { runnerOffsetMetres: 1, wagonMetres: 1.9 },
+  targetHeight: { combatantOffsetMetres: 1, wagonMetres: 1.9 },
   eventRetention: { shotTicks: authoredCombatHz, blastTicks: 12 },
   objectiveSkillDamageScale: 0.5,
   // Q deploys a gun, W deploys a frost turret, and E deploys a thunder turret.

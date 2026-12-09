@@ -17,7 +17,7 @@ import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement
 
 function arena(roster, loadouts = []) {
   const m = new RaidMatch(roster, undefined, loadouts);
-  for (const r of m.runners)
+  for (const r of m.combatants)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   return m;
 }
@@ -27,7 +27,7 @@ function advance(m, count) {
 
 test('Rolling Shot moves on the selected course heading during the original flip and lands five separate arrows', () => {
   const m = arena(['longshot', 'hof', 'hammer', 'jade']);
-  const [archer, , enemy, far] = m.runners;
+  const [archer, , enemy, far] = m.combatants;
   enemy.x = 2.5;
   enemy.z = -0.6;
   far.x = -6;
@@ -67,7 +67,7 @@ test('Rolling Shot moves on the selected course heading during the original flip
 });
 test('Rolling Shot starts on the ground, retreats on backward input and stops firing if interrupted', () => {
   const m = arena(['longshot', 'hof', 'hammer', 'jade']),
-    r = m.runners[0];
+    r = m.combatants[0];
   assert.ok(m.jump(0));
   advance(m, 6);
   assert.ok(raidRunnerHeight(r) > 0);
@@ -100,7 +100,7 @@ test('Rolling Shot starts on the ground, retreats on backward input and stops fi
 });
 test('Rolling Shot changes direction in flight and each arrow launches from the steered path', () => {
   const m = arena(['longshot', 'hof', 'hammer', 'jade']);
-  const [r, , lead, far] = m.runners;
+  const [r, , lead, far] = m.combatants;
   lead.x = far.x = -7;
   assert.ok(m.move(0, 0, 0));
   const idlePosition = { x: r.x, z: r.z };
@@ -151,7 +151,7 @@ test('Rolling Shot changes direction in flight and each arrow launches from the 
 test('steered Rolling Shot can turn away from the parapet', () => {
   const roster = ['longshot', 'hof', 'hammer', 'jade'];
   const turn = (m) => {
-    const [r] = m.runners;
+    const [r] = m.combatants;
     r.x = RAID_RUN_LIMIT_X - 0.06;
     assert.ok(m.move(0, 0, 0));
     assert.ok(m.cast(0, 2));
@@ -186,8 +186,8 @@ test('host and peer resolve Rolling Shot steering and arrow releases on the same
       host.enqueue(1, { seq: i + 2, action: 'move', payload: raidMovementInput(...input, true) }),
     );
     assert.ok(peer.replay(host.advance(6)));
-    const a = host.match.runners[slot],
-      b = peer.match.runners[slot];
+    const a = host.match.combatants[slot],
+      b = peer.match.combatants[slot];
     assert.equal(a.x, b.x);
     assert.equal(a.z, b.z);
     assert.deepEqual(a.heroView.airArrows, b.heroView.airArrows);
@@ -195,11 +195,11 @@ test('host and peer resolve Rolling Shot steering and arrow releases on the same
 });
 test('three independent Hof installations fire from range, apply frost on arrival and overload after three uninterrupted seconds', () => {
   const m = arena(['hof', 'longshot', 'hammer', 'jade']),
-    r = m.runners[0],
-    enemy = m.runners[2];
+    r = m.combatants[0],
+    enemy = m.combatants[2];
   enemy.hp = 1000;
   enemy.z = 4;
-  m.runners[3].x = 100;
+  m.combatants[3].x = 100;
   const point = { x: 0, z: 6 };
   assert.equal(m.cast(0, 0, { x: 0, z: 6.1 }), false);
   for (const slot of [0, 1, 2]) assert.ok(m.cast(0, slot, point));
@@ -278,7 +278,7 @@ test('three independent Hof installations fire from range, apply frost on arriva
 });
 test('Remote Detonation originates at each owned turret, applies overlap and boss reductions, and refunds the remaining cooldown', () => {
   const m = arena(['hof', 'hof', 'hammer', 'jade']),
-    [r, ally, enemy] = m.runners;
+    [r, ally, enemy] = m.combatants;
   r.z = ally.z = 6;
   enemy.z = 8;
   enemy.hp = 200;
@@ -307,7 +307,7 @@ test('Hof turrets use their own skill ranks, refresh on replacement, and expire'
   const pos = { x: 0, z: 3 };
   const lifetime = 15 * RAID_HZ;
   const m = arena(roster, [{ ranks: [4, 1, 1] }]);
-  const [owner] = m.runners;
+  const [owner] = m.combatants;
   owner.hp = 10000;
   assert.ok(m.cast(0, 0, pos));
   assert.ok(m.cast(0, 1, pos));
@@ -361,7 +361,7 @@ test('all Hof turrets use the runner bounds for preview and cast, including the 
   ];
   for (const [edge, offset] of cases) {
     const m = arena(roster);
-    const [owner, ally] = m.runners;
+    const [owner, ally] = m.combatants;
     Object.assign(owner, edge);
     Object.assign(ally, edge);
     const outside = { x: edge.x + offset.x, z: edge.z + offset.z };
@@ -388,11 +388,11 @@ test('a non-Hof deployment participates in combat and expires without a hero-spe
     return { ...runtime, events: Object.assign(runtime.events, { deployment }) };
   });
   const m = arena(['alice', 'jade', 'flare', 'hammer']);
-  m.runners[0].x = m.runners[1].x = -6;
+  m.combatants[0].x = m.combatants[1].x = -6;
   deployment.place(
     { x: 0, z: 3 },
     m.tick,
-    m.runners[0],
+    m.combatants[0],
     { maxHp: 100, lifetimeTicks: 10, contactRadius: 0.4 },
     { purpose: 'healing' },
   );
@@ -406,7 +406,7 @@ test('a non-Hof deployment participates in combat and expires without a hero-spe
 });
 test('enemy projectiles, area attacks and basics damage a turret without crediting a knockout', () => {
   const m = arena(['hof', 'flare', 'flare', 'jade']);
-  const [owner, ally, enemy, far] = m.runners;
+  const [owner, ally, enemy, far] = m.combatants;
   far.x = -6;
   assert.ok(m.cast(0, 0, { x: 0, z: 3 }));
   owner.x = -6;
@@ -436,9 +436,9 @@ test('enemy projectiles, area attacks and basics damage a turret without crediti
 });
 test('each turret hits its own wagon contact and a completed shot survives replacement and detonation', () => {
   const m = arena(['hof', 'alice', 'hammer', 'jade']);
-  const owner = m.runners[0];
+  const owner = m.combatants[0];
   owner.z = 6;
-  m.runners[2].z = m.runners[3].z = -15;
+  m.combatants[2].z = m.combatants[3].z = -15;
   const positions = [
     { x: -4, z: 7 },
     { x: 4, z: 7 },
@@ -498,7 +498,7 @@ test('batched private-room replay preserves each installation and its independen
     guest = new RaidRound(seats);
   const slot = host.slot(1);
   for (const { match } of [host, guest]) {
-    for (const r of match.runners)
+    for (const r of match.combatants)
       Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   }
   for (const skill of [0, 1, 2])
@@ -509,8 +509,8 @@ test('batched private-room replay preserves each installation and its independen
   for (let i = 0; i < 22; i++) {
     const batch = JSON.parse(JSON.stringify(host.advance(6)));
     assert.ok(guest.replay(batch));
-    const view = host.match.runners[slot].heroView;
-    assert.deepEqual(guest.match.runners[slot].heroView, view);
+    const view = host.match.combatants[slot].heroView;
+    assert.deepEqual(guest.match.combatants[slot].heroView, view);
     assert.deepEqual(guest.match.healthChanges, host.match.healthChanges);
     for (const s of hofTurretView(view).turretShots) fired.add(s.slot);
   }
@@ -518,7 +518,7 @@ test('batched private-room replay preserves each installation and its independen
 });
 test('electric contact breaks on range loss, concealment and KO, and overload follows the new contact clock', () => {
   const m = arena(['hof', 'alice', 'freesia', 'hammer']);
-  const [owner, , target, other] = m.runners;
+  const [owner, , target, other] = m.combatants;
   owner.z = -10;
   target.z = -9;
   target.hp = 1000;
@@ -569,7 +569,7 @@ test('electric contact breaks on range loss, concealment and KO, and overload fo
 test('a frost round follows its selected recipient through replacement and detonation, drops a lost target and never transfers its slow', () => {
   for (const lost of [false, true]) {
     const m = arena(['hof', 'alice', 'hammer', 'jade']);
-    const [owner, , target, other] = m.runners;
+    const [owner, , target, other] = m.combatants;
     owner.z = -9;
     target.z = -2;
     other.z = 5;
@@ -609,7 +609,7 @@ test('a frost round follows its selected recipient through replacement and deton
 });
 test('a frost round already in flight still arrives after its owner is knocked out', () => {
   const m = arena(['hof', 'alice', 'jade', 'rime']);
-  const [owner, , target, attacker] = m.runners;
+  const [owner, , target, attacker] = m.combatants;
   owner.z = -9;
   owner.hp = 1;
   target.z = -2;

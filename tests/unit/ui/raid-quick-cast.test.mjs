@@ -38,18 +38,18 @@ test('four-player replay resolves drag-out from the same accepted inputs as the 
   // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
   for (let i = 0; i < 2; i++) assert.ok(peer.replay(host.advance(6)));
   assert.ok(host.match.actions.some((cue) => cue.slot === 0 && cue.skill === 1));
-  assert.equal(hofTurretView(host.match.runners[2].heroView).turrets.length, 2);
-  assert.ok(host.match.runners[0].barrier);
-  assert.deepEqual(peer.match.runners, host.match.runners);
+  assert.equal(hofTurretView(host.match.combatants[2].heroView).turrets.length, 2);
+  assert.ok(host.match.combatants[0].barrier);
+  assert.deepEqual(peer.match.combatants, host.match.combatants);
   assert.deepEqual(peer.match.actions, host.match.actions);
 });
 
 function battle(hero) {
   const match = new RaidMatch([hero, 'jade', 'rime', 'hammer']);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { basic: 9999, brake: 0.4, appliedBrake: 0.4, x: 0, z: r.slot === 2 ? 3 : 0 });
   const cast = (payload) => createRaidFeature(match).commands.cast({ slot: 0 }, payload).ok;
-  return { match, cast, r: match.runners[0], enemy: match.runners[2] };
+  return { match, cast, r: match.combatants[0], enemy: match.combatants[2] };
 }
 
 test('directional quick cast keeps a successful bearing across misses, team pings and malformed commands', () => {
@@ -104,7 +104,7 @@ test('target quick cast remembers the selected unit before impact and validates 
   const { match, cast, r, enemy } = battle('alice');
   assert.ok(cast({ skill: 1, target: 1 }));
   assert.ok(cast({ skill: 2, repeat: true }));
-  assert.ok(match.runners[1].barrier);
+  assert.ok(match.combatants[1].barrier);
   r.cooldowns[1] = r.cooldowns[2] = 0;
   assert.ok(cast({ skill: 1, target: enemy.slot }));
   enemy.z = 40;
@@ -137,7 +137,7 @@ test('a directional finisher locks the previous unit’s position when the windu
 test('Theresa taps both heals at her feet and the ultimate samples moving allies once per second', () => {
   const { match, r, cast } = battle('theresa');
   withoutRegeneration(match);
-  const ally = match.runners[1];
+  const ally = match.combatants[1];
   r.hp = ally.hp = 20;
   r.rage = 100;
   assert.equal(cast({ skill: 0, ally: 1 }), false);
@@ -181,7 +181,7 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
 test('Freesia can shield an ally or blind an enemy, conceal herself, and plant a trap on empty ground', () => {
   const { match, r, cast, enemy } = battle('freesia');
   assert.ok(cast({ skill: 1, target: 1 }));
-  assert.ok(match.runners[1].controlGuardUntil);
+  assert.ok(match.combatants[1].controlGuardUntil);
   r.cooldowns[1] = 0;
   assert.ok(cast({ skill: 1, target: 2 }));
   match.step();

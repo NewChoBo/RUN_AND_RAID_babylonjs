@@ -15,8 +15,8 @@ import {
 import { noAttack, type AreaAttack } from '../../combat/attack-rule.ts';
 import { stun } from '../../combat/crowd-control.ts';
 
-function swordReachBonus(runner: CombatantView, tick: number) {
-  return (runner.heroView.empoweredUntil ?? 0) > tick ? unboundSword.reachBonus : 0;
+function swordReachBonus(combatant: CombatantView, tick: number) {
+  return (combatant.heroView.empoweredUntil ?? 0) > tick ? unboundSword.reachBonus : 0;
 }
 
 /** The angle from `forward` to `yaw`, from -π to π. */
@@ -111,7 +111,7 @@ class Rildin implements HeroEvents {
 export const rildin = defineHero('rildin', {
   stats,
   create: () => new Rildin(),
-  basicReach: (runner, tick) => stats.reach + swordReachBonus(runner, tick),
+  basicReach: (combatant, tick) => stats.reach + swordReachBonus(combatant, tick),
   skills: [
     {
       kind: 'pulse',

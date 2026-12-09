@@ -58,25 +58,25 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     const now = combatView.tick + subtick;
     const player = state.actors[source.playerSlot]!;
     const { position } = player;
-    const runner = combatView.runners[source.playerSlot]!;
+    const combatant = combatView.combatants[source.playerSlot]!;
     anchor.position.set(position.x, position.y, position.z);
     if (decoy) {
-      const sample = sampleCombatDecoy(runner, runner.team, now, now);
+      const sample = sampleCombatDecoy(combatant, combatant.team, now, now);
       decoy.draw(sample, player.barHeight);
       setBodyOpacity?.(sample?.casterOpacity ?? 1);
     }
     anchor.setEnabled(player.visible);
-    attachments?.draw(runner, now, position, player.visible);
+    attachments?.draw(combatant, now, position, player.visible);
     protection.mesh.position.set(position.x, position.y + wardHeight, position.z);
-    protection.draw(player.vitals, true, now / runner.tickRate);
+    protection.draw(player.vitals, true, now / combatant.tickRate);
     bladeTrail?.draw(
       state.swing,
       now,
       anchor.position,
-      (runner.heroView.empoweredUntil ?? 0) > combatView.tick,
+      (combatant.heroView.empoweredUntil ?? 0) > combatView.tick,
     );
     effects ??= createCombatEffects(scene, {
-      actorPosition: (runner, ticks) => shown!.source.positionAfter(runner, ticks),
+      actorPosition: (combatant, ticks) => shown!.source.positionAfter(combatant, ticks),
       ...(state.groundAt && { groundAt: state.groundAt }),
       hasBladeTrail: (id) => id === hero && !!bladeTrail,
       rigFor: (slot) => (slot === 0 ? rig : undefined),
@@ -85,7 +85,7 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     });
     effects(combatView, subtick, [outfit ?? undefined], 0, state.reducedMotion, undefined, [
       position,
-      ...combatView.runners.slice(1),
+      ...combatView.combatants.slice(1),
     ]);
   };
 };

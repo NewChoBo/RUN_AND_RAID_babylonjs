@@ -15,7 +15,7 @@ test('the survival player frame resolves aim and grounded movement without a ren
     { has: () => true, duration: () => 1 },
     (slot, target) => practice.actionTargetPoint(slot, target),
   );
-  const player = practice.combatView.runners[practice.playerSlot];
+  const player = practice.combatView.combatants[practice.playerSlot];
   const frame = {
     view: practice.combatView,
     position: player,
@@ -60,7 +60,7 @@ test('Magnus keeps the shields and body in one attack pose while standing or mov
       const practice = new HeroPractice('magnus');
       const view = practice.combatView;
       const slot = practice.playerSlot;
-      const runner = view.runners[slot];
+      const runner = view.combatants[slot];
       const present = createFieldPlayerPresentation(
         practice.hero,
         slot,
@@ -69,7 +69,7 @@ test('Magnus keeps the shields and body in one attack pose while standing or mov
       );
       const point = { x: runner.x, z: runner.z };
       const cue = { id: 1, slot, tick: 0, skill, from: point, to: point };
-      const runners = view.runners.map((actor) =>
+      const combatants = view.combatants.map((actor) =>
         actor.slot === slot ? { ...actor, heroView: { ...actor.heroView, shieldMode } } : actor,
       );
       for (const delta of [
@@ -77,7 +77,7 @@ test('Magnus keeps the shields and body in one attack pose while standing or mov
         { x: 0.1, z: 0 },
       ]) {
         const { playback } = present({
-          view: { ...view, tick: 4, actions: [cue], runners },
+          view: { ...view, tick: 4, actions: [cue], combatants },
           position: point,
           delta,
           height: 0,
@@ -94,7 +94,7 @@ test('Magnus keeps the shields and body in one attack pose while standing or mov
 
 test('the slime frame supplies the attack tell, clips and visual position outside the renderer', () => {
   const { combatView: view } = new HeroPractice('longshot', 'slime');
-  const runner = view.runners[1];
+  const runner = view.combatants[1];
   const clips = { has: () => true, duration: () => 1 };
   const point = { x: 4, z: 9 };
   const attack = { slot: runner.slot, skill: 'basic', tick: 0, releaseTick: 8 };

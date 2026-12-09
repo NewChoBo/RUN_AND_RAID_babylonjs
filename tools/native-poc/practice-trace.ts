@@ -16,7 +16,7 @@ export async function runPresentationProbe() {
   return {
     direction: survivalFieldDirection(0, 1),
     aim: groundAimInRange({ x: 1, y: 4, z: 0 }, { x: 0, y: -1, z: 1 }, { x: 0, z: 0 }, 10),
-    vitals: healthMeter(practice.match.runners[practice.playerSlot]!, practice.tick),
+    vitals: healthMeter(practice.match.combatants[practice.playerSlot]!, practice.tick),
   };
 }
 

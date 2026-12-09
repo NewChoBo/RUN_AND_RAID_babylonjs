@@ -45,7 +45,7 @@ test('only the local team sees its active call, using the localized movement or 
       label: 'Team message from Longshot',
     });
 
-    const lastFrame = { calls: match.calls, runners: match.runners, tick: match.tick };
+    const lastFrame = { calls: match.calls, combatants: match.combatants, tick: match.tick };
     assert.equal(teamCallMessage({ ...lastFrame, tick: match.calls[0].until }, 0), null);
     assert.equal(teamCallMessage({ ...lastFrame, result: { reason: 'time', winner: 0 } }, 0), null);
     assert.equal(teamCallMessage(new RaidMatch(roster), 0), null);

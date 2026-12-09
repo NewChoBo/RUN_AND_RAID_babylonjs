@@ -17,7 +17,7 @@ const state = (m) =>
   JSON.parse(
     JSON.stringify({
       tick: m.tick,
-      runners: m.runners,
+      combatants: m.combatants,
       damage: m.damage,
       calls: m.calls,
       actions: m.actions,

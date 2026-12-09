@@ -50,7 +50,7 @@ export class RaidTutorial {
   constructor(playerAspect?: () => number) {
     this.#playerAspect = playerAspect;
     this.#simulation = this.#newMatch();
-    this.#initialX = this.match.runners[playerSlot]!.x;
+    this.#initialX = this.match.combatants[playerSlot]!.x;
   }
 
   #newMatch() {
@@ -124,11 +124,11 @@ export class RaidTutorial {
   }
 
   #guideKaiken() {
-    const { runners, projectiles } = this.match;
+    const { combatants, projectiles } = this.match;
     const { opponentSlot, opponentSideOffsetMetres, opponentSteerDistanceMetres } =
       RAID_TUTORIAL_MATCH;
-    const runner = runners[playerSlot]!;
-    const opponent = runners[opponentSlot]!;
+    const runner = combatants[playerSlot]!;
+    const opponent = combatants[opponentSlot]!;
     const offset =
       runner.x > runner.runLimitX - opponentSideOffsetMetres
         ? -opponentSideOffsetMetres
@@ -160,8 +160,8 @@ export class RaidTutorial {
 
   #advance() {
     const view = this.match;
-    const runner = view.runners[playerSlot]!;
-    const opponent = view.runners[RAID_TUTORIAL_MATCH.opponentSlot]!;
+    const runner = view.combatants[playerSlot]!;
+    const opponent = view.combatants[RAID_TUTORIAL_MATCH.opponentSlot]!;
     switch (this.#step) {
       case 'move':
         if (Math.abs(runner.x - this.#initialX) >= RAID_TUTORIAL_MATCH.steerDistanceMetres) {

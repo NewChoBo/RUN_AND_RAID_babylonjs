@@ -14,10 +14,10 @@ const fillColor = '#ffffff';
  * How full a combatant's jet is, from 0 to 1, read against its hero's jump. Undefined for a hero
  * without a jet.
  */
-export function jetFuelShare(runner: Pick<CombatantView, 'hero' | 'jetFuel'>) {
-  if (runner.jetFuel === undefined) return undefined;
-  const capacity = heroDefinition(runner.hero).jump?.jet?.capacity;
-  return capacity ? runner.jetFuel / capacity : undefined;
+export function jetFuelShare(combatant: Pick<CombatantView, 'hero' | 'jetFuel'>) {
+  if (combatant.jetFuel === undefined) return undefined;
+  const capacity = heroDefinition(combatant.hero).jump?.jet?.capacity;
+  return capacity ? combatant.jetFuel / capacity : undefined;
 }
 
 /** How far a gauge's centre is above the centre of the health bar it sits on. */

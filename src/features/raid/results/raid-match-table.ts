@@ -17,14 +17,14 @@ export function createRaidMatchTable(parent: HTMLElement) {
   for (const label of ['resultTeamDamage', 'runner', 'kda', 'boss'] as const)
     element('th', columns, t('raid', label)).scope = 'col';
 
-  return (runners: readonly MatchMember[], damage: readonly number[], slot: number) => {
+  return (combatants: readonly MatchMember[], damage: readonly number[], slot: number) => {
     const format = new Intl.NumberFormat(getLocale());
     for (const group of Array.from(table.tBodies)) group.remove();
-    const ownTeam = runners[slot]!.team;
+    const ownTeam = combatants[slot]!.team;
     for (const team of [ownTeam, ownTeam ^ 1]) {
       const group = table.createTBody();
       group.dataset.team = team === ownTeam ? 'blue' : 'red';
-      const members = runners.filter((runner) => runner.team === team);
+      const members = combatants.filter((runner) => runner.team === team);
       for (const [index, runner] of members.entries()) {
         const row = group.insertRow();
         if (index === 0) {

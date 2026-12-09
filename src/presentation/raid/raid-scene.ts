@@ -106,7 +106,7 @@ export interface RaidRunnerMark {
 export interface RaidSceneLocal {
   readonly frame: RaidPresentationFrame;
   /** By slot. A runner out of sight has no mark. */
-  readonly runners: readonly (RaidRunnerMark | undefined)[];
+  readonly combatants: readonly (RaidRunnerMark | undefined)[];
   /** The height of everything over a runner's head, shown or not. */
   barHeight(slot: number): number;
 }
@@ -229,9 +229,9 @@ export function createRaidScene(host: RaidSceneHost) {
 
   const models = new Map<RaidHero, HeroModel>();
   /** Ask for a hero's model. One that is held or on its way is not asked for again. */
-  function want(hero: RaidHero, outfit: string | undefined, runners = 1, retry = false) {
+  function want(hero: RaidHero, outfit: string | undefined, combatants = 1, retry = false) {
     // A hero with a decoy shows a second copy of itself.
-    const copies = runners * (combatDecoyStyle(hero) ? 2 : 1);
+    const copies = combatants * (combatDecoyStyle(hero) ? 2 : 1);
     const held = models.get(hero);
     if (held && held.outfit === outfit && held.copies >= copies && !(retry && held.failed))
       return held;
@@ -355,14 +355,14 @@ export function createRaidScene(host: RaidSceneHost) {
       }
       const dummySlot = ownTraining ? match.training?.dummySlot : undefined;
       const sharing = new Map<RaidHero, number>();
-      for (const { hero, slot } of view.runners)
+      for (const { hero, slot } of view.combatants)
         if (slot !== dummySlot) sharing.set(hero, (sharing.get(hero) ?? 0) + 1);
       const endingSeconds = endingTicks === undefined ? undefined : endingTicks / RAID_HZ;
 
       const nodes: NodeFrame[] = [];
       const draws: Draw[] = [];
       const marks: (RaidRunnerMark | undefined)[] = [];
-      for (const runner of view.runners) {
+      for (const runner of view.combatants) {
         const { slot, hero } = runner;
         const point = positions[slot]!;
         if (slot === dummySlot) {
@@ -531,17 +531,17 @@ export function createRaidScene(host: RaidSceneHost) {
       }
       if (aim) {
         // The aim starts at a runner: usually the player, or whoever carries the skill's source.
-        const caster = view.runners.find(({ x, z }) => x === aim.origin.x && z === aim.origin.z);
+        const caster = view.combatants.find(({ x, z }) => x === aim.origin.x && z === aim.origin.z);
         const target = typeof aim.target === 'number' ? positions[aim.target] : undefined;
         draws.push(...aimGuideDraws(aim, caster && positions[caster.slot], target));
       }
 
       const state: RaidSceneLocal = {
         frame: input,
-        runners: marks,
+        combatants: marks,
         barHeight(slot) {
           if (slot === dummySlot) return raidTrainingDummy.barHeight;
-          const runner = view.runners[slot];
+          const runner = view.combatants[slot];
           return runner ? barHeights(runner, models.get(runner.hero)).top : standInBarHeight;
         },
       };
@@ -566,7 +566,7 @@ export function createRaidScene(host: RaidSceneHost) {
         view,
         subtick,
         positions,
-        height: (slot: number) => raidRunnerHeight(view.runners[slot]!, subtick),
+        height: (slot: number) => raidRunnerHeight(view.combatants[slot]!, subtick),
         facing: (slot: number) => actors[slot]?.yaw,
         camera,
         reducedMotion: input.reducedMotion,

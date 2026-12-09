@@ -117,7 +117,7 @@ export function createFlyingShots(
       ended = view.endedProjectiles;
     const now = view.tick + subtick;
     for (const recorded of view.homingShots) {
-      const { shot, point: position } = homing.frame(recorded, view.runners, view.tick, subtick);
+      const { shot, point: position } = homing.frame(recorded, view.combatants, view.tick, subtick);
       if (shot.skill === 'basic') {
         const kit = heroKit(shot.hero);
         const basic = heroFx(kit).basic;
@@ -161,7 +161,7 @@ export function createFlyingShots(
         }
         const target =
           shot.launchTick === view.tick
-            ? (homing.aim(shot, view.runners, view.tick, subtick) ?? position)
+            ? (homing.aim(shot, view.combatants, view.tick, subtick) ?? position)
             : position;
         direction.set(
           target.x - shot.previous.x,
@@ -169,7 +169,7 @@ export function createFlyingShots(
           target.z - shot.previous.z,
         );
         if (!direction.lengthSquared()) direction.set(0, 0, 1);
-        const colors = arrowColors(kit, shotElement(view.runners, shot));
+        const colors = arrowColors(kit, shotElement(view.combatants, shot));
         if (colors) {
           arrowSource ??= createArrow(scene);
           const arrow = (basics[basicCount++] ??= arrowSource.clone('Longshot basic arrow'));
@@ -189,7 +189,7 @@ export function createFlyingShots(
           ));
           const bullet = basic?.weaponImpact === 'bullet';
           // A shot laid over with an element takes the element's colour.
-          const element = shotElement(view.runners, shot);
+          const element = shotElement(view.combatants, shot);
           const inkKey = element ? kit + ':' + element : kit;
           let ink = basicInks.get(inkKey);
           if (!ink) {
@@ -324,8 +324,8 @@ export function createFlyingShots(
           : heroFx(cue.hero)?.skills?.[skillKeys[cue.skill]]?.chargeFlash;
       if (!flash || cue.releaseTick === undefined) continue;
       if (cue.cancelledAt !== undefined && cue.cancelledAt <= now) continue;
-      const runner = view.runners[cue.slot];
-      if (!runner || runner.respawn) continue;
+      const combatant = view.combatants[cue.slot];
+      if (!combatant || combatant.respawn) continue;
       const sinceRelease = now - cue.releaseTick;
       if (sinceRelease >= 3) continue;
       const charging = sinceRelease < 0;
@@ -333,9 +333,9 @@ export function createFlyingShots(
       const intensity = charging ? 0.28 + 0.42 * progress : 1 - sinceRelease / 3;
       const yaw = Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
       lights.draw(
-        runner.x + 0.65 * Math.sin(yaw),
-        feetHeight(runner, subtick) + 1.25,
-        runner.z + 0.65 * Math.cos(yaw),
+        combatant.x + 0.65 * Math.sin(yaw),
+        feetHeight(combatant, subtick) + 1.25,
+        combatant.z + 0.65 * Math.cos(yaw),
         charging ? 0.4 + 0.28 * progress : 1.2,
         intensity,
         lightSpriteMaterial(scene, flash.color),
@@ -356,7 +356,7 @@ export function createFlyingShots(
         arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
-        const colors = arrowColors(kit, shotElement(view.runners, p));
+        const colors = arrowColors(kit, shotElement(view.combatants, p));
         const palette = colors ? longshotArrowPalette(scene, colors) : undefined;
         const ultimate = !!palette && !!fx?.shotDraw?.color;
         arrow.material = ultimate ? palette!.ultimate : (palette?.skill ?? light(kit, p.skill));

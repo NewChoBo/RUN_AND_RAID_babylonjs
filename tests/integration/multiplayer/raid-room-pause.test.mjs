@@ -68,7 +68,7 @@ test('only the custom host broadcasts pause, and only custom peers accept it fro
 test('pausing clears pending actions and releases held steering and flight on the first shared tick', () => {
   const host = new RaidRound(seats);
   const peer = new RaidRound(seats);
-  const hub = host.match.runners[host.slot(1)];
+  const hub = host.match.combatants[host.slot(1)];
   host.enqueue(1, { seq: 1, action: 'move', payload: raidMovementInput(1, 0, true) });
   host.enqueue(1, { seq: 2, action: 'jump', payload: true });
   assert.ok(peer.replay(host.advance(1)));
@@ -80,8 +80,8 @@ test('pausing clears pending actions and releases held steering and flight on th
   assert.ok(peer.replay(host.advance(1)));
   assert.equal(hub.side, 0);
   assert.equal(hub.air.thrust, false);
-  assert.equal(host.match.runners[host.slot(2)].jumping, 0);
+  assert.equal(host.match.combatants[host.slot(2)].jumping, 0);
   assert.equal(peer.match.tick, host.match.tick);
-  assert.equal(peer.match.runners[host.slot(1)].side, 0);
-  assert.equal(peer.match.runners[host.slot(1)].air.thrust, false);
+  assert.equal(peer.match.combatants[host.slot(1)].side, 0);
+  assert.equal(peer.match.combatants[host.slot(1)].air.thrust, false);
 });

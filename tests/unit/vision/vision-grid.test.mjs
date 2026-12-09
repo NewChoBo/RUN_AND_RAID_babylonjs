@@ -178,16 +178,16 @@ test('the same route reproduces the grid and stays within the update budget', (t
   const route = Array.from({ length: 32 }, (_, i) => [observer((i - 16) * 0.5 + 0.25, 17.25)]);
   const a = createVisionGrid(map, rules);
   const b = createVisionGrid(map, rules);
-  for (const runners of route) {
-    a.update(runners, 0);
-    b.update(runners, 0);
+  for (const combatants of route) {
+    a.update(combatants, 0);
+    b.update(combatants, 0);
     assert.deepEqual(a.state, b.state);
     assert.equal(a.version, b.version);
   }
   const start = performance.now();
   const cycles = 8;
   for (let i = 0; i < cycles; i++) {
-    for (const runners of route) a.update(runners, 0);
+    for (const combatants of route) a.update(combatants, 0);
   }
   const average = (performance.now() - start) / (cycles * route.length);
   t.diagnostic(`${average.toFixed(3)} ms per moving observer update`);

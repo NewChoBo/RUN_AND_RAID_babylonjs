@@ -144,7 +144,7 @@ export function createRaidOnlineSession(
           battle.slot = battle.round.slot(self)!;
           battle.currentMatch = battle.round.match;
           const roster = matchLoadingRoster(
-            battle.match.runners.map((r) => r.hero),
+            battle.match.combatants.map((r) => r.hero),
             players,
             battle.slot,
           );

@@ -202,7 +202,13 @@ export function deathmatchScenario(
             const state = element('strong', board);
             state.className = 'tps-match-state';
             state.setAttribute('role', 'status');
-            standings = mountArenaStandings(parent, board, game.match.runners, room.slot, repaint);
+            standings = mountArenaStandings(
+              parent,
+              board,
+              game.match.combatants,
+              room.slot,
+              repaint,
+            );
             const saveStatus = element('small', board, t('teamArena', 'saveFailed'));
             saveStatus.hidden = true;
             const back = uiButton(t('teamArena', 'back'), {

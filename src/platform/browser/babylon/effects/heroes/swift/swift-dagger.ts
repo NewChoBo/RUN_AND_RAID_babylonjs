@@ -58,10 +58,10 @@ export function createSwiftDaggerFx(
   }
   return (view: CombatView, subtick: number, roadTick = view.tick + subtick) => {
     let count = 0;
-    for (const runner of view.runners) {
-      const shot = runner.heroView.trackingDagger;
-      if (!shot || view.tick < shot.releaseTick || runner.respawn) continue;
-      const target = typeof shot.target === 'number' ? view.runners[shot.target] : undefined;
+    for (const combatant of view.combatants) {
+      const shot = combatant.heroView.trackingDagger;
+      if (!shot || view.tick < shot.releaseTick || combatant.respawn) continue;
+      const target = typeof shot.target === 'number' ? view.combatants[shot.target] : undefined;
       if (target?.respawn) continue;
       const end = target
         ? actorPosition(target, subtick, roadTick < view.tick + subtick)
@@ -76,12 +76,12 @@ export function createSwiftDaggerFx(
         const cast = view.actions
           .slice()
           .reverse()
-          .find((cue) => cue.slot === runner.slot && cue.fx === 'trackingDagger');
-        const point = view.tick === shot.releaseTick ? shot : (cast?.from ?? runner);
+          .find((cue) => cue.slot === combatant.slot && cue.fx === 'trackingDagger');
+        const point = view.tick === shot.releaseTick ? shot : (cast?.from ?? combatant);
         origin = {
           x: point.x,
           z: point.z,
-          floor: view.tick === shot.releaseTick ? runner.floor : groundAt(point.x, point.z),
+          floor: view.tick === shot.releaseTick ? combatant.floor : groundAt(point.x, point.z),
         };
         origins.set(shot, origin);
       }
@@ -90,7 +90,7 @@ export function createSwiftDaggerFx(
       root.position.set(shot.x, height, shot.z);
       const direction = to.subtract(root.position);
       const gap = direction.length();
-      const fraction = gap ? Math.min(1, (subtick * daggerSpeed) / (runner.tickRate * gap)) : 1;
+      const fraction = gap ? Math.min(1, (subtick * daggerSpeed) / (combatant.tickRate * gap)) : 1;
       root.position.addInPlace(direction.scale(fraction));
       // Blend the animated hand into the authoritative flight path over the first two ticks.
       const age = view.tick + subtick - shot.releaseTick;
@@ -98,8 +98,8 @@ export function createSwiftDaggerFx(
         let offset = launchOffsets.get(shot);
         if (!offset && view.tick === shot.releaseTick) {
           const rig = rigFor
-            ? rigFor(runner.slot)
-            : scene.getTransformNodeByName(runner.hero + ' facing');
+            ? rigFor(combatant.slot)
+            : scene.getTransformNodeByName(combatant.hero + ' facing');
           const hand = rig?.getDescendants(false, (node) =>
             /^Bip\d+ L Hand(?:\.\d+)?$/i.test(node.name),
           )[0];

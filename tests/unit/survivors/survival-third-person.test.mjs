@@ -16,7 +16,7 @@ function step(practice, count) {
 }
 function dummyField(hero) {
   const practice = new HeroPractice(hero, 'practice', 1, undefined, 'direct');
-  for (const enemy of practice.match.runners.slice(1)) Object.assign(enemy, { x: 20, z: 20 });
+  for (const enemy of practice.match.combatants.slice(1)) Object.assign(enemy, { x: 20, z: 20 });
   return practice;
 }
 
@@ -81,7 +81,7 @@ test('direct controls never request automatic attacks, and each press goes out o
 
 test('a manual shot fires into empty space and cannot home on an off-axis or retreating target', () => {
   const field = dummyField('longshot');
-  const [, near, farther] = field.match.runners;
+  const [, near, farther] = field.match.combatants;
   Object.assign(near, { x: 1.2, z: 2 });
   Object.assign(farther, { x: 0, z: 5 });
   for (let i = 0; i < 90; i++) field.step({ ...idle, auto: true, shoot: true });
@@ -101,7 +101,7 @@ test('a manual shot fires into empty space and cannot home on an off-axis or ret
   step(field, 90);
   assert.equal(field.damage, 0);
   assert.ok(field.match.actions.every((a) => a.tick <= action.tick));
-  const behind = field.match.runners[3];
+  const behind = field.match.combatants[3];
   Object.assign(behind, { x: 0, z: 5 });
   Object.assign(farther, { x: 0, z: 4 });
   field.step(up);
@@ -116,7 +116,7 @@ test('a manual swing starts without a target and resolves the front arc at conta
   field.step(up);
   const swing = field.action;
   assert.equal(swing?.skill, 'basic');
-  const [, entering, behind, leaving] = field.match.runners;
+  const [, entering, behind, leaving] = field.match.combatants;
   Object.assign(entering, { x: 0.2, z: 1.6 });
   Object.assign(behind, { x: 0, z: -1 });
   Object.assign(leaving, { x: 1.5, z: 0 });
@@ -187,14 +187,14 @@ test('aim ignores bodies behind the caster and checks low cover from the release
   assert.equal(hit.target, 1);
   assert.equal(hit.muzzleBlocked, true);
   const field = dummyField('longshot');
-  Object.assign(field.match.runners[1], ahead);
+  Object.assign(field.match.combatants[1], ahead);
   assert.equal(crosshairSkillOrder(field, stage, 3), undefined);
   assert.equal(crosshairSkillOrder(field, stage, 0).direction.slope, hit.slope);
 });
 
 test('skill presses use the current reticle for direction, ground, and target, including a miss', () => {
   const field = dummyField('longshot');
-  Object.assign(field.match.runners[1], { x: 0, z: 6 });
+  Object.assign(field.match.combatants[1], { x: 0, z: 6 });
   const atEnemy = aimedField(0, -0.17, [{ x: 0, y: 0, z: 6 }]);
   const side = aimedField(Math.PI / 2, 0.5);
   assert.deepEqual(crosshairSkillOrder(field, atEnemy, 3), { skill: 'r', index: 1 });
@@ -225,7 +225,7 @@ test('pitched basic shots and directional volleys can pass over or hit a body on
       [-1, false],
     ]) {
       const field = dummyField('longshot');
-      const target = field.match.runners[1];
+      const target = field.match.combatants[1];
       Object.assign(target, { x: 0, z: 4 });
       field.step(
         skill
@@ -248,6 +248,6 @@ test('a steering skill starts along the reticle even while strafing', () => {
     skill: order.skill,
     skillDirection: order.direction,
   });
-  const dash = field.runner.dash;
+  const dash = field.combatant.dash;
   assert.ok(dash && dash.to.x > dash.from.x && Math.abs(dash.to.z - dash.from.z) < 1e-6);
 });

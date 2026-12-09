@@ -70,15 +70,15 @@ export const blind = (ticks: number): CrowdControlEffect => ({ kind: Effect.Blin
 export const taunt = (ticks: number): CrowdControlEffect => ({ kind: Effect.Taunt, ticks });
 
 export function actionLocked(
-  runner: Pick<CrowdControlState, 'staggered' | 'stunned' | 'launchDuration'>,
+  combatant: Pick<CrowdControlState, 'staggered' | 'stunned' | 'launchDuration'>,
 ) {
-  return !!(runner.staggered || runner.stunned || runner.launchDuration);
+  return !!(combatant.staggered || combatant.stunned || combatant.launchDuration);
 }
-export function activeSlow(runner: Pick<CrowdControlState, 'slows'>): ActiveSlow | undefined {
+export function activeSlow(combatant: Pick<CrowdControlState, 'slows'>): ActiveSlow | undefined {
   let strongest: ActiveSlow | undefined;
   let stackedPercent = 0;
   let stackedTicks = 0;
-  for (const effect of runner.slows) {
+  for (const effect of combatant.slows) {
     if (effect.delay) continue;
     if (!effect.stacking) strongest ??= effect;
     else {

@@ -24,13 +24,17 @@ function raidRenderFrame(
   immediateJumpSlot: number | null,
 ) {
   const view = presentRaidTakeoffs(source, subtick, immediateJumpSlot);
-  const player = view.runners[slot]!;
+  const player = view.combatants[slot]!;
   const frameTick = view.tick + subtick;
   const ending = endingTicks !== undefined;
   // Finish existing visual actions while the road and chase camera stay at the verdict.
   const roadTick = ending ? match.tick : frameTick;
-  const positions = view.runners.map((runner) => raidVisualRunnerPosition(runner, subtick, ending));
-  const focus = ending ? raidVisualRunnerPosition(match.runners[slot]!, 0, true) : positions[slot]!;
+  const positions = view.combatants.map((runner) =>
+    raidVisualRunnerPosition(runner, subtick, ending),
+  );
+  const focus = ending
+    ? raidVisualRunnerPosition(match.combatants[slot]!, 0, true)
+    : positions[slot]!;
   const wagon = wagonCenter(roadTick);
   const wagonActive = raidHasWagon(match);
   const lastWagonHit = view.healthChanges.reduce(
@@ -44,7 +48,7 @@ function raidRenderFrame(
     slot,
     player,
     positions,
-    decoys: view.runners.map((r) =>
+    decoys: view.combatants.map((r) =>
       sampleCombatDecoy(r, player.team, frameTick, roadTick, raidGroundPointAfter),
     ),
     focus,
@@ -56,7 +60,7 @@ function raidRenderFrame(
     wreckTicks: match.result?.reason === 'destruction' ? endingTicks : undefined,
     targetPoint(from: number, target: RaidTarget): RaidPoint | undefined {
       if (typeof target === 'number') {
-        const runner = view.runners[target];
+        const runner = view.combatants[target];
         if (!runner || runner.respawn || target === from) return;
         if (runner.team !== player.team && (runner.heroView.concealedUntil ?? 0) > view.tick)
           return;
@@ -206,7 +210,7 @@ export function raidHealthAnchor(
 ) {
   const recipient =
     change.displayTick !== undefined && typeof change.target === 'number'
-      ? view?.runners[change.target]
+      ? view?.combatants[change.target]
       : undefined;
   if (recipient?.respawn) return null;
   return {

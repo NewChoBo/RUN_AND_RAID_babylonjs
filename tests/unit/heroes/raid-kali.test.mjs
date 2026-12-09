@@ -8,7 +8,7 @@ import { RAID_FRONT_Z } from '../../../src/game/raid/movement/runner-motion.ts';
 
 function arena() {
   const m = new RaidMatch(['kali', 'jade', 'rend', 'hammer']);
-  for (const r of m.runners) r.basic = 1000;
+  for (const r of m.combatants) r.basic = 1000;
   return m;
 }
 function advance(m, n) {
@@ -16,7 +16,7 @@ function advance(m, n) {
 }
 test('Shadow Strike hits inside 1.5 metres, halves boss damage and awards one point per cast', () => {
   const m = arena(),
-    [r, , enemy, far] = m.runners;
+    [r, , enemy, far] = m.combatants;
   Object.assign(r, { x: 0, z: 8 });
   Object.assign(enemy, { x: 1.5, z: 8 });
   Object.assign(far, { x: 1.51, z: 8 });
@@ -33,7 +33,7 @@ test('Shadow Strike hits inside 1.5 metres, halves boss damage and awards one po
 });
 test('Poison arms the next landed basic and ticks three times after contact', () => {
   const m = arena(),
-    [r] = m.runners;
+    [r] = m.combatants;
   Object.assign(r, { x: 0, z: 8 });
   assert.ok(m.cast(0, 1));
   assert.equal(r.cooldowns[1], 330);
@@ -62,9 +62,9 @@ test('Poison arms the next landed basic and ticks three times after contact', ()
 test('Shadow Step uses either team, excludes self and checks sight and thirteen-metre reach', () => {
   for (const target of [1, 2, 'wagon']) {
     const m = arena(),
-      [r] = m.runners;
+      [r] = m.combatants;
     assert.equal(m.cast(0, 2, 0), false);
-    const point = target === 'wagon' ? wagonContact(r, m.tick) : m.runners[target];
+    const point = target === 'wagon' ? wagonContact(r, m.tick) : m.combatants[target];
     const hp = point.hp;
     assert.equal(m.previewSkill(0, 2, null, target).status, 'ready');
     assert.ok(m.cast(0, 2, target));
@@ -77,7 +77,7 @@ test('Shadow Step uses either team, excludes self and checks sight and thirteen-
     assert.equal(r.lastStrike, target);
   }
   const m = new RaidMatch(['kali', 'jade', 'rend', 'hammer'], () => 0.8),
-    [r, friend, rival] = m.runners;
+    [r, friend, rival] = m.combatants;
   for (const target of [friend, rival]) {
     Object.assign(target, { x: r.x, z: r.z + 13.01 });
     assert.equal(m.previewSkill(0, 2, null, target.slot).status, 'outOfRange');
@@ -90,7 +90,7 @@ test('Shadow Step uses either team, excludes self and checks sight and thirteen-
 });
 test('three different skill hits empower one basic, then start a fresh combo', () => {
   const m = arena(),
-    [r] = m.runners;
+    [r] = m.combatants;
   Object.assign(r, { x: 0, z: 8 });
   assert.ok(m.cast(0, 0));
   assert.ok(m.cast(0, 1));
@@ -114,7 +114,7 @@ test('three different skill hits empower one basic, then start a fresh combo', (
 });
 test('Dark Blades crosses moving rivals once per dash, preserves saved rage and requires three manual releases', () => {
   const m = arena(),
-    [r, , enemy, miss] = m.runners;
+    [r, , enemy, miss] = m.combatants;
   Object.assign(r, { x: -3, z: 0, rage: 100 });
   Object.assign(enemy, { x: 0, z: -1.3 });
   Object.assign(miss, { x: 0, z: 3.5 });
@@ -140,7 +140,7 @@ test('Dark Blades crosses moving rivals once per dash, preserves saved rage and 
 });
 test('a knockout discards unused Dark Blades and an armed Poison', () => {
   const m = arena(),
-    [r, , enemy] = m.runners;
+    [r, , enemy] = m.combatants;
   Object.assign(r, { rage: 100, hp: 1 });
   Object.assign(enemy, { x: r.x, z: r.z - 0.15 });
   assert.ok(m.cast(0, 1));
@@ -154,7 +154,7 @@ test('the online draft replays Kali stepping behind an ally, arming Poison and d
   const seats = ['kali', 'rend', 'jade', 'longshot'].map((hero, i) => ({ actor: i + 1, hero }));
   const host = new RaidRound(seats),
     peer = new RaidRound(seats);
-  for (const round of [host, peer]) round.match.runners[0].rage = 100;
+  for (const round of [host, peer]) round.match.combatants[0].rage = 100;
   let seq = 0;
   for (const [payload, ticks] of [
     [{ skill: 2, target: 1 }, 1],
@@ -166,7 +166,7 @@ test('the online draft replays Kali stepping behind an ally, arming Poison and d
     const batch = host.advance(ticks);
     if (payload) assert.equal(batch.frames[0].length, 1);
     assert.ok(peer.replay(JSON.parse(JSON.stringify(batch))));
-    assert.deepEqual(peer.match.runners, host.match.runners);
+    assert.deepEqual(peer.match.combatants, host.match.combatants);
     assert.deepEqual(peer.match.damage, host.match.damage);
   }
 });

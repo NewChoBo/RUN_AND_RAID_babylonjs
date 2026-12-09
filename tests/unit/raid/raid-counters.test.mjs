@@ -53,8 +53,8 @@ test('eight 2m columns cover the road with one owner per seam and keep the 3.6m 
 test('aiming at the centre seam, landing damage and bot jumps all include only the right-hand tile', () => {
   for (const x of [-0.001, 0, 0.001]) {
     const match = new RaidMatch(['hammer', 'rime', 'jade', 'longshot']);
-    const runner = match.runners[0];
-    for (const r of match.runners) r.basic = 9999;
+    const runner = match.combatants[0];
+    for (const r of match.combatants) r.basic = 9999;
     Object.assign(runner, { x: 0, z: RAID_FRONT_Z });
     while (match.tick < 80) match.step();
     assert.equal(match.hazard.cells[0].column, 4);
@@ -74,14 +74,14 @@ test('aiming at the centre seam, landing damage and bot jumps all include only t
   }
 });
 
-function formation(turn, runners, height = () => 0) {
+function formation(turn, combatants, height = () => 0) {
   const boss = new RaidBoss();
   const { firstWarningTick, attackIntervalTicks } = RAID_LIGHTNING;
   const start = firstWarningTick + turn * attackIntervalTicks;
   const frames = [];
   const hits = [];
   for (let t = 0; t < attackIntervalTicks; t++) {
-    boss.step(start + t, runners, height, (slot, damage, stun) =>
+    boss.step(start + t, combatants, height, (slot, damage, stun) =>
       hits.push({ slot, t, damage, stun }),
     );
     frames.push(boss.counter);
@@ -102,8 +102,8 @@ test('a runner on the newly reachable outside lane can be targeted by a straight
 
 test('the longitudinal pillars warn and strike front and rear together in three successive layouts', () => {
   const at = (slot, column, z) => ({ slot, x: raidElectricColumnX(column), z, respawn: 0 });
-  const runners = [at(0, 1, RAID_FRONT_Z), at(1, 6, -29), at(2, 4, 0), at(3, 5, -5)];
-  const { frames, hits } = formation(1, runners, () => 2);
+  const combatants = [at(0, 1, RAID_FRONT_Z), at(1, 6, -29), at(2, 4, 0), at(3, 5, -5)];
+  const { frames, hits } = formation(1, combatants, () => 2);
   for (const [wave, lanes] of [
     [1, 6],
     [2, 5],
@@ -147,10 +147,10 @@ test('pillar banks and wide ground waves flash on successive tiles through the l
     [8, 'low', 4],
     [19, 'pillar', 6],
   ]) {
-    const runners = [RAID_FRONT_Z, RAID_REAR_Z + 0.5, RAID_REAR_Z, RAID_REAR_Z + 0.5].map(
+    const combatants = [RAID_FRONT_Z, RAID_REAR_Z + 0.5, RAID_REAR_Z, RAID_REAR_Z + 0.5].map(
       (z, slot) => ({ slot, x: raidElectricColumnX(column), z, respawn: 0 }),
     );
-    const { frames, hits } = formation(turn, runners, (r) => (r.slot === 3 ? 2 : 0));
+    const { frames, hits } = formation(turn, combatants, (r) => (r.slot === 3 ? 2 : 0));
     const first = frames[0];
     assert.ok(first.advancing);
     assert.ok(first.outlinedWarnings);
@@ -183,13 +183,13 @@ test('pillar banks and wide ground waves flash on successive tiles through the l
 });
 
 test('the right bank follows the approaching left bank and both flash all the way to the rear', () => {
-  const runners = [
+  const combatants = [
     [1, RAID_FRONT_Z],
     [5, RAID_FRONT_Z],
     [1, RAID_REAR_Z],
     [5, RAID_REAR_Z],
   ].map(([column, z], slot) => ({ slot, x: raidElectricColumnX(column), z, respawn: 0 }));
-  const { frames, hits } = formation(15, runners);
+  const { frames, hits } = formation(15, combatants);
   const delay = RAID_LIGHTNING.advancingHalfWaveDelay;
   assert.ok(frames[0].advancing);
   assert.deepEqual(columnsOf(frames[0].cells), RAID_LIGHTNING.columns.left);
@@ -206,13 +206,13 @@ test('the right bank follows the approaching left bank and both flash all the wa
 });
 
 test('an adjacent pillar pair gives way to four on the left and a lonely right edge, then the right three', () => {
-  const runners = [0, 1, 2, 3].map((slot) => ({
+  const combatants = [0, 1, 2, 3].map((slot) => ({
     slot,
     x: raidElectricColumnX([3, 4, 5, 7][slot]),
     z: -8,
     respawn: 0,
   }));
-  const { frames, hits } = formation(17, runners);
+  const { frames, hits } = formation(17, combatants);
   assert.deepEqual(columnsOf(frames[0].cells), [3, 4]);
   assert.deepEqual(columnsOf(frames[84].cells), [0, 1, 2, 3, 7]);
   assert.deepEqual(
@@ -224,7 +224,7 @@ test('an adjacent pillar pair gives way to four on the left and a lonely right e
       [3, 126],
     ],
   );
-  assert.deepEqual(columnsOf(formation(19, runners).frames[0].cells), [5, 6, 7]);
+  assert.deepEqual(columnsOf(formation(19, combatants).frames[0].cells), [5, 6, 7]);
 });
 
 function advancingStrikes(frames, green) {
@@ -337,8 +337,8 @@ test('green pillars and low arcs reflect on contact and continue through success
 
 function beforeFirstLowImpact(hero) {
   const match = new RaidMatch(hero);
-  const [runner] = match.runners;
-  for (const r of match.runners)
+  const [runner] = match.combatants;
+  for (const r of match.combatants)
     Object.assign(r, {
       x: r.slot ? 6 : 0,
       z: RAID_FRONT_Z,
@@ -431,9 +431,9 @@ test('respawn invulnerability blocks both damage and stun from a live road disch
 
 test('stagger holds steering and basic attacks, denies jumps and casts, then restores held movement while a subsequent stun bypasses stagger recovery', () => {
   const match = new RaidMatch(['bastion', 'theresa', 'rime', 'jade']);
-  const [bastion, theresa, victim] = match.runners;
+  const [bastion, theresa, victim] = match.combatants;
   Object.assign(theresa, { x: 0, z: 0 });
-  for (const runner of match.runners) runner.basic = 100;
+  for (const runner of match.combatants) runner.basic = 100;
   assert.ok(match.cast(bastion.slot, 0));
   match.step();
   const { x, z } = victim;
@@ -466,7 +466,7 @@ test('stagger holds steering and basic attacks, denies jumps and casts, then res
 
 test('frost slows opponents without blocking casts; a shorter frost hit preserves the longer slow', () => {
   const match = new RaidMatch(['rime', 'hammer', 'bastion', 'jade']);
-  const [rime, ally, victim] = match.runners;
+  const [rime, ally, victim] = match.combatants;
   rime.rage = 100;
   assert.ok(match.cast(0, 3, 2));
   match.step();
@@ -492,14 +492,14 @@ test('four-player replay reproduces contact stuns from both discharges and late 
   for (let i = 0; i < ROUND_TICKS && impacts.size < 4; i++) {
     const frames = host.advance(1);
     assert.ok(guest.replay(JSON.parse(JSON.stringify(frames))));
-    if (i === 0) assert.equal(guest.match.runners[2].staggered, 12);
+    if (i === 0) assert.equal(guest.match.combatants[2].staggered, 12);
     assert.deepEqual(guest.match.hazard, host.match.hazard);
-    assert.deepEqual(guest.match.runners, host.match.runners);
+    assert.deepEqual(guest.match.combatants, host.match.combatants);
     const hazard = guest.match.hazard;
     if (!hazard) continue;
     for (const hit of guest.match.healthChanges) {
       if (hit.tick !== guest.match.tick || hit.from !== null || hit.amount >= 0) continue;
-      const victim = guest.match.runners[hit.target];
+      const victim = guest.match.combatants[hit.target];
       if (victim.respawn) continue;
       assert.equal(victim.stunned, 0.6 * RAID_HZ);
       impacts.add(hazard.kind + (hazard.zigzag ? '-zigzag' : ''));
@@ -514,8 +514,8 @@ test('each slow has its own expiry and only the strongest active slow changes st
     [slow(4, 50), slow(10, 20)],
   ]) {
     const match = new RaidMatch('hammer');
-    const victim = match.runners[0];
-    for (const r of match.runners) r.basic = 90;
+    const victim = match.combatants[0];
+    for (const r of match.combatants) r.basic = 90;
     match.move(0, 1, 0);
     applyCrowdControl(victim, order, match.tick, null);
     for (let tick = 0; tick <= 10; tick++) {
@@ -530,8 +530,8 @@ test('each slow has its own expiry and only the strongest active slow changes st
 
 test('Frozen Ground locks actions for fifteen ticks before its two-second slow starts', () => {
   const match = new RaidMatch(['froze', 'jade', 'hammer', 'bastion']);
-  const [caster, , target, immune] = match.runners;
-  for (const r of match.runners) Object.assign(r, { basic: 1000, x: 0, z: 0 });
+  const [caster, , target, immune] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { basic: 1000, x: 0, z: 0 });
   caster.rage = 100;
   immune.x = 15;
   assert.ok(match.cast(0, 3));
@@ -559,17 +559,17 @@ test('Frozen Ground locks actions for fifteen ticks before its two-second slow s
 
 test('Whirlwind ignores a ground stun and Leap cannot land after a direct stun', () => {
   const match = new RaidMatch(['flare', 'hammer', 'hammer', 'hammer']);
-  for (const r of match.runners) Object.assign(r, { basic: 1000, x: 0, z: 0, rage: 100 });
+  for (const r of match.combatants) Object.assign(r, { basic: 1000, x: 0, z: 0, rage: 100 });
   assert.ok(match.cast(0, 3, { x: 0, z: 0 }));
   const impact = match.actions.at(-1).fieldImpactTick;
   while (match.tick < impact - 1) match.step();
   assert.ok(match.cast(2, 2));
   assert.ok(match.cast(3, 1, { x: 1, z: 1 }));
   match.step();
-  assert.equal(match.runners[2].stunned, 0);
-  assert.equal(match.runners[3].stunned, 45);
+  assert.equal(match.combatants[2].stunned, 0);
+  assert.equal(match.combatants[3].stunned, 45);
   for (let i = 0; i < 16; i++) match.step();
-  assert.equal(match.runners[3].leap, null);
+  assert.equal(match.combatants[3].leap, null);
   assert.ok(!match.actions.some((a) => a.slot === 3 && a.skill === 1 && a.phase === 'ground'));
 });
 
@@ -583,8 +583,8 @@ test('online replay agrees on a stun, expiry tick and the casting slot cooldown'
   assert.ok(host.enqueue(1, { seq: 1, action: 'cast', payload: { skill: 1, target: 2 } }));
   for (let tick = 1; tick <= 33; tick++) {
     assert.ok(peer.replay(JSON.parse(JSON.stringify(host.advance(1)))));
-    assert.deepEqual(peer.match.runners, host.match.runners);
-    assert.equal(peer.match.runners[2].stunned, tick < 9 ? 0 : Math.max(0, 32 - tick));
-    assert.equal(peer.match.runners[0].cooldowns[1], 390 - tick);
+    assert.deepEqual(peer.match.combatants, host.match.combatants);
+    assert.equal(peer.match.combatants[2].stunned, tick < 9 ? 0 : Math.max(0, 32 - tick));
+    assert.equal(peer.match.combatants[0].cooldowns[1], 390 - tick);
   }
 });

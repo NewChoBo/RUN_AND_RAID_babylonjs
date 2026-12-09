@@ -19,7 +19,7 @@ test('a hero with adopted takes is heard stage by stage, others keep the synthes
   const sounds = createCombatSounds(30, () => 0.99);
   const view = {
     tick: 0,
-    runners: [runner(0, 'hammer', 0), runner(1, 'rend', 1, 3)],
+    combatants: [runner(0, 'hammer', 0), runner(1, 'rend', 1, 3)],
     healthChanges: [],
     actions: [
       {
@@ -62,7 +62,7 @@ test('only ultimate voices load and play, even when every grunt chance would suc
         const sounds = createCombatSounds(30, () => 0);
         const view = {
           tick: 0,
-          runners: [runner(0, hero, 0), runner(1, hero, 1, 3)],
+          combatants: [runner(0, hero, 0), runner(1, hero, 1, 3)],
           actions: [{ tick: 0, slot: owner, hero, skill, sound: { clip: 'hammer', tick: 0 } }],
           healthChanges: [{ tick: 0, from: 1, target: 0, amount: -9, x: 0, z: 0 }],
           knockouts: [{ tick: 0, attacker: 0, victim: 1, assists: [] }],

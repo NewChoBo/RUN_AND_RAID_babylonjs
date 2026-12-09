@@ -1,7 +1,7 @@
 import { clamp } from '../../../shared/math.ts';
 
 const AIR_JUMPS = Symbol('pawn air jumps');
-export const PAWN_JUMP_BEHAVIOR = Symbol('raid jump behavior');
+export const PAWN_JUMP_BEHAVIOR = Symbol('pawn jump behavior');
 
 export interface AirMovement {
   height: number;

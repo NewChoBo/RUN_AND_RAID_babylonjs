@@ -8,7 +8,7 @@ function practice(rank = 1) {
   const match = new RaidMatch(['froze', 'longshot', 'flare', 'hammer'], () => 16 / 9, [
     { iceShieldRank: rank },
   ]);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { x: 0, z: -15, brake: 0.4, appliedBrake: 0.4, basic: 9999 });
   return withoutRegeneration(match);
 }
@@ -29,7 +29,7 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
     [4, 11, 13],
   ]) {
     const match = practice(rank);
-    const [froze, ally, enemy] = match.runners;
+    const [froze, ally, enemy] = match.combatants;
     const hp = enemy.hp;
     blockFlare(match);
     const allyHealth = ally.hp;
@@ -48,7 +48,7 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
     assert.ok(!match.healthChanges.some((hit) => hit.tick > 91 && hit.from === 0));
   }
   const match = practice();
-  const [froze, , flare, hammer] = match.runners;
+  const [froze, , flare, hammer] = match.combatants;
   blockFlare(match);
   flare.z = -12.5;
   hammer.z = -21.5;
@@ -63,7 +63,7 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
 
 test('basics and physical skills leave the guard up, expiry is silent, and a knockout ends the blades', () => {
   const match = practice();
-  const [froze, , flare, hammer] = match.runners;
+  const [froze, , flare, hammer] = match.combatants;
   flare.z = -16;
   froze.basic = 9999;
   flare.basic = 0;

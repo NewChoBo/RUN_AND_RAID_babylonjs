@@ -60,9 +60,9 @@ export async function open(models?: SurvivalMotionMetadata) {
       ),
       hud: {
         tick: snapshot.tick,
-        runners: snapshot.runners.map((runner, slot) => ({
+        combatants: snapshot.combatants.map((runner, slot) => ({
           ...runner,
-          maxHp: session.combatView.runners[slot]!.stats.hp,
+          maxHp: session.combatView.combatants[slot]!.stats.hp,
         })),
         playerTookHit: hits.player,
         enemyTookHit: hits.enemy,
@@ -79,7 +79,7 @@ export async function open(models?: SurvivalMotionMetadata) {
       // Without a cursor on the field, send no aim, as the web field does.
       const target = input.aimWorld ? { x: input.aimX, z: input.aimZ } : undefined;
       const skill = input.skill || undefined;
-      const enemy = session.combatView.runners[1];
+      const enemy = session.combatView.combatants[1];
       previous = session.position;
       previousHeight = session.height;
       session.step({

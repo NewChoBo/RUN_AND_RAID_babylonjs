@@ -27,7 +27,7 @@ function makeCombatant(
 ): Combatant {
   const profile = definition.jump;
   const jumpBehavior = profile && resolveCombatJump(profile, tickRate);
-  const runner: Combatant = {
+  const combatant: Combatant = {
     spin: null,
     get spinTicks() {
       return this.spin?.remaining ?? 0;
@@ -88,14 +88,14 @@ function makeCombatant(
     deaths: 0,
     assists: 0,
   };
-  jumpBehavior?.reset?.(runner);
-  return runner;
+  jumpBehavior?.reset?.(combatant);
+  return combatant;
 }
 
 export function createCombatRoster(entrants: readonly CombatEntrant[], tickRate: number) {
   const runtimes = entrants.map(({ definition }) => definition.create());
-  const runners = entrants.map((entrant, slot) =>
+  const combatants = entrants.map((entrant, slot) =>
     makeCombatant(entrant, slot, () => runtimes[slot]!.events.view ?? emptyView, tickRate),
   );
-  return { runners, runtimes };
+  return { combatants, runtimes };
 }

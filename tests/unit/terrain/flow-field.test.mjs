@@ -68,8 +68,8 @@ test('a taller step allows the same ledge to be climbed', () => {
 
 test('slime practice uses its terrain field to approach the player', () => {
   const game = new HeroPractice('hammer', 'slime', 3, map);
-  const enemy = game.match.runners[1];
-  Object.assign(game.runner, { x: 0, z: 25 });
+  const enemy = game.match.combatants[1];
+  Object.assign(game.combatant, { x: 0, z: 25 });
   Object.assign(enemy, { x: 0, z: 17 });
   for (let tick = 0; tick < 240 && Math.hypot(enemy.x, enemy.z - 25) > 1.65; tick++)
     game.step(idle);
@@ -104,7 +104,8 @@ test('a run monster reaches the player across the wall while direct steering sto
   function chase(guided) {
     const game = new HeroPractice('hammer', 'run', 3, map);
     const { match, run } = game;
-    const active = () => match.runners.filter((r) => r.slot && !r.respawn && run.enemyKind(r.slot));
+    const active = () =>
+      match.combatants.filter((r) => r.slot && !r.respawn && run.enemyKind(r.slot));
     for (let tick = 0; tick < 180 && !active().length; tick++) game.step(idle);
     const [enemy, ...others] = active();
     assert.ok(enemy);
@@ -179,14 +180,14 @@ for (const [id, playerZ, enemyZ] of [
 ]) {
   test(`${id} reaches an attack position from z=${enemyZ} behind the wall`, () => {
     const { match, run } = new HeroPractice('hammer', 'run', 3, map);
-    const enemy = match.runners.find((r) => run.reserveKind(r.slot) === id);
+    const enemy = match.combatants.find((r) => run.reserveKind(r.slot) === id);
     match.summon(enemy.slot);
     match.step(-1);
     match.relocate(0, { x: 0, z: playerZ });
     match.relocate(enemy.slot, { x: 0, z: enemyZ });
     assert.equal(match.canSeeTarget(enemy.slot, 0), false);
     const nav = createFlowField(map, { radius: 0.5 });
-    nav.retarget(match.runners[0]);
+    nav.retarget(match.combatants[0]);
     for (let tick = 0; tick < 300; tick++) {
       steerMonster(match, enemy.slot, 0, SURVIVAL_MOVE_SPEED, monsterKinds[id], [], nav);
       match.step(-1);
@@ -202,7 +203,7 @@ for (const [id, playerZ, enemyZ] of [
 
 test('a melee monster follows the field at full speed when its prey is on a higher floor', () => {
   const { match } = new HeroPractice('hammer', 'slime', 3, map);
-  const [player, enemy] = match.runners;
+  const [player, enemy] = match.combatants;
   Object.assign(player, { x: -8.75, z: 6, floor: 2.6 });
   Object.assign(enemy, { x: -9.75, z: 6, floor: 0 });
   const nav = createFlowField(map, { radius: 0.5 });
@@ -248,7 +249,7 @@ test('terrain runs place every summon and straggler inside the arena with body c
     const game = new HeroPractice('hammer', 'run', 3, ground);
     game.match.relocate(0, player);
     for (let i = 0; i < 150; i++) game.step(idle);
-    const alive = game.match.runners.filter((r) => game.run.enemyKind(r.slot) && !r.respawn);
+    const alive = game.match.combatants.filter((r) => game.run.enemyKind(r.slot) && !r.respawn);
     assert.ok(alive.length);
     const valid = (p) => {
       for (let i = 0; i < 16; i++) {

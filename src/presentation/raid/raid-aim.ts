@@ -36,7 +36,7 @@ export function createRaidAim(viewport: ProjectedViewport, rect: () => ViewRect)
   let shown: RaidSceneLocal | undefined;
   /** Where the last scene drew a runner. */
   const drawn = (caster: { slot?: number }) =>
-    caster.slot === undefined ? undefined : shown?.runners[caster.slot]?.position;
+    caster.slot === undefined ? undefined : shown?.combatants[caster.slot]?.position;
   return {
     /** Answer from this scene until the next one. */
     show(next: RaidSceneLocal) {
@@ -78,7 +78,7 @@ export function createRaidAim(viewport: ProjectedViewport, rect: () => ViewRect)
       const ground = pointOnAimPlane(ray.origin, ray.direction, 0);
       // Bodies stand square to the road for picking.
       const bodies: PickCandidate<RaidTarget>[] = [];
-      for (const mark of shown.runners) {
+      for (const mark of shown.combatants) {
         if (!mark?.pickable || (side !== 'either' && (side === 'allies') !== mark.ally)) continue;
         bodies.push({ target: mark.slot, position: mark.position, yaw: 0, box: mark.box });
       }

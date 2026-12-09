@@ -24,8 +24,8 @@ function measure(hero, shield, skill) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade'], undefined, [], {
     2: { hp: 10000 },
   });
-  const [player, ally, target, other] = match.runners;
-  for (const runner of match.runners) runner.basic = 10000;
+  const [player, ally, target, other] = match.combatants;
+  for (const runner of match.combatants) runner.basic = 10000;
   const cast = (key) => {
     const rule = raidSkill(hero, key);
     if (rule.kind === 'target') return match.cast(0, key, target.slot);
@@ -71,7 +71,7 @@ function measure(hero, shield, skill) {
     const draws = combatEffectDraws({
       view: match,
       subtick: 0,
-      positions: match.runners.map((runner) => ({ x: runner.x, z: runner.z })),
+      positions: match.combatants.map((runner) => ({ x: runner.x, z: runner.z })),
       height: () => 0,
       camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
       reducedMotion: false,

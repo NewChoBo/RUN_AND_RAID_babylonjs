@@ -39,12 +39,12 @@ function levelUp(practice) {
   const run = practice.run;
   const level = run.level;
   for (let guard = 0; run.level === level && guard < 50; guard++) {
-    practice.match.runners[0].hp = practice.match.runners[0].stats.hp;
+    practice.match.combatants[0].hp = practice.match.combatants[0].stats.hp;
     // Drop a gem on the player: it is gathered on the next step.
     run.gems.push?.({
       id: 1e6 + guard,
-      x: practice.runner.x,
-      z: practice.runner.z,
+      x: practice.combatant.x,
+      z: practice.combatant.z,
       value: 5,
       drawn: true,
     });
@@ -94,17 +94,17 @@ function take(practice, id, times = 1) {
 test('stat augments change the hero at once and stack with their levels', () => {
   const { practice } = game();
   assert.equal(take(practice, 'edge', 2), 2);
-  assert.equal(statEffectTotals(practice.runner, practice.tick).damageDealtPercent >= 20, true);
+  assert.equal(statEffectTotals(practice.combatant, practice.tick).damageDealtPercent >= 20, true);
   take(practice, 'haste');
-  assert.equal(statEffectTotals(practice.runner, practice.tick).attackSpeedPercent, 12);
+  assert.equal(statEffectTotals(practice.combatant, practice.tick).attackSpeedPercent, 12);
   take(practice, 'focus');
-  assert.equal(practice.runner.modifiers.cooldownReductionPercent, 7);
+  assert.equal(practice.combatant.modifiers.cooldownReductionPercent, 7);
   take(practice, 'stride');
   assert.equal(practice.run.moveSpeedPercent, 7);
   // Stride carries the player further on the same input.
-  const before = practice.runner.x;
+  const before = practice.combatant.x;
   for (let i = 0; i < 30; i++) practice.step({ ...idle, move: { x: 1, z: 0 } });
-  const strideMetres = Math.abs(practice.runner.x - before);
+  const strideMetres = Math.abs(practice.combatant.x - before);
   assert.ok(strideMetres > 7 * 1.05, `moved ${strideMetres}`);
 });
 
@@ -113,10 +113,10 @@ test('the lightning rod keeps the arena lightning off the player', () => {
   take(practice, 'ward');
   const hazard = survivalStageOne.rounds.findIndex((round) => round.kind === 'hazard');
   for (let guard = 0; run.round - 1 < hazard && guard < 40000; guard++) {
-    for (const monster of practice.match.runners)
+    for (const monster of practice.match.combatants)
       if (monster.slot && !monster.respawn && run.enemyKind(monster.slot))
         practice.match.strikeFromArena(monster.slot, 999);
-    practice.match.runners[0].hp = practice.match.runners[0].stats.hp;
+    practice.match.combatants[0].hp = practice.match.combatants[0].stats.hp;
     if (run.choices) practice.step({ ...idle, choose: 0 });
     else practice.step(idle);
   }
@@ -138,13 +138,13 @@ test('a burst on a fall hurts the monsters next to it, and an aura pulses around
   // Let the wave close in, then fell one monster next to others.
   let pulsed = false;
   for (let i = 0; i < 150; i++) {
-    practice.match.runners[0].hp = practice.match.runners[0].stats.hp;
+    practice.match.combatants[0].hp = practice.match.combatants[0].stats.hp;
     if (run.choices) practice.step({ ...idle, choose: 0 });
     else practice.step(idle);
     pulsed ||= run.flourishes.some(({ kind }) => kind === 'aura');
   }
   assert.ok(pulsed, 'the aura pulsed');
-  const pack = match.runners.filter((r) => r.slot && !r.respawn && run.enemyKind(r.slot));
+  const pack = match.combatants.filter((r) => r.slot && !r.respawn && run.enemyKind(r.slot));
   assert.ok(pack.length > 1);
   match.strikeFromArena(pack[0].slot, 999);
   practice.step(idle);
@@ -156,7 +156,7 @@ test('chain lightning leaps from basic hits, not from the burn a basic hit left'
   take(practice, 'chain');
   for (let guard = 0; run.phase !== 'fight' && guard < 400; guard++) practice.step(idle);
   // Fire over the basic attacks: each hit leaves a long burn.
-  const player = match.runners[0];
+  const player = match.combatants[0];
   player.rageLoadout = {
     ...player.rageLoadout,
     infusions: [

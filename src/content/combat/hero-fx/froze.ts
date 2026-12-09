@@ -8,7 +8,7 @@ export const frozeFx = {
 
   skills: {
     r: {
-      // The ground itself freezes: the ice stays where it formed while the runners move on.
+      // The ground itself freezes: the ice stays where it formed while the combatants move on.
       anchor: 'ground',
       // While Froze gathers, cold is drawn in from as far as the ice will reach.
       gathering: {

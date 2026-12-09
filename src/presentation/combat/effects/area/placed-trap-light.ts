@@ -10,15 +10,15 @@ export function placedTrapLightStyle(hero: HeroId, skill: Skill) {
 }
 
 export function* visiblePlacedTrapLights(
-  runners: CombatView['runners'],
+  combatants: CombatView['combatants'],
   localTeam: Team,
   roadTick: number,
   groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint,
 ) {
-  for (const runner of runners) {
-    if (runner.team !== localTeam || !runner.heroView.plantedTraps) continue;
-    for (const trap of runner.heroView.plantedTraps) {
-      const style = placedTrapLightStyle(runner.hero, trap.skill);
+  for (const combatant of combatants) {
+    if (combatant.team !== localTeam || !combatant.heroView.plantedTraps) continue;
+    for (const trap of combatant.heroView.plantedTraps) {
+      const style = placedTrapLightStyle(combatant.hero, trap.skill);
       if (!style) continue;
       yield {
         point: groundPointAfter(trap, Math.max(0, roadTick - trap.tick)),

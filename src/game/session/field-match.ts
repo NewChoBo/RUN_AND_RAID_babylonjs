@@ -34,36 +34,37 @@ export class FieldMatch extends CombatMatch {
   }
   /** Replace the fixed modifiers of the combatant in `slot`, such as drain from an augment. */
   setModifiers(slot: number, modifiers: CombatModifiers) {
-    const runner = this.runnerAt(slot);
-    if (runner) (runner as { modifiers: CombatModifiers }).modifiers = modifiers;
+    const combatant = this.combatantAt(slot);
+    if (combatant) (combatant as { modifiers: CombatModifiers }).modifiers = modifiers;
   }
   /** Bring the combatant in `slot` back on the next tick, where the respawn rule places it. */
   summon(slot: number) {
-    const runner = this.runnerAt(slot);
-    if (runner) runner.respawn = 1;
+    const combatant = this.combatantAt(slot);
+    if (combatant) combatant.respawn = 1;
   }
   /** Take the combatant in `slot` off the field until it is summoned. */
   dismiss(slot: number) {
-    const runner = this.runnerAt(slot);
-    if (runner) runner.respawn = FIELD_DORMANT_TICKS;
+    const combatant = this.combatantAt(slot);
+    if (combatant) combatant.respawn = FIELD_DORMANT_TICKS;
   }
   /** Put a living combatant somewhere else, such as a straggler back near the player. */
   relocate(slot: number, point: CombatPoint) {
-    const runner = this.runnerAt(slot);
-    if (runner && !runner.respawn) {
-      Object.assign(runner, { x: point.x, z: point.z });
-      this.placeOnGround(runner);
+    const combatant = this.combatantAt(slot);
+    if (combatant && !combatant.respawn) {
+      Object.assign(combatant, { x: point.x, z: point.z });
+      this.placeOnGround(combatant);
     }
   }
   /** Give back health, never past full. */
   restore(slot: number, amount: number) {
-    const runner = this.runnerAt(slot);
-    if (runner && !runner.respawn) runner.hp = Math.min(runner.stats.hp, runner.hp + amount);
+    const combatant = this.combatantAt(slot);
+    if (combatant && !combatant.respawn)
+      combatant.hp = Math.min(combatant.stats.hp, combatant.hp + amount);
   }
   /** Add rage toward the ultimate, never past full. */
   addRage(slot: number, amount: number) {
-    const runner = this.runnerAt(slot);
-    if (runner && !runner.respawn) runner.rage = Math.min(100, runner.rage + amount);
+    const combatant = this.combatantAt(slot);
+    if (combatant && !combatant.respawn) combatant.rage = Math.min(100, combatant.rage + amount);
   }
   /** The player's skills as they have grown on this field. */
   growSkills(slot: number, loadout: CombatLoadout) {

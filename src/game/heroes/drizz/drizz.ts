@@ -28,8 +28,8 @@ const darkHand: HeroEvents = {
   },
   // Shadow cleave: 10% more against a target in the air.
   targetDamage: [{ percent: 10, target: 'airborne' }],
-  resistsControl(runner) {
-    return runner.dash?.skill === 3;
+  resistsControl(combatant) {
+    return combatant.dash?.skill === 3;
   },
 };
 

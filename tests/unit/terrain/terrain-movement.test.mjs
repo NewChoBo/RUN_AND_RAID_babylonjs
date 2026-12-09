@@ -41,7 +41,7 @@ function stubMap() {
 
 function field(hero = 'hammer') {
   const practice = new HeroPractice(hero, 'practice', 1, stubMap());
-  const runner = practice.match.runners[0];
+  const runner = practice.match.combatants[0];
   Object.assign(runner, { x: 0, z: 0 });
   return { practice, runner };
 }
@@ -106,7 +106,7 @@ test('on the proving ground a hero walks the stairs and ramp, jumps a ledge, and
   const map = buildTerrain(provingGround);
   const at = (x, z, floor = map.groundAt(x, z)) => {
     const practice = new HeroPractice('hammer', 'practice', 1, map);
-    const runner = practice.match.runners[0];
+    const runner = practice.match.combatants[0];
     Object.assign(runner, { x, z, floor });
     return { practice, runner };
   };
@@ -145,7 +145,7 @@ test('a pit hurts a body that walks in and puts it back where it last stood; a m
   const map = buildTerrain(provingGround);
   // The pit spans x 19 to 23 at z 12.
   let practice = new HeroPractice('hammer', 'practice', 1, map);
-  let runner = practice.match.runners[0];
+  let runner = practice.match.combatants[0];
   Object.assign(runner, { x: 16, z: 12 });
   const hp = runner.hp;
   let fell = false;
@@ -160,7 +160,7 @@ test('a pit hurts a body that walks in and puts it back where it last stood; a m
   // The mire spans x -15 to -9 at z -20: the same steps cover half the ground in it.
   const stride = (x) => {
     practice = new HeroPractice('hammer', 'practice', 1, map);
-    runner = practice.match.runners[0];
+    runner = practice.match.combatants[0];
     Object.assign(runner, { x, z: -20 });
     for (let i = 0; i < 10; i++) practice.step({ ...idle, move: { x: 1, z: 0 } });
     return runner.x - x;

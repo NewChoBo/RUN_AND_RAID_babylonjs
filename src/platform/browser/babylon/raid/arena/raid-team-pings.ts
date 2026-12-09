@@ -56,10 +56,10 @@ export function createRaidTeamPings(scene: Scene) {
     carriage: RaidPoint,
     wagonHeight: number,
   ) => {
-    const local = view.runners[slot]!;
+    const local = view.combatants[slot]!;
     const call = activeTeamCall(view, local.team);
     const target = call && 'target' in call ? call.target : undefined;
-    const runner = typeof target === 'number' ? view.runners[target] : undefined;
+    const runner = typeof target === 'number' ? view.combatants[target] : undefined;
     const point =
       target === 'wagon'
         ? carriage

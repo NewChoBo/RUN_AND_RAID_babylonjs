@@ -5,9 +5,9 @@ import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 
 function lineup(heroes) {
   const match = new RaidMatch(heroes);
-  for (const runner of match.runners) runner.basic = 999;
-  Object.assign(match.runners[0], { x: 0, z: -15 });
-  Object.assign(match.runners[2], { x: 0, z: -9 });
+  for (const runner of match.combatants) runner.basic = 999;
+  Object.assign(match.combatants[0], { x: 0, z: -15 });
+  Object.assign(match.combatants[2], { x: 0, z: -9 });
   return match;
 }
 
@@ -40,7 +40,7 @@ test('the cast gauge fills over a windup and is gone the tick the skill is relea
 
 test('a broken windup empties the gauge at once', () => {
   const match = lineup(['froze', 'jade', 'flare', 'bastion']);
-  const [caster] = match.runners;
+  const [caster] = match.combatants;
   caster.rage = 100;
   assert.ok(match.cast(0, 3));
   match.step();
@@ -57,12 +57,12 @@ test('a skill that goes off at once, a basic attack and a fallen caster show no 
   assert.ok(match.cast(0, 1));
   assert.equal(castGauge(match, 0), undefined);
   const basics = lineup(['vallet', 'jade', 'flare', 'bastion']);
-  basics.runners[0].basic = 0;
+  basics.combatants[0].basic = 0;
   basics.step();
   assert.equal(basics.actions.at(-1).skill, 'basic');
   assert.equal(castGauge(basics, 0), undefined);
   const fallen = lineup(['vallet', 'jade', 'flare', 'bastion']);
   assert.ok(fallen.cast(0, 0, 2));
-  fallen.runners[0].respawn = 60;
+  fallen.combatants[0].respawn = 60;
   assert.equal(castGauge(fallen, 0), undefined);
 });

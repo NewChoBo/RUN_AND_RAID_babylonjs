@@ -40,8 +40,8 @@ class Kaiken implements HeroEvents {
   } as const;
   readonly view = { rootedTicks: 0, rootDuration: fullMoon.spinTicks };
   private lastMoonHit = 0;
-  resistsControl(runner: HeroCombat['self']) {
-    return runner.spinTicks > 0;
+  resistsControl(combatant: HeroCombat['self']) {
+    return combatant.spinTicks > 0;
   }
   onOutgoingHit(combat: HeroCombat, hit: Hit) {
     if (combat.self.respawn) return hit.amount;

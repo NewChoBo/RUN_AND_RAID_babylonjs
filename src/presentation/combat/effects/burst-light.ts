@@ -60,16 +60,16 @@ export function contactBurstLights(
   hit: Pick<HealthChange, 'elevation'>,
   point: CombatPoint,
   source: CombatPoint | undefined,
-  onRunner: boolean,
+  onCombatant: boolean,
   contact: NonNullable<ReturnType<typeof contactLight>>,
   drift = 0,
 ) {
-  const y = hit.elevation + (onRunner ? 1.05 : 1.8);
+  const y = hit.elevation + (onCombatant ? 1.05 : 1.8);
   const focus = contact.only
     ? source
       ? offsetContactPoint(point, source, contact.offsetTowardSource)
       : point
-    : { x: point.x, z: point.z - (onRunner ? 0.55 : 0.15) - 0.08 };
+    : { x: point.x, z: point.z - (onCombatant ? 0.55 : 0.15) - 0.08 };
   return [contact.afterglow, contact.light].flatMap((sample) =>
     sample ? [{ ...sample, x: focus.x, y: contact.only ? y : y + drift, z: focus.z }] : [],
   );

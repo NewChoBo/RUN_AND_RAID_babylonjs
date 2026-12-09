@@ -11,7 +11,7 @@ test('shared audio plays releases and displayed contacts once, at their own tick
       { slot: 0, skill: 0, sound: { clip: 'bow', tick: 3 } },
       { slot: 0, skill: 1, sound: { clip: 'ice', tick: 3 }, cancelledAt: 2 },
     ],
-    runners: [{ slot: 0, heroView: { soundCues: [{ clip: 'shot', tick: 4 }] } }],
+    combatants: [{ slot: 0, heroView: { soundCues: [{ clip: 'shot', tick: 4 }] } }],
     healthChanges: [
       { tick: 4, from: 0, target: 1, amount: -5, impact: 'light' },
       { tick: 4, from: 0, target: 2, amount: -28, impact: 'heavy' },
@@ -42,7 +42,7 @@ test('a replay seek discards historical sounds and retains pending release and h
       { slot: 0, skill: 'basic', sound: { clip: 'bow', tick: 10 } },
       { slot: 0, skill: 0, sound: { clip: 'blade', tick: 13 } },
     ],
-    runners: [],
+    combatants: [],
     healthChanges: [
       { tick: 10, from: 0, target: 1, amount: -16 },
       { tick: 11, from: 0, target: 0, amount: 8, displayTick: 14 },

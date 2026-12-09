@@ -38,7 +38,7 @@ const hits = [
 
 function turretTargetHeight(combat: HeroCombat, target: CombatPoint | CombatantView) {
   return 'jumping' in target
-    ? targetHeight.runnerOffsetMetres + combat.height(target)
+    ? targetHeight.combatantOffsetMetres + combat.height(target)
     : targetHeight.wagonMetres;
 }
 
@@ -229,7 +229,7 @@ class Workshop {
       );
     c.record(3, c.self);
   }
-  // The workshop's skills are made for runners: the wagon takes a share of them.
+  // The workshop's skills are made for combatants: the wagon takes a share of them.
   readonly targetDamage = [
     {
       percent: (hofTuning.objectiveSkillDamageScale - 1) * 100,

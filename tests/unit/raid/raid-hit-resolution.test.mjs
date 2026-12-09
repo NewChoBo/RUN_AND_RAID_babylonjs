@@ -9,23 +9,23 @@ import { raidImpactCameraLift } from '#presentation/raid/raid-camera-impact.ts';
 import { pawnConditions } from '../../../src/game/combat/pawn-feedback.ts';
 
 function fight() {
-  const { runners } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);
+  const { combatants } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);
   const hits = new RaidHitResolution(
-    runners.map((self) => ({ self, stats: HEROES[self.hero] })),
+    combatants.map((self) => ({ self, stats: HEROES[self.hero] })),
     () => ({}),
     () => {},
   );
-  return { hits, runners };
+  return { hits, combatants };
 }
 
 test('basic-hit skills use basic life steal and retain their skill damage record', () => {
-  const { runners } = new RaidMatch(['vallet', 'jade', 'hammer', 'flare']);
-  const [attacker] = runners;
+  const { combatants } = new RaidMatch(['vallet', 'jade', 'hammer', 'flare']);
+  const [attacker] = combatants;
   Object.assign(attacker.modifiers, { basicDrainPercent: 50, skillDrainPercent: 10 });
   attacker.hp -= 35;
   const before = attacker.hp;
   const hits = new RaidHitResolution(
-    runners.map((self) => ({ self, stats: self.stats, controlImmune: () => false })),
+    combatants.map((self) => ({ self, stats: self.stats, controlImmune: () => false })),
     () => ({}),
     () => {},
   );
@@ -46,15 +46,15 @@ test('basic-hit skills use basic life steal and retain their skill damage record
 
 test('armor and magic resistance use the damage school of each impact, including delayed hits', () => {
   const match = new RaidMatch(['magnus', 'flare', 'hammer', 'froze']);
-  const { runners } = match;
+  const { combatants } = match;
   assert.ok(match.cast(0, 3));
   const hits = new RaidHitResolution(
-    runners.map((self) => ({ self, stats: HEROES[self.hero], controlImmune: () => false })),
+    combatants.map((self) => ({ self, stats: HEROES[self.hero], controlImmune: () => false })),
     () => ({}),
     () => {},
   );
   function impact(from, target, details = {}) {
-    if (target !== 'wagon') runners[target].hp = HEROES[runners[target].hero].hp;
+    if (target !== 'wagon') combatants[target].hp = HEROES[combatants[target].hero].hp;
     hits.enqueue({ from, target, amount: 100, ...details });
     hits.resolve(1);
     return -hits.healthChanges.at(-1).amount;
@@ -72,10 +72,10 @@ test('armor and magic resistance use the damage school of each impact, including
 });
 
 test('a contact records its skill, mitigation and barrier absorption separately from lost HP', () => {
-  const { runners } = new RaidMatch(['flare', 'rildin', 'hammer', 'jade']);
-  const target = runners[2];
+  const { combatants } = new RaidMatch(['flare', 'rildin', 'hammer', 'jade']);
+  const target = combatants[2];
   const hits = new RaidHitResolution(
-    runners.map((self) => ({ self, stats: HEROES[self.hero], controlImmune: () => false })),
+    combatants.map((self) => ({ self, stats: HEROES[self.hero], controlImmune: () => false })),
     () => ({}),
     () => {},
   );
@@ -111,12 +111,12 @@ test('a contact records its skill, mitigation and barrier absorption separately 
 });
 
 test('equipment armor applies and skill lifesteal counts only HP lost after absorption', () => {
-  const { runners } = new RaidMatch(['kaiken', 'jade', 'hammer', 'flare'], undefined, [
+  const { combatants } = new RaidMatch(['kaiken', 'jade', 'hammer', 'flare'], undefined, [
     { gear: 'kaikenSet' },
   ]);
-  const [kaiken, , hammer] = runners;
+  const [kaiken, , hammer] = combatants;
   const hits = new RaidHitResolution(
-    runners.map((self) => ({ self, stats: self.stats, controlImmune: () => false })),
+    combatants.map((self) => ({ self, stats: self.stats, controlImmune: () => false })),
     () => ({}),
     () => {},
   );
@@ -137,7 +137,7 @@ test('equipment armor applies and skill lifesteal counts only HP lost after abso
 
 function stageDefenseFight(heroes, { loadouts } = {}) {
   const match = new RaidMatch(heroes, undefined, loadouts);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { x: 0, z: -10, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;
 }
@@ -145,7 +145,7 @@ function stageDefenseFight(heroes, { loadouts } = {}) {
 test('Holy Armor protects Theresa and living teammates up to 6 metres against magic', () => {
   function hitWard({ support = 'theresa', distance = 6, knockedOut = false } = {}) {
     const match = stageDefenseFight([support, 'longshot', 'flare', 'jade']);
-    const [source] = match.runners;
+    const [source] = match.combatants;
     Object.assign(source, { x: 0, z: -10 - distance, respawn: knockedOut ? 150 : 0 });
     assert.ok(match.cast(2, 1));
     match.step();
@@ -198,7 +198,7 @@ test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () 
     assert.ok(match.cast(2, 1));
     match.step();
     const magic = match.healthChanges.find(({ from, target }) => from === 2 && target === 1);
-    const ally = match.runners[1];
+    const ally = match.combatants[1];
     const equipmentResistance = ally.modifiers.magicResistance;
     assert.ok(ally.stats.power > HEROES[fighter].power);
     const passive = fighter === 'freesia' ? 6.7 : 0;
@@ -224,7 +224,7 @@ test('Magnus gains two seconds of barrier scaled to max HP when switching either
     const match = stageDefenseFight(['magnus', 'longshot', 'flare', 'jade'], {
       loadouts,
     });
-    const [magnus] = match.runners;
+    const [magnus] = match.combatants;
     magnus.hp = 20;
     for (const shieldMode of [true, false]) {
       assert.ok(match.cast(0, 3));
@@ -242,7 +242,7 @@ test('Magnus gains two seconds of barrier scaled to max HP when switching either
 test('Steadfast adds armor per living rival within three metres and excludes the wagon', () => {
   function piercingDamage(archerZ, partnerX, knockedOut = false) {
     const match = stageDefenseFight(['longshot', 'flare', 'hammer', 'jade']);
-    const [archer, partner, hammer, jade] = match.runners;
+    const [archer, partner, hammer, jade] = match.combatants;
     Object.assign(hammer, { x: 0, z: 6 });
     Object.assign(archer, { z: archerZ, rage: 100 });
     Object.assign(partner, { x: partnerX, z: 6, respawn: knockedOut ? 150 : 0 });
@@ -261,7 +261,7 @@ test('Steadfast adds armor per living rival within three metres and excludes the
 
 test('Ice Shield lets a physical skill land and still blocks the following elemental spell', () => {
   const match = stageDefenseFight(['hammer', 'flare', 'froze', 'jade']);
-  const [, , victim] = match.runners;
+  const [, , victim] = match.combatants;
   const hp = victim.hp;
   assert.ok(match.cast(2, 2));
   assert.ok(match.cast(0, 0));
@@ -277,7 +277,7 @@ test('Ice Shield lets a physical skill land and still blocks the following eleme
 
 test('Jade gains magic resistance and penetration exactly while she carries her orb', () => {
   const match = stageDefenseFight(['jade', 'longshot', 'flare', 'hammer']);
-  const [jade, ally, flare] = match.runners;
+  const [jade, ally, flare] = match.combatants;
   function tradeSpells() {
     jade.cooldowns[1] = flare.cooldowns[1] = 0;
     assert.ok(match.cast(0, 1));
@@ -306,7 +306,7 @@ test('Jade gains magic resistance and penetration exactly while she carries her 
 
 test('Jade discharges from either carrier without damaging the ally or piercing the wagon', () => {
   const match = stageDefenseFight(['jade', 'longshot', 'flare', 'hammer']);
-  const [jade, ally] = match.runners;
+  const [jade, ally] = match.combatants;
   jade.z = ally.z = 7;
   for (const carrier of [jade, ally]) {
     jade.cooldowns[0] = jade.cooldowns[1] = 0;
@@ -323,7 +323,7 @@ test('Jade discharges from either carrier without damaging the ally or piercing 
 
 test('Kali’s armed basic hits armor and each following poison tick hits magic resistance', () => {
   const match = stageDefenseFight(['kali', 'longshot', 'hammer', 'flare']);
-  const [kali, ally, hammer, flare] = match.runners;
+  const [kali, ally, hammer, flare] = match.combatants;
   hammer.z = kali.z + 1;
   ally.x = flare.x = 7;
   assert.ok(match.cast(0, 1));
@@ -344,8 +344,8 @@ test('Kali’s armed basic hits armor and each following poison tick hits magic 
 });
 
 test('only substantial resolved direct hits trigger a short local camera response', () => {
-  const { hits, runners } = fight();
-  const victim = runners[2];
+  const { hits, combatants } = fight();
+  const victim = combatants[2];
   const strike = (overrides) =>
     hits.enqueue({ from: 0, target: 'wagon', amount: 30, ...overrides });
   strike({});
@@ -378,8 +378,8 @@ test('only substantial resolved direct hits trigger a short local camera respons
 test('a full-health Longshot survives Hammer’s opening combo and falls to sustained basics', (t) => {
   t.mock.method(RaidBoss.prototype, 'step', () => {});
   const match = new RaidMatch(['hammer', 'jade', 'longshot', 'jade']);
-  const [hammer, ally, target, other] = match.runners;
-  for (const r of match.runners) Object.assign(r, { brake: 0.4, appliedBrake: 0.4, basic: 300 });
+  const [hammer, ally, target, other] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { brake: 0.4, appliedBrake: 0.4, basic: 300 });
   Object.assign(hammer, { x: 0, z: -22, basic: 0 });
   Object.assign(target, { x: 0, z: -20.5 });
   Object.assign(ally, { x: -5, z: -40 });
@@ -404,13 +404,13 @@ test('a full-health Longshot survives Hammer’s opening combo and falls to sust
 });
 
 test('combat numbers report applied health changes, including lethal hits, overheal and the last wagon HP', () => {
-  const { runners } = new RaidMatch(['jade', 'rend', 'rime', 'bastion']);
+  const { combatants } = new RaidMatch(['jade', 'rend', 'rime', 'bastion']);
   const resolution = new RaidHitResolution(
-    runners.map((self) => ({ self, stats: HEROES[self.hero] })),
+    combatants.map((self) => ({ self, stats: HEROES[self.hero] })),
     (slot) => (slot === 3 ? { onIncomingHit: () => true } : {}),
     () => {},
   );
-  const [caster, ally, rival] = runners;
+  const [caster, ally, rival] = combatants;
   ally.hp -= 3;
   rival.hp = 5;
   rival.shield = 10;
@@ -444,10 +444,10 @@ test('combat numbers report applied health changes, including lethal hits, overh
 
 test('life steal shows the actual self-heal alongside the hit without charging its caster', () => {
   const match = new RaidMatch(['rend', 'jade', 'rime', 'bastion']);
-  const [rend, , victim, other] = match.runners;
+  const [rend, , victim, other] = match.combatants;
   rend.hp -= 2;
   other.x = 5;
-  for (const r of match.runners) r.basic = 30;
+  for (const r of match.combatants) r.basic = 30;
   assert.ok(match.cast(0, 0));
   match.step();
   assert.deepEqual(
@@ -467,7 +467,7 @@ test('assist credit and the recovery flight share the same inclusive five-second
   ]) {
     const {
       hits,
-      runners: [ally, killer, victim],
+      combatants: [ally, killer, victim],
     } = fight();
     Object.assign(ally, { hp: 1, rage: 26 });
     Object.assign(killer, { hp: 1, rage: 18 });
@@ -516,8 +516,8 @@ test('assist credit and the recovery flight share the same inclusive five-second
 
 test('a capped knockout heal applies at the kill and its delayed number survives until the single flight arrives', () => {
   const match = withoutRegeneration(new RaidMatch(['hammer', 'jade', 'longshot', 'bastion']));
-  const [killer, ally, victim, other] = match.runners;
-  for (const runner of match.runners) Object.assign(runner, { x: 0, z: 0, basic: 999 });
+  const [killer, ally, victim, other] = match.combatants;
+  for (const runner of match.combatants) Object.assign(runner, { x: 0, z: 0, basic: 999 });
   other.x = 6.5;
   ally.hp = 1;
   victim.hp = 1;
@@ -561,16 +561,16 @@ test('a recipient dying in flight or on arrival cancels their pending effects wi
     [0, 22],
     [1, 43],
   ]) {
-    const { hits, runners } = fight();
-    const [killer, ally, victim] = runners;
+    const { hits, combatants } = fight();
+    const [killer, ally, victim] = combatants;
     killer.hp = ally.hp = 1;
     hits.enqueue({ from: ally.slot, target: victim.slot, amount: 1 });
     hits.enqueue({ from: killer.slot, target: victim.slot, amount: 2 * victim.hp });
     hits.resolve(1);
     assert.equal(hits.healingFlights.length, 2);
-    hits.enqueue({ from: null, target: downedSlot, amount: runners[downedSlot].hp });
+    hits.enqueue({ from: null, target: downedSlot, amount: combatants[downedSlot].hp });
     hits.resolve(deathTick);
-    const downed = runners[downedSlot];
+    const downed = combatants[downedSlot];
     assert.ok(downed.respawn && downed.hp === 0);
     assert.ok(hits.healingFlights.every((f) => f.target !== downedSlot));
     if (deathTick < 43) {
@@ -579,7 +579,7 @@ test('a recipient dying in flight or on arrival cancels their pending effects wi
       hits.resolve(43);
       assert.equal(downed.hp, 1);
     }
-    const survivor = runners[1 - downedSlot];
+    const survivor = combatants[1 - downedSlot];
     assert.equal(
       survivor.hp,
       1 + Math.round(HEROES[survivor.hero].hp * (survivor === killer ? 0.16 : 0.08)),
@@ -592,7 +592,7 @@ test('recovery uses HP after all hits in the KO tick, including zero missing HP'
   for (const incoming of ['before', 'after', 'none']) {
     const {
       hits,
-      runners: [killer, , rival, other],
+      combatants: [killer, , rival, other],
     } = fight();
     const wound = { from: other.slot, target: killer.slot, amount: 5 };
     if (incoming === 'before') hits.enqueue(wound);
@@ -612,7 +612,7 @@ test('recovery uses HP after all hits in the KO tick, including zero missing HP'
 test('traded kills, duplicate lethal hits, wagon destruction and environmental KOs do not award extra recovery', () => {
   const {
     hits,
-    runners: [killer, ally, rival, other],
+    combatants: [killer, ally, rival, other],
   } = fight();
   hits.enqueue({ from: ally.slot, target: other.slot, amount: 1 });
   hits.enqueue({ from: null, target: other.slot, amount: other.hp });

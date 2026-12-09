@@ -115,8 +115,8 @@ namespace RunAndRaid.UnityHost
 
         public void DrawHud()
         {
-            if (capturePath != null || frame?.hud?.runners == null || frame.hud.runners.Length < 2) return;
-            var hero = frame.hud.runners[0];
+            if (capturePath != null || frame?.hud?.combatants == null || frame.hud.combatants.Length < 2) return;
+            var hero = frame.hud.combatants[0];
             GUI.Box(new Rect(12, 12, 220, 27), $"Hammer  {hero.hp:0}/{hero.maxHp:0}       Kills  {hero.kills}");
             float skillWidth = Mathf.Min(108, (Screen.width - 20) / 4f);
             for (int i = 0; i < SkillNames.Length; i++)

@@ -20,39 +20,39 @@ function shotReaches(feet: number, shot: number, maxHeight = areaHeightReach) {
  * or below. On flat ground a shot reaches a body jumping no higher than its `maxHeight`.
  */
 export function projectileTargets(
-  runners: readonly CombatantView[],
+  combatants: readonly CombatantView[],
   previous: readonly (CombatPoint & { height: number; floor: number })[],
-  height: (runner: CombatantView) => number,
+  height: (combatant: CombatantView) => number,
   deployables: readonly Deployable[],
   objective?: Hittable<DamageTarget>,
   levels = false,
-  projectileBody?: (runner: CombatantView) => { height: number; radius: number } | undefined,
+  projectileBody?: (combatant: CombatantView) => { height: number; radius: number } | undefined,
 ) {
   const targets: Hittable<DamageTarget>[] = [];
-  for (const runner of runners) {
-    if (runner.respawn) continue;
-    const old = previous[runner.slot]!;
+  for (const combatant of combatants) {
+    if (combatant.respawn) continue;
+    const old = previous[combatant.slot]!;
     const reaches = (t: number, maxHeight: number | undefined, shot: number | undefined) => {
-      const lift = old.height + (height(runner) - old.height) * t;
+      const lift = old.height + (height(combatant) - old.height) * t;
       if (levels && shot !== undefined)
-        return shotReaches(old.floor + (runner.floor - old.floor) * t + lift, shot, maxHeight);
+        return shotReaches(old.floor + (combatant.floor - old.floor) * t + lift, shot, maxHeight);
       return maxHeight === undefined || lift <= maxHeight;
     };
     targets.push({
-      id: runner.slot,
-      team: runner.team,
+      id: combatant.slot,
+      team: combatant.team,
       projectileContact({ from, delta, direction: { dx, dz }, profile, height: shot, endHeight }) {
         const x = from.x - old.x;
         const z = from.z - old.z;
-        const vx = delta.x - (runner.x - old.x);
-        const vz = delta.z - (runner.z - old.z);
+        const vx = delta.x - (combatant.x - old.x);
+        const vz = delta.z - (combatant.z - old.z);
         // Clip this tick to the interval where an aimed shot is between feet and head.
         let start = 0,
           end = 1;
-        const body = endHeight === undefined ? undefined : projectileBody?.(runner);
+        const body = endHeight === undefined ? undefined : projectileBody?.(combatant);
         if (shot !== undefined && endHeight !== undefined) {
           const above = shot - old.floor - old.height;
-          const change = endHeight - runner.floor - height(runner) - above;
+          const change = endHeight - combatant.floor - height(combatant) - above;
           const head = body?.height ?? 1.8;
           if (change === 0) {
             if (above < 0 || above > head) return null;
@@ -81,7 +81,7 @@ export function projectileTargets(
       splashPoint: (_from, _tick, t, shot) =>
         levels && !reaches(t, undefined, shot)
           ? null
-          : { x: old.x + (runner.x - old.x) * t, z: old.z + (runner.z - old.z) * t },
+          : { x: old.x + (combatant.x - old.x) * t, z: old.z + (combatant.z - old.z) * t },
     });
   }
   for (const deployable of deployables) {

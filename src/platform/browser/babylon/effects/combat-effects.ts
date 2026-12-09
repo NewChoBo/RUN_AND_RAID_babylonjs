@@ -303,37 +303,41 @@ export function createCombatEffects(
           linkLights.draw(x, groundAt(x, z) + 1.45, z, endpoint.width, endpoint.opacity, ink);
       }
       if (cue.phase === 'dash' && art.dashTrail === 'shadowBlades') {
-        const runner = view.runners[cue.slot]!;
+        const combatant = view.combatants[cue.slot]!;
         blades ??= createShadowBlades(scene);
-        if (runner.respawn || actionLocked(runner)) blades.hide();
+        if (combatant.respawn || actionLocked(combatant)) blades.hide();
         else
           blades.draw(
-            actorPosition(runner, subtick, roadTick < view.tick + subtick),
+            actorPosition(combatant, subtick, roadTick < view.tick + subtick),
             Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z),
             age,
-            feetHeight(runner, subtick),
+            feetHeight(combatant, subtick),
           );
         return;
       }
       const lunge = fx === 'swiftLunge' && cue.phase === 'dash';
       const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
-      const tickRate = view.runners[cue.slot]!.tickRate;
+      const tickRate = view.combatants[cue.slot]!.tickRate;
       const impact = arrival
         ? groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick), tickRate)
         : undefined;
       if ((fx === 'weaponSweep' || lunge) && !hasBladeTrail(hero)) {
         swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
-        const runner = view.runners[cue.slot]!;
-        const point = impact ?? actorPosition(runner, subtick, roadTick < view.tick + subtick);
+        const combatant = view.combatants[cue.slot]!;
+        const point = impact ?? actorPosition(combatant, subtick, roadTick < view.tick + subtick);
         const phase = age / 12;
         const facing = cue.facing ?? Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
         const direction = (cue.comboStep ?? 0) % 2 ? -1 : 1;
-        swordCut.setEnabled(!runner.respawn && !actionLocked(runner) && phase >= 0 && phase < 1);
+        swordCut.setEnabled(
+          !combatant.respawn && !actionLocked(combatant) && phase >= 0 && phase < 1,
+        );
         swordCut.rotation.set(0.16, facing + direction * (phase - 0.5) * 2.8, direction * 0.28);
         swordCut.position.set(
           point.x,
           0.85 +
-            (arrival ? groundAt(point.x, point.z) + arrival.height : feetHeight(runner, subtick)),
+            (arrival
+              ? groundAt(point.x, point.z) + arrival.height
+              : feetHeight(combatant, subtick)),
           point.z,
         );
         swordCut.scaling.set(1.6, 1, 2.5);
@@ -353,17 +357,21 @@ export function createCombatEffects(
       if (impact) {
         from = to = impact;
       } else if (isFullMoonSpin(cue)) {
-        // The Full Moon finisher is a sweep around the runner as the road passes underneath.
-        from = to = actorPosition(view.runners[cue.slot]!, subtick, roadTick < view.tick + subtick);
+        // The Full Moon finisher is a sweep around the combatant as the road passes underneath.
+        from = to = actorPosition(
+          view.combatants[cue.slot]!,
+          subtick,
+          roadTick < view.tick + subtick,
+        );
       } else if (fx === 'hammerSlam') {
         // Use the caster's position on the contact tick. If a frame skipped over it,
         // interpolate from the cast position to the latest sim position.
         if (!slamOrigin) {
-          const runner = view.runners[cue.slot]!;
+          const combatant = view.combatants[cue.slot]!;
           const fraction = delay / (view.tick - cue.tick);
           slamOrigin = {
-            x: from.x + (runner.x - from.x) * fraction,
-            z: from.z + (runner.z - from.z) * fraction,
+            x: from.x + (combatant.x - from.x) * fraction,
+            z: from.z + (combatant.z - from.z) * fraction,
           };
         }
         to = groundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
@@ -372,7 +380,7 @@ export function createCombatEffects(
         to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
         from = isSelfBurst(cue) ? to : groundPointAfter(from, afterContact);
       }
-      const vortex = sampleVortexField(frame, view.runners[cue.slot]!.tickRate, reducedMotion);
+      const vortex = sampleVortexField(frame, view.combatants[cue.slot]!.tickRate, reducedMotion);
       if (vortex && cue.skillId) {
         let meshes = vortexFields.get(cue.skillId);
         if (!meshes) {
@@ -398,7 +406,7 @@ export function createCombatEffects(
       const radius = cue.footprint?.radius ?? strength;
       const footprintRadius = cue.footprint?.radius ?? 0;
       if (fx === 'arrowRain') {
-        const tickRate = view.runners[cue.slot]!.tickRate;
+        const tickRate = view.combatants[cue.slot]!.tickRate;
         to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
         const palette = longshotArrowPalette(scene);
         // One ring per damage pulse, on the field's own pulse clock and hit radius.
@@ -476,7 +484,7 @@ export function createCombatEffects(
       if (fx === 'hammerThrow' && arrival && impact) {
         const samples = sampleHammerImpact(
           age,
-          view.runners[cue.slot]!.tickRate,
+          view.combatants[cue.slot]!.tickRate,
           radius,
           reducedMotion,
         );
@@ -721,8 +729,8 @@ export function createCombatEffects(
     localTeam: Team = 0,
     reducedMotion = false,
     roadTick = view.tick + subtick,
-    positions = view.runners.map((runner) =>
-      actorPosition(runner, subtick, roadTick < view.tick + subtick),
+    positions = view.combatants.map((combatant) =>
+      actorPosition(combatant, subtick, roadTick < view.tick + subtick),
     ),
   ) => {
     drawDashWind(view, subtick);
@@ -734,7 +742,7 @@ export function createCombatEffects(
     drawHits(view, subtick, localTeam, reducedMotion, roadTick);
     let trapCount = 0;
     for (const { point, diameter, style } of visiblePlacedTrapLights(
-      view.runners,
+      view.combatants,
       localTeam,
       roadTick,
       groundPointAfter,
@@ -776,18 +784,25 @@ export function createCombatEffects(
       rim.setEnabled(true);
     }
     for (const impact of view.areaImpacts ?? []) {
-      const runner = view.runners[impact.slot]!;
-      const age = (now - impact.tick) / runner.tickRate;
-      const skillId = `${runner.hero}:${skillKeys[impact.skill]}` as const;
-      const decoy = sampleDecoyImpact(runner, impact, age);
+      const combatant = view.combatants[impact.slot]!;
+      const age = (now - impact.tick) / combatant.tickRate;
+      const skillId = `${combatant.hero}:${skillKeys[impact.skill]}` as const;
+      const decoy = sampleDecoyImpact(combatant, impact, age);
       if (decoy) {
         const point = groundPointAfter(
           impact,
           Math.max(0, roadTick - impact.tick),
-          runner.tickRate,
+          combatant.tickRate,
         );
-        const visual = combatAttackEffect(runner.hero, impact.skill).visual;
-        drawAreaRim(point, impact.radius, runner.hero, visual, decoy.rim.opacity, decoy.rim.color);
+        const visual = combatAttackEffect(combatant.hero, impact.skill).visual;
+        drawAreaRim(
+          point,
+          impact.radius,
+          combatant.hero,
+          visual,
+          decoy.rim.opacity,
+          decoy.rim.color,
+        );
         if (decoy.flash.opacity > 0 && !reducedMotion)
           burstParticles.draw(
             point.x,
@@ -800,17 +815,17 @@ export function createCombatEffects(
         continue;
       }
       const areaFlames = skillFx(skillId)?.areaFlames;
-      const visual = combatAttackEffect(runner.hero, impact.skill).visual;
+      const visual = combatAttackEffect(combatant.hero, impact.skill).visual;
       if (areaFlames) {
         if (age < 0 || age >= areaFlames.seconds) continue;
         const point = groundPointAfter(
           impact,
           Math.max(0, roadTick - impact.tick),
-          runner.tickRate,
+          combatant.tickRate,
         );
         const { flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
-        const rim = sampleAreaImpactRim(runner.hero, impact, age);
-        if (rim) drawAreaRim(point, rim.radius, runner.hero, visual, rim.opacity, rim.color);
+        const rim = sampleAreaImpactRim(combatant.hero, impact, age);
+        if (rim) drawAreaRim(point, rim.radius, combatant.hero, visual, rim.opacity, rim.color);
         for (const flame of flames)
           areaFlameSprites.draw(
             point.x + flame.x,
@@ -823,39 +838,40 @@ export function createCombatEffects(
           );
         continue;
       }
-      const rim = sampleAreaImpactRim(runner.hero, impact, age);
+      const rim = sampleAreaImpactRim(combatant.hero, impact, age);
       if (!rim) continue;
       drawAreaRim(
-        groundPointAfter(impact, Math.max(0, roadTick - impact.tick), runner.tickRate),
+        groundPointAfter(impact, Math.max(0, roadTick - impact.tick), combatant.tickRate),
         rim.radius,
-        runner.hero,
+        combatant.hero,
         visual,
         rim.opacity,
         rim.color,
       );
     }
-    for (const runner of view.runners) {
-      const spin = runner.spin;
+    for (const combatant of view.combatants) {
+      const spin = combatant.spin;
       if (
         !spin ||
-        runner.respawn ||
-        (runner.team !== localTeam && (runner.heroView.concealedUntil ?? 0) > view.tick)
+        combatant.respawn ||
+        (combatant.team !== localTeam && (combatant.heroView.concealedUntil ?? 0) > view.tick)
       )
         continue;
-      const visual = combatAttackEffect(runner.hero, spin.skill).visual;
-      drawAreaRim(positions[runner.slot]!, spin.radius, runner.hero, visual, 0.48);
+      const visual = combatAttackEffect(combatant.hero, spin.skill).visual;
+      drawAreaRim(positions[combatant.slot]!, spin.radius, combatant.hero, visual, 0.48);
     }
     for (let i = rimCount; i < areaRims.length; i++) areaRims[i]!.setEnabled(false);
     drawFlyingShots(view, subtick, reducedMotion);
     const visible: ActionEffectFrame[] = [];
     for (const cue of view.actions) {
       const finisher = isFullMoonSpin(cue);
-      const runner = view.runners[cue.slot]!;
+      const combatant = view.combatants[cue.slot]!;
       const art = heroFx(heroKit(cue.hero));
       if (
         !(
           finisher &&
-          (!runner.heroView.rootedTicks || (runner.stunned && !runner.jumping && !runner.leap))
+          (!combatant.heroView.rootedTicks ||
+            (combatant.stunned && !combatant.jumping && !combatant.leap))
         ) &&
         !skillFx(cue.skillId)?.phaseAura &&
         !alliedHealPulse(view, cue) &&

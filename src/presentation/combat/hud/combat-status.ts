@@ -61,11 +61,11 @@ export interface CombatStatusEntry {
  * HUD shows the same list.
  */
 export function combatStatusEntries(
-  view: Pick<CombatView, 'tick' | 'runners'>,
-  runner: CombatantView,
+  view: Pick<CombatView, 'tick' | 'combatants'>,
+  combatant: CombatantView,
 ): CombatStatusEntry[] {
   const entries: CombatStatusEntry[] = [];
-  if (runner.respawn || runner.hp <= 0) return entries;
+  if (combatant.respawn || combatant.hp <= 0) return entries;
   const show = (
     tone: CombatStatusTone,
     active: boolean | number | undefined,
@@ -76,9 +76,9 @@ export function combatStatusEntries(
     if (active) entries.push({ tone, label, ticks: Math.max(0, ticks), ...(params && { params }) });
   };
   const { tick } = view;
-  const v = healthMeter(runner, tick);
-  const s = pawnConditions(view, runner);
-  const h = runner.heroView;
+  const v = healthMeter(combatant, tick);
+  const s = pawnConditions(view, combatant);
+  const h = combatant.heroView;
 
   show('debuff', s.stun, 'stun', s.stun);
   show('debuff', !s.stun && s.stagger, 'stagger', s.stagger);
@@ -92,10 +92,10 @@ export function combatStatusEntries(
   show('debuff', s.poison, 'poisoned');
 
   // Buffs and debuffs on the numbers, with the time of the one that lasts longest.
-  const stats = statEffectTotals(runner, tick);
+  const stats = statEffectTotals(combatant, tick);
   const lasting = (key: CombatStatKey, picked: (value: number) => boolean) => {
     let until = tick;
-    for (const effect of runner.statEffects)
+    for (const effect of combatant.statEffects)
       if (effect.until > tick && picked(effect.stats[key] ?? 0))
         until = Math.max(until, effect.until);
     // An effect meant to last the whole match shows no time.
@@ -136,25 +136,25 @@ export function combatStatusEntries(
     'buff',
     v.invulnerable,
     'respawnInvulnerable',
-    (runner.respawnInvulnerableUntil ?? 0) - tick,
+    (combatant.respawnInvulnerableUntil ?? 0) - tick,
   );
-  show('buff', v.barrier, 'effectShield', (runner.barrier?.until ?? 0) - tick, { n: v.barrier });
-  show('buff', v.reducedDamage, 'damageWard', runner.shield);
+  show('buff', v.barrier, 'effectShield', (combatant.barrier?.until ?? 0) - tick, { n: v.barrier });
+  show('buff', v.reducedDamage, 'damageWard', combatant.shield);
   show('buff', v.guarding, 'guardActive', (h.guardUntil ?? 0) - tick);
   show('buff', s.haste, 'haste', s.haste);
-  show('buff', runner.resting, 'resting');
+  show('buff', combatant.resting, 'resting');
   // The longest of what keeps control off: an ally's guard, a held orb, a spin or a guarded dash.
-  const dash = runner.dash;
-  const ownRules = runner.resistingControl
-    ? Math.max(runner.spinTicks, dash ? dash.ticks - dash.elapsed : 0)
+  const dash = combatant.dash;
+  const ownRules = combatant.resistingControl
+    ? Math.max(combatant.spinTicks, dash ? dash.ticks - dash.elapsed : 0)
     : 0;
   const immunity = Math.max(
-    runner.controlGuardUntil - tick,
+    combatant.controlGuardUntil - tick,
     h.orbTicks ?? 0,
     h.controlImmunityTicks ?? 0,
     ownRules,
   );
-  show('buff', immunity > 0 || runner.resistingControl, 'controlImmune', immunity);
+  show('buff', immunity > 0 || combatant.resistingControl, 'controlImmune', immunity);
   show('buff', (h.concealedUntil ?? 0) > tick, 'concealed', (h.concealedUntil ?? 0) - tick);
   show('buff', (h.phasedUntil ?? 0) > tick, 'abyssField', (h.phasedUntil ?? 0) - tick);
   show('buff', (h.empoweredUntil ?? 0) > tick, 'rildinFury', (h.empoweredUntil ?? 0) - tick);

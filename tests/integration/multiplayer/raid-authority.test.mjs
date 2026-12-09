@@ -20,7 +20,7 @@ test('a headless authority drives countdown, pauses and departed inputs while a 
       assert.ok(peer.replay(JSON.parse(JSON.stringify(batch))));
     }
     assert.equal(peer.match.tick, round.match.tick);
-    assert.deepEqual(peer.match.runners, round.match.runners);
+    assert.deepEqual(peer.match.combatants, round.match.combatants);
     return batches;
   };
 
@@ -39,12 +39,12 @@ test('a headless authority drives countdown, pauses and departed inputs while a 
   assert.ok(authority.setPaused(false, 60_000));
   advance(60_034);
   assert.equal(round.match.tick, 2);
-  assert.equal(round.match.runners[round.slot(1)].side, 0);
+  assert.equal(round.match.combatants[round.slot(1)].side, 0);
 
   authority.setDeparted([1]);
   assert.equal(authority.enqueue(1, move(3, 1), 60_050), false);
   assert.ok(authority.enqueue(2, move(1, -1), 60_050));
   advance(90_000);
   assert.equal(round.match.tick, 2 + RAID_HZ * 2);
-  assert.equal(round.match.runners[round.slot(2)].side, -1);
+  assert.equal(round.match.combatants[round.slot(2)].side, -1);
 });

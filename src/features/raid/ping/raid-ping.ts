@@ -170,7 +170,7 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
       trigger.disabled = disabled;
       for (const { intent, button, portrait } of entries) {
         if (intent !== 'enemy1' && intent !== 'enemy2') continue;
-        const enemy = view.runners[rivals[intent === 'enemy1' ? 0 : 1]]!;
+        const enemy = view.combatants[rivals[intent === 'enemy1' ? 0 : 1]]!;
         button.disabled = enemy.respawn > 0;
         if (button.disabled && pad.dataset.selected === intent) delete pad.dataset.selected;
         if (portrait.dataset.hero === enemy.hero) continue;

@@ -281,18 +281,18 @@ export class RaidBoss {
 
   step(
     tick: number,
-    runners: readonly RaidRunner[],
+    combatants: readonly RaidRunner[],
     height: (r: RaidRunner) => number,
     hit: (slot: number, damage: number, stunTicks: number) => void,
   ) {
     const { firstWarningTick, attackIntervalTicks } = RAID_LIGHTNING;
     if (tick >= firstWarningTick && (tick - firstWarningTick) % attackIntervalTicks === 0) {
       const turn = (tick - firstWarningTick) / attackIntervalTicks;
-      const alive = runners.filter((r) => !r.respawn);
+      const alive = combatants.filter((r) => !r.respawn);
       if (alive.length) {
         const volley = Math.floor(turn / 2);
         const target =
-          alive.find((r) => r.slot === volley % runners.length) ?? alive[volley % alive.length]!;
+          alive.find((r) => r.slot === volley % combatants.length) ?? alive[volley % alive.length]!;
         const discharge = roadFormation(tick, turn, target);
         this.#discharge = { ...discharge, casts: dischargeCasts(discharge) };
         this.#struck.clear();
@@ -339,10 +339,10 @@ export class RaidBoss {
       cells,
       outlinedWarnings: true,
     };
-    for (const r of runners) {
+    for (const r of combatants) {
       if (r.respawn || (kind === 'low' && height(r) >= RAID_LIGHTNING.lowJumpClearance)) continue;
       for (const { cell, wave } of live) {
-        const hitId = wave * runners.length + r.slot;
+        const hitId = wave * combatants.length + r.slot;
         if (this.#struck.has(hitId) || !inElectricCell(cell, r)) continue;
         this.#struck.add(hitId);
         hit(r.slot, damage, stunTicks);

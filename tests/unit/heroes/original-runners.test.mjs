@@ -19,10 +19,10 @@ import {
 
 function arena(hero, rival = 'abyss') {
   const match = new RaidMatch([hero, 'jade', rival, 'longshot']);
-  for (const r of match.runners)
+  for (const r of match.combatants)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
-  match.runners[2].z = 4;
-  match.runners[3].x = 6;
+  match.combatants[2].z = 4;
+  match.combatants[3].x = 6;
   return match;
 }
 function advance(match, n) {
@@ -32,10 +32,10 @@ function advance(match, n) {
 test('Ignite follows its target for four one-second ticks and another skill adds one tick', () => {
   for (const extended of [false, true]) {
     const m = withoutRegeneration(arena('flare')),
-      target = m.runners[2];
+      target = m.combatants[2];
     const initial = target.hp;
     assert.ok(m.cast(0, 2, 2));
-    assert.equal(m.runners[0].cooldowns[2], 12 * RAID_HZ);
+    assert.equal(m.combatants[0].cooldowns[2], 12 * RAID_HZ);
     // Flame Burst reaches 3 m, so the target stands inside it for the cast.
     target.z = 2;
     if (extended) assert.ok(m.cast(0, 1));
@@ -48,16 +48,16 @@ test('Ignite follows its target for four one-second ticks and another skill adds
     assert.equal(target.hp, before - burn);
     advance(m, 90);
     assert.equal(target.hp, before - 4 * burn);
-    assert.equal(m.runners[0].afflictions.length, Number(extended));
+    assert.equal(m.combatants[0].afflictions.length, Number(extended));
     advance(m, 30);
     assert.equal(target.hp, before - (extended ? 5 : 4) * burn);
-    assert.equal(m.runners[0].afflictions.length, 0);
+    assert.equal(m.combatants[0].afflictions.length, 0);
   }
 });
 
 test('Fireball explodes on collision and Flame Burst protects against control for fifteen ticks', () => {
   const m = arena('flare', 'alice');
-  const [caster, , primary, nearby] = m.runners;
+  const [caster, , primary, nearby] = m.combatants;
   nearby.x = 1.2;
   nearby.z = primary.z;
   const hp = [primary.hp, nearby.hp];
@@ -84,7 +84,7 @@ test('Fireball explodes on collision and Flame Burst protects against control fo
 
 test('Longshot R only hits the selected target', () => {
   const m = arena('longshot');
-  const [caster, , first, second] = m.runners;
+  const [caster, , first, second] = m.combatants;
   caster.x = first.x = second.x = 2.8;
   first.z = 3;
   second.z = 7;
@@ -108,8 +108,8 @@ test('chart grades control starting health, unmodified basic damage and ticks be
     ['bird', 96, 12, 32],
   ]) {
     const match = new RaidMatch([hero, 'rend', 'bastion', 'rime']);
-    const runner = match.runners[0];
-    for (const other of match.runners.slice(1)) other.basic = 1000;
+    const runner = match.combatants[0];
+    for (const other of match.combatants.slice(1)) other.basic = 1000;
     Object.assign(runner, { x: 0, z: 8 });
     assert.equal(runner.hp, hp, hero);
     match.step();
@@ -129,7 +129,7 @@ test('chart grades control starting health, unmodified basic damage and ticks be
 
 test('Drizz pulls a rival, launches them, lands from his own jump and punches through a shield', () => {
   const m = arena('drizz');
-  const [r, , enemy] = m.runners;
+  const [r, , enemy] = m.combatants;
   assert.ok(m.cast(0, 0, { dx: 0, dz: 1 }));
   advance(m, m.actions.at(-1).releaseTick + 8);
   assert.equal(enemy.silenced, 0);
@@ -144,12 +144,12 @@ test('Drizz pulls a rival, launches them, lands from his own jump and punches th
   m.step();
   assert.ok(enemy.slowed > 0);
   const n = arena('drizz');
-  const target = n.runners[2];
+  const target = n.combatants[2];
   target.shield = 75;
-  n.runners[0].rage = 100;
+  n.combatants[0].rage = 100;
   assert.equal(n.cast(0, 3, 2), false);
   assert.ok(n.cast(0, 3, { dx: 0, dz: 1 }));
-  assert.equal(n.runners[0].dash, null);
+  assert.equal(n.combatants[0].dash, null);
   advance(n, n.actions.at(-1).releaseTick + 13);
   assert.equal(
     HEROES.abyss.hp - target.hp,
@@ -159,7 +159,7 @@ test('Drizz pulls a rival, launches them, lands from his own jump and punches th
 
 test('Alice can heal or ward herself and her partner, silence or slow enemies, and repel grounded targets', () => {
   const m = arena('alice', 'bastion');
-  const [r, ally, enemy] = m.runners;
+  const [r, ally, enemy] = m.combatants;
   ally.hp -= 40;
   assert.ok(m.cast(0, 1, 1));
   assert.equal(ally.hp, HEROES.jade.hp - 15);
@@ -182,19 +182,19 @@ test('Alice can heal or ward herself and her partner, silence or slow enemies, a
   m.step();
   assert.ok(enemy.z > 5);
   const n = arena('alice');
-  n.runners[2].z = 2.9;
-  n.runners[2].jumping = 12;
+  n.combatants[2].z = 2.9;
+  n.combatants[2].jumping = 12;
   assert.ok(n.cast(0, 0));
   n.step();
-  assert.equal(n.runners[2].hp, HEROES.abyss.hp);
-  n.runners[0].hp -= 40;
+  assert.equal(n.combatants[2].hp, HEROES.abyss.hp);
+  n.combatants[0].hp -= 40;
   assert.ok(n.cast(0, 1, 0));
-  assert.equal(n.runners[0].hp, HEROES.alice.hp - 15);
+  assert.equal(n.combatants[0].hp, HEROES.alice.hp - 15);
 });
 
 test('Holy Orb follows Alice for five pulses, healing allies and resisting control until it ends', () => {
   const m = arena('alice', 'alice');
-  const [r, ally, enemy] = m.runners;
+  const [r, ally, enemy] = m.combatants;
   r.rage = 100;
   ally.hp = 5;
   ally.x = 4;
@@ -229,7 +229,7 @@ test('Holy Orb follows Alice for five pulses, healing allies and resisting contr
 
 test('Alice bot prioritizes a wounded partner', () => {
   const m = withoutRegeneration(arena('alice'));
-  m.runners[1].hp = 35;
+  m.combatants[1].hp = 35;
   advance(m, 32);
   driveRaidBots(
     m,
@@ -239,13 +239,13 @@ test('Alice bot prioritizes a wounded partner', () => {
     },
     new Set([1, 2, 3]),
   );
-  assert.equal(m.runners[1].hp, 60);
+  assert.equal(m.combatants[1].hp, 60);
 });
 
 test('only a successful Ice Blink delays Froze’s next basic and preserves longer recovery', () => {
   for (const remaining of [0, 3, 14]) {
     const match = arena('froze', 'alice');
-    const [caster, , enemy] = match.runners;
+    const [caster, , enemy] = match.combatants;
     caster.basic = remaining;
     assert.equal(match.cast(0, 1, -1), false);
     assert.equal(caster.basic, remaining);
@@ -270,7 +270,7 @@ test('only a successful Ice Blink delays Froze’s next basic and preserves long
 
 test('Froze spends ice crystals, flashes only chilled targets and absorbs one hostile skill', () => {
   const m = arena('froze', 'alice'),
-    [r, , enemy] = m.runners;
+    [r, , enemy] = m.combatants;
   const hp = enemy.hp;
   assert.ok(m.cast(0, 1, enemy.slot));
   m.step();
@@ -301,7 +301,7 @@ test('Froze spends ice crystals, flashes only chilled targets and absorbs one ho
 
 test('Magnus changes modes without rage and forces nearby rivals to focus him', () => {
   const m = arena('magnus'),
-    [r, , enemy] = m.runners;
+    [r, , enemy] = m.combatants;
   enemy.z = 2;
   assert.equal(r.rage, 0);
   assert.ok(m.cast(0, 3));
@@ -327,7 +327,7 @@ test('Magnus changes modes without rage and forces nearby rivals to focus him', 
 
 test('Magnus steers his shield charge at one pace and cannot stop it', () => {
   const m = arena('magnus'),
-    [r] = m.runners;
+    [r] = m.combatants;
   assert.ok(m.cast(0, 3));
   assert.ok(m.cast(0, 0));
   const started = { x: r.x, z: r.z };
@@ -366,13 +366,13 @@ test('only original runners enter practice and every original bot uses its full 
     for (const team of [roster, [roster[0], roster[2], roster[1], roster[3]]]) {
       const match = new RaidMatch(team);
       const sim = new RaidSimulation(match, new Set());
-      assert.equal(match.runners[0].hero, hero);
+      assert.equal(match.combatants[0].hero, hero);
       while (!match.result && match.tick < ROUND_TICKS) {
         sim.step();
         for (const a of match.actions) if (a.slot === 0) used.add(a.skill);
       }
       assert.ok(match.result);
-      assert.ok(match.runners[0].wagonDamage > 0);
+      assert.ok(match.combatants[0].wagonDamage > 0);
       if (team === roster)
         for (const skill of [0, 1, 2, 'basic']) assert.ok(used.has(skill), hero + ' ' + skill);
     }
@@ -382,8 +382,8 @@ test('only original runners enter practice and every original bot uses its full 
 
 test('Jade casts from the orb carrier, chains through an ally and reduces repeated hits', () => {
   const match = new RaidMatch(['jade', 'hammer', 'rend', 'bastion']);
-  const [jade, carrier, rival, other] = match.runners;
-  for (const r of match.runners) Object.assign(r, { basic: 300, brake: 0.4, appliedBrake: 0.4 });
+  const [jade, carrier, rival, other] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { basic: 300, brake: 0.4, appliedBrake: 0.4 });
   Object.assign(jade, { x: 0, z: -12 });
   Object.assign(carrier, { x: 0, z: 0 });
   Object.assign(rival, { x: 0, z: 2.5 });
@@ -436,8 +436,8 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
 
 test('Jade releases five beams and a local burst from the ally carrying the orb', () => {
   const match = new RaidMatch(['jade', 'hammer', 'rend', 'bastion']);
-  const [jade, ally, near, between] = match.runners;
-  for (const r of match.runners) Object.assign(r, { basic: 90, brake: 0.4, appliedBrake: 0.4 });
+  const [jade, ally, near, between] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { basic: 90, brake: 0.4, appliedBrake: 0.4 });
   Object.assign(jade, { x: -3, z: -9 });
   Object.assign(ally, { x: 0, z: 0 });
   Object.assign(near, { x: 0, z: 0.1 });
@@ -483,20 +483,20 @@ test('matched slots use rank-one timing, patched values and the actual borrowed 
   assert.equal(originalCooldownSeconds('froze', 0), undefined);
   const m = arena('hammer');
   assert.ok(m.cast(0, 0));
-  assert.equal(m.runners[0].cooldowns[0], 240);
+  assert.equal(m.combatants[0].cooldowns[0], 240);
   advance(m, 239);
   // One tick early, the press is held and casts the tick the cooldown ends.
   assert.ok(m.cast(0, 0));
   assert.equal(m.bufferedCast(0)?.skill, 0);
-  assert.equal(m.runners[0].cooldowns[0], 1);
+  assert.equal(m.combatants[0].cooldowns[0], 1);
   m.step();
   assert.equal(m.bufferedCast(0), null);
-  assert.equal(m.runners[0].cooldowns[0], 240);
+  assert.equal(m.combatants[0].cooldowns[0], 240);
 });
 
 test('Magnus spends and recovers each mode cooldown independently', () => {
   const m = arena('magnus');
-  const r = m.runners[0];
+  const r = m.combatants[0];
   assert.ok(m.cast(0, 1));
   assert.ok(m.cast(0, 3));
   assert.equal(r.cooldowns[1], 0);
@@ -515,7 +515,7 @@ test('Magnus spends and recovers each mode cooldown independently', () => {
 
 test('both Magnus stances recover during a knockout and keep their own remaining times', () => {
   const m = arena('magnus', 'rend');
-  const r = m.runners[0];
+  const r = m.combatants[0];
   assert.ok(m.cast(0, 2));
   advance(m, RAID_HZ);
   assert.ok(m.cast(0, 3));

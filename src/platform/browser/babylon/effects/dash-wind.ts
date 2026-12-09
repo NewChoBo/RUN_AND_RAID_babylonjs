@@ -77,7 +77,7 @@ export function createDashWind(
   const anchors = [left, right];
   return (view: CombatView, subtick: number) => {
     let count = 0;
-    for (const r of view.runners) {
+    for (const r of view.combatants) {
       const dash = r.dash;
       const profile = dash && skillFx(`${r.hero}:${skillKeys[dash.skill]}`)?.dashRibbon;
       if (

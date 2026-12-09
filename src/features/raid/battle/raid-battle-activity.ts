@@ -28,21 +28,21 @@ function raidKillEntry(
   knockout: EliminationEvent,
 ): KillFeedEntry<RaidHero> {
   const { attacker, victim, assists } = knockout;
-  const killer = attacker === null ? undefined : view.runners[attacker];
+  const killer = attacker === null ? undefined : view.combatants[attacker];
   const helper = assists[0];
-  const victimHero = view.runners[victim]!.hero;
+  const victimHero = view.combatants[victim]!.hero;
   const event = t('raid', 'knockoutFeedEntry', {
     attacker: killer ? t('raid', killer.hero) : t('raid', 'knockoutBoss'),
     victim: t('raid', victimHero),
   });
   const support = assists.length
     ? t('raid', 'knockoutFeedAssists', {
-        names: assists.map((slot) => t('raid', view.runners[slot]!.hero)).join(', '),
+        names: assists.map((slot) => t('raid', view.combatants[slot]!.hero)).join(', '),
       })
     : '';
   return {
     attacker: killer?.hero,
-    assist: helper === undefined ? undefined : view.runners[helper]!.hero,
+    assist: helper === undefined ? undefined : view.combatants[helper]!.hero,
     victim: victimHero,
     tone: killer ? (killer.team === team ? 'ally' : 'enemy') : 'neutral',
     label: support ? event + ' · ' + support : event,
@@ -87,7 +87,7 @@ export function createRaidBattleActivity(root: HTMLElement) {
       recent.length !== shown.length ||
       recent.some((e, i) => e !== shown[i]);
     let cardsChanged = false;
-    for (const runner of view.runners) {
+    for (const runner of view.combatants) {
       const seconds = raidRespawnSeconds(runner.respawn, elapsedTicks);
       let card = cards.get(runner.slot);
       if (card && (!seconds || runner.slot === observer.slot || card.hero !== runner.hero)) {
@@ -115,7 +115,7 @@ export function createRaidBattleActivity(root: HTMLElement) {
       );
     }
     for (const [slot, card] of cards) {
-      if (view.runners[slot]) continue;
+      if (view.combatants[slot]) continue;
       card.item.remove();
       cards.delete(slot);
       cardsChanged = true;

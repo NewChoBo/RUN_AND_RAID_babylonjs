@@ -17,7 +17,7 @@ const body = (slot, team, x, z, extra = {}) => ({
 });
 
 test('a side sees its own, and others only within reach of one of its bodies', () => {
-  const runners = [
+  const combatants = [
     body(0, 0, 0, 0),
     body(1, 0, 30, 0),
     body(2, 1, 10, 0),
@@ -25,7 +25,7 @@ test('a side sees its own, and others only within reach of one of its bodies', (
     body(4, 1, 33, 0),
     body(5, 1, 5, 0, { respawn: 40 }),
   ];
-  const seen = visibleSlots(runners, 0, { radius: 12 });
+  const seen = visibleSlots(combatants, 0, { radius: 12 });
   assert.deepEqual([...seen].sort(), [0, 1, 2, 4]);
 });
 

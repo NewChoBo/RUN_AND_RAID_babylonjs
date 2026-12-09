@@ -4,7 +4,7 @@
  * Holy Aura. Regeneration itself is tested in tests/integration/combat/regeneration.test.mjs.
  */
 export function withoutRegeneration(match) {
-  for (const runner of match.runners)
+  for (const runner of match.combatants)
     runner.modifiers = { ...runner.modifiers, regenPercent: -100 };
   return match;
 }

@@ -42,8 +42,8 @@ test('leap clears a low obstacle on its arc but rejects a wall, a late obstructi
     assert.equal(aim.status, valid ? 'ready' : 'invalidGround');
     assert.equal(p.match.cast(0, 1, to), valid);
     if (!valid) {
-      assert.equal(p.match.runners[0].leap, null);
-      assert.equal(p.match.runners[0].cooldowns[1], 0);
+      assert.equal(p.match.combatants[0].leap, null);
+      assert.equal(p.match.combatants[0].cooldowns[1], 0);
       assert.ok(aim.leapPath.clear < 1);
       const arc = aimGuideDraws(aim, undefined, undefined, p.terrain.groundAt).at(-1);
       close(arc.points.at(-1).z, to.z * aim.leapPath.clear);
@@ -55,7 +55,7 @@ test('leap clears a low obstacle on its arc but rejects a wall, a late obstructi
 test('ascending and descending leaps land at the preview height on the same arc at every tick', () => {
   for (const upwards of [true, false]) {
     const p = new HeroPractice('hammer', 'practice', 1, ground(ledge));
-    const r = p.match.runners[0];
+    const r = p.match.combatants[0];
     const target = upwards ? to : from;
     if (!upwards) Object.assign(r, to, { floor: ledge.top });
     const aim = p.previewSkill(1, target);
@@ -79,7 +79,7 @@ test('ascending and descending leaps land at the preview height on the same arc 
 
 test('village ramp stops the fireball at its displayed distance and each fan lane uses its own obstruction', () => {
   const village = new HeroPractice('flare', 'practice', 1, 'village');
-  const r = village.match.runners[0];
+  const r = village.match.combatants[0];
   Object.assign(r, { x: 0, z: 16, floor: 0 });
   const aim = village.previewSkill(0, { x: 0, z: 36 });
   const [reach] = aim.flightDistances;
@@ -125,7 +125,7 @@ test('named, recoil and steering dashes show the same endpoint as the cast again
     ['kali', 3, { dx: 0, dz: 1 }],
   ]) {
     const p = new HeroPractice(hero, 'practice', 1, ground({ ...wall, z: 1.7 }));
-    const r = p.match.runners[0];
+    const r = p.match.combatants[0];
     r.yaw = 0;
     const aim = p.previewSkill(skill, input ? { x: 0, z: input.dz * 6 } : null);
     const end = aim.selfDashEnd ?? aim.dash.end;
@@ -152,7 +152,7 @@ test('a delayed field on a raised platform hits its top and the guide excludes t
     ],
   });
   const p = new HeroPractice('flare', 'practice', 1, terrain);
-  const [caster, high, low] = p.match.runners;
+  const [caster, high, low] = p.match.combatants;
   Object.assign(caster, { rage: 100 });
   Object.assign(high, { x: 0, z: 6, floor: 2 });
   Object.assign(low, { x: 3, z: 6, floor: 0 });
@@ -179,7 +179,7 @@ test('a delayed field on a raised platform hits its top and the guide excludes t
 });
 test('steerable aerial travel follows the displayed arc for as long as the input is held', () => {
   const p = new HeroPractice('longshot', 'practice', 1, ground(wall));
-  const r = p.match.runners[0];
+  const r = p.match.combatants[0];
   const moving = { ...idle, move: { x: 0, z: 1 } };
   p.step(moving);
   const aim = p.previewSkill(2, null);

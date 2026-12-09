@@ -23,6 +23,12 @@ function record(id, replayVersion) {
   };
 }
 
+/** The ended match a stored row came from: the view names its members `combatants`. */
+function endedMatch(id) {
+  const { runners: combatants, ...row } = record(id, null);
+  return { ...row, combatants, tick: 9000 };
+}
+
 function installDb(t, open) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
   Object.defineProperty(globalThis, 'indexedDB', { value: { open }, configurable: true });
@@ -41,7 +47,7 @@ test('an unfinished match does not create a record, and unavailable storage does
   const match = new RaidMatch(heroes);
   assert.equal(await saveRaidRecord(match, 0, 'practice', [], null), null);
   assert.equal(opened, 0);
-  const ended = { ...record('test', null), tick: 9000 };
+  const ended = endedMatch('test');
   assert.equal(await saveRaidRecord(ended, 0, 'online', [], null), null);
   assert.equal(opened, 1);
   await assert.rejects(listRaidRecords(), { name: 'SecurityError' });
@@ -156,7 +162,7 @@ test('a failed replay write retries the score sheet and evicts the same game fro
     queueMicrotask(() => request.onsuccess());
     return request;
   });
-  const view = { ...record('sample', null), tick: 9000 };
+  const view = endedMatch('sample');
   const tape = {
     version: RAID_REPLAY_VERSION,
     tickRate: 30,

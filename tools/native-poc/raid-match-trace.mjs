@@ -25,7 +25,7 @@ export function traceRaidMatch(match, step, sampleTicks) {
     checkpoints.push({
       tick: match.tick,
       wagonDamage: [...match.damage],
-      runners: match.runners.map((runner) => ({
+      runners: match.combatants.map((runner) => ({
         slot: runner.slot,
         position: { x: runner.x, z: runner.z, height: raidRunnerHeight(runner) },
         hp: runner.hp,
