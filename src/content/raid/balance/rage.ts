@@ -1,19 +1,13 @@
+import { heroLoadoutFields } from '#content/combat/hero-loadout-fields.ts';
 import type { RageLoadout } from '#game/combat/combat-loadout.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 
+/** Keeps the loadout field this hero owns, when it holds a value a match accepts. */
 export function normalizeRaidRageLoadout(hero: HeroId, loadout?: RageLoadout): RageLoadout {
-  const rank = loadout?.counterRank;
-  if (hero === 'rildin' && rank !== undefined && Number.isInteger(rank) && rank >= 2 && rank <= 4)
-    return { counterRank: rank };
-  const shieldRank = loadout?.iceShieldRank;
-  if (
-    hero === 'froze' &&
-    shieldRank !== undefined &&
-    Number.isInteger(shieldRank) &&
-    shieldRank >= 2 &&
-    shieldRank <= 4
-  )
-    return { iceShieldRank: shieldRank };
-  if (hero === 'swift' && loadout?.swiftRageBonus === true) return { swiftRageBonus: true };
+  const { rank, rageBonus } = heroLoadoutFields[hero] ?? {};
+  const stored = rank && loadout?.[rank.field];
+  if (rank && stored !== undefined && Number.isInteger(stored) && stored >= 2 && stored <= 4)
+    return { [rank.field]: stored };
+  if (rageBonus && loadout?.[rageBonus.field] === true) return { [rageBonus.field]: true };
   return {};
 }

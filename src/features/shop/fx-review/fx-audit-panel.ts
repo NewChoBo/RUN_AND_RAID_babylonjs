@@ -1,5 +1,6 @@
 import { ko } from '#content/locales/ko.ts';
 import { element } from '../../../ui/elements.ts';
+import { wagonBasicRecordings } from './fx-review-cases.ts';
 import { fxBasicEvidence } from './fx-review-criteria.ts';
 import {
   assetRoot,
@@ -145,7 +146,7 @@ export function renderBasicEvidence(rows: HTMLElement, hero: Hero) {
     element('span', caption, sample.note);
     originalLink(caption, sample);
     const revival = element('figure', grid);
-    const target = hero === 'longshot' || hero === 'jade' ? '마차' : '적 주자';
+    const target = wagonBasicRecordings.includes(hero) ? '마차' : '적 주자';
     const file = 'revival-basic/' + hero + '-basic.gif?v=' + revivalGifRevision;
     evidenceFrame(revival, {
       url: assetRoot + file,

@@ -1,3 +1,4 @@
+import { heroLoadoutFields } from '#content/combat/hero-loadout-fields.ts';
 import { normalizeRaidRageLoadout } from '#content/raid/balance/rage.ts';
 import {
   draftModifiers,
@@ -22,11 +23,12 @@ function battleLoadout(hero: HeroId, selected: RaidBattleLoadout | undefined): R
     : undefined;
   const skin = draftSkinOption(hero, selected.skinOption);
   const gear = isGearPage(selected.gear) ? selected.gear : undefined;
+  const { rank, rageBonus } = heroLoadoutFields[hero] ?? {};
   return {
     ...normalizeRaidRageLoadout(hero, {
       ...selected,
-      ...(ranks && { counterRank: ranks[1], iceShieldRank: ranks[2] }),
-      ...(skin && { swiftRageBonus: skin.effect === 'rage' }),
+      ...(ranks && rank && { [rank.field]: ranks[rank.skill] }),
+      ...(skin && rageBonus && { [rageBonus.field]: skin.effect === rageBonus.skinEffect }),
     }),
     ...(ranks && { ranks }),
     ...(gear && gear !== 'empty' && { gear }),

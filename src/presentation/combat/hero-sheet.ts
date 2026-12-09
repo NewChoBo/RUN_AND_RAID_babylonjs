@@ -8,7 +8,8 @@ import {
   heroDefensePercent,
   type DefenseGrade,
 } from '#content/combat/hero-defenses.ts';
-import { rageDamageToFull, swiftRageBonusPercent } from '#content/combat/hero-rage.ts';
+import { rageDamageToFull } from '#content/combat/hero-rage.ts';
+import { swiftRageBonusPercent } from '#content/combat/hero-loadout-fields.ts';
 import { adjustedBasicStats, heroChartGrades } from '#content/combat/hero-stats.ts';
 import {
   heroRegeneration,

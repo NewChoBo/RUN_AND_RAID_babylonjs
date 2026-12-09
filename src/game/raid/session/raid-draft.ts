@@ -1,4 +1,5 @@
 import { HERO_IDS, ORIGINAL_HERO_IDS, isOriginalHero, type HeroId } from '../../heroes/hero-id.ts';
+import { heroLoadoutField, isHeroLoadoutField } from '#content/combat/hero-loadout-fields.ts';
 import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import {
   draftSkinOption,
@@ -149,11 +150,12 @@ export function isHero(value: unknown): value is HeroId {
 export function isBattleLoadout(hero: unknown, value: unknown): value is RaidBattleLoadout {
   if (!isHero(hero) || !value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([key, field]) => {
-    if (key === 'counterRank')
-      return hero === 'rildin' && Number.isInteger(field) && field >= 1 && field <= 4;
-    if (key === 'iceShieldRank')
-      return hero === 'froze' && Number.isInteger(field) && field >= 1 && field <= 4;
-    if (key === 'swiftRageBonus') return hero === 'swift' && typeof field === 'boolean';
+    if (isHeroLoadoutField(key)) {
+      const kind = heroLoadoutField(hero, key);
+      return kind === 'rank'
+        ? Number.isInteger(field) && field >= 1 && field <= 4
+        : kind === 'rageBonus' && typeof field === 'boolean';
+    }
     if (!hasDraftCatalog(hero)) return false;
     if (key === 'ranks') return isSkillRanks(field);
     if (key === 'gear') return isGearPage(field);

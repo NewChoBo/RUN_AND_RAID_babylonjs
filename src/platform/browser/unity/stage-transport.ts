@@ -4,8 +4,13 @@ export interface UnityStageEvents {
   failed(message: string): void;
 }
 
+/** Practice scenes the Unity player has models and motions for. */
+const unityPracticeScenes: readonly Readonly<{ hero: string; encounter: string }>[] = [
+  { hero: 'hammer', encounter: 'slime' },
+];
+
 export function supportsUnityPractice(hero: string, encounter: string) {
-  return hero === 'hammer' && encounter === 'slime';
+  return unityPracticeScenes.some((scene) => scene.hero === hero && scene.encounter === encounter);
 }
 
 export interface UnityStageTransport {

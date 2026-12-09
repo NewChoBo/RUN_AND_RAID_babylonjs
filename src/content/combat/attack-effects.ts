@@ -126,13 +126,16 @@ const magnusShield: Loadout = [
   support,
 ];
 
+/** Kits whose attacks change while their shield mode is on. */
+const shieldLoadouts: Partial<Record<HeroKit, Loadout>> = { magnus: magnusShield };
+
 export function combatAttackEffect(
   hero: HeroId,
   skill: Skill | 'basic',
   context?: AttackContext,
 ): CombatAttackEffect {
   const kit = heroKit(hero);
-  const loadout = kit === 'magnus' && context?.shieldMode ? magnusShield : loadouts[kit];
+  const loadout = (context?.shieldMode && shieldLoadouts[kit]) || loadouts[kit];
   const effect = skill === 'basic' ? loadout[0] : loadout[skill + 1]!;
   if (!('hit' in effect)) return effect;
   if (context?.allied && effect.allied) return effect.allied;

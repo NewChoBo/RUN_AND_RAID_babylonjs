@@ -1,4 +1,5 @@
 import { grownPower, type CombatLoadout, type CombatModifiers } from './combat-loadout.ts';
+import { storedSkillRank } from '#content/combat/hero-loadout-fields.ts';
 import type { Skill } from './combat-state.ts';
 
 type RankedValues = readonly [number, number, number, number];
@@ -20,12 +21,8 @@ export function officialAmount(base: SkillFormula['base'], physicalBonus = 0, ma
 }
 
 export function skillRank(loadout: CombatLoadout, skill: Exclude<Skill, 3>) {
-  // Replays and custom matches can carry the older dedicated counter rank fields.
-  return (
-    loadout.ranks?.[skill] ??
-    (skill === 1 ? loadout.counterRank : skill === 2 ? loadout.iceShieldRank : undefined) ??
-    1
-  );
+  // Replays and custom matches can carry the older fields that held one skill's rank.
+  return loadout.ranks?.[skill] ?? storedSkillRank(loadout, skill) ?? 1;
 }
 
 export function skillAmount(

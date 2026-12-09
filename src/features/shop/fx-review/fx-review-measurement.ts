@@ -6,6 +6,8 @@ import { RAID_FRONT_Z } from '#game/raid/movement/runner-motion.ts';
 import { RaidMatch } from '#game/raid/raid-match.ts';
 import type { HealthChange, CombatantView, Skill } from '#game/combat/combat-state.ts';
 import { usesSteering } from '#game/combat/skills/skill-input.ts';
+import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
+import { fxMeasurementCase } from './fx-review-cases.ts';
 import type { FxAreaCase } from './fx-review-criteria.ts';
 
 const slots = [0, 1, 2, 3, 'basic'] as const;
@@ -21,11 +23,13 @@ export async function readFxAimKinds(hero: HeroId, shield: boolean) {
       return rule.allowAlly ? '아군·적 지정' : '적 지정';
     }
     if (rule.kind === 'ward') return '아군·자신 지정';
-    if (usesSteering(rule) && (hero !== 'magnus' || shield)) return '즉발 · 이동 방향 연동';
+    // A hero with a shield mode steers its casts only while the mode is on.
+    if (usesSteering(rule) && (!officialGuides[hero]?.shieldMode || shield))
+      return '즉발 · 이동 방향 연동';
     if (rule.kind === 'direction') return '방향 조준';
     if (rule.kind === 'field' || rule.kind === 'leap') return '지점 지정';
-    if (hero === 'magnus' && skill === 3) return '즉발 · 모드 전환';
-    if (hero === 'vallet' && skill === 2) return '즉발 · 재입력 착지';
+    const { aimLabel } = fxMeasurementCase(hero, skill);
+    if (aimLabel) return aimLabel;
     return rule.requiresJump ? '즉발 · 점프 중' : '즉발';
   });
 }
@@ -131,9 +135,10 @@ export async function measureFxSkills(hero: HeroId, shield: boolean, distance: n
     Object.assign(match.combatants[1]!, { x: -5, z: startZ });
     Object.assign(target, { x: 0, z: startZ + distance });
     Object.assign(match.combatants[observerSlot]!, { x: 5, z: target.z });
-    if ((hero === 'hof' && skill === 3) || (hero === 'froze' && skill === 1)) {
+    const scenario = fxMeasurementCase(hero, skill);
+    if (scenario.leadQTicks !== undefined) {
       if (cast(0, 0, targetSlot)) {
-        step(hero === 'hof' ? 40 : 22);
+        step(scenario.leadQTicks);
         setup = 'Q 선행';
       }
     }
@@ -186,7 +191,7 @@ export async function measureFxSkills(hero: HeroId, shield: boolean, distance: n
       skill === 'basic'
         ? match.actions.some((action) => action.slot === 0 && action.skill === skill)
         : cast(0, skill, targetSlot);
-    const poisonOnBasic = hero === 'kali' && skill === 1;
+    const poisonOnBasic = !!scenario.onBasic;
     if (accepted) {
       if (poisonOnBasic) setup = '시전 후 평타 시도';
       for (let elapsed = 0; elapsed <= 6 * match.tickRate; elapsed++) {
@@ -216,10 +221,7 @@ export async function measureFxSkills(hero: HeroId, shield: boolean, distance: n
           )
             hits.add(change);
         if (elapsed === 6 * match.tickRate) break;
-        if (
-          elapsed === 8 &&
-          ((hero === 'froze' && skill === 2) || (hero === 'rildin' && skill === 1))
-        ) {
+        if (elapsed === 8 && scenario.provoked) {
           cast(targetSlot, 1, 0);
           setup = '적의 마법 공격으로 반격 유도';
         }

@@ -2,6 +2,7 @@ import { draftCatalog as entries } from '#content/characters/catalogs/draft-cata
 import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { CombatLoadout, RageLoadout } from '#game/combat/combat-loadout.ts';
+import { heroLoadoutFields } from '#content/combat/hero-loadout-fields.ts';
 import { bonusText } from '#content/items/stat-labels.ts';
 import { isGearPage, type GearPage } from '#content/items/gear-pages.ts';
 import { equipmentModifiers, skinBonus } from './skin-options.ts';
@@ -69,13 +70,13 @@ export function remainingPoints(preset: DraftPreset) {
 }
 
 export function draftRageLoadout(hero: CatalogHero, preset: DraftPreset): RageLoadout | undefined {
-  if (hero === 'rildin' && preset.ranks[1] > 1) return { counterRank: preset.ranks[1] };
-  if (hero === 'froze' && preset.ranks[2] > 1) return { iceShieldRank: preset.ranks[2] };
+  const { rank, rageBonus } = heroLoadoutFields[hero] ?? {};
+  if (rank && preset.ranks[rank.skill] > 1) return { [rank.field]: preset.ranks[rank.skill] };
   if (
-    hero === 'swift' &&
-    draftCatalog.swift.skins.some((s) => s.art === preset.option && s.effect === 'rage')
+    rageBonus &&
+    entries[hero].skins.some((s) => s.art === preset.option && s.effect === rageBonus.skinEffect)
   )
-    return { swiftRageBonus: true };
+    return { [rageBonus.field]: true };
 }
 
 export function draftBattleLoadout(

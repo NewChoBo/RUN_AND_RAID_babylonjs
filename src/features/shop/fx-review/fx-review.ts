@@ -150,6 +150,7 @@ const otherOriginalAudio: Partial<Record<Hero, readonly OriginalAudioSample[]>> 
 const additionalOriginalAudio: Partial<Record<string, readonly OriginalAudioTake[]>> =
   originalAudio.additional;
 const originalAudioPhases: Partial<Record<string, readonly AudioPhase[]>> = originalAudio.phases;
+const hasShieldMode = (subject: string) => !!officialGuides[subject as Hero]?.shieldMode;
 const originalCount = (hero: Hero, shield = false) =>
   slots.filter(([key]) => scenes[sceneId(hero, key, shield)]).length;
 export function mountFxReview(panel: HTMLElement) {
@@ -340,7 +341,7 @@ export function mountFxReview(panel: HTMLElement) {
     const showingDocuments = current === 'documents';
     const showingHero = !showingDocuments && current !== 'wagon';
     actions.hidden = current === 'wagon';
-    stance.hidden = current !== 'magnus';
+    stance.hidden = !hasShieldMode(current);
     replay.hidden = !showingHero;
     skills.hidden = !showingHero;
     originalGuide.hidden = !showingHero;
@@ -355,7 +356,7 @@ export function mountFxReview(panel: HTMLElement) {
       return;
     }
     const hero = current;
-    const shield = hero === 'magnus' && stance.value === 'shield';
+    const shield = hasShieldMode(hero) && stance.value === 'shield';
     const guide = officialGuides[hero]!;
     const originalNames = shield ? guide.shieldMode! : guide.skills;
     name.textContent = ko.combat[hero];
@@ -433,7 +434,7 @@ export function mountFxReview(panel: HTMLElement) {
       return;
     }
     const hero = subject;
-    const shield = hero === 'magnus' && stance.value === 'shield';
+    const shield = hasShieldMode(hero) && stance.value === 'shield';
     const guide = officialGuides[hero]!;
     const originalNames = shield ? guide.shieldMode! : guide.skills;
     const [key, suffix, shieldLabel] = slots[skill]!;

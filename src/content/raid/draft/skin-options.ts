@@ -2,7 +2,7 @@ import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
 import type { StatBonus } from '#game/items/item-stats.ts';
 import { itemModifiers } from '#game/items/item-stats.ts';
 import { gearPageBonuses, type GearPage } from '#content/items/gear-pages.ts';
-import { swiftRageBonusPercent } from '../../combat/hero-rage.ts';
+import { swiftRageBonusPercent } from '#content/combat/hero-loadout-fields.ts';
 
 // Original skin amounts after the June 17 patch. Attack/drain use 1.88 × 2.
 export const skinEffects = {

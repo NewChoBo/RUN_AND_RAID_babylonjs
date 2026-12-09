@@ -1,12 +1,5 @@
 export const frozeAssets = {
   appearance: { cape: '#69d8fb' },
-  skillIcons: [
-    './assets/raid/characters/froze/skill-icons/froze0.png',
-    './assets/raid/characters/froze/skill-icons/froze1.png',
-    './assets/raid/characters/froze/skill-icons/froze2.png',
-    './assets/raid/characters/froze/skill-icons/froze3.png',
-    './assets/raid/characters/froze/skill-icons/froze4.png',
-  ],
   draft: {
     faceSource:
       'https://cafeptthumb-phinf.pstatic.net/20140421_22/chivalrykgt_1398066568233UW6Jh_JPEG/%C7%C1%B7%CE%C1%EE.jpg',

@@ -1,5 +1,6 @@
 import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import type { RageLoadout } from '#game/combat/combat-loadout.ts';
+import { heroLoadoutFields } from './hero-loadout-fields.ts';
 import { heroKit, type HeroKit, type HeroId } from '#game/heroes/hero-id.ts';
 
 // HP lost per full meter in the remake. The original guides do not publish these thresholds.
@@ -31,12 +32,10 @@ export function rageDamageToFull(hero: HeroId) {
   return threshold === null ? null : fromLegacyHealth(threshold);
 }
 
-// The Bunny Girl option originally granted +10%. The June 17 patch doubled skin options.
-export const swiftRageBonusPercent = 20;
-
 export function rageGain(hero: HeroId, damage: number, loadout?: RageLoadout) {
   const threshold = rageDamageToFull(hero);
   if (threshold === null || damage <= 0) return 0;
-  const percent = hero === 'swift' && loadout?.swiftRageBonus ? 100 + swiftRageBonusPercent : 100;
+  const bonus = heroLoadoutFields[hero]?.rageBonus;
+  const percent = bonus && loadout?.[bonus.field] ? 100 + bonus.percent : 100;
   return (damage * percent) / threshold;
 }
