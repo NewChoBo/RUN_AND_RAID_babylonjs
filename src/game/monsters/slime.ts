@@ -1,11 +1,12 @@
+import { fromLegacyHealth } from '../combat/health-units.ts';
 import type { CombatMatch } from '../combat/combat-match.ts';
 import { steerMonster } from './monster-steering.ts';
 import type { FlowField } from '../terrain/flow-field.ts';
 
 /** A slime's body and bite. Where it appears, what it chases and when it returns are the mode's. */
 export const slime = {
-  hp: 48,
-  damage: 9,
+  hp: fromLegacyHealth(48),
+  damage: fromLegacyHealth(9),
   speed: 3.4,
   reach: 1.65,
   windupSeconds: 0.45,

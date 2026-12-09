@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../combat/health-units.ts';
 import type { NpcBasicAttack } from '../combat/combat-match.ts';
 import { slime } from './slime.ts';
 
@@ -77,8 +78,8 @@ export const monsterKinds = {
   /** The practice field's slime, lighter: a horde is many of them. */
   slime: {
     ...slime,
-    hp: 20,
-    damage: 3,
+    hp: fromLegacyHealth(20),
+    damage: fromLegacyHealth(3),
     speed: 3,
     cycleSeconds: 1.6,
     experience: 1,
@@ -87,8 +88,8 @@ export const monsterKinds = {
   },
   /** Fast and frail: it closes in before the slow ones and dies to one blow. */
   bee: {
-    hp: 10,
-    damage: 2,
+    hp: fromLegacyHealth(10),
+    damage: fromLegacyHealth(2),
     speed: 4.8,
     reach: 1.3,
     windupSeconds: 0.3,
@@ -100,8 +101,8 @@ export const monsterKinds = {
   },
   /** Slow and heavy: it soaks skills and bites hard. */
   mushroom: {
-    hp: 70,
-    damage: 6,
+    hp: fromLegacyHealth(70),
+    damage: fromLegacyHealth(6),
     speed: 2.2,
     reach: 1.8,
     windupSeconds: 0.6,
@@ -113,8 +114,8 @@ export const monsterKinds = {
   },
   /** A small mushroom that keeps its distance and spits a slow spore. */
   spitter: {
-    hp: 16,
-    damage: 4,
+    hp: fromLegacyHealth(16),
+    damage: fromLegacyHealth(4),
     speed: 2.6,
     reach: 8,
     projectile: { speed: 5, halfWidth: 0.4 },
@@ -127,8 +128,8 @@ export const monsterKinds = {
   },
   /** A hornet that aims down a lane and runs it. It is spent after, and frail. */
   charger: {
-    hp: 34,
-    damage: 10,
+    hp: fromLegacyHealth(34),
+    damage: fromLegacyHealth(10),
     speed: 3.6,
     reach: 1.2,
     windupSeconds: 0,
@@ -151,8 +152,8 @@ export const monsterKinds = {
   },
   /** A swollen slime that runs in and bursts. Felled before its fuse ends, it only falls. */
   exploder: {
-    hp: 14,
-    damage: 16,
+    hp: fromLegacyHealth(14),
+    damage: fromLegacyHealth(16),
     speed: 4.4,
     reach: 0.9,
     windupSeconds: 0,
@@ -166,8 +167,8 @@ export const monsterKinds = {
   /** A big slime that falls apart into small ones. */
   splitter: {
     ...slime,
-    hp: 46,
-    damage: 5,
+    hp: fromLegacyHealth(46),
+    damage: fromLegacyHealth(5),
     speed: 2.7,
     reach: 1.9,
     cycleSeconds: 1.7,
@@ -178,8 +179,8 @@ export const monsterKinds = {
   },
   /** What a splitter leaves: small, quick, and down in one blow. */
   splitling: {
-    hp: 8,
-    damage: 2,
+    hp: fromLegacyHealth(8),
+    damage: fromLegacyHealth(2),
     speed: 5.2,
     reach: 1.2,
     windupSeconds: 0.35,
@@ -191,8 +192,8 @@ export const monsterKinds = {
   },
   /** A champion mushroom: a small boss with a wide, slow bite. */
   brute: {
-    hp: 380,
-    damage: 11,
+    hp: fromLegacyHealth(380),
+    damage: fromLegacyHealth(11),
     speed: 2.5,
     reach: 2.6,
     windupSeconds: 0.8,
@@ -205,8 +206,8 @@ export const monsterKinds = {
   },
   /** A mushroom that stays far off and lobs a slow spore shell at where its prey stands. */
   mortar: {
-    hp: 22,
-    damage: 13,
+    hp: fromLegacyHealth(22),
+    damage: fromLegacyHealth(13),
     speed: 2.4,
     reach: 13,
     windupSeconds: 0,
@@ -220,7 +221,7 @@ export const monsterKinds = {
   },
   /** A pale hornet that hangs back and mends the monsters around it. */
   healer: {
-    hp: 26,
+    hp: fromLegacyHealth(26),
     damage: 0,
     speed: 3.4,
     reach: 7,
@@ -231,12 +232,18 @@ export const monsterKinds = {
     bodyHeight: 1.7,
     bodyRadius: 0.45,
     standsOff: true,
-    act: { kind: 'mend', windupSeconds: 0.8, radius: 5, amount: 14, cooldownSeconds: 3 },
+    act: {
+      kind: 'mend',
+      windupSeconds: 0.8,
+      radius: 5,
+      amount: fromLegacyHealth(14),
+      cooldownSeconds: 3,
+    },
   },
   /** The boss of a raid round: a slime grown huge, with a slow and wide bite. */
   kingSlime: {
-    hp: 800,
-    damage: 14,
+    hp: fromLegacyHealth(800),
+    damage: fromLegacyHealth(14),
     speed: 2.7,
     reach: 3.2,
     windupSeconds: 0.85,

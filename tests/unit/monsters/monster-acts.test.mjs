@@ -234,16 +234,17 @@ test('a healer chants and mends the hurt monsters around it, never itself', () =
   const [, near, far] = pack;
   step();
   assert.equal(acts.warnings.length, 0, 'nobody is hurt: nothing to mend');
-  for (const body of [monster, near, far]) match.strikeFromArena(body.slot, 20);
+  const missingHp = act.amount + 1;
+  for (const body of [monster, near, far]) match.strikeFromArena(body.slot, missingHp);
   step();
   step();
   const [chant] = acts.warnings;
   assert.equal(chant.act, 'mend');
   assert.equal(chant.radius, act.radius);
   for (let tick = 0; tick <= ticksOf(act.windupSeconds) + 1; tick++) step();
-  assert.equal(near.hp, monsterKinds.mushroom.hp - 20 + act.amount);
-  assert.equal(far.hp, monsterKinds.mushroom.hp - 20, 'out of its reach');
-  assert.equal(monster.hp, kind.hp - 20, 'it does not mend itself');
+  assert.equal(near.hp, monsterKinds.mushroom.hp - missingHp + act.amount);
+  assert.equal(far.hp, monsterKinds.mushroom.hp - missingHp, 'out of its reach');
+  assert.equal(monster.hp, kind.hp - missingHp, 'it does not mend itself');
   assert.deepEqual(
     acts.mended.map(({ slot }) => slot),
     [near.slot],

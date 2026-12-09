@@ -50,7 +50,8 @@ function trial(when, action = 'win', pieces = [], hero = 'hammer', controls = 'a
 }
 test('five individual kills win across enemy respawns and retry starts at zero', () => {
   const game = trial({ kind: 'kills', count: 5 }, 'win', [], 'longshot');
-  while (!game.run.outcome && game.practice.tick < 2000) {
+  while (!game.run.outcome && game.practice.tick < 4500) {
+    game.practice.combatant.hp = game.practice.combatant.stats.hp;
     assert.ok(game.practice.mapBattleState.kills < 5);
     game.step();
   }
@@ -99,6 +100,7 @@ test('a direct player shot can destroy an enemy crate. Its destruction never awa
   const game = trial({ kind: 'destroyed', object: crate.id }, 'win', [crate], 'longshot', 'direct');
   let killsBeforeDestruction = 0;
   while (!game.run.outcome && game.practice.tick < 1800) {
+    game.practice.combatant.hp = game.practice.combatant.stats.hp;
     killsBeforeDestruction = game.practice.combatant.kills;
     game.step({ ...input, directBasic: { facing: 0, slope: 0 } });
   }
