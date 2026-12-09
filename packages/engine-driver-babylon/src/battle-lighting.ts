@@ -65,7 +65,11 @@ export function createBattleLighting(
             }
             resolve();
           },
-          onError: () => resolve(),
+          onError: () => {
+            texture.dispose();
+            probeReady = undefined;
+            resolve();
+          },
         });
       });
     }
