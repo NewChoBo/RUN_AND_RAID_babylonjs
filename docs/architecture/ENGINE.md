@@ -215,7 +215,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 | 제트 연료 게이지                                 | 카메라를 보는 `sprite` 두 장                                                                                    |
 | 조준 가이드(사거리, 착탄, 장판, 부채꼴, 도약 호) | `ring`, `disc`, `sector`, `polyline`                                                                            |
 | 공격 예고, 팀 고리, 기본 공격 범위               | `ring`, `sector`                                                                                                |
-| 발밑 그림자                                      | `blob`. 그림자 맵을 켠 드라이버는 무시한다                                                                      |
+| 발밑 그림자                                      | `blob` 지면 표시. Babylon은 그림자 맵 사용 중 접촉 실험을 켜면 `contact`(0~1)로 발밑 농도를 조절한다            |
 | 연습 표적, 로딩 중 캡슐                          | `shape`                                                                                                         |
 | 지면 펄스, 균열, 돔, 섬광, 궤적, 화살            | 패턴이 있는 `disc`, `ring`, `polyline`, `shape`, `sprite`, `beam`                                               |
 | 생존전 지형과 소품                               | `StageSpec.statics`                                                                                             |
