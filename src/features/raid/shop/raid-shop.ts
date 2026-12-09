@@ -115,6 +115,7 @@ const closePicker = mountShopGallery(document.querySelector<HTMLElement>('#shop-
   objectiveDamageLabel(scale) {
     return t('heroStats', 'wagonDamageScale', { percent: number.format(scale * 100) });
   },
+  fxArena: async () => (await import('./raid-fx-arena.ts')).raidFxArena,
   skills,
   animationLabel: raidAnimationLabel,
   modelUrl: versionedModelUrl,

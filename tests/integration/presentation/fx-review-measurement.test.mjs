@@ -11,6 +11,7 @@ import {
   measureFxSkills,
   readFxAimKinds,
 } from '../../../src/features/shop/fx-review/fx-review-measurement.ts';
+import { raidFxArena } from '../../../src/features/raid/shop/raid-fx-arena.ts';
 
 test('the input audit includes every original skill slot and reads current aim rules', async () => {
   const audit = JSON.parse(
@@ -68,7 +69,7 @@ test('archived original footage is available as a bundled GIF', () => {
 
 test('FX area samples distinguish projectile splash, caster burst and direct-only hits', async () => {
   const [fireball, burst, explosiveRound, slam] = await Promise.all(
-    fxAreaCases.map((sample) => measureFxArea(sample, 3)),
+    fxAreaCases.map((sample) => measureFxArea(sample, 3, raidFxArena)),
   );
   assert.deepEqual(
     fireball.map(({ probeDamage }) => probeDamage > 0),
@@ -82,7 +83,7 @@ test('FX area samples distinguish projectile splash, caster burst and direct-onl
   assert.ok(
     explosiveRound.every(({ primaryDamage, probeDamage }) => primaryDamage > 0 && !probeDamage),
   );
-  const outOfRange = await measureFxArea(fxAreaCases[2], 11);
+  const outOfRange = await measureFxArea(fxAreaCases[2], 11, raidFxArena);
   assert.ok(
     outOfRange.every(({ accepted, impactDistance }) => !accepted && impactDistance === undefined),
   );
@@ -94,8 +95,8 @@ test('FX area samples distinguish projectile splash, caster burst and direct-onl
 });
 
 test('FX measurements distinguish a melee windup from ranged flight after release', async () => {
-  const hammer = (await measureFxSkills('hammer', false, 3)).at(-1);
-  const longshot = (await measureFxSkills('longshot', false, 3)).at(-1);
+  const hammer = (await measureFxSkills('hammer', false, 3, raidFxArena)).at(-1);
+  const longshot = (await measureFxSkills('longshot', false, 3, raidFxArena)).at(-1);
   assert.equal(hammer.skill, 'basic');
   assert.deepEqual(hammer.timing.cues, [{ cue: 0, release: 7 }]);
   assert.deepEqual(
@@ -104,11 +105,11 @@ test('FX measurements distinguish a melee windup from ranged flight after releas
   );
   assert.deepEqual(longshot.timing.cues, [{ cue: 0, release: 4 }]);
   assert.equal(longshot.timing.contacts[0].tick, longshot.timing.cues[0].release + 3);
-  assert.equal((await measureFxSkills('hammer', false, 4)).at(-1).accepted, false);
+  assert.equal((await measureFxSkills('hammer', false, 4, raidFxArena)).at(-1).accepted, false);
 });
 
 test('FX timeline tracks a released shot separately from its contact and silence', async () => {
-  const [shot] = await measureFxSkills('abyss', false, 3);
+  const [shot] = await measureFxSkills('abyss', false, 3, raidFxArena);
   assert.deepEqual(shot.timing.cues, [{ cue: 0, release: 8 }]);
   assert.deepEqual(
     shot.timing.contacts.map(({ tick, visual }) => [tick, visual]),
@@ -120,7 +121,7 @@ test('FX timeline tracks a released shot separately from its contact and silence
 });
 
 test('FX timeline retains the control handoff and damage ticks for periodic attacks', async () => {
-  const freeze = (await measureFxSkills('froze', false, 3))[3];
+  const freeze = (await measureFxSkills('froze', false, 3, raidFxArena))[3];
   assert.deepEqual(
     freeze.timing.conditions.filter(({ effect }) => effect === 'stun' || effect === 'slow'),
     [
@@ -129,7 +130,7 @@ test('FX timeline retains the control handoff and damage ticks for periodic atta
       { side: 'target', effect: 'slow', from: 36, until: 96 },
     ],
   );
-  const poison = (await measureFxSkills('kali', false, 3))[1];
+  const poison = (await measureFxSkills('kali', false, 3, raidFxArena))[1];
   assert.deepEqual(
     poison.timing.contacts.map(({ tick }) => tick),
     [43, 73, 103],

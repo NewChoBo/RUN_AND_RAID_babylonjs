@@ -16,7 +16,6 @@ const shared = {
   // The routes open each mode's screens themselves. A mode registry takes these away.
   app: { raid: 8, survivors: 1, 'third-person': 1 },
   'content/locales': { raid: 2 },
-  'features/shop': { raid: 2 },
 };
 
 /** Folders of a game layer that every mode uses, or that belong to the application. */

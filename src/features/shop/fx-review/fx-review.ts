@@ -26,6 +26,7 @@ import {
 } from './fx-evidence.ts';
 import { renderAimAudit, renderBasicEvidence } from './fx-audit-panel.ts';
 import { renderFxMeasurements } from './fx-measurements-panel.ts';
+import type { LoadFxArena } from './fx-arena.ts';
 import { mountFxLab } from './fx-lab.ts';
 import './fx-review.css';
 
@@ -153,7 +154,7 @@ const originalAudioPhases: Partial<Record<string, readonly AudioPhase[]>> = orig
 const hasShieldMode = (subject: string) => !!officialGuides[subject as Hero]?.shieldMode;
 const originalCount = (hero: Hero, shield = false) =>
   slots.filter(([key]) => scenes[sceneId(hero, key, shield)]).length;
-export function mountFxReview(panel: HTMLElement) {
+export function mountFxReview(panel: HTMLElement, loadArena: LoadFxArena) {
   const shell = element('div', panel);
   shell.className = 'shop-content fx-review';
   const heroes = element('div', shell);
@@ -394,6 +395,7 @@ export function mountFxReview(panel: HTMLElement) {
       distance: testDistance,
       guideUrl: originalGuide.href,
       onDistanceChange: (distance) => (testDistance = distance),
+      loadArena,
     });
     renderAimAudit(rows, hero, shield, originalNames);
     renderBasicEvidence(rows, hero);

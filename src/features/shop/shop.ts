@@ -9,6 +9,7 @@ import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 import { mountTabs } from '../../ui/tabs.ts';
 import { createHeroComparisonTable } from '../combat/hero-comparison-table.ts';
 import { createHeroStatSheet } from '../combat/hero-stat-sheet.ts';
+import type { LoadFxArena } from './fx-review/fx-arena.ts';
 import { shopSkillButton } from './shop-skill-button.ts';
 
 interface GalleryItem {
@@ -42,6 +43,8 @@ interface ShopCatalog {
   characterPortrait(group: string): string | undefined;
   heroId?(group: string): HeroId | undefined;
   objectiveDamageLabel?: (scale: number) => string;
+  /** The match the FX review measures skills in, lent by the mode that opens the shop. */
+  fxArena: LoadFxArena;
   skills(group: string): readonly GallerySkill[];
   animationLabel(clip: string): string;
   modelUrl(path: string): string;
@@ -284,7 +287,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
       if (tab === 'compare') void comparison.load();
       if (tab === 'fx-review' && !closeFxDialog) {
         void import('./fx-review/fx-review.ts').then(({ mountFxReview }) => {
-          closeFxDialog ??= mountFxReview(fxPanel);
+          closeFxDialog ??= mountFxReview(fxPanel, catalog.fxArena);
         });
       }
       return;

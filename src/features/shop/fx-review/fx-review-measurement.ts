@@ -2,12 +2,11 @@ import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import { loadHeroes, heroBasicReach, heroSkill } from '#game/heroes/hero-catalog.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { RAID_FRONT_Z } from '#game/raid/movement/runner-motion.ts';
-import { RaidMatch } from '#game/raid/raid-match.ts';
 import type { HealthChange, CombatantView, Skill } from '#game/combat/combat-state.ts';
 import { usesSteering } from '#game/combat/skills/skill-input.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { fxMeasurementCase } from './fx-review-cases.ts';
+import type { FxArena } from './fx-arena.ts';
 import type { FxAreaCase } from './fx-review-criteria.ts';
 
 const slots = [0, 1, 2, 3, 'basic'] as const;
@@ -37,16 +36,17 @@ export async function readFxAimKinds(hero: HeroId, shield: boolean) {
 export async function measureFxArea(
   { hero, skill, center, offsets }: FxAreaCase,
   distance: number,
+  arena: FxArena,
 ) {
   const lineup = [hero, 'theresa', 'flare', 'jade'] as const;
   await loadHeroes(lineup);
   return offsets.map((offset) => {
-    const match = new RaidMatch(lineup);
+    const match = arena.createMatch(lineup);
     const caster = match.combatants[0]!;
     const primary = match.combatants[targetSlot]!;
     const probe = match.combatants[observerSlot]!;
     for (const runner of match.combatants) Object.assign(runner, { basic: 10000 });
-    const startZ = Math.min(-5, RAID_FRONT_Z - distance - 2);
+    const startZ = Math.min(-5, arena.frontZ - distance - 2);
     Object.assign(caster, { x: 0, z: startZ });
     Object.assign(match.combatants[1]!, { x: -5, z: startZ });
     Object.assign(primary, { x: 0, z: startZ + distance });
@@ -98,11 +98,16 @@ export async function measureFxArea(
   });
 }
 
-export async function measureFxSkills(hero: HeroId, shield: boolean, distance: number) {
+export async function measureFxSkills(
+  hero: HeroId,
+  shield: boolean,
+  distance: number,
+  arena: FxArena,
+) {
   const lineup = [hero, 'theresa', 'flare', 'jade'] as const;
   await loadHeroes(lineup);
   return slots.map((skill) => {
-    const match = new RaidMatch(lineup, undefined, [], {
+    const match = arena.createMatch(lineup, {
       [targetSlot]: { hp: fromLegacyHealth(10_000) },
     });
     const player = match.combatants[0]!;
@@ -130,7 +135,7 @@ export async function measureFxSkills(hero: HeroId, shield: boolean, distance: n
       cast(0, 3, targetSlot);
       step(player.cooldowns[3]!);
     }
-    const startZ = Math.min(-5, RAID_FRONT_Z - distance - 2);
+    const startZ = Math.min(-5, arena.frontZ - distance - 2);
     Object.assign(player, { x: 0, z: startZ });
     Object.assign(match.combatants[1]!, { x: -5, z: startZ });
     Object.assign(target, { x: 0, z: startZ + distance });

@@ -7,6 +7,7 @@ import {
   impactLabels,
 } from './fx-review-criteria.ts';
 import { originalLink, sceneId, scenes, slots, type Hero } from './fx-evidence.ts';
+import type { LoadFxArena } from './fx-arena.ts';
 
 export function renderFxMeasurements(
   rows: HTMLElement,
@@ -16,12 +17,14 @@ export function renderFxMeasurements(
     distance,
     guideUrl,
     onDistanceChange,
+    loadArena,
   }: {
     hero: Hero;
     shield: boolean;
     distance: number;
     guideUrl: string;
     onDistanceChange: (distance: number) => void;
+    loadArena: LoadFxArena;
   },
 ) {
   const details = element('details', rows);
@@ -94,13 +97,16 @@ export function renderFxMeasurements(
     measure.disabled = true;
     result.textContent = '실측 중…';
     try {
-      const { measureFxSkills, measureFxArea } = await import('./fx-review-measurement.ts');
+      const [{ measureFxSkills, measureFxArea }, arena] = await Promise.all([
+        import('./fx-review-measurement.ts'),
+        loadArena(),
+      ]);
       const [data, areaTests] = await Promise.all([
-        measureFxSkills(hero, shield, distance),
+        measureFxSkills(hero, shield, distance, arena),
         Promise.all(
           areaCases.map(async (test) => ({
             ...test,
-            samples: await measureFxArea(test, distance),
+            samples: await measureFxArea(test, distance, arena),
           })),
         ),
       ]);
