@@ -432,6 +432,7 @@ export function createRaidScene(host: RaidSceneHost) {
                   invulnerable: false,
                   reducedDamage: false,
                   guarding: false,
+                  resting: false,
                 },
                 decoy.ally,
               ),

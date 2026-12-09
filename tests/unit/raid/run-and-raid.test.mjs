@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
 import { hofTurretView } from '../../../src/game/heroes/hof/hof-turret-view.ts';
 import {
@@ -947,6 +948,7 @@ test('Longshot lands separate arrows up close, slows with W and can still be hit
 });
 test('a wounded ally carries the pollen healing after running past the cast area', () => {
   const { match, send } = battle(['freesia', 'hammer', 'bastion', 'jade']);
+  withoutRegeneration(match);
   for (const runner of match.runners) runner.basic = 120;
   const ally = match.runners[1];
   assert.ok(send(0, 'move', { side: 0, brake: 1 }));
@@ -1211,6 +1213,7 @@ test('automatic basics reconsider the wagon and runners every attack, including 
 
 test('an opponent crossing just behind the runner escapes basics but can still be hit by Bolt', () => {
   const { match, send } = battle(['rend', 'abyss', 'longshot', 'jade']);
+  withoutRegeneration(match);
   const [player, , rival] = match.runners;
   // Keep the wagon outside automatic basic range throughout this crossing.
   for (const r of match.runners) r.z -= 4;
@@ -1803,6 +1806,7 @@ test('each loadout contests wagon damage per active runner when the same teams s
 
 test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent as he moves', () => {
   const { match, send } = battle('hammer');
+  withoutRegeneration(match);
   const [hammer, , first, second] = match.runners;
   for (const r of match.runners) {
     r.basic = 300;
@@ -1841,6 +1845,7 @@ test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent
 test('Hammer can end his whirlwind on E without another cast, damage pulse or cooldown change', () => {
   for (const cancelTick of [0, 14, 15, 46]) {
     const { match, send } = battle('hammer');
+    withoutRegeneration(match);
     const [hammer, , rival] = match.runners;
     for (const r of match.runners) {
       r.x = r.z = 0;

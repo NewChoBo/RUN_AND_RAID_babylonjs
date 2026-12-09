@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { attackTiming } from '../../../src/content/combat/attack-timing.ts';
+import { withoutRegeneration } from '../../support/regeneration.mjs';
 
 function practice(rank = 1) {
   const match = new RaidMatch(['froze', 'longshot', 'flare', 'hammer'], () => 16 / 9, [
@@ -9,7 +10,7 @@ function practice(rank = 1) {
   ]);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: -15, brake: 0.4, appliedBrake: 0.4, basic: 9999 });
-  return match;
+  return withoutRegeneration(match);
 }
 function advance(match, tick) {
   while (match.tick < tick) match.step();

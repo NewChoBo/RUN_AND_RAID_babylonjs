@@ -186,6 +186,8 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
   readonly runLimitX: number;
   readonly [PAWN_JUMP_BEHAVIOR]?: CombatJumpBehavior;
   trainingDummy?: true;
+  /** Regenerating at the faster rate of a combatant that has gone a while without damage. */
+  resting?: boolean;
   jetFuel?: number;
   readonly spinTicks: number;
   spin: {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
 import { hofTurretView } from '../../../src/game/heroes/hof/hof-turret-view.ts';
 import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
@@ -135,6 +136,7 @@ test('a directional finisher locks the previous unit’s position when the windu
 
 test('Theresa taps both heals at her feet and the ultimate samples moving allies once per second', () => {
   const { match, r, cast } = battle('theresa');
+  withoutRegeneration(match);
   const ally = match.runners[1];
   r.hp = ally.hp = 20;
   r.rage = 100;

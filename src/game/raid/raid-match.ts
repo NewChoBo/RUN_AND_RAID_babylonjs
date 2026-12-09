@@ -23,7 +23,7 @@ import {
   raidTicksAtRate,
 } from './raid-rules.ts';
 import { RAID_RULES_VERSION } from './raid-version.ts';
-import { heroRestRecovery } from '#content/combat/rest-recovery.ts';
+import { heroRegeneration } from '#content/combat/regeneration.ts';
 import type { RaidPing, RaidTarget, RaidView } from './raid-view.ts';
 import { createRaidRunnerRoster } from './session/raid-runner-roster.ts';
 
@@ -137,7 +137,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
       targets: RAID_TARGETS,
       training,
       // Every runner is a hero; the training dummy keeps its wounds.
-      restRecovery: () => heroRestRecovery,
+      regeneration: (runner) => heroRegeneration(runner.hero),
     });
     this.#contest = contest;
     this.#aspect = aspect;

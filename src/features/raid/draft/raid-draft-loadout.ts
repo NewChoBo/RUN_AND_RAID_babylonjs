@@ -240,12 +240,7 @@ export function createDraftLoadout(changePreference: () => void) {
       slot.append(image);
       const lines = piece.stats.map((bonus) => {
         const [stat, value] = bonusText(bonus);
-        return (
-          t('ui', stat) +
-          ' ' +
-          value +
-          (bonus[0] === 'regenPercent' ? ' ? ' + t('ui', 'draftSourceOnly') : '')
-        );
+        return t('ui', stat) + ' ' + value;
       });
       slot.title = t('ui', piece.item) + ' · ' + lines.join(', ');
       slot.setAttribute('aria-label', slot.title);

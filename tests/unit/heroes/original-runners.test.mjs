@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
 import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
 import { lightningAffinity } from '../../../src/game/heroes/jade/tuning.ts';
@@ -30,7 +31,7 @@ function advance(match, n) {
 
 test('Ignite follows its target for four one-second ticks and another skill adds one tick', () => {
   for (const extended of [false, true]) {
-    const m = arena('flare'),
+    const m = withoutRegeneration(arena('flare')),
       target = m.runners[2];
     const initial = target.hp;
     assert.ok(m.cast(0, 2, 2));
@@ -227,7 +228,7 @@ test('Holy Orb follows Alice for five pulses, healing allies and resisting contr
 });
 
 test('Alice bot prioritizes a wounded partner', () => {
-  const m = arena('alice');
+  const m = withoutRegeneration(arena('alice'));
   m.runners[1].hp = 35;
   advance(m, 32);
   driveRaidBots(

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
 import { RaidHitResolution } from '../../../src/game/raid/combat/hit-resolution.ts';
 import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
@@ -514,7 +515,7 @@ test('assist credit and the recovery flight share the same inclusive five-second
 });
 
 test('a capped knockout heal applies at the kill and its delayed number survives until the single flight arrives', () => {
-  const match = new RaidMatch(['hammer', 'jade', 'longshot', 'bastion']);
+  const match = withoutRegeneration(new RaidMatch(['hammer', 'jade', 'longshot', 'bastion']));
   const [killer, ally, victim, other] = match.runners;
   for (const runner of match.runners) Object.assign(runner, { x: 0, z: 0, basic: 999 });
   other.x = 6.5;

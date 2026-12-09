@@ -5,7 +5,7 @@ import {
   terrainSight,
   terrainSkillGeometry,
 } from '../combat/combat-terrain.ts';
-import { heroRestRecovery } from '#content/combat/rest-recovery.ts';
+import { heroRegeneration } from '#content/combat/regeneration.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
 import { createFlowField, type FlowField } from '../terrain/flow-field.ts';
 import { placementNear } from '../terrain/placement.ts';
@@ -239,8 +239,8 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       skillGeometry: () => skillGeometry,
       tickRate,
       rulesVersion: SURVIVAL_RULES_VERSION,
-      // The player's hero recovers between fights; monsters and dummies keep their wounds.
-      restRecovery: (runner) => (runner.slot === 0 ? heroRestRecovery : undefined),
+      // The player's hero regenerates; monsters and dummies keep their wounds.
+      regeneration: (runner) => (runner.slot === 0 ? heroRegeneration(runner.hero) : undefined),
       training:
         encounter === 'practice' || proving
           ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 }

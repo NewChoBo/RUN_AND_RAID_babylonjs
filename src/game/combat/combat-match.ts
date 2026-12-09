@@ -40,7 +40,7 @@ import {
   type AreaAttack,
 } from './attack-rule.ts';
 import { unitDirection, type ShotDirection } from './projectiles/projectile-contact.ts';
-import type { RestRecovery } from './rest-recovery.ts';
+import type { Regeneration } from './regeneration.ts';
 import { CAST_BUFFER_SECONDS, CAST_TIME_SECONDS, type BufferedCast } from './skills/cast-buffer.ts';
 import { projectileTargets } from './projectiles/projectile-targets.ts';
 import { Projectiles, type ProjectileLaunch } from './projectiles/projectiles.ts';
@@ -167,10 +167,10 @@ export interface CombatMatchOptions {
   ) => { height: number; radius: number } | undefined;
   readonly npcBasicAttack?: (runner: CombatantView) => NpcBasicAttack | undefined;
   /**
-   * How a combatant recovers health after going without damage, or nothing for one that does not,
-   * such as a monster. The mode decides who recovers; nobody does when absent.
+   * How a combatant regains health on its own, or nothing for one that does not, such as a
+   * monster. The mode decides who regenerates; nobody does when absent.
    */
-  readonly restRecovery?: (runner: CombatantView) => RestRecovery | undefined;
+  readonly regeneration?: (runner: CombatantView) => Regeneration | undefined;
 }
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
@@ -197,7 +197,7 @@ export class CombatMatch {
   readonly #bufferedCasts: (BufferedCast | null)[];
   /** The tick each slot's last cast recovery ends; skills pressed before it wait. */
   readonly #recoveredAt: number[];
-  readonly #restRecovery?: CombatMatchOptions['restRecovery'];
+  readonly #regeneration?: CombatMatchOptions['regeneration'];
   /** The tick each slot last took damage, shielded or not. */
   readonly #hurtAt: number[];
 
@@ -248,7 +248,7 @@ export class CombatMatch {
     training,
     npcBasicAttack,
     projectileBody,
-    restRecovery,
+    regeneration,
     skill = (runner, slot) => {
       const definition = heroDefinition(runner.hero);
       return poweredSkill(definition.skills[slot], slot, definition.powers, runner.rageLoadout);
@@ -291,7 +291,7 @@ export class CombatMatch {
       finish: () => {
         this.#finishCombatTick();
         this.#castBuffered();
-        this.#recoverAtRest();
+        this.#regenerate();
       },
     });
     this.rulesVersion = rulesVersion;
@@ -307,7 +307,7 @@ export class CombatMatch {
     this.#bufferedCasts = runners.map(() => null);
     this.#recoveredAt = runners.map(() => 0);
     this.#hurtAt = runners.map(() => 0);
-    this.#restRecovery = restRecovery;
+    this.#regeneration = regeneration;
     this.#hits = new CombatHitResolution(
       this.#contexts,
       (slot) => this.#heroes[slot]!.events,
@@ -1085,32 +1085,43 @@ export class CombatMatch {
   }
 
   /**
-   * A hero that has taken no damage for `afterSeconds` regains a share of its health once a
-   * second, quietly: no number or sound, as a hit or a heal has. A training dummy keeps its wounds.
+   * Each combatant that regenerates regains a share of its health every second, raised by its gear
+   * and by allies' auras, and multiplied once it has gone a while without damage. It rises quietly,
+   * with no number or sound; the runner's `resting` shows the faster rate. A dummy keeps its wounds.
    */
-  #recoverAtRest() {
+  #regenerate() {
     const changes = this.healthChanges;
     for (let i = changes.length - 1; i >= 0 && changes[i]!.tick === this.tick; i--) {
       const change = changes[i]!;
       if (typeof change.target === 'number' && (change.amount < 0 || (change.absorbed ?? 0) > 0))
         this.#hurtAt[change.target] = this.tick;
     }
-    if (!this.#restRecovery) return;
+    const regeneration = this.#regeneration;
+    if (!regeneration) return;
+    // Health a second: a share of the combatant's own full health, raised by its gear.
+    const own = (r: Combatant, rule: Regeneration) =>
+      ((r.stats.hp * rule.percentPerSecond) / 100) * (1 + (r.modifiers.regenPercent ?? 0) / 100);
+    const rules = this.#runners.map((r) =>
+      r.respawn || r.trainingDummy || r.slot === this.#training?.dummySlot
+        ? undefined
+        : regeneration(r),
+    );
     for (const r of this.#runners) {
-      if (
-        r.respawn ||
-        r.hp >= r.stats.hp ||
-        r.trainingDummy ||
-        r.slot === this.#training?.dummySlot
-      )
-        continue;
-      const rest = this.#restRecovery(r);
-      if (!rest) continue;
-      const rested =
-        this.tick - this.#hurtAt[r.slot]! - secondsToTicks(rest.afterSeconds, this.tickRate);
-      if (rested < 0 || rested % this.tickRate !== 0) continue;
-      const amount = Math.max(1, Math.round((r.stats.hp * rest.percentPerSecond) / 100));
-      r.hp = Math.min(r.stats.hp, r.hp + amount);
+      const rule = rules[r.slot];
+      r.resting = false;
+      if (!rule || r.hp >= r.stats.hp) continue;
+      let perSecond = own(r, rule);
+      for (const ally of this.#runners) {
+        const aura = rules[ally.slot]?.aura;
+        if (aura && ally !== r && ally.team === r.team && distance(ally, r) <= aura.radius)
+          perSecond += aura.share * own(ally, rules[ally.slot]!);
+      }
+      const quiet = this.tick - this.#hurtAt[r.slot]!;
+      r.resting = quiet >= secondsToTicks(rule.restAfterSeconds, this.tickRate);
+      // A share each whole second since the last hit, as a regeneration stat ticks.
+      if (quiet <= 0 || quiet % this.tickRate !== 0) continue;
+      if (r.resting) perSecond *= rule.restMultiplier;
+      r.hp = Math.min(r.stats.hp, r.hp + perSecond);
     }
   }
 

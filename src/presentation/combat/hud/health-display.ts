@@ -24,17 +24,25 @@ export function healthMeter(runner: CombatantView, tick: number) {
     invulnerable: alive && respawnProtected(runner, tick),
     reducedDamage: alive && runner.shield > 0,
     guarding: alive && (runner.heroView.guardUntil ?? 0) > tick,
+    /** Regenerating five times faster after going a while without damage. */
+    resting: alive && !!runner.resting,
   };
 }
 export type CombatVitals = ReturnType<typeof healthMeter>;
 
-const accentColors = { invulnerable: '#fff1b9', reducedDamage: '#f9cb73', guarding: '#d3aeff' };
+const accentColors = {
+  invulnerable: '#fff1b9',
+  reducedDamage: '#f9cb73',
+  guarding: '#d3aeff',
+  resting: '#7fe39a',
+};
 
 /** How a health bar shows these vitals: fill, division marks and coloured edges. */
 export function healthBarLook(vitals: CombatVitals, ally: boolean): BarLook {
   const bottom = [
     ...(vitals.reducedDamage ? [accentColors.reducedDamage] : []),
     ...(vitals.guarding ? [accentColors.guarding] : []),
+    ...(vitals.resting ? [accentColors.resting] : []),
   ];
   return {
     hp: vitals.hp,
