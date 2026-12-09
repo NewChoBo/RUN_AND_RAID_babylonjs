@@ -210,6 +210,8 @@ export function createRaidBattleFrames(
     lastHudTick = -1;
     countdownMs = battle.match.training ? 0 : startDelayMs;
     lastHudCall = null;
+    if (battle.match.tick > 0) hud.skipCallouts(battle.match, battle.slot);
+    else hud.resetCallouts();
     document.getElementById('overlay')!.hidden = true;
     hud.update(battle.match, null, battle.slot);
     renderCourse(0, 0, battle.match.tick > 0 ? undefined : 0);

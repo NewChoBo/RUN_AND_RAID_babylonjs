@@ -1,4 +1,6 @@
+import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import { t } from '#content/locales/locale.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import {
   teamDeathmatchSeats,
@@ -6,12 +8,15 @@ import {
   Deathmatch,
   deathmatchRoom,
 } from '#game/arena/deathmatch.ts';
+import { createKillCalloutTracker } from '#presentation/combat/hud/kill-callout.ts';
 import './arena.css';
+import '../../ui/styles/kill-callout.css';
 import { mountArenaStandings, mountArenaHistory } from './arena-standings.ts';
 import { saveArenaRecord } from '../../platform/browser/storage/arena-history.ts';
 import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
 import { joinArenaRoom, type ArenaRoomFailure } from '../../platform/photon/arena/arena-room.ts';
 import { element, uiButton } from '../../ui/elements.ts';
+import { createKillCallout } from '../../ui/kill-callout.ts';
 import type { FieldScenario } from './field-combat-mode.ts';
 import { FieldLaunchError } from './field-picker.ts';
 
@@ -216,8 +221,32 @@ export function deathmatchScenario(
               action: entry.changeHero,
             });
             board.append(back);
+            const killCallout = createKillCallout<HeroId>(parent, {
+              renderPortrait(slot, hero) {
+                const face = element('img', slot);
+                face.alt = '';
+                face.src = characterFace(hero);
+              },
+            });
+            const calloutTracker = createKillCalloutTracker();
             draw = () => {
               standings?.paint();
+              const step = calloutTracker.update(game.match, room.slot);
+              const active = step.active;
+              const victimHero = active ? game.match.combatants[active.victim]?.hero : undefined;
+              killCallout.show(
+                active && victimHero
+                  ? {
+                      id: active.id,
+                      kind: active.kind,
+                      streak: active.streak,
+                      victim: victimHero,
+                      victimName: t('raid', victimHero),
+                      leaving: active.leaving,
+                      announce: step.triggered?.id === active.id,
+                    }
+                  : null,
+              );
               saveStatus.hidden = !saveFailed;
               const count = t('teamArena', 'online', { online: room.online, total: seats.length });
               const roleName = room.host

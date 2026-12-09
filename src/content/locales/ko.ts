@@ -1025,5 +1025,13 @@ export const ko = {
     launchError: '게임 화면을 불러오지 못했습니다.',
     reload: '다시 불러오기',
     openGame: '런앤레이드 열기',
+    killCallout: '처치!',
+    doubleKillCallout: '더블 킬!',
+    tripleKillCallout: '트리플 킬!',
+    quadraKillCallout: '쿼드라 킬!',
+    multiKillCallout: '{count}연속 처치!',
+    assistCallout: '어시스트',
+    killCalloutAnnouncement: '{title} {victim}',
+    assistCalloutAnnouncement: '{title} · {victim}',
   },
 };

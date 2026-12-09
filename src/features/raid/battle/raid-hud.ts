@@ -35,6 +35,7 @@ import '../../../ui/styles/combat-numbers.css';
 import '../../combat/aim/aim-pad.css';
 import './raid-touch.css';
 import '../../../ui/styles/kill-feed.css';
+import '../../../ui/styles/kill-callout.css';
 import './raid-scoreboard.css';
 
 interface RaidActions extends AimActions {
@@ -68,6 +69,8 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const {
     update: updateScore,
     updateActivity,
+    resetCallouts,
+    skipCallouts,
     hint,
     showPerformance,
     hidePerformance,
@@ -277,13 +280,17 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       setMatchPause(false, false);
       result.hide();
       result.setRecord();
+      resetCallouts();
       stick.pad.hidden = deck.hidden = settingsButton.hidden = false;
       root.hidden = true;
     },
+    resetCallouts,
+    skipCallouts,
     setRecord: result.setRecord,
     spectate() {
       root.removeAttribute('data-training');
       root.hidden = root.inert = false;
+      resetCallouts();
       stick.pad.hidden = deck.hidden = settingsButton.hidden = true;
       showStartCountdown(0);
       hidePerformance();

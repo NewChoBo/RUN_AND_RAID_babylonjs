@@ -55,6 +55,7 @@ export function createRaidPlayback(
       viewSlot = next;
       lastHudTick = -1;
       audio.skipPast(player.match);
+      hud.skipCallouts(player.match, viewSlot);
       draw(0);
     },
   });
@@ -121,6 +122,7 @@ export function createRaidPlayback(
       lastHudTick = -1;
       audio.reset();
       audio.skipPast(player.match);
+      hud.skipCallouts(player.match, viewSlot);
       if (ended) {
         audio.music.stop();
         pause();

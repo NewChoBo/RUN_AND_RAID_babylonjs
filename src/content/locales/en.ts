@@ -1029,5 +1029,13 @@ export const en = {
     launchError: 'Could not load the game screen.',
     reload: 'Reload',
     openGame: 'Open Run & Raid',
+    killCallout: 'Kill!',
+    doubleKillCallout: 'Double Kill!',
+    tripleKillCallout: 'Triple Kill!',
+    quadraKillCallout: 'Quadra Kill!',
+    multiKillCallout: '{count}x Kill!',
+    assistCallout: 'Assist',
+    killCalloutAnnouncement: '{title} {victim}',
+    assistCalloutAnnouncement: '{title} · {victim}',
   },
 };

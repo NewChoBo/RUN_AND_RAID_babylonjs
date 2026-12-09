@@ -202,6 +202,37 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.raid-personal-score > span[data-pulse] {
+  box-shadow: inset 0 0 0 1px var(--pulse-border);
+  background: var(--pulse-bg);
+  color: var(--pulse-ink);
+}
+.raid-personal-score > span[data-pulse='kill'] {
+  --pulse-border: #ffd86b;
+  --pulse-bg: #5a4014e6;
+  --pulse-ink: #fff4b8;
+}
+.raid-personal-score > span[data-pulse='assist'] {
+  --pulse-border: #8de4e8;
+  --pulse-bg: #174347e6;
+  --pulse-ink: #d4fafc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .raid-personal-score > span[data-pulse] {
+    animation: raid-personal-stat-pulse 650ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+}
+@keyframes raid-personal-stat-pulse {
+  0% {
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
 .raid-boss-bonus {
   display: flex;
   flex: none;
@@ -258,6 +289,12 @@
   gap: 2px;
   width: min(100%, calc(100vw - 2 * (var(--gutter) + 3.6 * var(--activity-face-size) + 12px)));
   pointer-events: none;
+}
+.raid-announcements > .kill-callout {
+  position: static;
+  transform: none;
+  margin-top: clamp(2px, 0.7dvh, 6px);
+  max-width: 100%;
 }
 .raid-counter {
   max-width: 100%;

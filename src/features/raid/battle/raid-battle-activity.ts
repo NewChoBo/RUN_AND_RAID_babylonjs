@@ -3,6 +3,7 @@ import type { EliminationEvent } from '#game/combat/damage/elimination-log.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '#game/raid/raid-rules.ts';
 import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
+import { isPersonalKnockout } from '#presentation/combat/hud/kill-callout.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 import { createKillFeed, type KillFeedEntry } from '../../../ui/kill-feed.ts';
@@ -125,7 +126,7 @@ export function createRaidBattleActivity(root: HTMLElement) {
         [...recent].reverse().map((knockout) => ({
           ...raidKillEntry(view, observer.team, knockout),
           anchor: cards.get(knockout.victim)?.face,
-          announce: !shown.includes(knockout),
+          announce: !shown.includes(knockout) && !isPersonalKnockout(knockout, observer.slot),
         })),
       );
       shown = recent;

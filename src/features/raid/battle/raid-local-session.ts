@@ -91,6 +91,7 @@ export function createRaidLocalSession(
       frames.refreshHud();
       battle.currentMatch = lesson.match;
       audio.reset();
+      hud.resetCallouts();
     }
     hud.setTutorial(lesson.current);
     if (battle.phase === 'playing') canvas.inert = !lesson.controls.move;

@@ -4,10 +4,14 @@ import {
   RAID_HZ,
   ROUND_TICKS,
   WAGON_HP,
+  type RaidHero,
   type RaidView,
 } from '#game/raid/raid-match.ts';
+import { createKillCalloutTracker } from '#presentation/combat/hud/kill-callout.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
+import { createKillCallout } from '../../../ui/kill-callout.ts';
+import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createRaidBattleActivity } from './raid-battle-activity.ts';
 
 import { activeTeamCall, type RaidRunner, type Team } from '#game/raid/raid-view.ts';
@@ -117,13 +121,38 @@ export function createRaidScoreboard(root: HTMLElement) {
   const personal = element('div', blue.details);
   personal.className = 'raid-personal-score';
   personal.setAttribute('role', 'group');
-  const personalValues = (['kill', 'death', 'assist'] as const).map((icon) => {
+  const personalStats = (['kill', 'death', 'assist'] as const).map((icon) => {
     const stat = element('span', personal);
+    stat.dataset.stat = icon;
     stat.setAttribute('aria-hidden', 'true');
     stat.append(uiIcon(icon));
-    return element('span', stat);
+    return { chip: stat, value: element('span', stat) };
   });
-  const updateActivity = createRaidBattleActivity(root);
+  const pulseTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+  function clearPulses() {
+    for (const [chip, timer] of pulseTimers) {
+      clearTimeout(timer);
+      delete chip.dataset.pulse;
+    }
+    pulseTimers.clear();
+  }
+  function pulseStat(kind: 'kill' | 'assist') {
+    if (score.hidden || root.hidden || root.hasAttribute('data-training')) return;
+    const chip = personalStats[kind === 'kill' ? 0 : 2]!.chip;
+    const activeTimer = pulseTimers.get(chip);
+    if (activeTimer !== undefined) clearTimeout(activeTimer);
+    delete chip.dataset.pulse;
+    void chip.offsetWidth;
+    chip.dataset.pulse = kind;
+    pulseTimers.set(
+      chip,
+      setTimeout(() => {
+        delete chip.dataset.pulse;
+        pulseTimers.delete(chip);
+      }, 650),
+    );
+  }
+  const updateBattleActivity = createRaidBattleActivity(root);
   const announcements = element('div', score);
   announcements.className = 'raid-announcements';
   const callout = element('output', announcements);
@@ -135,6 +164,49 @@ export function createRaidScoreboard(root: HTMLElement) {
   const hint = element('output', announcements);
   hint.className = 'raid-hint';
   hint.hidden = true;
+  const killCallout = createKillCallout<RaidHero>(announcements, {
+    renderPortrait: addPickFace,
+    announcementRoot: root,
+  });
+  const calloutTracker = createKillCalloutTracker();
+  function updateCallout(view: RaidView, runner: RaidRunner, elapsedTicks = 0) {
+    const step = calloutTracker.update(view, runner.slot, elapsedTicks);
+    if (step.pulseKill) pulseStat('kill');
+    if (step.pulseAssist) pulseStat('assist');
+    const active = step.active;
+    if (!active) {
+      killCallout.show(null);
+      return;
+    }
+    const victimHero = view.combatants[active.victim]?.hero;
+    if (!victimHero) {
+      killCallout.show(null);
+      return;
+    }
+    killCallout.show({
+      id: active.id,
+      kind: active.kind,
+      streak: active.streak,
+      victim: victimHero,
+      victimName: t('raid', victimHero),
+      leaving: active.leaving,
+      announce: step.triggered?.id === active.id,
+    });
+  }
+  function updateActivity(view: RaidView, runner: RaidRunner, elapsedTicks = 0) {
+    updateBattleActivity(view, runner, elapsedTicks);
+    updateCallout(view, runner, elapsedTicks);
+  }
+  function resetCallouts() {
+    calloutTracker.reset();
+    killCallout.clear();
+    clearPulses();
+  }
+  function skipCallouts(view: RaidView, slot: number) {
+    calloutTracker.skipPast(view, slot);
+    killCallout.clear();
+    clearPulses();
+  }
   function update(view: RaidView, runner: RaidRunner) {
     updateActivity(view, runner);
     const message = teamCallMessage(view, runner.team);
@@ -149,7 +221,7 @@ export function createRaidScoreboard(root: HTMLElement) {
     const seconds = Math.ceil((ROUND_TICKS - view.tick) / RAID_HZ);
     clock.textContent = matchClock(seconds);
     const stats = [runner.kills, runner.deaths, runner.assists];
-    personalValues.forEach((value, i) => {
+    personalStats.forEach(({ value }, i) => {
       const count = String(stats[i]);
       if (value.textContent !== count) value.textContent = count;
     });
@@ -177,6 +249,8 @@ export function createRaidScoreboard(root: HTMLElement) {
   return {
     update,
     updateActivity,
+    resetCallouts,
+    skipCallouts,
     hint,
     showPerformance,
     hidePerformance: () => {
