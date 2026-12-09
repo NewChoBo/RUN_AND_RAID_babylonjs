@@ -40,7 +40,7 @@ import 수의 기준값은 [어댑터 상한 검사](../../tests/unit/engine/eng
 
 **조준 일치.** [검사](../../tests/integration/engine/engine-aim-parity.test.mjs)가 생존전·레이드 카메라와 두 화면 크기에서 커서 격자를 훑어 지면 조준점, 사거리 제한, 선택 대상을 공용 뷰포트, Three 카메라, Babylon 카메라에서 비교한다. 두 엔진의 카메라 투영 코드는 [테스트 보조 파일](../../tests/fixtures/)에만 있다.
 
-**기준 화면.** [`capture-baseline.mjs`](../../tools/engine/capture-baseline.mjs)가 빈 페이지에서 렌더러를 직접 열고, 같은 입력(정지 60틱, 이동 30틱, 스킬 네 개의 조준과 시전)을 고정 틱으로 진행하며 14개 시점을 저장한다. 생존전은 Babylon·Three·Unity Web, 레이드는 Babylon·Three다. 페이지 시계를 틱 사이에 멈추므로 같은 코드에서 다시 찍으면 화소 단위로 같다. 결과는 `output/playwright/engine-baseline/<이름>/`에 `index.html` 비교표와 함께 생기고 저장소에는 넣지 않는다.
+**기준 화면.** [`capture-baseline.mjs`](../../tools/engine/capture-baseline.mjs)가 빈 페이지에서 렌더러를 직접 열고, 같은 입력(정지 60틱, 이동 30틱, 스킬 네 개의 조준과 시전)을 고정 틱으로 진행하며 14개 시점을 저장한다. 생존전은 Babylon·Three·Unity Web, 레이드는 Babylon·Three다. 페이지 시계를 틱 사이에 멈추므로 같은 틱의 화면을 화소 단위로 비교할 수 있다. `manifest.json`에는 브라우저 버전과 장면별 백엔드, GPU 식별 정보, 드로잉 버퍼 해상도, 기기 픽셀 비율, 호스트가 요청한 그래픽 설정을 기록한다. GPU 정보의 상세도는 브라우저가 제공하는 범위에 따른다. 결과는 `output/playwright/engine-baseline/<이름>/`에 `index.html` 비교표와 함께 생기고 저장소에는 넣지 않는다.
 
 ```powershell
 npx -y -p playwright node tools/engine/capture-baseline.mjs phase1

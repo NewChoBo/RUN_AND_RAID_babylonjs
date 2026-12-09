@@ -53,8 +53,56 @@ async function launch() {
 /** Runs in the page. Opens the scripted session and keeps it for the calls that follow. */
 async function openScripted([mode, renderer]) {
   const { openScripted: open } = await import('/tools/engine/scripted-stages.js');
-  globalThis.scripted = await open(mode, renderer, globalThis.document.querySelector('canvas'));
-  return !!globalThis.scripted;
+  const { stageRenderOptions, stageViewOptions } =
+    await import('/src/platform/browser/rendering/stage-options.ts');
+  const canvas = globalThis.document.querySelector('canvas');
+  // Observe the context the stage opens. Probing with getContext ourselves could create one.
+  const getContext = canvas.getContext.bind(canvas);
+  let context;
+  let backend = null;
+  const observeContext = (name, ...args) => {
+    const opened = getContext(name, ...args);
+    if (opened) {
+      context = opened;
+      backend = name;
+    }
+    return opened;
+  };
+  canvas.getContext = observeContext;
+  try {
+    globalThis.scripted = await open(mode, renderer, canvas);
+  } finally {
+    if (canvas.getContext === observeContext) delete canvas.getContext;
+  }
+  if (!globalThis.scripted) return null;
+  let gpu = null;
+  if (context?.getParameter) {
+    const info = context.getExtension('WEBGL_debug_renderer_info');
+    gpu = {
+      vendor: context.getParameter(info?.UNMASKED_VENDOR_WEBGL ?? context.VENDOR),
+      renderer: context.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER),
+      unmasked: !!info,
+    };
+  } else if (backend === 'webgpu') {
+    const info = context.getConfiguration()?.device.adapterInfo;
+    if (info) gpu = { vendor: info.vendor, renderer: info.description || info.device };
+  }
+  return {
+    mode,
+    renderer,
+    backend,
+    gpu,
+    drawingBuffer: {
+      width: context?.drawingBufferWidth ?? canvas.width,
+      height: context?.drawingBufferHeight ?? canvas.height,
+    },
+    devicePixelRatio: globalThis.devicePixelRatio,
+    hostSettings: stageRenderOptions(
+      canvas,
+      stageViewOptions(),
+      mode === 'raid' && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    ),
+  };
 }
 
 /** Runs in the page. The colour of a screenshot at each expected marker position. */
@@ -125,6 +173,8 @@ async function capture(label, only) {
   const folder = join(outputRoot, label);
   mkdirSync(folder, { recursive: true });
   const browser = await launch();
+  const browserVersion = browser.version();
+  const environments = [];
   const shots = [];
   const skipped = [];
   const failed = [];
@@ -167,6 +217,7 @@ async function capture(label, only) {
           await page.close();
           continue;
         }
+        environments.push(opened);
         await page.clock.pauseAt(3_600_000);
         if (mode === 'conformance') {
           if (!(await captureConformance(page, renderer, folder, shots))) failed.push(name);
@@ -209,7 +260,11 @@ async function capture(label, only) {
   }
   writeFileSync(
     join(folder, 'manifest.json'),
-    JSON.stringify({ label, revision: revision(), viewport, skipped, shots }, null, 2) + '\n',
+    JSON.stringify(
+      { label, revision: revision(), browserVersion, viewport, environments, skipped, shots },
+      null,
+      2,
+    ) + '\n',
   );
   writeFileSync(join(folder, 'index.html'), contactSheet(label, shots));
   console.log(`Saved ${shots.length} frames to ${folder}`);
@@ -245,7 +300,7 @@ function contactSheet(label, shots) {
     '<style>body{margin:16px;background:#111;color:#ddd;font:14px system-ui}' +
     'table{border-collapse:collapse}th,td{padding:4px;vertical-align:top;text-align:left}' +
     'img{display:block;width:420px}small{color:#999}</style>' +
-    `<h1>Engine baseline: ${label}</h1><table>${rows.join('')}</table>\n`
+    `<h1>Engine baseline: ${label}</h1><p><a href="manifest.json">Capture settings and frame data</a></p><table>${rows.join('')}</table>\n`
   );
 }
 
