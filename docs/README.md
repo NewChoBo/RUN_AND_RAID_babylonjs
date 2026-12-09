@@ -13,7 +13,7 @@
 
 ## 원작 자료 · `original/`
 
-- [공식 가이드 대조](original/OFFICIAL-GUIDE.md), [원작 주자](original/ORIGINAL-ROSTER.md), [원작 미확인 사항](original/ORIGINAL-QUESTIONS.md), [세계관](original/WORLD.md), [원작 캐릭터 자료](original/CHARACTERS.md)
+- [공식 가이드 대조](original/OFFICIAL-GUIDE.md), [스킬별 수치 증적](original/SKILL-EVIDENCE.md), [원작 주자](original/ORIGINAL-ROSTER.md), [원작 미확인 사항](original/ORIGINAL-QUESTIONS.md), [세계관](original/WORLD.md), [원작 캐릭터 자료](original/CHARACTERS.md)
 
 ## 재현 검증 · `restoration/`
 
