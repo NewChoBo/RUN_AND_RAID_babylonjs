@@ -474,9 +474,13 @@ test('matched slots use rank-one timing, patched values and the actual borrowed 
   assert.ok(m.cast(0, 0));
   assert.equal(m.runners[0].cooldowns[0], 240);
   advance(m, 239);
-  assert.equal(m.cast(0, 0), false);
-  m.step();
+  // One tick early, the press is held and casts the tick the cooldown ends.
   assert.ok(m.cast(0, 0));
+  assert.equal(m.bufferedCast(0)?.skill, 0);
+  assert.equal(m.runners[0].cooldowns[0], 1);
+  m.step();
+  assert.equal(m.bufferedCast(0), null);
+  assert.equal(m.runners[0].cooldowns[0], 240);
 });
 
 test('Magnus spends and recovers each mode cooldown independently', () => {
@@ -488,9 +492,10 @@ test('Magnus spends and recovers each mode cooldown independently', () => {
   advance(m, 30);
   assert.ok(m.cast(0, 1));
   advance(m, 134);
-  assert.equal(m.cast(0, 3), false);
+  assert.ok(m.cast(0, 3), 'one tick early, the stance change is held');
+  assert.equal(m.bufferedCast(0)?.skill, 3);
   m.step();
-  assert.ok(m.cast(0, 3));
+  assert.equal(m.bufferedCast(0), null);
   assert.equal(r.cooldowns[1], 17 * RAID_HZ - 165);
   advance(m, 165);
   assert.ok(m.cast(0, 3));

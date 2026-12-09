@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { CAST_BUFFER_SECONDS } from '../../../src/game/combat/skills/cast-buffer.ts';
 import test from 'node:test';
 import { RaidMatch, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
 import { raidSkillIndicator } from '../../../src/features/raid/battle/raid-skill-indicator.ts';
@@ -13,6 +14,8 @@ test('the shared timer rounds up to a tenth below one second at the mode tick ra
   assert.equal(formatSkillCooldown(0, 60), '');
 });
 
+const CAST_BUFFER_TICKS = Math.round(CAST_BUFFER_SECONDS * RAID_HZ);
+
 test('a cooldown counts down through its last visible tenth and stays locked until the final tick', () => {
   const match = new RaidMatch('hammer');
   const runner = match.runners[0];
@@ -23,7 +26,8 @@ test('a cooldown counts down through its last visible tenth and stays locked unt
     assert.equal(status.ready, false);
     assert.equal(status.ticks, ticks);
     assert.equal(status.value, ticks > RAID_HZ ? '2' : String(Math.ceil(ticks / 3) / 10));
-    assert.ok(!match.cast(0, 0));
+    // Within the last quarter second a press is held instead (docs/architecture/SKILL-INPUT.md).
+    if (ticks > CAST_BUFFER_TICKS) assert.ok(!match.cast(0, 0));
     match.step();
   }
   assert.equal(raidSkillIndicator(runner, 0).value, '');
@@ -74,6 +78,9 @@ test('a knockout keeps counting cooldowns and only unlocks elapsed skills on res
   const runner = match.runners[0];
   for (const r of match.runners) r.basic = 1000;
   assert.ok(match.cast(0, 0));
+  // Whirlwind pressed during Crush's cast time would wait for it; start it after the release.
+  const crush = match.actions.at(-1);
+  while (crush.releaseTick > match.tick) match.step();
   assert.ok(match.cast(0, 2));
   runner.hp = 1;
   assert.ok(match.cast(2, 1, 0));

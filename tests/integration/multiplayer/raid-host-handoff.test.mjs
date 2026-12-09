@@ -160,6 +160,9 @@ test('host handoff preserves input and aim cursors even when an order did not ap
   successor.match.runners[slot].cooldowns[0] = 0;
   assert.ok(successor.enqueue(actor, cast(9, 4)));
   assert.deepEqual(successor.advance(1).frames, [[]]);
+  // The same skill is not cast again while the first fireball is still in the hand.
+  while (successor.match.actions.at(-1)?.releaseTick > successor.match.tick) successor.advance(1);
+  successor.match.runners[slot].cooldowns[0] = 0;
   assert.ok(successor.enqueue(actor, cast(10, 5)));
   assert.equal(successor.advance(1).frames[0].length, 1);
 });

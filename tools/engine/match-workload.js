@@ -1,5 +1,5 @@
 // Browser workloads for measure-match.mjs. Timing and profiling stay outside the game loop.
-import raidFile from '../../tests/fixtures/raid/hammer-v99.replay.json';
+import raidFile from '../../tests/fixtures/raid/hammer-v100.replay.json';
 import arenaFile from '../../tests/fixtures/arena-5v5.json';
 import { replayRoom } from '../arena/replay-room.mjs';
 import { createRaidReplayPlayer } from '#game/raid/replay/raid-replay-player.ts';

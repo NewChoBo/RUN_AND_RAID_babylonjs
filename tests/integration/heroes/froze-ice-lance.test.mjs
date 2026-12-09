@@ -39,7 +39,7 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
   target.z = 9;
   assert.ok(match.cast(0, 0, target.slot));
   assert.equal(caster.heroView.iceCrystals, 4);
-  assert.equal(caster.cooldowns[0], 15);
+  assert.equal(caster.cooldowns[0], 0, 'Ice Lance has no cooldown: crystals pace it');
   assert.equal(match.homingShots.length, 0);
   untilRelease(match);
   const shot = match.homingShots[0];
@@ -177,4 +177,70 @@ test('host and peer replay each moving Ice Lance pose and apply the same single 
     hp - raidChampionDamage(host.match.runners[target].hero, 'magic', 30, lightningAffinity),
   );
   assert.equal(peer.match.homingShots.length, 0);
+});
+
+test('a second Ice Lance pressed before the first leaves the hand is held and thrown on its release', () => {
+  const match = stage();
+  const [caster, , target] = match.runners;
+  assert.ok(match.cast(0, 0, target.slot));
+  const release = match.actions.at(-1).releaseTick;
+  assert.ok(match.cast(0, 0, target.slot), 'the early press is taken');
+  assert.equal(match.bufferedCast(0)?.skill, 0);
+  assert.equal(caster.heroView.iceCrystals, 4, 'a held press spends nothing yet');
+  untilRelease(match);
+  assert.equal(match.tick, release);
+  assert.equal(match.homingShots.length, 1, 'the first lance flies');
+  assert.equal(match.bufferedCast(0), null, 'the held press cast on the same tick');
+  assert.equal(caster.heroView.iceCrystals, 3);
+  untilRelease(match);
+  assert.equal(match.homingShots.length, 2, 'and its lance follows');
+});
+
+test('Ice Blink pressed during the throw waits for the lance instead of cancelling it', () => {
+  const match = stage();
+  const [caster, , target] = match.runners;
+  assert.ok(match.cast(0, 0, target.slot));
+  const lance = match.actions.at(-1);
+  assert.ok(match.cast(0, 1, target.slot), 'the blink is held');
+  untilRelease(match);
+  assert.equal(lance.cancelledAt, undefined, 'the lance was not cancelled');
+  assert.equal(match.homingShots.length, 1);
+  assert.equal(match.bufferedCast(0), null);
+  assert.equal(caster.heroView.iceCrystals, 2, 'lance and blink both spent');
+});
+
+test('Lance, Blink, Blink spends all five crystals in well under a second', () => {
+  const combo = stage();
+  const [froze, , rival] = combo.runners;
+  const hp = rival.hp;
+  assert.ok(combo.cast(0, 0, rival.slot));
+  untilImpact(combo);
+  combo.step();
+  assert.ok(rival.hp < hp, 'the lance lands and chills');
+  const chilled = rival.hp;
+  const start = combo.tick;
+  assert.ok(combo.cast(0, 1, rival.slot), 'first Ice Blink');
+  combo.step();
+  assert.ok(rival.hp < chilled, 'the blink bursts on the chilled rival');
+  assert.ok(combo.cast(0, 1, rival.slot), 'the second blink is pressed at once and held');
+  for (let i = 0; i < 10 && froze.heroView.iceCrystals; i++) combo.step();
+  assert.equal(froze.heroView.iceCrystals, 0, 'Lance, Blink, Blink spends exactly five crystals');
+  assert.ok(combo.tick - start <= 7, 'the second blink follows within a quarter second');
+});
+
+test('a press long before the cooldown ends is refused, and one just before it casts on time', () => {
+  const match = stage();
+  const [caster, , target] = match.runners;
+  assert.ok(match.cast(0, 1, target.slot));
+  match.step();
+  assert.equal(caster.cooldowns[1], 5);
+  assert.ok(match.cast(0, 1, target.slot), 'five ticks early is within the buffer');
+  for (let i = 0; i < 5; i++) match.step();
+  assert.equal(match.bufferedCast(0), null);
+  assert.equal(caster.cooldowns[1], 6, 'the held blink cast the moment its cooldown ended');
+  assert.equal(caster.heroView.iceCrystals, 1);
+  assert.ok(match.cast(0, 2), 'Ice Shield');
+  match.step();
+  assert.equal(match.cast(0, 2), false, 'seconds before its cooldown ends, the press is refused');
+  assert.equal(match.bufferedCast(0), null);
 });

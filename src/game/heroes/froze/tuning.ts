@@ -19,14 +19,17 @@ export const frozeTuning = {
     // The guide confirms a thrown lance. Its travel speed is a reconstruction.
     metresPerSecond: 24,
     releaseTicks: 4,
-    cooldownTicks: 15,
+    // No cooldown in the guide: crystals pace it, and a throw cannot repeat before its release.
+    cooldownTicks: 0,
     powerScale: 3,
     slowTicks: authoredCombatHz,
     slowPercent: 6,
   },
   w: {
     rangeMetres: 13,
-    cooldownTicks: 25,
+    // No cooldown in the guide. A blink moves at once, so a short gap keeps two from landing on one
+    // tick; Ice Lance, Blink, Blink still spends all five crystals in well under a second.
+    cooldownTicks: 6,
     behindTargetMetres: 0.85,
     // The May 25 patch confirms a short delay. The exact duration is unknown.
     basicRecoveryTicks: 6,

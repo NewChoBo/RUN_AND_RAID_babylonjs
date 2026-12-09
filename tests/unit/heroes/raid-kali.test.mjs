@@ -126,10 +126,11 @@ test('Dark Blades crosses moving rivals once per dash, preserves saved rage and 
   assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 36));
   assert.equal(miss.hp, HEROES.hammer.hp);
   advance(m, 77);
-  assert.equal(m.cast(0, 3, { dx: -1, dz: 0 }), false);
-  m.step();
   r.rage = 41;
-  assert.ok(m.cast(0, 3, { dx: -1, dz: 0 }));
+  assert.ok(m.cast(0, 3, { dx: -1, dz: 0 }), 'a recast pressed a tick early is held');
+  assert.equal(r.heroView.ultimateRecasts, 2);
+  m.step();
+  assert.equal(m.bufferedCast(0), null);
   assert.deepEqual([r.rage, r.heroView.ultimateRecasts], [41, 1]);
   advance(m, 90);
   assert.ok(m.cast(0, 3, { dx: 0, dz: 1 }));

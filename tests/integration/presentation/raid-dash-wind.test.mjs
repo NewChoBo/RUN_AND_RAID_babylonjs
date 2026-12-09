@@ -22,6 +22,9 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
   const match = new RaidMatch('kaiken'),
     runner = match.runners[0];
   assert.ok(match.cast(0, 0, { dx: 0.6, dz: -0.8 }));
+  // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
+  const halfMoon = match.actions.at(-1);
+  while (halfMoon.releaseTick > match.tick) match.step();
   assert.ok(match.cast(0, 2));
   draw(match, 0);
   assert.equal(scene.meshes.length, 0);

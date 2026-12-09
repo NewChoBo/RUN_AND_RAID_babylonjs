@@ -177,7 +177,8 @@ test('only a successful guard shows a hip-height sword orbit that follows Froze 
 test('spending the final crystal, passive recharge and match end are reflected immediately', (t) => {
   const { match, draw, crystals, lance } = field(t);
   for (let i = 0; i < 5; i++) {
-    match.runners[0].cooldowns[0] = 0;
+    // Each throw leaves the hand before the next: Ice Lance has no cooldown, only its release.
+    while (match.actions.at(-1)?.releaseTick > match.tick) match.step();
     assert.ok(match.cast(0, 0, 2));
     draw();
     assert.equal(crystals().length, 4 - i);

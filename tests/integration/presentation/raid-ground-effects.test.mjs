@@ -1665,6 +1665,9 @@ test('Full Moon keeps its damage boundary on the runner with either weapon effec
   const draw = createRaidEffects(scene, () => hasWeapon);
   const match = new RaidMatch('kaiken');
   assert.ok(match.cast(0, 0, { dx: 0, dz: -1 }));
+  // Full Moon pressed during Half Moon's cast time would wait for it; start it after the release.
+  const halfMoon = match.actions.at(-1);
+  while (halfMoon.releaseTick > match.tick) match.step();
   assert.ok(match.cast(0, 2));
   for (let tick = 0; tick < 4; tick++) match.step();
   assert.ok(match.cast(0, 2));
@@ -1755,32 +1758,27 @@ test('Hammer slam follows the authored downswing; a completed impact stays on it
   assert.equal(ring(), undefined);
 });
 
-test('superseding or losing a Hammer swing during wind-up suppresses its cosmetic burst', (t) => {
+test('losing a Hammer swing during wind-up suppresses its cosmetic burst', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
     draw = createRaidEffects(scene);
-  for (const interrupt of ['spin', 'leap', 'death']) {
-    const match = new RaidMatch('hammer'),
-      hammer = match.runners[0];
-    for (const r of match.runners) r.basic = 999;
-    assert.ok(match.cast(0, 0));
-    for (let i = 0; i < 6; i++) match.step();
-    if (interrupt === 'spin') assert.ok(match.cast(0, 2));
-    else if (interrupt === 'leap') assert.ok(match.cast(0, 1, { x: 0, z: 1 }));
-    else {
-      hammer.deaths = 1;
-      hammer.respawn = raidRespawnTicks(hammer.deaths);
-    }
-    while (match.tick < 12) match.step();
-    draw(match, 0.5);
-    assert.ok(
-      !scene.meshes.some(
-        (m) => (m.name === 'raid impact rim' || m.name.startsWith('ground pulse')) && m.isEnabled(),
-      ),
-      interrupt,
-    );
-  }
+  // A skill pressed during the swing's cast time waits for it instead of cancelling it
+  // (docs/architecture/SKILL-INPUT.md), so only a knockout loses the swing.
+  const match = new RaidMatch('hammer'),
+    hammer = match.runners[0];
+  for (const r of match.runners) r.basic = 999;
+  assert.ok(match.cast(0, 0));
+  for (let i = 0; i < 6; i++) match.step();
+  hammer.deaths = 1;
+  hammer.respawn = raidRespawnTicks(hammer.deaths);
+  while (match.tick < 12) match.step();
+  draw(match, 0.5);
+  assert.ok(
+    !scene.meshes.some(
+      (m) => (m.name === 'raid impact rim' || m.name.startsWith('ground pulse')) && m.isEnabled(),
+    ),
+  );
 });
 
 test('Hammer landing and melee effects appear on the authoritative impact tick', (t) => {

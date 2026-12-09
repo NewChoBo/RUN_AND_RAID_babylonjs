@@ -61,7 +61,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     const reference = current
       ? JSON.parse(
           readFileSync(
-            new URL('../../tests/fixtures/raid/hammer-v99.trace.json', import.meta.url),
+            new URL('../../tests/fixtures/raid/hammer-v100.trace.json', import.meta.url),
             'utf8',
           ),
         )

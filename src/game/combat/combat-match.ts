@@ -40,6 +40,7 @@ import {
   type AreaAttack,
 } from './attack-rule.ts';
 import { unitDirection, type ShotDirection } from './projectiles/projectile-contact.ts';
+import { CAST_BUFFER_SECONDS, CAST_TIME_SECONDS, type BufferedCast } from './skills/cast-buffer.ts';
 import { projectileTargets } from './projectiles/projectile-targets.ts';
 import { Projectiles, type ProjectileLaunch } from './projectiles/projectiles.ts';
 import {
@@ -187,6 +188,7 @@ export class CombatMatch {
   readonly #heroes: HeroRuntime[];
   readonly #contexts: (HeroCombat & TargetRead)[];
   readonly #lastAim: LastAim[];
+  readonly #bufferedCasts: (BufferedCast | null)[];
 
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
   readonly #npcBasicAttack?: CombatMatchOptions['npcBasicAttack'];
@@ -274,7 +276,10 @@ export class CombatMatch {
         this.#hits.resolve(this.tick);
         this.#recordTrainingDamage();
       },
-      finish: () => this.#finishCombatTick(),
+      finish: () => {
+        this.#finishCombatTick();
+        this.#castBuffered();
+      },
     });
     this.rulesVersion = rulesVersion;
     this.#skill = skill;
@@ -286,6 +291,7 @@ export class CombatMatch {
     );
     this.#contexts = this.#runners.map((r) => this.#combat(r));
     this.#lastAim = runners.map(() => new LastAim());
+    this.#bufferedCasts = runners.map(() => null);
     this.#hits = new CombatHitResolution(
       this.#contexts,
       (slot) => this.#heroes[slot]!.events,
@@ -293,6 +299,7 @@ export class CombatMatch {
         this.#targeted.loseTarget(slot);
         this.#timeline.cancelPendingFields(slot, this.tick);
         this.#lastAim[slot] = new LastAim();
+        this.#bufferedCasts[slot] = null;
         for (const aim of this.#lastAim) aim.forgetTarget(slot);
         const events = this.#heroes[slot]!.events;
         if (events.onKnockout) return events.onKnockout(this.#contexts[slot]!);
@@ -1003,11 +1010,64 @@ export class CombatMatch {
       runner.yaw = movementYaw;
     }
   }
+  /**
+   * Cast `skill` now, or hold it when it is pressed a moment too early: while another skill is
+   * still winding up, or just before its own cooldown ends. A held press casts at the end of the
+   * tick it becomes possible on, with its aim checked again. Returns whether the press was taken.
+   */
   cast(slot: number, skill: Skill, aim?: CombatPoint | CombatTarget | ShotDirection) {
     const r = this.#active(slot);
     if (!r || ![0, 1, 2, 3].includes(skill)) return false;
     const rule = this.#skill(r, skill);
+    const window = secondsToTicks(CAST_BUFFER_SECONDS, this.tickRate);
+    const pending = this.#timeline.pending(slot);
+    const release =
+      pending && typeof pending.cue.skill === 'number' ? (pending.cue.releaseTick ?? 0) : 0;
+    let until: number | undefined;
+    if (release > this.tick) {
+      // Wait out a cast time; cut a long charge short unless it is about to release.
+      const castTime =
+        release - pending!.cue.tick <= secondsToTicks(CAST_TIME_SECONDS, this.tickRate);
+      if (castTime || release - this.tick <= window) until = release + window;
+    } else if (!canUseCombatSkill(r, skill, rule)) until = this.tick + window;
+    if (
+      until !== undefined &&
+      canUseCombatSkill(r, skill, rule, window) &&
+      castInput(rule, r, aim)
+    ) {
+      this.#bufferedCasts[slot] = { skill, aim, until };
+      return true;
+    }
+    return this.#castNow(slot, skill, aim);
+  }
+
+  /** The press `slot` is holding until it can cast, if any. */
+  bufferedCast(slot: number): BufferedCast | null {
+    return this.#bufferedCasts[slot] ?? null;
+  }
+
+  #castBuffered() {
+    for (const [slot, held] of this.#bufferedCasts.entries()) {
+      if (!held) continue;
+      const r = this.#runners[slot]!;
+      if (this.tick > held.until || r.respawn) {
+        this.#bufferedCasts[slot] = null;
+        continue;
+      }
+      // Wait while the previous throw is still in the hand or the cooldown is running out.
+      if (this.#timeline.pending(slot) || r.cooldowns[held.skill]) continue;
+      this.#bufferedCasts[slot] = null;
+      this.#castNow(slot, held.skill, held.aim);
+    }
+  }
+
+  #castNow(slot: number, skill: Skill, aim?: CombatPoint | CombatTarget | ShotDirection) {
+    const r = this.#active(slot);
+    if (!r) return false;
+    const rule = this.#skill(r, skill);
     if (!canUseCombatSkill(r, skill, rule)) return false;
+    // A new press replaces anything still held.
+    this.#bufferedCasts[slot] = null;
     const input = castInput(rule, r, aim);
     if (!input) return false;
     if (r.spin?.cancelCue) {
@@ -1016,6 +1076,9 @@ export class CombatMatch {
       r.spin = null;
       return true;
     }
+    // A throw still in the hand is not thrown again: the second cast would cancel the first. A
+    // skill with no cooldown repeats as fast as its release, never faster.
+    if (this.#timeline.pending(slot)?.cue.skill === skill) return false;
     const c = this.#contexts[slot]!;
     const { resolved, preview } = resolveSkill(
       c,

@@ -34,7 +34,8 @@ test('four-player replay resolves drag-out from the same accepted inputs as the 
     [3, 2],
   ])
     assert.ok(host.enqueue(actor, { seq: 2, action: 'cast', payload: { skill, repeat: true } }));
-  assert.ok(peer.replay(host.advance(3)));
+  // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
+  for (let i = 0; i < 2; i++) assert.ok(peer.replay(host.advance(6)));
   assert.ok(host.match.actions.some((cue) => cue.slot === 0 && cue.skill === 1));
   assert.equal(hofTurretView(host.match.runners[2].heroView).turrets.length, 2);
   assert.ok(host.match.runners[0].barrier);
@@ -54,6 +55,9 @@ test('directional quick cast keeps a successful bearing across misses, team ping
   const { match, cast, r } = battle('kaiken');
   assert.equal(cast({ skill: 1, repeat: true }), false);
   assert.ok(cast({ skill: 0, dx: -2, dz: 1 }));
+  // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
+  const halfMoon = match.actions.at(-1);
+  while (halfMoon.releaseTick > match.tick) match.step();
   assert.ok(match.callTarget(0, 'wagon'));
   assert.equal(cast({ skill: 1, dx: 0, dz: 0 }), false);
   assert.equal(cast({ skill: 1, repeat: true, dx: 1 }), false);
@@ -117,6 +121,9 @@ test('target quick cast remembers the selected unit before impact and validates 
 test('a directional finisher locks the previous unit’s position when the windup starts', () => {
   const { match, cast, r, enemy } = battle('vallet');
   assert.ok(cast({ skill: 0, target: enemy.slot }));
+  // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
+  const round = match.actions.at(-1);
+  while (round.releaseTick > match.tick) match.step();
   enemy.x = 4;
   r.rage = 100;
   assert.ok(cast({ skill: 3, repeat: true }));

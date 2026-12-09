@@ -116,10 +116,13 @@ test('every selectable hero executes its four slots against the practice terrain
       practice.step({ ...idle, skill, target, skillTarget });
       const readyToRecast =
         slot === 3 && practice.runner.heroView.ultimateRecasts && practice.canUseSkill(slot);
+      const acted = practice.match.actions.some(
+        (action) => action.slot === 0 && action.skill === slot,
+      );
+      // A skill with no cooldown, as Froze's Ice Lance, shows its cast in the actions.
+      const noCooldown = practice.definition.skills[slot].cooldownTicks === 0;
       assert.ok(
-        practice.runner.cooldownDurations[slot] > 0 ||
-          (readyToRecast &&
-            practice.match.actions.some((action) => action.slot === 0 && action.skill === slot)),
+        practice.runner.cooldownDurations[slot] > 0 || ((readyToRecast || noCooldown) && acted),
         hero + ' ' + skill,
       );
       advance(practice, 120);
