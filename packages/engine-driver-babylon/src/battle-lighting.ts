@@ -107,7 +107,14 @@ export function createBattleLighting(
     sun.intensity = levels.sunIntensity;
     rim.intensity = levels.rimIntensity;
     rim.setEnabled(enhanced && quality !== 'low');
-    if (postProcessing && !pipeline) {
+    if (!postProcessing) return;
+    const fxaa = switches.includes('trial-fxaa') && !switches.includes('fxaa');
+    const samples =
+      caps.maxMSAASamples >= 4 && switches.includes('trial-msaa4') && !switches.includes('msaa4')
+        ? 4
+        : 1;
+    const rebuild = !pipeline || pipeline.fxaaEnabled !== fxaa || pipeline.samples !== samples;
+    if (!pipeline) {
       pipeline = new DefaultRenderingPipeline(
         'battle post-processing',
         true,
@@ -119,9 +126,14 @@ export function createBattleLighting(
       pipeline.bloomKernel = tuning.bloom.kernel;
       pipeline.bloomThreshold = tuning.bloom.threshold;
       pipeline.bloomEnabled = true;
+    }
+    pipeline.bloomWeight = levels.bloomWeight;
+    if (rebuild) {
+      // This pipeline builds manually. Apply both options before recreating its render targets.
+      pipeline.fxaaEnabled = fxaa;
+      pipeline.samples = samples;
       pipeline.prepare();
     }
-    if (pipeline) pipeline.bloomWeight = levels.bloomWeight;
   }
   return {
     sun,
