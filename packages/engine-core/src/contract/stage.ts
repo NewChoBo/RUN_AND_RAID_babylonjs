@@ -61,6 +61,8 @@ export interface EnvironmentSpec {
   /** sRGB hex. */
   readonly background: string;
   readonly lighting: LightingSpec;
+  /** Optional prefiltered radiance map for indirect diffuse and specular light. */
+  readonly probe?: { readonly url: string; readonly intensity: number };
   readonly shadow?: ShadowSpec;
   /** A frame moves the distances with `Frame.fog`. */
   readonly fog?: FogSpec;

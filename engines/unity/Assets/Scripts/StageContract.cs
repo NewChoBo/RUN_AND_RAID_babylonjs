@@ -247,6 +247,8 @@ namespace RunAndRaid.UnityHost
         {
             public string background;
             public Lighting lighting;
+            public string probeUrl;
+            public float probeIntensity;
             public Shadow shadow;
             public Fog fog;
         }

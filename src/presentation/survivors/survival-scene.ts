@@ -5,7 +5,7 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
-import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
+import { DAYLIGHT_PROBE, FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { slimeModel } from '#content/monsters/slime.ts';
 import { mapOpponentOffsets } from '#game/survivors/slime-encounter.ts';
@@ -310,6 +310,7 @@ export function survivalStageSpec(
     environment: {
       background: survivalTerrain.background,
       lighting: battleLightingSpec(FIELD_LIGHTING),
+      probe: DAYLIGHT_PROBE,
       shadow: {
         min: { x: -half, y: 0, z: -half },
         max: { x: half, y: map ? 24 : 8, z: half },

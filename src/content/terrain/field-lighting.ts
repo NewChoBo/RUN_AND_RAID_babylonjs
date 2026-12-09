@@ -1,3 +1,6 @@
+/** Locally baked from a daylight dome and a warm directional highlight. */
+export const DAYLIGHT_PROBE = { url: './assets/terrain/daylight.env', intensity: 0.35 } as const;
+
 export const FIELD_LIGHTING = {
   contrast: 1,
   saturation: 0,

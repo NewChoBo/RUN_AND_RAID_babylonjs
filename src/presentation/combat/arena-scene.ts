@@ -5,7 +5,7 @@ import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { createFieldPlayerPresentation } from '../actors/field-player-presentation.ts';
 import { LayeredPoseResolver } from '../actors/layered-pose.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
-import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
+import { DAYLIGHT_PROBE, FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { terrainStatics } from '../terrain/terrain-statics.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 import { aimGuideDraws } from './aim/aim-guide.ts';
@@ -31,6 +31,7 @@ export function arenaStageSpec(
     environment: {
       background: '#bacad6',
       lighting: battleLightingSpec(FIELD_LIGHTING),
+      probe: DAYLIGHT_PROBE,
       shadow: {
         ...shadow,
         min: { x: -game.map.sizeX / 2 - 1, y: 0, z: -game.map.sizeZ / 2 - 1 },

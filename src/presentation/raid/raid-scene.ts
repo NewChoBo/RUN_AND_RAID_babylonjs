@@ -11,6 +11,7 @@ import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { heroBodyScale, heroModelScale } from '#content/characters/catalogs/hero-scale.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
+import { DAYLIGHT_PROBE } from '#content/terrain/field-lighting.ts';
 import { raidBasicReach } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import {
@@ -154,6 +155,7 @@ export function raidStageSpec(capabilities: Pick<Capabilities, 'custom'>): Stage
     environment: {
       background: '#7db8de',
       lighting: battleLightingSpec(RAID_COURSE_LIGHTING),
+      probe: DAYLIGHT_PROBE,
       shadow: {
         min,
         max: { x: halfWidth, y: sun.shadow.sceneryHeight, z: far },

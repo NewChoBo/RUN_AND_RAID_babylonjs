@@ -221,7 +221,7 @@ export function createBabylonDriver(
             y: 10,
             z: -10,
           });
-          const look = createBattleLighting(scene, camera, environment.lighting);
+          const look = createBattleLighting(scene, camera, environment);
           const shadows =
             environment.shadow &&
             createSunShadows(look.sun, {
@@ -243,7 +243,7 @@ export function createBabylonDriver(
             shadows?.setEnabled(settings.quality === 'high', settings.strength === 'strong');
           });
           const placeStatics = addStatics(scene, spec.statics);
-          const report = await addModels(spec.models, shadows, false);
+          const [report] = await Promise.all([addModels(spec.models, shadows, false), look.ready]);
           const stageHandles: BabylonStageHandles = handles(camera, shadows);
           const context: BabylonCustomContext = {
             ...stageHandles,

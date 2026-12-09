@@ -131,7 +131,14 @@ export const wireSchema = {
   },
   // enabled: false is a stage without fog.
   Fog: { enabled: 'bool', color: 'float[]', start: 'float', end: 'float' },
-  Environment: { background: 'string', lighting: 'Lighting', shadow: 'Shadow', fog: 'Fog' },
+  Environment: {
+    background: 'string',
+    lighting: 'Lighting',
+    probeUrl: 'string',
+    probeIntensity: 'float',
+    shadow: 'Shadow',
+    fog: 'Fog',
+  },
   Alias: { name: 'string', take: 'string' },
   // ancestorsOf: '' is a mask without ancestors.
   BoneMask: {

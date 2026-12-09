@@ -1,6 +1,7 @@
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves.js';
+import { CubeTexture } from '@babylonjs/core';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
@@ -8,7 +9,7 @@ import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPi
 import type { Camera } from '@babylonjs/core/Cameras/camera.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
-import type { LightingSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { EnvironmentSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 
 /** The quality and strength a battle scene is lit and graded for. */
 export type BattleLook = Pick<RenderOptions, 'quality' | 'strength' | 'debug'>;
@@ -19,7 +20,11 @@ export type BattleLook = Pick<RenderOptions, 'quality' | 'strength' | 'debug'>;
  */
 export type WatchBattleLook = (apply: (look: BattleLook) => void) => () => void;
 
-export function createBattleLighting(scene: Scene, camera: Camera, tuning: LightingSpec) {
+export function createBattleLighting(
+  scene: Scene,
+  camera: Camera,
+  { lighting: tuning, probe }: EnvironmentSpec,
+) {
   const processing = scene.imageProcessingConfiguration;
   const curves = new ColorCurves();
   processing.colorCurves = curves;
@@ -41,9 +46,37 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Light
     (caps.textureHalfFloatRender && caps.textureHalfFloatLinearFiltering) ||
     (caps.textureFloatRender && caps.textureFloatLinearFiltering);
   let pipeline: DefaultRenderingPipeline | undefined;
+  let probeReady: Promise<void> | undefined;
+  let radiance: CubeTexture | undefined;
+  let probeEnabled = false;
+  function setProbe(enabled: boolean) {
+    if (!probe || enabled === probeEnabled) return;
+    probeEnabled = enabled;
+    if (enabled && !probeReady) {
+      probeReady = new Promise<void>((resolve) => {
+        scene.onDisposeObservable.addOnce(() => resolve());
+        const texture = new CubeTexture(probe.url, scene, {
+          prefiltered: true,
+          onLoad: () => {
+            if (!scene.isDisposed) {
+              radiance = texture;
+              texture.level = probe.intensity;
+              if (probeEnabled) scene.environmentTexture = texture;
+            }
+            resolve();
+          },
+          onError: () => resolve(),
+        });
+      });
+    }
+    scene.environmentTexture = enabled && radiance ? radiance : null;
+  }
   function setEffects({ quality, strength, debug }: BattleLook) {
     const enhanced = strength !== 'off';
     const switches = debug.split(',');
+    setProbe(
+      quality === 'high' && enhanced && switches.includes('trial-ibl') && !switches.includes('ibl'),
+    );
     const levels = tuning.levels[strength];
     const postProcessing = enhanced && quality === 'high' && supportsHdr;
     if (!postProcessing && pipeline) {
@@ -83,5 +116,11 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Light
     }
     if (pipeline) pipeline.bloomWeight = levels.bloomWeight;
   }
-  return { sun, setEffects };
+  return {
+    sun,
+    setEffects,
+    get ready() {
+      return probeReady;
+    },
+  };
 }

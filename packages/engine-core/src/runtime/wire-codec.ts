@@ -275,7 +275,7 @@ const origin = { x: 0, y: 0, z: 0 };
 
 /** Flatten a stage for a bridge. */
 export function encodeStage(spec: StageSpec): Wire<'Stage'> {
-  const { background, lighting, shadow, fog } = spec.environment;
+  const { background, lighting, probe, shadow, fog } = spec.environment;
   const grounds: Wire<'Ground'>[] = [];
   const instances: Wire<'Instances'>[] = [];
   for (const item of spec.statics) {
@@ -306,6 +306,8 @@ export function encodeStage(spec: StageSpec): Wire<'Stage'> {
     environment: {
       background,
       lighting,
+      probeUrl: probe?.url ?? '',
+      probeIntensity: probe?.intensity ?? 0,
       shadow: shadow
         ? {
             enabled: true,
@@ -391,6 +393,9 @@ export function decodeStage(wire: Wire<'Stage'>): StageSpec {
     lens: wire.lens,
     environment: {
       background: wire.environment.background,
+      ...(wire.environment.probeUrl && {
+        probe: { url: wire.environment.probeUrl, intensity: wire.environment.probeIntensity },
+      }),
       lighting: {
         fill: {
           direction: rgb(lighting.fill.direction),
