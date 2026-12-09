@@ -53,7 +53,7 @@ import { createFrozeEffects } from './heroes/froze/froze-effects.ts';
 import { createHammerThrow } from './heroes/hammer/hammer-throw.ts';
 import { createHammerImpact } from './heroes/hammer/hammer-impact.ts';
 import { createJadeOrb } from './heroes/jade/jade-orb.ts';
-import { createRestMist, createStatusEffects } from './status-effects.ts';
+import { createStatusEffects } from './status-effects.ts';
 import {
   Color3,
   Constants,
@@ -140,7 +140,6 @@ export function createCombatEffects(
   );
   const fire = createFlameMaterial(scene);
   const drawIgnition = createIgnitionFx(scene, fire, actorPosition, objectiveContact);
-  const drawRestMist = createRestMist(scene, actorPosition);
   const drawHits = createHitEffects(scene, fire, groundPointAfter);
   const drawJadeOrb = createJadeOrb(scene);
   const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);
@@ -732,7 +731,6 @@ export function createCombatEffects(
     drawAirArrows(view, subtick, roadTick, reducedMotion);
     drawSwiftDagger(view, subtick, roadTick);
     drawIgnition(view, subtick, roadTick, reducedMotion);
-    drawRestMist(view, subtick, roadTick, reducedMotion);
     drawHits(view, subtick, localTeam, reducedMotion, roadTick);
     let trapCount = 0;
     for (const { point, diameter, style } of visiblePlacedTrapLights(

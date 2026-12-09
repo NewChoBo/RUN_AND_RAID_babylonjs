@@ -270,6 +270,13 @@ export function createStatusEffects(scene: Scene) {
   const canDrawLabels = !!scene.getEngine().getRenderingCanvas();
   const sources: Partial<Record<Status, Mesh>> = {};
   const pools: StatusPool[] = [];
+  // The healing mist of a hero regenerating at the resting rate, around this frame's positions.
+  let shown: readonly CombatPoint[] = [];
+  const restMist = createRestMistSampler((runner) => shown[runner.slot]!);
+  const mistLights = {
+    mist: createFlightLights(scene, 'rest mist'),
+    mote: createFlightLights(scene, 'rest mist mote'),
+  };
   return (
     view: Pick<CombatView, 'runners' | 'tick' | 'result'>,
     positions: readonly CombatPoint[],
@@ -281,16 +288,30 @@ export function createStatusEffects(scene: Scene) {
     const now = view.tick + subtick;
     const frame = reducedMotion ? 0 : now;
     const phase = frame * 0.085;
+    const hidden = (r: CombatView['runners'][number]) =>
+      !!r.respawn ||
+      r.hp <= 0 ||
+      !!view.result ||
+      (r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > view.tick);
+    shown = positions;
+    for (const sprite of restMist(view, subtick, undefined, reducedMotion, hidden)) {
+      const { color, pattern } = restMistLook[sprite.kind];
+      const material = lightSpriteMaterial(scene, color, pattern);
+      mistLights[sprite.kind].draw(
+        sprite.x,
+        sprite.y,
+        sprite.z,
+        sprite.diameter,
+        sprite.opacity,
+        material,
+      );
+    }
+    mistLights.mist.end();
+    mistLights.mote.end();
     for (let slot = 0; slot < Math.max(pools.length, view.runners.length); slot++) {
       const r = view.runners[slot];
       const pool = (pools[slot] ??= { cues: {} });
-      if (
-        !r ||
-        r.respawn ||
-        r.hp <= 0 ||
-        view.result ||
-        (r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > view.tick)
-      ) {
+      if (!r || hidden(r)) {
         for (const kind of statuses) pool.cues[kind]?.setEnabled(false);
         pool.ground?.hide();
         pool.labels?.hide();
@@ -380,33 +401,5 @@ export function createStatusEffects(scene: Scene) {
         );
       } else pool.labels?.hide();
     }
-  };
-}
-
-/** Healing mist around every hero regenerating at the resting rate. */
-export function createRestMist(
-  scene: Scene,
-  actorPosition?: Parameters<typeof createRestMistSampler>[0],
-) {
-  const sample = createRestMistSampler(actorPosition);
-  const lights = {
-    mist: createFlightLights(scene, 'rest mist'),
-    mote: createFlightLights(scene, 'rest mist mote'),
-  };
-  return (...frame: Parameters<ReturnType<typeof createRestMistSampler>>) => {
-    for (const sprite of sample(...frame)) {
-      const { color, pattern } = restMistLook[sprite.kind];
-      const material = lightSpriteMaterial(scene, color, pattern);
-      lights[sprite.kind].draw(
-        sprite.x,
-        sprite.y,
-        sprite.z,
-        sprite.diameter,
-        sprite.opacity,
-        material,
-      );
-    }
-    lights.mist.end();
-    lights.mote.end();
   };
 }

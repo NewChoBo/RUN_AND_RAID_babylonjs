@@ -105,6 +105,8 @@ export function createRestMistSampler(actorPosition: FxActorPosition = currentAc
     subtick: number,
     roadTick = view.tick + subtick,
     reducedMotion = false,
+    // A runner the viewer cannot see now, such as a concealed rival, shows no mist.
+    hidden: (runner: CombatantView) => boolean = () => false,
   ): RestMistSprite[] => {
     const now = view.tick + subtick;
     // A replay seeking backwards starts over.
@@ -113,14 +115,14 @@ export function createRestMistSampler(actorPosition: FxActorPosition = currentAc
     const sprites: RestMistSprite[] = [];
     for (const runner of view.runners) {
       const slot = runner.slot;
-      if (runner.resting && !runner.respawn) {
+      if (runner.resting && !runner.respawn && !hidden(runner)) {
         if (began[slot] === undefined || ended[slot] !== undefined) began[slot] = view.tick;
         ended[slot] = undefined;
       } else if (began[slot] !== undefined && ended[slot] === undefined) {
         ended[slot] = runner.respawn ? -Infinity : view.tick;
       }
       const start = began[slot];
-      if (start === undefined || runner.respawn) continue;
+      if (start === undefined || runner.respawn || hidden(runner)) continue;
       const end = ended[slot];
       const sample = sampleRestMist(
         (now - start) / runner.tickRate,
