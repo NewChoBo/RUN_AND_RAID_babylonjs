@@ -5,7 +5,10 @@ import type { CombatantView } from '../combat/combat-state.ts';
 import type { FlowField } from '../terrain/flow-field.ts';
 
 /** What steering needs of a monster's body. */
-export interface MonsterBody extends Pick<MonsterKind, 'speed' | 'reach' | 'projectile'> {
+export interface MonsterBody extends Pick<
+  MonsterKind,
+  'speed' | 'reach' | 'projectile' | 'standsOff'
+> {
   /** How wide it stands, in metres. Absent for a lone monster. */
   readonly bodyRadius?: number;
 }
@@ -45,12 +48,14 @@ export function steerMonster(
   const gap = Math.hypot(dx, dz);
   const attack = monsterAttack(match, enemy.slot);
   const windingUp = attack && attack.releaseTick! > match.tick;
-  const outer = kind.reach * (kind.projectile ? 0.85 : 0.8);
+  // A shooter and a kind that stands off keep their distance; the rest come to biting reach.
+  const ranged = !!kind.projectile || !!kind.standsOff;
+  const outer = kind.reach * (ranged ? 0.85 : 0.8);
   const canAttack =
     !field ||
     (match.canSeeTarget(slot, typeof prey === 'number' ? prey : prey.targetId) &&
-      (!!kind.projectile || Math.abs(enemy.floor - player.floor) <= areaHeightReach));
-  const retreat = canAttack && !!kind.projectile && gap < kind.reach * 0.45;
+      (ranged || Math.abs(enemy.floor - player.floor) <= areaHeightReach));
+  const retreat = canAttack && ranged && gap < kind.reach * 0.45;
   const travel = !canAttack
     ? Infinity
     : retreat
