@@ -100,7 +100,12 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
       else if (draw.kind === 'disc')
         wire.discs.push({ center: draw.center, radius: draw.radius, ink: inkOut(draw.ink) });
       else if (draw.kind === 'blob')
-        wire.blobs.push({ center: draw.center, radius: draw.radius, ink: inkOut(draw.ink) });
+        wire.blobs.push({
+          center: draw.center,
+          radius: draw.radius,
+          ink: inkOut(draw.ink),
+          contact: draw.contact ?? -1,
+        });
       else if (draw.kind === 'sector')
         wire.sectors.push({
           center: draw.center,
@@ -206,7 +211,12 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
       })),
       ...wire.beams.map(({ ink, ...beam }): Draw => ({ kind: 'beam', ...beam, ink: inkIn(ink) })),
       ...wire.bars.map(barIn),
-      ...wire.blobs.map(({ ink, ...blob }): Draw => ({ kind: 'blob', ...blob, ink: inkIn(ink) })),
+      ...wire.blobs.map(({ ink, contact, ...blob }): Draw => ({
+        kind: 'blob',
+        ...blob,
+        ink: inkIn(ink),
+        ...(contact >= 0 && { contact }),
+      })),
       ...wire.customs.map(({ key, parameters }): Draw => ({
         kind: 'custom',
         key,

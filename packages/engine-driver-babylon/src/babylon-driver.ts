@@ -238,9 +238,15 @@ export function createBabylonDriver(
             scene.fogMode = Scene.FOGMODE_LINEAR;
             scene.fogColor = new Color3(...environment.fog.color);
           }
+          let contactEnabled = false;
           watchLook((settings) => {
             look.setEffects(settings);
             shadows?.setEnabled(settings.quality === 'high', settings.strength === 'strong');
+            const switches = settings.debug.split(',');
+            contactEnabled =
+              settings.strength !== 'off' &&
+              switches.includes('trial-contact') &&
+              !switches.includes('contact');
           });
           const placeStatics = addStatics(scene, spec.statics);
           const [report] = await Promise.all([addModels(spec.models, shadows, false), look.ready]);
@@ -259,7 +265,7 @@ export function createBabylonDriver(
           loaded = {
             handles: stageHandles,
             setPose,
-            pools: createDrawPools(scene, shadows),
+            pools: createDrawPools(scene, shadows, () => contactEnabled),
             placeStatics,
             shadows,
             fog: environment.fog,

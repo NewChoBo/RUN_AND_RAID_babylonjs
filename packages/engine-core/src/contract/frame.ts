@@ -153,12 +153,14 @@ export interface BarDraw {
   readonly accents?: BarAccents;
 }
 
-/** A soft ground mark under an actor. Drivers with an active shadow map skip it. */
+/** A ground mark under an actor, normally used when there is no shadow map. */
 export interface BlobDraw {
   readonly kind: 'blob';
   readonly center: Vec3;
   readonly radius: number;
   readonly ink: Ink;
+  /** Fraction of the ink opacity to use for close contact alongside a shadow map. */
+  readonly contact?: number;
 }
 
 /**

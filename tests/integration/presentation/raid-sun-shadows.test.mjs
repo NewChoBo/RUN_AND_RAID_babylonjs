@@ -11,6 +11,7 @@ import {
 import { raidSunShadowProfile } from '../../fixtures/raid-sun-shadow-profile.ts';
 import { createDrawPools } from '@run-and-raid/engine-driver-babylon/draws.ts';
 import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
+import { actorShadow } from '#presentation/combat/actor-shadow.ts';
 import { observeGraphicsSettings } from '../../../src/platform/browser/device/battle-settings.ts';
 import { createRaidWagonVisual } from '../../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
 
@@ -110,4 +111,37 @@ test('contact shade follows the actor only when the shadow map is off and the ac
   assert.deepEqual(shown()[0].position.asArray(), [4, 0.03, 5]);
   pools.finish();
   assert.equal(shown().length, 0);
+});
+
+test('the optional foot contact fades above a raised floor and relinquishes its pooled mesh', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const light = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
+  const shadows = createSunShadows(light, raidSunShadowProfile());
+  let enabled = true;
+  const pools = createDrawPools(scene, shadows, () => enabled);
+  const draw = (y) => {
+    pools.draw(
+      actorShadow({ x: 4, y, z: 2 }, 3, 0.02, 0.5, { color: '#182018', opacity: 0.5 }, 0.8),
+    );
+    pools.finish();
+    return scene.meshes.filter((mesh) => mesh.isEnabled());
+  };
+  shadows.setEnabled(true);
+  const [mesh] = draw(3);
+  assert.deepEqual(mesh.position.asArray(), [4, 3.02, 2]);
+  assert.equal(mesh.material.alpha, 0.4);
+  assert.equal(mesh.material.disableDepthWrite, true);
+  assert.equal(draw(3.25)[0], mesh);
+  assert.equal(mesh.material.alpha, 0.2);
+  assert.deepEqual(draw(4), []);
+  assert.equal(draw(3)[0], mesh);
+  enabled = false;
+  assert.deepEqual(draw(3), []);
+  enabled = true;
+  shadows.setEnabled(false);
+  const [fallback] = draw(4);
+  assert.notEqual(fallback, mesh);
+  assert.equal(fallback.material.alpha, 0.5);
 });

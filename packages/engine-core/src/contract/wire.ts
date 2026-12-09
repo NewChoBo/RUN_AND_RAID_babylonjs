@@ -58,7 +58,7 @@ export const wireSchema = {
     top: 'string',
     bottom: 'string[]',
   },
-  Blob: { center: 'Vec3', radius: 'float', ink: 'Ink' },
+  Blob: { center: 'Vec3', radius: 'float', ink: 'Ink', contact: 'float' },
   // parameters: JSON text of `CustomDraw.params`.
   Custom: { key: 'string', parameters: 'string' },
   StaticPlace: { id: 'string', offset: 'Vec3' },

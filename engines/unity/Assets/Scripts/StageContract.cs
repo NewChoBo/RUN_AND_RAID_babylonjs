@@ -134,6 +134,7 @@ namespace RunAndRaid.UnityHost
             public Vec3 center;
             public float radius;
             public Ink ink;
+            public float contact;
         }
 
         [Serializable]

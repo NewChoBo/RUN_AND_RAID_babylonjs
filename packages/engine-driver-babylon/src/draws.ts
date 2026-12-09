@@ -122,7 +122,11 @@ export function ringRatio(share: number) {
   return Math.min(1, Math.round(1e6 * thinnestRing * Math.exp(rung * ringRatioStep)) / 1e6);
 }
 
-export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
+export function createDrawPools(
+  scene: Scene,
+  shadows: SunShadows | undefined,
+  contactEnabled = () => false,
+) {
   const pools: { finish(): void }[] = [];
   const pooled = <T extends Pooled>(make: (index: number) => T) => {
     const made = pool(make);
@@ -236,11 +240,13 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
     return () => (made ??= make());
   };
   // A patterned disc is the square around its radius, shaped by the light mask.
-  const lights = lazily(() => {
+  const lightPlane = lazily(() => {
     const source = hidden(MeshBuilder.CreatePlane('light', { size: 2 }, scene));
     source.rotation.x = Math.PI / 2;
-    return shining(source, 'light');
+    return source;
   });
+  const lights = lazily(() => shining(lightPlane(), 'light'));
+  const contacts = lazily(() => shining(lightPlane(), 'foot contact'));
   const sprites = lazily(() => {
     const source = hidden(MeshBuilder.CreatePlane('sprite', { size: 1 }, scene));
     source.billboardMode = Mesh.BILLBOARDMODE_ALL;
@@ -516,8 +522,19 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
       if (item.kind === 'ring') ring(item);
       else if (item.kind === 'disc') disc(item);
       else if (item.kind === 'blob') {
-        // The shadow map already darkens the ground under an actor.
         if (!shadows?.active) disc(item);
+        else if (item.contact && item.ink.opacity && contactEnabled()) {
+          const { mesh, material } = contacts().take();
+          mesh.position.set(item.center.x, item.center.y, item.center.z);
+          mesh.scaling.set(item.radius, item.radius, 1);
+          // Paint the contact before translucent targeting and skill marks.
+          mesh.alphaIndex = -1;
+          shine(material, {
+            ...item.ink,
+            pattern: 'halo',
+            opacity: item.ink.opacity * item.contact,
+          });
+        }
       } else if (item.kind === 'sector') sector(item);
       else if (item.kind === 'polyline') polyline(item);
       else if (item.kind === 'shape') shape(item);

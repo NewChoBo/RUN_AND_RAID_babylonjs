@@ -6,6 +6,7 @@ import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core
 import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { DAYLIGHT_PROBE, FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
+import { actorShadow } from '../combat/actor-shadow.ts';
 import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { slimeModel } from '#content/monsters/slime.ts';
 import { mapOpponentOffsets } from '#game/survivors/slime-encounter.ts';
@@ -605,15 +606,17 @@ export function createSurvivalScene(
           ...(actor.opacity !== undefined && { opacity: actor.opacity }),
         });
       if (actor.shadow)
-        draws.push({
-          kind: 'blob',
-          center: { x: position.x, y: (actor.ground ?? 0) + 0.015, z: position.z },
-          radius: shadowRadius,
-          ink:
+        draws.push(
+          actorShadow(
+            position,
+            actor.ground ?? 0,
+            0.015,
+            shadowRadius,
             actor.opacity === undefined
               ? shadowInk
               : { ...shadowInk, opacity: shadowInk.opacity * actor.opacity },
-        });
+          ),
+        );
       if (actor.bar && visible && actor.vitals.hp > 0) {
         const anchor = { x: position.x, y: position.y + actor.barHeight, z: position.z };
         const { width, thickness } = actor.bar;

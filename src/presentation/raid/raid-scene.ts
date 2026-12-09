@@ -12,6 +12,7 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { heroBodyScale, heroModelScale } from '#content/characters/catalogs/hero-scale.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
 import { DAYLIGHT_PROBE } from '#content/terrain/field-lighting.ts';
+import { actorShadow } from '../combat/actor-shadow.ts';
 import { raidBasicReach } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import {
@@ -485,12 +486,7 @@ export function createRaidScene(host: RaidSceneHost) {
             thickness: raidRunnerGroundRing.bandWidth,
             ink: local ? ringInk.local : ally ? ringInk.ally : ringInk.rival,
           });
-        draws.push({
-          kind: 'blob',
-          center: { x: position.x, y: 0.032, z: position.z },
-          radius: shadowRadius,
-          ink: shadowInk,
-        });
+        draws.push(actorShadow(position, 0, 0.032, shadowRadius, shadowInk, opacity));
         if (vitals.hp > 0) {
           const anchor = { x: position.x, y: position.y + heights.bar, z: position.z };
           draws.push({
