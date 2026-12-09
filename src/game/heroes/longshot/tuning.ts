@@ -25,6 +25,8 @@ export const arrowRain = {
   range: 13,
   radius: 3,
   pulses: 4,
+  // The first hit lands with the first arrows, then one every half second (guide 5735).
+  firstPulseTicks: 8,
   intervalTicks: 15,
   powerScale: 2,
   objectiveDamageScale: 0.5,

@@ -140,6 +140,8 @@ export interface CombatAction {
   readonly aimKind?: SkillAimKind;
   readonly attackKind?: SkillAttack['kind'];
   readonly fieldPulse?: number;
+  /** Ticks from the cast (or the field's impact) to its first pulse. */
+  readonly fieldFirstPulse?: number;
   readonly sound: CombatSoundCue;
   readonly facing?: number;
   readonly fieldTicks?: number;

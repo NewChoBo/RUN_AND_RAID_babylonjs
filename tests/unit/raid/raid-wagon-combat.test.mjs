@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
 import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, raidRoadTravel } from '../../../src/game/raid/raid-match.ts';
 import { distance, RAID_HZ } from '../../../src/game/raid/raid-rules.ts';
@@ -43,8 +44,8 @@ test('a ground cast can clip the body, while a just-clear circle misses it', () 
   assert.ok(distance(center, near) > radius);
   assert.equal(match.previewSkill(0, 1, { ...near, x: near.x - 0.02 }).count, 0);
   assert.equal(match.previewSkill(0, 1, near).count, 1);
-  // The selected road patch advances during the first half-second of rain.
-  const windup = match.tickRate / 2;
+  // The selected road patch advances until the first arrows land.
+  const windup = arrowRain.firstPulseTicks;
   const lead = raidRoadTravel(windup);
   assert.ok(match.cast(0, 1, { ...near, z: near.z + lead }));
   for (let tick = 1; tick < windup; tick++) match.step();

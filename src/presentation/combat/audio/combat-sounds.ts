@@ -242,8 +242,9 @@ export function createCombatSounds(tickRate: number, random: () => number) {
       const motion = typeof action.motionImpact === 'object' ? action.motionImpact.tick : undefined;
       stage('impact', action.fieldImpactTick ?? motion);
       if (action.fieldPulse && action.fieldTicks) {
-        for (let k = 1; k * action.fieldPulse <= action.fieldTicks; k++) {
-          if (due(`pulse${k}`, action.tick + k * action.fieldPulse))
+        const first = action.fieldFirstPulse ?? action.fieldPulse;
+        for (let k = 1; first + (k - 1) * action.fieldPulse <= action.fieldTicks; k++) {
+          if (due(`pulse${k}`, action.tick + first + (k - 1) * action.fieldPulse))
             play(sounds!.pulse, level * 0.55, pitch);
         }
         stage('end', action.tick + action.fieldTicks);

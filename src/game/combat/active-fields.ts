@@ -84,14 +84,15 @@ export class ActiveFields<Skill, Target, Participant extends FieldParticipant<Sk
     this.#active = this.#active.filter((field) => {
       const age = tick - field.started;
       const { intervalTicks, count, effect, attraction } = field.pulse;
-      const finalAge = intervalTicks * count;
+      const firstTicks = field.pulse.firstTicks ?? intervalTicks;
+      const finalAge = firstTicks + intervalTicks * (count - 1);
       const combat = participants[field.caster]!;
       if (age <= 0 || age > finalAge || combat.self.respawn) return age < finalAge;
       const pullInterval = attraction
         ? Math.max(1, secondsToTicks(attraction.intervalSeconds, combat.tickRate))
         : 0;
       const pull = attraction && age % pullInterval === 0;
-      const pulse = age % intervalTicks === 0;
+      const pulse = age >= firstTicks && (age - firstTicks) % intervalTicks === 0;
       if (pull || pulse) {
         const center = this.#groundPointAfter(field.origin, age);
         if (pulse && effect.kind === 'healAllies') {

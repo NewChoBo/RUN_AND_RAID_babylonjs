@@ -1,3 +1,5 @@
+import { arrowRain } from '#game/heroes/longshot/tuning.ts';
+import { authoredCombatHz } from '#game/session/tick-time.ts';
 import type { HeroFxProfile } from './types.ts';
 
 const arrowColors = {
@@ -109,7 +111,8 @@ export const longshotFx = {
         layouts: 12,
         maxRadiusFraction: 0.97,
         angle: 0.22,
-        firstLandingSeconds: 0.28,
+        // The first arrows land with the first hit.
+        firstLandingSeconds: arrowRain.firstPulseTicks / authoredCombatHz,
         lastLandingLeadSeconds: 0.035,
         flightSeconds: [0.2, 1 / 3],
         lingerSeconds: [0.065, 0.165],

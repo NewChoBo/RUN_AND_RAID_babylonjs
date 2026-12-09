@@ -104,6 +104,8 @@ export type FieldEffect =
   | { readonly kind: 'healAllies'; readonly powerScale: number };
 export interface FieldPulse {
   readonly intervalTicks: number;
+  /** Ticks from placement to the first pulse, when it comes sooner than one interval. */
+  readonly firstTicks?: number;
   readonly count: number;
   readonly effect: FieldEffect;
   readonly attraction?: {

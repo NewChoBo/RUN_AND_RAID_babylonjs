@@ -656,6 +656,9 @@ export class CombatMatch {
             : {
                 ...pulse,
                 intervalTicks: authoredTicksAtRate(pulse.intervalTicks, this.tickRate),
+                ...(pulse.firstTicks !== undefined && {
+                  firstTicks: authoredTicksAtRate(pulse.firstTicks, this.tickRate),
+                }),
               },
           attackArea(this.#skill(r, skill).attack)?.reach,
         ),

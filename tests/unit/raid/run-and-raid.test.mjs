@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
+import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
+import { longshotFx } from '../../../src/content/combat/hero-fx/longshot.ts';
+import { authoredCombatHz } from '../../../src/game/session/tick-time.ts';
 import { hofTurretView } from '../../../src/game/heroes/hof/hof-turret-view.ts';
 import {
   RaidMatch,
@@ -771,12 +774,35 @@ test('the moving wagon takes one half-damage arrow rain pulse before the field f
   advance(match, 12);
   const before = match.damage[0];
   assert.ok(send(0, 'cast', { skill: 1, ...WAGON }));
-  advance(match, 14);
+  advance(match, arrowRain.firstPulseTicks - 1);
   assert.equal(match.damage[0] - before, 0);
   match.step();
   assert.equal(match.damage[0] - before, 8);
   advance(match, 45);
   assert.equal(match.damage[0] - before, 8);
+});
+test('arrow rain strikes a running rival as its first arrows land, not after it has run clear', () => {
+  const { match, send } = battle(['longshot', 'jade', 'hammer', 'abyss']);
+  const [archer, , rival] = match.runners;
+  for (const r of match.runners) r.basic = 9999;
+  advance(match, 40);
+  Object.assign(archer, { x: 0, z: RAID_FRONT_Z - 8 });
+  Object.assign(rival, { x: 0, z: RAID_FRONT_Z - 2 });
+  assert.ok(send(0, 'cast', { skill: 1, x: rival.x, z: rival.z }));
+  const cast = match.tick;
+  advance(match, 30);
+  const hits = match.healthChanges.filter(
+    (hit) => hit.from === archer.slot && hit.target === rival.slot && hit.skill === 1,
+  );
+  assert.deepEqual(
+    hits.map((hit) => hit.tick - cast),
+    [arrowRain.firstPulseTicks],
+  );
+  assert.equal(
+    longshotFx.skills.w.arrowRain.firstLandingSeconds * authoredCombatHz,
+    arrowRain.firstPulseTicks,
+    'the first arrows land on the first hit',
+  );
 });
 test('Hammer Q and Rildin Q scale wagon damage without scaling nearby runner damage', () => {
   for (const [hero, raw, wagonDamage] of [
@@ -809,7 +835,11 @@ test('running into arrow rain or a dark vortex triggers a later pulse at the pla
     assert.ok(send(0, 'cast', { skill: 1, x: rival.x, z: 9 }));
     // The caster brakes and changes lanes after release. The rival keeps running straight.
     assert.ok(send(0, 'move', { side: -1, brake: 1 }));
-    advance(match, 29);
+    // The first pulse after the rival reaches the field: Distortion's only one at a second, or
+    // the third arrow rain pulse.
+    const pulse =
+      hero === 'longshot' ? arrowRain.firstPulseTicks + 2 * arrowRain.intervalTicks : 30;
+    advance(match, pulse - 1);
     assert.equal(rival.hp, hp);
     assert.equal(rival.slowed, 0);
     match.step();
@@ -935,7 +965,7 @@ test('Longshot lands separate arrows up close, slows with W and can still be hit
   );
   // The road carries the field back while the rival runs on, so aim where they meet.
   assert.ok(match.cast(0, 1, { x: rival.x, z: rival.z + 4 }));
-  advance(match, 14);
+  advance(match, arrowRain.firstPulseTicks - 1);
   assert.equal(rival.slowed, 0);
   match.step();
   assert.ok(rival.slowed > 0);

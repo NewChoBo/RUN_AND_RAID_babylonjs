@@ -358,7 +358,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     // Put a damaging field on the road the wagon will occupy at its first pulse.
     const lead =
       attack.kind === 'field' && attack.pulse?.effect.kind === 'damageEnemies'
-        ? attack.pulse.intervalTicks
+        ? (attack.pulse.firstTicks ?? attack.pulse.intervalTicks)
         : 0;
     const ahead = raidRoadTravel(lead);
     const aim = target ?? {

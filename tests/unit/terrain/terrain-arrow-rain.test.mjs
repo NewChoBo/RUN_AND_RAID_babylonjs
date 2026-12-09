@@ -1,5 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
+import { arrowRain } from '#game/heroes/longshot/tuning.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
@@ -40,9 +41,11 @@ test('arrow rain previews and hits both sides of a ledge on its four pulses, inc
   assert.ok(p.match.cast(0, 1, center));
   const ticks = [[], [], []];
   const started = p.tick,
-    rate = p.tickRate;
+    rate = p.tickRate,
+    second = arrowRain.firstPulseTicks + arrowRain.intervalTicks;
   for (let i = 1; i <= 2.5 * rate; i++) {
-    if (i === Math.round(rate / 2) - 3) p.match.jump(low.slot);
+    // Jump just before the second pulse, so it lands on a body in the air.
+    if (i === second - 3) p.match.jump(low.slot);
     if (i === rate + 1) Object.assign(outside, { x: -2.5 });
     p.step(idle);
     for (const [j, r] of [high, low, outside].entries()) {
@@ -51,7 +54,7 @@ test('arrow rain previews and hits both sides of a ledge on its four pulses, inc
       )
         ticks[j].push((p.tick - started) / rate);
     }
-    if (i === rate / 2) {
+    if (i === second) {
       assert.ok(feetHeight(low) > 1.2);
       const effects = combatAccentDraws({
         view: p.combatView,
@@ -70,9 +73,8 @@ test('arrow rain previews and hits both sides of a ledge on its four pulses, inc
       );
     }
   }
-  assert.deepEqual(ticks, [
-    [0.5, 1, 1.5, 2],
-    [0.5, 1, 1.5, 2],
-    [1.5, 2],
-  ]);
+  const pulses = [0, 1, 2, 3].map(
+    (k) => (arrowRain.firstPulseTicks + k * arrowRain.intervalTicks) / rate,
+  );
+  assert.deepEqual(ticks, [pulses, pulses, pulses.slice(2)]);
 });

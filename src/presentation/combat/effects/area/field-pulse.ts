@@ -20,7 +20,8 @@ export function sampleFieldPulseWaves(
   if (!style || !interval || !radius || !cue.fieldTicks) return [];
   const start = cue.fieldImpactTick ?? cue.tick;
   const waves = [];
-  for (let pulse = start + interval; pulse <= start + cue.fieldTicks; pulse += interval) {
+  const first = cue.fieldFirstPulse ?? interval;
+  for (let pulse = start + first; pulse <= start + cue.fieldTicks; pulse += interval) {
     if (pulse >= (cue.cancelledAt ?? Infinity)) break;
     const age = ((now - pulse) * authoredCombatHz) / tickRate;
     if (age < 0 || age >= style.lifeTicks) continue;

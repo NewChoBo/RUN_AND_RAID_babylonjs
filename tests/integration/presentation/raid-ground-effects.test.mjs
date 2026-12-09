@@ -1,6 +1,7 @@
 import { frozeTuning } from '../../../src/game/heroes/froze/tuning.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
 import { burstLeadTicks } from '#content/combat/hero-fx/types.ts';
@@ -1246,7 +1247,7 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   assert.ok(match.cast(0, 1, point));
   const radius = match.skillRange(0, 1).radius;
   const { fieldTicks } = match.actions.at(-1);
-  assert.equal(fieldTicks, 60);
+  assert.equal(fieldTicks, arrowRain.firstPulseTicks + 3 * arrowRain.intervalTicks);
   draw(match, 0);
   const shots = scene.meshes.filter((m) => m.name === 'raid flying arrow' && m.isEnabled());
   assert.equal(shots.length, 7);
@@ -1359,7 +1360,9 @@ test('Arrow Rain first damages on landing and pulses four times in the same foot
   }
   assert.deepEqual(
     ticks,
-    [0.5, 1, 1.5, 2].map((seconds) => seconds * inside.tickRate),
+    [0, 1, 2, 3]
+      .map((k) => arrowRain.firstPulseTicks + k * arrowRain.intervalTicks)
+      .map((ticks) => (ticks * inside.tickRate) / 30),
   );
 });
 

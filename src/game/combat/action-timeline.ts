@@ -183,6 +183,10 @@ export class CombatActionTimeline {
       attack?.kind === 'field' && attack.pulse
         ? attackFrameTicks(attack.pulse.intervalTicks, combat.tickRate)
         : undefined;
+    const fieldFirstPulse =
+      attack?.kind === 'field' && attack.pulse?.firstTicks !== undefined
+        ? attackFrameTicks(attack.pulse.firstTicks, combat.tickRate)
+        : fieldPulse;
     const castArea = attack?.kind === 'area' && attack.on === 'cast';
     const area =
       attack &&
@@ -224,7 +228,8 @@ export class CombatActionTimeline {
         attack.pulse &&
         fieldPulse !== undefined && {
           fieldPulse,
-          fieldTicks: fieldPulse * attack.pulse.count,
+          fieldFirstPulse,
+          fieldTicks: fieldFirstPulse! + fieldPulse * (attack.pulse.count - 1),
         }),
       ...(attack?.kind === 'field' &&
         attack.pulse?.effect.kind === 'damageEnemies' &&

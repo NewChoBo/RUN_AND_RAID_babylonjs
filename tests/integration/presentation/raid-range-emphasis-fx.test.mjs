@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
@@ -202,7 +203,9 @@ test('Longshot W rings each damage pulse at 3 m and every renderer shares the ra
         if (!pulses.includes(wave.pulseTick)) pulses.push(wave.pulseTick);
     assert.deepEqual(
       pulses,
-      [15, 30, 45, 60].map((k) => cue.tick + k),
+      [0, 1, 2, 3]
+        .map((k) => arrowRain.firstPulseTicks + k * arrowRain.intervalTicks)
+        .map((k) => cue.tick + k),
     );
     assert.deepEqual(
       hits.map((h) => h.tick),

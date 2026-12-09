@@ -27,6 +27,7 @@ export const longshotSkills = {
       area: { kind: 'circle', radius: arrowRain.radius, reach: 'sky' },
       pulse: {
         intervalTicks: arrowRain.intervalTicks,
+        firstTicks: arrowRain.firstPulseTicks,
         count: arrowRain.pulses,
         effect: { kind: 'damageEnemies', hit: arrowRainHit },
       },
