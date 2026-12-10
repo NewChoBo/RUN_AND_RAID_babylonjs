@@ -189,6 +189,9 @@
         onchange={(event) => void changeRenderer(event.currentTarget.value)}
       >
         <option value="babylon" disabled={!rendererAllowed('babylon')}>Babylon.js</option>
+        <option value="babylon-lite" disabled={!rendererAllowed('babylon-lite')}>
+          Babylon Lite (WebGPU)
+        </option>
         <option value="three" disabled={!rendererAllowed('three')}>Three.js</option>
         <option value="unity" disabled={!rendererAllowed('unity')}>Unity</option>
         <option value="unreal" disabled>Unreal Engine</option>

@@ -42,6 +42,7 @@ const sharedFolders = {
     'assets',
     'audio',
     'babylon',
+    'babylon-lite',
     'device',
     'navigation',
     'performance',

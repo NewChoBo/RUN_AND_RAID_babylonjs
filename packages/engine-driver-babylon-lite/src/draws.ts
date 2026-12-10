@@ -1,0 +1,416 @@
+import {
+  addToScene,
+  createDynamicTexture,
+  createMeshFromData,
+  createStandardMaterial,
+  createTexture2DFromPixels,
+  markMaterialUboDirty,
+  setMeshVisible,
+  setStandardOpacityTexture,
+  updateDynamicTexture,
+  updateMeshGeometryCapacity,
+  type EngineContext,
+  type Mesh,
+  type SceneContext,
+  type StandardMaterialProps,
+  type Texture2D,
+} from '@babylonjs/lite';
+import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
+import type {
+  BarDraw,
+  BeamDraw,
+  CustomDraw,
+  Draw,
+  Ink,
+  PolylineDraw,
+  RingDraw,
+  SectorDraw,
+  Shape,
+  ShapeDraw,
+  SpriteDraw,
+} from '@run-and-raid/engine-core/contract/frame.ts';
+import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import {
+  createLightMaskPixels,
+  lightRoughnessLevel,
+} from '@run-and-raid/engine-core/runtime/light-mask.ts';
+import { srgbRgb } from './colors.ts';
+import { meterParts } from './meter.ts';
+import {
+  groundSquare,
+  groundTriangles,
+  screenSquare,
+  shapeArrays,
+  type MeshArrays,
+} from './geometry.ts';
+import { setUpTo, setYawPitchRoll } from './rotation.ts';
+
+const ringSegments = 64;
+const discSegments = 48;
+const sectorSegments = 32;
+/** Lite has no line primitive in this driver: a hairline is a ribbon this wide. */
+const hairline = 0.04;
+/** Lite has no rim shader here: a shell shows as a faint flat surface. */
+const shellOpacity = 0.35;
+
+interface Item {
+  readonly mesh: Mesh;
+  readonly material: StandardMaterialProps;
+  shown: boolean;
+  /** Unlit but drawn in the opaque pass: it ignores the ink's opacity. */
+  readonly opaque: boolean;
+  /** What the geometry was last built for, so an unchanged ring keeps its buffers. */
+  built?: string;
+  /** The ink last painted, so an unchanged colour skips the upload. */
+  painted?: string;
+}
+
+const shapeNames: readonly Shape[] = ['box', 'sphere', 'cylinder', 'cone', 'dome', 'octahedron'];
+
+/**
+ * Pools for every drawing primitive of the contract. Ground marks, sprites and beams are unlit;
+ * lit shapes take the stage lights. Every pool makes its first mesh before the scene registers,
+ * so Lite builds the pipeline of each material it will need.
+ */
+export function createDrawPools(engine: EngineContext, scene: SceneContext, document: Document) {
+  function material(lit: boolean, texture?: Texture2D, opaque = false) {
+    const made = createStandardMaterial();
+    made.backFaceCulling = false;
+    made.specularColor = [0, 0, 0];
+    if (!lit) made.disableLighting = true;
+    made.alpha = lit || opaque ? 1 : 0.999;
+    if (texture) setStandardOpacityTexture(made, texture);
+    return made;
+  }
+
+  /** An opaque unlit pool writes depth, so its quads keep their order without sorting. */
+  function pool(make: () => MeshArrays, lit = false, texture?: Texture2D, opaque = false) {
+    const items: Item[] = [];
+    let used = 0;
+    function create() {
+      const { positions, normals, indices, uvs } = make();
+      const mesh = createMeshFromData(engine, 'draw', positions, normals, indices, uvs);
+      const item: Item = { mesh, material: material(lit, texture, opaque), shown: true, opaque };
+      mesh.material = item.material;
+      addToScene(scene, mesh);
+      items.push(item);
+      return item;
+    }
+    // The seed stays hidden until a frame takes it.
+    const seed = create();
+    setMeshVisible(seed.mesh, false);
+    seed.shown = false;
+    return {
+      take() {
+        const item = items[used] ?? create();
+        used++;
+        if (!item.shown) {
+          setMeshVisible(item.mesh, true);
+          item.shown = true;
+        }
+        return item;
+      },
+      finish() {
+        for (let index = used; index < items.length; index++) {
+          const item = items[index]!;
+          if (!item.shown) continue;
+          setMeshVisible(item.mesh, false);
+          item.shown = false;
+        }
+        used = 0;
+      },
+    };
+  }
+  type Pool = ReturnType<typeof pool>;
+
+  /** Unlit inks paint the emissive colour, lit shapes the diffuse one. */
+  function paint(item: Item, ink: Pick<Ink, 'color' | 'opacity'>, scale = 1) {
+    // Unlit inks stay in the blended pass; lit shapes are opaque until they fade.
+    const alpha = item.opaque
+      ? 1
+      : Math.min(item.material.disableLighting ? 0.999 : 1, ink.opacity * scale);
+    const key = ink.color + alpha;
+    if (item.painted === key) return;
+    item.painted = key;
+    const color = srgbRgb(ink.color);
+    // Lite's unlit colour is emissive times diffuse, so diffuse stays white there.
+    if (item.material.disableLighting) item.material.emissiveColor = color;
+    else item.material.diffuseColor = color;
+    item.material.alpha = alpha;
+    markMaterialUboDirty(item.material);
+  }
+
+  function reshape(item: Item, key: string, arrays: () => MeshArrays) {
+    if (item.built === key) return;
+    item.built = key;
+    const { positions, normals, indices, uvs } = arrays();
+    updateMeshGeometryCapacity(engine, item.mesh, positions, normals, indices, uvs);
+  }
+
+  const disc = () => {
+    const points: number[] = [];
+    for (let segment = 0; segment < discSegments; segment++) {
+      const a = (segment / discSegments) * 2 * Math.PI;
+      const b = ((segment + 1) / discSegments) * 2 * Math.PI;
+      points.push(0, 0, 0, Math.sin(a), 0, Math.cos(a), Math.sin(b), 0, Math.cos(b));
+    }
+    return groundTriangles(points);
+  };
+  const ringArrays = (inner: number, outer: number) => {
+    const points: number[] = [];
+    for (let segment = 0; segment < ringSegments; segment++) {
+      const corners = [segment, segment + 1].flatMap((step) => {
+        const angle = (step / ringSegments) * 2 * Math.PI;
+        const [x, z] = [Math.sin(angle), Math.cos(angle)];
+        return [
+          [x * inner, 0, z * inner],
+          [x * outer, 0, z * outer],
+        ];
+      });
+      const [a, b, c, d] = corners as [number[], number[], number[], number[]];
+      points.push(...a, ...b, ...c, ...b, ...d, ...c);
+    }
+    return groundTriangles(points);
+  };
+
+  const rings = pool(() => ringArrays(0.98, 1));
+  const discs = pool(disc);
+  const sectors = pool(() => groundTriangles([0, 0, 0, 0, 0, 1, 1, 0, 1]));
+  const ribbons = pool(() => groundTriangles([0, 0, 0, 0, 0, 1, 1, 0, 1]));
+  const sprites = pool(screenSquare);
+  const beams = pool(() => shapeArrays('cylinder'));
+  const perShape = (lit: boolean) =>
+    Object.fromEntries(
+      shapeNames.map((shape) => [shape, pool(() => shapeArrays(shape), lit)]),
+    ) as Record<Shape, Pool>;
+  const shapes = perShape(true);
+  const flatShapes = perShape(false);
+
+  // Light masks shape a disc or a sprite through the opacity of their own pool.
+  const masked = new Map<string, { ground: Pool; screen: Pool }>();
+  function maskPools(pattern: LightPattern, roughness = 0) {
+    const key = pattern + '/' + lightRoughnessLevel(roughness);
+    let made = masked.get(key);
+    if (!made) {
+      const { size, pixels } = createLightMaskPixels(pattern, roughness);
+      const texture = createTexture2DFromPixels(engine, pixels, size, size);
+      made = {
+        ground: pool(groundSquare, false, texture),
+        screen: pool(screenSquare, false, texture),
+      };
+      masked.set(key, made);
+    }
+    return made;
+  }
+
+  const softCanvas = document.createElement('canvas');
+  softCanvas.width = softCanvas.height = 32;
+  const softPaint = softCanvas.getContext('2d')!;
+  const gradient = softPaint.createRadialGradient(16, 16, 3, 16, 16, 16);
+  gradient.addColorStop(0, '#fff');
+  gradient.addColorStop(1, '#fff0');
+  softPaint.fillStyle = gradient;
+  softPaint.fillRect(0, 0, 32, 32);
+  const soft = createDynamicTexture(engine, 32, 32);
+  updateDynamicTexture(engine, soft, softCanvas);
+  const blobs = pool(groundSquare, false, soft);
+
+  // A health bar is a stack of flat quads, as the canvas meter paints it. Blended quads would be
+  // sorted by their centres and cover one another, so the bar is opaque and stacks by depth.
+  const barQuads = pool(screenSquare, false, undefined, true);
+  function bar(draw: BarDraw) {
+    for (const [layer, part] of meterParts(draw).entries()) {
+      const item = barQuads.take();
+      const [x0, y0, x1, y1] = part.rect;
+      faceCamera(
+        item,
+        draw.anchor,
+        draw.width * (x1 - x0),
+        draw.thickness * (y1 - y0),
+        0,
+        draw.width * ((x0 + x1) / 2 - 0.5),
+        draw.thickness * (0.5 - (y0 + y1) / 2),
+        layer,
+      );
+      paint(item, { color: part.color, opacity: part.opacity });
+    }
+  }
+
+  let camera: CameraPose = { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } };
+  /**
+   * Turn a quad to face the camera at `center`, moved `right` and `up` in the screen plane and
+   * `layer` steps toward the camera so stacked quads keep their order.
+   */
+  function faceCamera(
+    item: Item,
+    center: { x: number; y: number; z: number },
+    width: number,
+    height: number,
+    rotation: number,
+    right = 0,
+    up = 0,
+    layer = 0,
+  ) {
+    const dx = camera.look.x - camera.eye.x;
+    const dy = camera.look.y - camera.eye.y;
+    const dz = camera.look.z - camera.eye.z;
+    const yaw = Math.atan2(dx, dz);
+    const pitch = Math.atan2(-dy, Math.hypot(dx, dz));
+    setYawPitchRoll(item.mesh.rotationQuaternion, yaw, pitch, -rotation);
+    // The camera's right is level; its up tips back with the pitch.
+    const [rx, rz] = [Math.cos(yaw), -Math.sin(yaw)];
+    const [ux, uy, uz] = [
+      -Math.sin(pitch) * Math.sin(yaw),
+      Math.cos(pitch),
+      -Math.sin(pitch) * Math.cos(yaw),
+    ];
+    const length = Math.hypot(dx, dy, dz) || 1;
+    const toward = 0.02 * layer;
+    item.mesh.position.set(
+      center.x + right * rx + up * ux - (toward * dx) / length,
+      center.y + up * uy - (toward * dy) / length,
+      center.z + right * rz + up * uz - (toward * dz) / length,
+    );
+    item.mesh.scaling.set(width, height, 1);
+  }
+
+  function ring({ center, radius, thickness, ink }: RingDraw) {
+    const item = rings.take();
+    const width = thickness ?? hairline;
+    const inner = Math.max(0, radius - width / 2);
+    const outer = radius + width / 2;
+    reshape(item, `${inner}/${outer}`, () => ringArrays(inner, outer));
+    item.mesh.position.set(center.x, center.y, center.z);
+    paint(item, ink);
+  }
+
+  function groundMark(
+    center: { x: number; y: number; z: number },
+    radius: number,
+    ink: Ink,
+    from: Pool,
+  ) {
+    const item = from.take();
+    item.mesh.position.set(center.x, center.y, center.z);
+    item.mesh.scaling.set(radius, 1, radius);
+    paint(item, ink);
+  }
+
+  function sector({ center, yaw, halfAngle, radius, ink }: SectorDraw) {
+    const item = sectors.take();
+    reshape(item, `${yaw}/${halfAngle}/${radius}`, () => {
+      const points: number[] = [];
+      for (let segment = 0; segment < sectorSegments; segment++) {
+        const a = yaw - halfAngle + (2 * halfAngle * segment) / sectorSegments;
+        const b = yaw - halfAngle + (2 * halfAngle * (segment + 1)) / sectorSegments;
+        points.push(
+          0,
+          0,
+          0,
+          Math.sin(a) * radius,
+          0,
+          Math.cos(a) * radius,
+          Math.sin(b) * radius,
+          0,
+          Math.cos(b) * radius,
+        );
+      }
+      return groundTriangles(points);
+    });
+    item.mesh.position.set(center.x, center.y, center.z);
+    paint(item, ink);
+  }
+
+  function polyline({ points, offsets, closed, width, ink }: PolylineDraw) {
+    if (points.length < 2) return;
+    const count = points.length + (closed ? 1 : 0);
+    const point = (index: number) => points[index % points.length]!;
+    const spread = width > 0 ? width : hairline;
+    const neighbour = (index: number) =>
+      closed
+        ? point((index + points.length) % points.length)
+        : point(Math.max(0, Math.min(points.length - 1, index)));
+    const side = (index: number, sign: number) => {
+      const { x, y, z } = point(index);
+      const offset = offsets?.[index % points.length];
+      if (offset) return [x + sign * offset.x, y + sign * offset.y, z + sign * offset.z];
+      const before = neighbour(index - 1);
+      const after = neighbour(index + 1);
+      const dx = after.x - before.x;
+      const dz = after.z - before.z;
+      const reach = (sign * spread) / 2 / (Math.hypot(dx, dz) || 1);
+      return [x + dz * reach, y, z - dx * reach];
+    };
+    const triangles: number[] = [];
+    for (let index = 0; index < count - 1; index++) {
+      const corners = [side(index, 1), side(index, -1), side(index + 1, 1), side(index + 1, -1)];
+      for (const corner of [0, 1, 2, 1, 3, 2]) triangles.push(...corners[corner]!);
+    }
+    const item = ribbons.take();
+    item.built = undefined;
+    const { positions, normals, indices, uvs } = groundTriangles(triangles);
+    updateMeshGeometryCapacity(engine, item.mesh, positions, normals, indices, uvs);
+    item.mesh.position.set(0, 0, 0);
+    paint(item, ink);
+  }
+
+  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink }: ShapeDraw) {
+    const item = (surface === 'flat' || surface === 'shell' ? flatShapes : shapes)[kind].take();
+    item.mesh.position.set(center.x, center.y, center.z);
+    setYawPitchRoll(item.mesh.rotationQuaternion, yaw, pitch, roll);
+    item.mesh.scaling.set(size.x, size.y, size.z);
+    paint(item, ink, surface === 'shell' ? shellOpacity : 1);
+  }
+
+  function sprite({ center, width, height, rotation, ink }: SpriteDraw) {
+    const item = (ink.pattern ? maskPools(ink.pattern, ink.roughness).screen : sprites).take();
+    faceCamera(item, center, width, height, rotation);
+    paint(item, ink);
+  }
+
+  function beam({ from, to, width, ink }: BeamDraw) {
+    const [x, y, z] = [to.x - from.x, to.y - from.y, to.z - from.z];
+    const length = Math.hypot(x, y, z);
+    if (length < 0.001) return;
+    const item = beams.take();
+    item.mesh.position.set((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+    item.mesh.scaling.set(width, length, width);
+    setUpTo(item.mesh.rotationQuaternion, x / length, y / length, z / length);
+    paint(item, ink);
+  }
+
+  return {
+    /** The camera that sprites and bars of the next draws face. */
+    begin(pose: CameraPose) {
+      camera = pose;
+    },
+    draw(item: Exclude<Draw, CustomDraw>) {
+      if (item.kind === 'ring') ring(item);
+      else if (item.kind === 'disc')
+        groundMark(
+          item.center,
+          item.radius,
+          item.ink,
+          item.ink.pattern ? maskPools(item.ink.pattern, item.ink.roughness).ground : discs,
+        );
+      else if (item.kind === 'blob') groundMark(item.center, item.radius, item.ink, blobs);
+      else if (item.kind === 'sector') sector(item);
+      else if (item.kind === 'polyline') polyline(item);
+      else if (item.kind === 'shape') shape(item);
+      else if (item.kind === 'sprite') sprite(item);
+      else if (item.kind === 'beam') beam(item);
+      else bar(item);
+    },
+    /** Hide what this frame did not draw. */
+    finish() {
+      for (const used of [rings, discs, sectors, ribbons, sprites, beams, blobs, barQuads])
+        used.finish();
+      for (const group of [shapes, flatShapes])
+        for (const used of Object.values(group)) used.finish();
+      for (const { ground, screen } of masked.values()) {
+        ground.finish();
+        screen.finish();
+      }
+    },
+  };
+}

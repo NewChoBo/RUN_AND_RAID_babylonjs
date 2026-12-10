@@ -15,6 +15,7 @@ import test from 'node:test';
 const drivers = {
   'engine-driver-three': /^three(?:\/|$)/,
   'engine-driver-babylon': /^@babylonjs\/(?:core|loaders)(?:\/|$)/,
+  'engine-driver-babylon-lite': /^@babylonjs\/lite$/,
 };
 
 const budgets = {
@@ -25,6 +26,7 @@ const budgets = {
   // aim guide that makes them, as the flight lane's does.
   babylon: { game: 108, content: 48, presentation: 57 },
   three: { game: 0, content: 0, presentation: 0 },
+  'babylon-lite': { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };
 

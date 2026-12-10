@@ -1,0 +1,315 @@
+import {
+  AnimationGroupMaskMode,
+  addToScene,
+  createAnimationGroupMask,
+  createTransformNode,
+  goToFrame,
+  markMaterialUboDirty,
+  loadGltf,
+  removeFromScene,
+  setMeshOpacity,
+  setMeshVisible,
+  setParent,
+  type AnimationGroup,
+  type AssetContainer,
+  type EngineContext,
+  type Mesh,
+  type SceneContext,
+  type SceneNode,
+  type TransformNode,
+} from '@babylonjs/lite';
+import type { PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { ActorBox, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { linearRgb } from './colors.ts';
+import { setYawPitchRoll } from './rotation.ts';
+
+/** One copy of a loaded model in the scene. */
+export interface LiteModelInstance {
+  /** Stands on its origin and faces +Z. Place and turn this. */
+  readonly root: TransformNode;
+  show(visible: boolean): void;
+  place(x: number, y: number, z: number, yaw: number, pitch: number, roll: number): void;
+  /**
+   * Sample pose layers. Lite evaluates one clip at a time, so each bone region takes the layer
+   * that shows most of it; weights below that pick the clip but do not mix.
+   */
+  pose(layers: readonly PoseLayer[]): void;
+  /** Multiply `tint` into the surface colours and scale the opacity. */
+  look(tint: string | undefined, opacity: number): void;
+  release(): void;
+}
+
+export interface LiteModel {
+  readonly report: ModelReport;
+  /** A new copy. Each copy owns its geometry, materials and clips. */
+  instance(): Promise<LiteModelInstance>;
+  release(): void;
+}
+
+function descendants(node: SceneNode, visit: (node: SceneNode) => void) {
+  visit(node);
+  for (const child of node.children) descendants(child, visit);
+}
+
+function meshesOf(container: AssetContainer) {
+  const meshes: Mesh[] = [];
+  for (const entity of container.entities)
+    if ('children' in entity)
+      descendants(entity, (node) => {
+        if ('material' in node) meshes.push(node as Mesh);
+      });
+  return meshes;
+}
+
+/** Parent names of every bone and node the container holds. */
+function parentNames(container: AssetContainer) {
+  const parents = new Map<string, string | undefined>();
+  for (const skeleton of container.skeletons ?? [])
+    for (const bone of skeleton.bones) parents.set(bone.name, bone.parent?.name);
+  for (const entity of container.entities) {
+    if (!('children' in entity)) continue;
+    descendants(entity, (node) => {
+      for (const child of node.children)
+        if (!parents.has(child.name)) parents.set(child.name, node.name);
+      if (!parents.has(node.name)) parents.set(node.name, undefined);
+    });
+  }
+  return parents;
+}
+
+/** The box of the model's vertices at rest after `scale`, read from the meshes' local bounds. */
+function restBox(meshes: readonly Mesh[], scale: number) {
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  for (const mesh of meshes) {
+    if (!mesh.boundMin || !mesh.boundMax) continue;
+    const m = mesh.worldMatrix;
+    for (let corner = 0; corner < 8; corner++) {
+      const x = corner & 1 ? mesh.boundMax[0] : mesh.boundMin[0];
+      const y = corner & 2 ? mesh.boundMax[1] : mesh.boundMin[1];
+      const z = corner & 4 ? mesh.boundMax[2] : mesh.boundMin[2];
+      const world = [
+        x * m[0]! + y * m[4]! + z * m[8]! + m[12]!,
+        x * m[1]! + y * m[5]! + z * m[9]! + m[13]!,
+        x * m[2]! + y * m[6]! + z * m[10]! + m[14]!,
+      ];
+      for (let axis = 0; axis < 3; axis++) {
+        low[axis] = Math.min(low[axis]!, world[axis]! * scale);
+        high[axis] = Math.max(high[axis]!, world[axis]! * scale);
+      }
+    }
+  }
+  if (!Number.isFinite(low[0]))
+    return { lift: 0, box: { foot: 0, head: 1, halfWidth: 0.4, halfDepth: 0.4 } };
+  const box: ActorBox = {
+    foot: 0,
+    head: high[1]! - low[1]!,
+    halfWidth: (high[0]! - low[0]!) / 2,
+    halfDepth: (high[2]! - low[2]!) / 2,
+  };
+  return { lift: -low[1]!, box };
+}
+
+interface Surface {
+  readonly material: Record<string, unknown>;
+  readonly key: 'baseColorFactor' | 'diffuseColor';
+  readonly base: readonly number[];
+}
+
+export async function loadModel(
+  engine: EngineContext,
+  scene: SceneContext,
+  spec: Pick<ModelSpec, 'url' | 'scale' | 'takes' | 'aliases' | 'masks'>,
+  signal: AbortSignal,
+): Promise<LiteModel> {
+  const url = new URL(spec.url, document.baseURI);
+  const response = await fetch(url, { signal }).catch((error: unknown) => {
+    if (signal.aborted || !(error instanceof TypeError)) throw error;
+    return fetch(url, { signal });
+  });
+  if (!response.ok) throw new Error(`Could not load model ${spec.url}: ${response.status}`);
+  const bytes = await response.arrayBuffer();
+  signal.throwIfAborted();
+
+  /** Clip names a pose layer can use, mapped to the source take. */
+  const takeOf = new Map<string, string>();
+  const releases = new Set<() => void>();
+  let report: ModelReport | undefined;
+  /** How far the rig rises so the model stands on its origin. */
+  let lift = 0;
+  let regionOf: Map<string, string> | undefined;
+  const regions = ['', ...Object.keys(spec.masks ?? {})];
+
+  async function instance(): Promise<LiteModelInstance> {
+    // Lite consumes the buffer it parses, so every copy reads its own.
+    const container = await loadGltf(engine, bytes.slice(0));
+    signal.throwIfAborted();
+    const root = createTransformNode('model');
+    const rig = createTransformNode('rig');
+    setParent(rig, root);
+    // `setParent` keeps the world transform, so the rig scales only after the model joins it.
+    for (const entity of container.entities)
+      if ('children' in entity && !entity.parent) setParent(entity, rig);
+    const meshes = meshesOf(container);
+    const groups = new Map<string, AnimationGroup>();
+    for (const group of container.animationGroups ?? []) {
+      group.isPlaying = false;
+      group.loopAnimation = false;
+      groups.set(group.name, group);
+    }
+
+    if (!report) {
+      const rest = restBox(meshes, spec.scale);
+      lift = rest.lift;
+      const { box } = rest;
+      for (const name of groups.keys())
+        if (!spec.takes || spec.takes.includes(name)) takeOf.set(name, name);
+      for (const [name, take] of Object.entries(spec.aliases ?? {}))
+        if (takeOf.has(take) && !takeOf.has(name)) takeOf.set(name, take);
+      report = {
+        clips: [...takeOf].map(([name, take]) => ({ name, seconds: groups.get(take)!.duration })),
+        box,
+      };
+      // A bone belongs to the first mask that names it, or to the rest of the body.
+      regionOf = new Map();
+      const parents = parentNames(container);
+      const claim = (node: string, region: string) => {
+        if (!regionOf!.has(node)) regionOf!.set(node, region);
+      };
+      for (const [region, mask] of Object.entries(spec.masks ?? {})) {
+        const pattern = new RegExp(mask.pattern);
+        const start = mask.ancestors && new RegExp(mask.ancestors.of);
+        const during = mask.ancestors && new RegExp(mask.ancestors.while);
+        for (const name of parents.keys()) {
+          if (pattern.test(name)) claim(name, region);
+          if (!start?.test(name)) continue;
+          for (
+            let parent = parents.get(name);
+            parent && during!.test(parent);
+            parent = parents.get(parent)
+          )
+            claim(parent, region);
+        }
+      }
+    }
+    rig.scaling.set(spec.scale, spec.scale, spec.scale);
+    rig.position.y = lift;
+
+    // One mask per region, naming the bones it moves.
+    const masks = new Map(
+      regions.map((region) => {
+        const names = [...regionOf!].filter(([, owner]) => owner === region).map(([name]) => name);
+        return [
+          region,
+          region === ''
+            ? createAnimationGroupMask(
+                [...regionOf!].filter(([, owner]) => owner !== '').map(([name]) => name),
+                AnimationGroupMaskMode.Exclude,
+              )
+            : createAnimationGroupMask(names, AnimationGroupMaskMode.Include),
+        ];
+      }),
+    );
+
+    const surfaces: Surface[] = [];
+    const seen = new Set<object>();
+    for (const mesh of meshes) {
+      const material = mesh.material as unknown as Record<string, unknown>;
+      if (!material || seen.has(material)) continue;
+      seen.add(material);
+      const key = Array.isArray(material.baseColorFactor)
+        ? 'baseColorFactor'
+        : Array.isArray(material.diffuseColor)
+          ? 'diffuseColor'
+          : undefined;
+      if (key) surfaces.push({ material, key, base: [...(material[key] as number[])] });
+    }
+
+    addToScene(scene, root);
+    addToScene(scene, container);
+    let shownTint: string | undefined;
+    let shownOpacity = 1;
+    let shown = true;
+    const release = () => {
+      removeFromScene(scene, container);
+      removeFromScene(scene, root);
+      releases.delete(release);
+    };
+    releases.add(release);
+
+    return {
+      root,
+      release,
+      show(visible) {
+        if (visible === shown) return;
+        shown = visible;
+        setMeshVisible(root, visible);
+      },
+      place(x, y, z, yaw, pitch, roll) {
+        root.position.set(x, y, z);
+        setYawPitchRoll(root.rotationQuaternion, yaw, pitch, roll);
+      },
+      pose(layers) {
+        for (const region of regions) {
+          let best: PoseLayer | undefined;
+          let bestShare = 0;
+          let showing = 1;
+          for (let index = layers.length - 1; index >= 0 && showing > 0.001; index--) {
+            const layer = layers[index]!;
+            if (layer.mask !== undefined && layer.mask !== region) continue;
+            if (!takeOf.has(layer.clip)) continue;
+            const share = layer.weight * showing;
+            showing *= 1 - layer.weight;
+            if (share > bestShare) {
+              best = layer;
+              bestShare = share;
+            }
+          }
+          if (!best) continue;
+          const group = groups.get(takeOf.get(best.clip)!)!;
+          const seconds = best.loop
+            ? Math.max(0, best.seconds) % (group.duration || 1)
+            : Math.max(0, Math.min(best.seconds, group.duration));
+          group.mask = regions.length > 1 ? masks.get(region) : undefined;
+          group.weight = 1;
+          goToFrame(group, seconds * (group.frameRate ?? 60), engine);
+        }
+      },
+      look(tint, opacity) {
+        if (tint === shownTint && opacity === shownOpacity) return;
+        const tintRgb = tint ? linearRgb(tint) : undefined;
+        for (const surface of surfaces) {
+          const color = [...surface.base];
+          if (tintRgb)
+            for (let channel = 0; channel < 3; channel++) color[channel]! *= tintRgb[channel]!;
+          surface.material[surface.key] = color;
+          markMaterialUboDirty(surface.material as never);
+        }
+        if (opacity !== shownOpacity) for (const mesh of meshes) setMeshOpacity(mesh, opacity);
+        shownTint = tint;
+        shownOpacity = opacity;
+      },
+    };
+  }
+
+  const first = await instance();
+  // The first copy is kept for the report and handed to the first node.
+  let spare: LiteModelInstance | undefined = first;
+  first.show(false);
+  return {
+    report: report!,
+    async instance() {
+      if (spare) {
+        const made = spare;
+        spare = undefined;
+        return made;
+      }
+      return instance();
+    },
+    release() {
+      // Each release removes itself, which a Set's iteration allows.
+      for (const release of releases) release();
+    },
+  };
+}

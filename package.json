@@ -33,10 +33,12 @@
   },
   "dependencies": {
     "@babylonjs/core": "9.38.1",
+    "@babylonjs/lite": "1.44.0",
     "@babylonjs/loaders": "9.38.1",
     "@photonengine/realtime-core": "6.0.3",
     "@run-and-raid/engine-core": "0.2.0",
     "@run-and-raid/engine-driver-babylon": "0.2.0",
+    "@run-and-raid/engine-driver-babylon-lite": "0.2.0",
     "@run-and-raid/engine-driver-three": "0.2.0",
     "i18next": "27.2.11",
     "svelte": "5.60.2",

@@ -141,9 +141,45 @@
                   "@types/three",
                   "@types/three/**",
                   "@run-and-raid/engine-driver-three",
-                  "@run-and-raid/engine-driver-three/**"
+                  "@run-and-raid/engine-driver-three/**",
+                  "@babylonjs/lite",
+                  "@run-and-raid/engine-driver-babylon-lite",
+                  "@run-and-raid/engine-driver-babylon-lite/**"
                 ],
-                "message": "Import Three.js and its driver only inside the Three adapter."
+                "message": "Import Three.js, Babylon Lite and their drivers only inside their own adapters."
+              },
+              {
+                "group": ["**/features/*", "**/features/**", "**/app/*", "**/app/**"],
+                "message": "platform sits below features and app. Move what both need into content, presentation or ui, or pass it in."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/platform/browser/babylon-lite/**", "packages/engine-driver-babylon-lite/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "three",
+                  "three/**",
+                  "@types/three",
+                  "@types/three/**",
+                  "@babylonjs/core",
+                  "@babylonjs/core/**",
+                  "@babylonjs/loaders",
+                  "@babylonjs/loaders/**",
+                  "@run-and-raid/engine-driver-three",
+                  "@run-and-raid/engine-driver-three/**",
+                  "@run-and-raid/engine-driver-babylon",
+                  "@run-and-raid/engine-driver-babylon/**"
+                ],
+                "message": "Import only Babylon Lite and its driver inside the Babylon Lite adapter."
               },
               {
                 "group": ["**/features/*", "**/features/**", "**/app/*", "**/app/**"],

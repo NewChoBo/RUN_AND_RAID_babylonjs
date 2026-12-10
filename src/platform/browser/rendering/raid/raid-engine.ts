@@ -15,6 +15,8 @@ const raidDrivers: Partial<Record<BattleRenderer, LoadStageDriver>> = {
   babylon: async () => (await import('../../babylon/raid/raid-driver.ts')).babylonRaidDriver,
   // Three draws the course from the scene's fallback draws on its plain stage.
   three: fieldStageDriver('three'),
+  // Lite draws the course from the fallback draws too, on WebGPU only.
+  'babylon-lite': fieldStageDriver('babylon-lite'),
 };
 
 const raidStages = new Map<BattleRenderer, OpenRaidStage>();
@@ -25,6 +27,13 @@ function raidStageOpener(renderer: BattleRenderer) {
   if (!driver || raidStages.has(renderer)) return raidStages.get(renderer);
   const open: OpenRaidStage = async (canvas, fpsLimit, onResize, signal) => {
     const [{ openRaidStage }, stage] = await Promise.all([import('./raid-stage.ts'), driver()]);
+    // A renderer this browser cannot run leaves the untouched canvas to the fallback.
+    if (
+      renderer !== fallbackRenderer &&
+      stage.available &&
+      !(await stage.available({ assets: [] }))
+    )
+      return raidStageOpener(fallbackRenderer)!(canvas, fpsLimit, onResize, signal);
     return openRaidStage(stage, canvas, fpsLimit, onResize, signal);
   };
   raidStages.set(renderer, open);

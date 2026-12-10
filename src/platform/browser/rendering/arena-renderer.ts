@@ -4,6 +4,7 @@ import { arenaLens, arenaStageSpec, createArenaScene } from '#presentation/comba
 import type { ArenaMatch } from '#game/arena/arena-match.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
 import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
+import { babylonLiteAvailable } from '../babylon-lite/battle-engine.ts';
 import { createFieldRenderHost } from './field-render-host.ts';
 import { fieldStageDriver } from './battle-renderer.ts';
 import { createStageOptions } from './stage-options.ts';
@@ -22,7 +23,8 @@ export function arenaRenderHost(
     surface,
     signal,
     label,
-    () => ['babylon', 'three'],
+    async () =>
+      (await babylonLiteAvailable()) ? ['babylon', 'babylon-lite', 'three'] : ['babylon', 'three'],
     async (renderer, canvas, lifetime, view, reduced) => {
       const driver = fieldStageDriver(renderer);
       if (!driver) throw new Error('Field stage unavailable');

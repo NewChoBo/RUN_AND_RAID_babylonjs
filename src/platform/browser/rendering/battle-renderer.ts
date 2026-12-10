@@ -1,4 +1,5 @@
 import { babylonBattleEngine } from '../babylon/battle-engine.ts';
+import { babylonLiteBattleEngine } from '../babylon-lite/battle-engine.ts';
 import { battleRenderers, type BattleRenderer } from '../device/battle-settings.ts';
 import { threeBattleEngine } from '../three/battle-engine.ts';
 import { unityBattleEngine } from '../unity/battle-engine.ts';
@@ -6,6 +7,7 @@ import type { BattleEngine } from './battle-engine.ts';
 
 const engines: Readonly<Record<BattleRenderer, BattleEngine>> = {
   babylon: babylonBattleEngine,
+  'babylon-lite': babylonLiteBattleEngine,
   three: threeBattleEngine,
   unity: unityBattleEngine,
 };

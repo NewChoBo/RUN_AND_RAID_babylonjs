@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T01:30+09:00',
+    tag: 'lobby',
+    title: 'Babylon Lite 렌더러 실험',
+    body: '설정 → 그래픽의 렌더러에 Babylon Lite(WebGPU)를 더했습니다. 생존전과 레이드를 그리고, 처음 받는 엔진 코드가 Babylon.js보다 훨씬 작습니다. 영웅 전용 효과는 Three.js처럼 공용 표현으로 그리고 모션은 섞지 않아 Babylon.js보다 단순하게 보입니다. WebGPU를 쓸 수 없는 브라우저에서는 Babylon.js로 실행합니다.',
+  },
+  {
     updatedAt: '2026-12-11T00:30+09:00',
     tag: 'runner',
     title: '발렛 비상탈출의 높이',

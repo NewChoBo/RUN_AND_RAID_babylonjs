@@ -1,0 +1,16 @@
+{
+  "name": "@run-and-raid/engine-driver-babylon-lite",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A WebGPU stage driver that draws the engine-core contract with Babylon Lite.",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@run-and-raid/engine-core": "0.2.0"
+  },
+  "peerDependencies": {
+    "@babylonjs/lite": "1.44.0"
+  }
+}
