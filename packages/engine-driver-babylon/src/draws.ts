@@ -546,5 +546,19 @@ export function createDrawPools(
     finish() {
       for (const used of pools) used.finish();
     },
+    /**
+     * Bake the light masks a match will use and make one of each primitive that is otherwise made
+     * when a frame first draws it, inked the way frames ink it, so its shader can compile now.
+     */
+    warm(masks: readonly { readonly pattern: LightPattern; readonly roughness?: number }[]) {
+      for (const { pattern, roughness } of masks) mask(pattern, roughness);
+      const sample: Ink = { color: '#ffffff', opacity: 0.5, blend: 'add', ...masks[0] };
+      for (const made of [lights(), contacts(), sprites()]) {
+        shine(made.take().material, { ...sample, pattern: sample.pattern ?? 'halo' });
+        shine(made.take().material, { ...sample, pattern: undefined });
+      }
+      paint(beams().take().material, sample);
+      for (const used of pools) used.finish();
+    },
   };
 }

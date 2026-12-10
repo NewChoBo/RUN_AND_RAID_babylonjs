@@ -904,6 +904,11 @@ export interface HeroFxProfile {
   };
   readonly arrowColors?: ArrowColors;
   readonly skills?: Partial<Record<(typeof skillKeys)[number], SkillFxProfile>>;
+  /**
+   * Models the hero's effects place in the world, by skin: the part of the outfit id after the
+   * hero, or `default` for any other. They load while the match loads, not on the first cast.
+   */
+  readonly effectModels?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** The colours of a hero's arrows: skill shots, their trail, basic shots and the ultimate. */

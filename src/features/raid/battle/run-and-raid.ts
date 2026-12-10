@@ -135,6 +135,7 @@ export function prepareRaid(
         roster,
         trainingHero,
         modelPrepared,
+        prepareSounds: audio.prepareHeroes,
         roundStartsAt: () => battle.clock?.startsAt,
         isCurrent: () => token === battle.attempt,
       });

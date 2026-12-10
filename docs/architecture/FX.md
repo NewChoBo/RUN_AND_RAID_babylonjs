@@ -265,6 +265,7 @@
 | 모든 렌더러가 같은 모양으로 그릴 요소 | 표현 계층이 프레임의 드로로 올린다(`combatAccentDraws`, `combatEffectDraws`)                             |
 | 구워 쓰는 무늬                        | `packages/engine-core/src/runtime/light-mask.ts`, `brush-mask.ts`                                        |
 | 엔진 메시와 재질                      | 각 엔진 어댑터. 반경·틱·좌표를 다시 계산하지 않는다                                                      |
+| 경기 전에 준비할 그림·모델·빛         | 영웅 FX 설정에 선언하고 `src/presentation/combat/effects/fx-preload.ts`가 편성에서 모은다                |
 
 새 요소를 넣는 순서는 이렇다.
 
@@ -273,6 +274,7 @@
 3. 표본 함수를 표현 계층에 두고 시드와 틱만으로 계산한다.
 4. 선·빔·원처럼 엔진 계약의 드로로 그릴 수 있으면 프레임에 올린다. 그러면 Babylon, Three와 다음 엔진이 같이 그린다. 엔진 고유 메시가 필요할 때만 어댑터에 둔다.
 5. 스킬이 요소를 끄거나 바꿀 수 있게 한다(`strays: false`).
+6. 경기 중에 처음 불러오는 것이 없게 한다. 그림은 스타일의 `texture`, 효과가 세우는 모델은 `effectModels`에 선언하면 로딩 중에 준비된다. 어댑터에서 처음 그릴 때 만드는 메시·재질은 그 효과 묶음의 `warm`에서 미리 만든다(Babylon: `createCombatEffects(...).warm`). [경기 에셋 준비](ENGINE.md#경기-에셋은-로딩-중에-모두-준비한다)
 
 ## 7. 검증
 

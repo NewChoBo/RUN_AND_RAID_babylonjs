@@ -81,11 +81,24 @@ interface EngineStage extends RenderRuntime {
   load(spec: StageSpec): Promise<AssetReport>;
   /** 로드한 무대에 모델을 더 올린다. 같은 id는 교체하고, 실패한 모델은 보고에서 빠진다. */
   prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
+  /** 경기가 그릴 것을 시작 전에 준비한다. 없는 드라이버는 프레임이 요청할 때 만든다. */
+  warm?(spec: WarmSpec): Promise<void>;
   present(frame: Frame): void;
   setOptions(options: Partial<RenderOptions>): void;
   extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;
 }
 ```
+
+### 경기 에셋은 로딩 중에 모두 준비한다
+
+로딩 화면이 있는 이유는 경기 중에 아무것도 불러오거나 컴파일하지 않기 위해서다. 첫 시전에서 모델을 내려받거나 텍스처를 굽거나 셰이더를 컴파일하면 그 프레임이 끊긴다. 그래서 무대는 로딩이 끝났다고 알리기 전에 그 경기에 나오는 것을 모두 준비한다.
+
+- `load`는 무대와 `custom` 드로가 만든 재질을 모두 컴파일하고 텍스처를 기다린 뒤 끝난다(Babylon: [`warmScene`](../../packages/engine-driver-babylon/src/warm-scene.ts)).
+- 편성이 정해지면 호스트가 모델을 `prepare`한 뒤 `warm(WarmSpec)`을 부른다. `WarmSpec.customs`는 `custom` 드로마다 넘길 값이고, `lights`는 프레임의 잉크가 쓸 빛 무늬다. 드라이버는 무늬를 굽고, 처음 쓸 때 만드는 프리미티브를 하나씩 만들고, `custom` 드로의 `warm`을 부른 뒤 다시 전부 컴파일한다.
+- 무엇을 준비할지는 [`combatFxPreload`](../../src/presentation/combat/effects/fx-preload.ts)가 편성(영웅·의상)에서 만든다. 영웅 FX 설정에 선언된 빛 스타일(`color`+`pattern`)과 빛 그림(`texture`), `effectModels`(의상별 효과 모델, 예: 호프 포탑), 공격 모습(입자 시트를 쓰는 재질)을 읽는다. 공용 코드는 영웅 이름으로 분기하지 않는다. 영웅이 경기 중에 새로 불러오는 파일이 생기면 그 영웅의 FX 설정에 선언한다.
+- 레이드는 [코스 로더](../../src/features/raid/loading/raid-course-loader.ts)가 모델 준비 뒤 `warmMatch`와 효과음 준비를 기다린 뒤 로딩을 끝낸다. 온라인 시작 시각이 가까우면 기존처럼 1초 전에 끊는다. 연습 필드는 [`openPracticeStage`](../../src/platform/browser/rendering/practice-renderer.ts), TPS 아레나는 [`arenaRenderHost`](../../src/platform/browser/rendering/arena-renderer.ts)가 무대를 연 직후 준비한다.
+- 준비는 최대 10초를 기다린다. 받지 못한 텍스처는 영영 준비되지 않으므로, 그때까지 안 된 것은 처음 그릴 때 컴파일한다.
+- 아직 처음 쓸 때 만드는 것: 동시에 도는 효과가 늘 때 새로 만드는 풀 메시, 선 메시(제이드 번개, 부채꼴 테두리), 상태 이름표의 글자 텍스처, 레이드 훈련장의 전시물. 재질 설정이 이미 컴파일된 것과 같아 셰이더는 다시 컴파일하지 않는다. Three 드라이버에는 아직 `warm`이 없다.
 
 `RenderOptions`는 품질, 조명 강도, 픽셀 비율, FPS 제한, 모션 줄이기, 캡처용 버퍼 보존, 디버그 스위치다. 호스트가 기기 설정을 읽어 넘기고 바뀌면 `setOptions`를 호출한다. 드라이버는 `device/`, `matchMedia`, `location`을 읽지 않는다. 조명·노출·대비 값은 [`battleLightingLevels`](../../src/presentation/rendering/battle-lighting-levels.ts)가 강도별로 계산해 `StageSpec`에 담는다.
 

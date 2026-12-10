@@ -4,6 +4,7 @@ import type {
   EngineDriver,
   EngineStage,
 } from '@run-and-raid/engine-core/contract/driver.ts';
+import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
 import type { CustomDraw, Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
@@ -18,6 +19,7 @@ import { createSunShadows, type SunShadows } from './sun-shadows.ts';
 import { createDrawPools } from './draws.ts';
 import { loadModel, type BabylonFinish, type LoadedBabylonModel } from './models.ts';
 import { addStatics } from './statics.ts';
+import { warmScene } from './warm-scene.ts';
 
 /** Babylon objects of a running stage, for tools and custom draws that work with Babylon itself. */
 export interface BabylonStageHandles {
@@ -43,7 +45,13 @@ export interface BabylonCustomContext extends BabylonStageHandles {
   readonly watchLook: WatchBattleLook;
 }
 
-type BabylonCustomPainter = (draws: readonly CustomDraw[], frame: Frame) => void;
+type BabylonCustomPainter = ((draws: readonly CustomDraw[], frame: Frame) => void) & {
+  /**
+   * Make what the match will draw before it starts, from the custom's entry of
+   * `WarmSpec.customs`: load its files and make its materials. The stage compiles them after.
+   */
+  warm?(params: JsonValue): Promise<void> | void;
+};
 
 /**
  * Draws the custom draws of one key. It runs once per stage after the models have loaded, and
@@ -270,11 +278,27 @@ export function createBabylonDriver(
             shadows,
             fog: environment.fog,
           };
+          // What the stage and its custom draws made so far compiles before the first frame.
+          await warmScene(scene);
+          signal.throwIfAborted();
           return { models: report };
         },
         async prepare(specs): Promise<AssetReport> {
           if (!loaded) throw new Error('The stage has not loaded');
           return { models: await addModels(specs, loaded.shadows, true) };
+        },
+        async warm(spec) {
+          if (!loaded) throw new Error('The stage has not loaded');
+          const { customs: params = {}, lights = [] } = spec;
+          await Promise.all(
+            Object.entries(params).map(async ([key, value]) => {
+              await painters.get(key)?.paint?.warm?.(value);
+            }),
+          );
+          signal.throwIfAborted();
+          loaded.pools.warm(lights);
+          await warmScene(scene);
+          signal.throwIfAborted();
         },
         present(frame) {
           if (!loaded || scene.isDisposed) return;

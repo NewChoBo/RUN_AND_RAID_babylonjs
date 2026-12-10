@@ -1,4 +1,4 @@
-import { HERO_IDS, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
+import { HERO_IDS, heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 import { skillKeys, type SkillId } from '#game/combat/skills/skill-rule.ts';
 import type { ArrowColors, HeroFxProfile, HeroKitFxProfile, SkillFxProfile } from './types.ts';
 import type { CombatElement } from '#game/combat/element.ts';
@@ -85,6 +85,17 @@ export function arrowColors(
 ): ArrowColors | undefined {
   const own = profiles[hero]?.arrowColors;
   return own && element ? elementLooks[element].arrows : own;
+}
+
+/**
+ * The models `hero`'s effects place in the world for the skin an outfit id names, such as
+ * `hof/western`, or for the hero's default skin.
+ */
+export function heroEffectModels(hero: HeroId, outfit?: string | null): readonly string[] {
+  const models = profiles[hero]?.effectModels ?? profiles[heroKit(hero)].effectModels;
+  if (!models) return [];
+  const skin = outfit?.split('/')[1];
+  return (skin !== undefined && models[skin]) || models.default || [];
 }
 
 export function skillFx(id: SkillId | undefined) {

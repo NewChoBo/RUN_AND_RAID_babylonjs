@@ -19,6 +19,10 @@ const weaponColors: Record<WeaponImpact, string> = {
   bullet: '#ffc990',
 };
 const impactColors = { ...attackColors, ...weaponColors };
+/** Every shape a hit can burst in. */
+export const impactShapes = Object.keys(impactColors).filter(
+  (kind): kind is ImpactShape => kind !== 'heal' && kind !== 'support',
+);
 export function impactShape(
   hit: Pick<HealthChange, 'visual' | 'impact' | 'skill'>,
   source?: HeroId,

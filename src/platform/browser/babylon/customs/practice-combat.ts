@@ -1,4 +1,6 @@
 import { TransformNode } from '@babylonjs/core';
+import type { CustomDraw } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
 import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import {
@@ -41,9 +43,19 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const setBodyOpacity = decoy && bodyOpacity(container.meshes);
   await decoy?.prepare(undefined, () => !scene.isDisposed);
   let shown: PracticeCombatLocal | undefined;
-  let effects: ReturnType<typeof createCombatEffects>;
+  let effects: ReturnType<typeof createCombatEffects> | undefined;
+  const options: Parameters<typeof createCombatEffects>[1] = {
+    actorPosition: (combatant, ticks) => shown!.source.positionAfter(combatant, ticks),
+    hasBladeTrail: (id) => id === hero && !!bladeTrail,
+    rigFor: (slot) => (slot === 0 ? rig : undefined),
+    barHeight: (slot) =>
+      slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
+    bodyScale: (slot) => shown?.state.actors[slot]?.bodyScale,
+  };
+  /** Effects made while the field loads, on flat ground; a field with terrain makes its own. */
+  let warmed: ReturnType<typeof createCombatEffects> | undefined;
 
-  return (draws) => {
+  const paint = (draws: readonly CustomDraw[]) => {
     const local = draws[0]?.local as PracticeCombatLocal | undefined;
     if (!local) {
       // A frame without the draw shows none of this. Effects already playing are not cleared.
@@ -75,20 +87,23 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
       anchor.position,
       (combatant.heroView.empoweredUntil ?? 0) > combatView.tick,
     );
-    effects ??= createCombatEffects(scene, {
-      actorPosition: (combatant, ticks) => shown!.source.positionAfter(combatant, ticks),
-      ...(state.groundAt && { groundAt: state.groundAt }),
-      hasBladeTrail: (id) => id === hero && !!bladeTrail,
-      rigFor: (slot) => (slot === 0 ? rig : undefined),
-      barHeight: (slot) =>
-        slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
-      bodyScale: (slot) => shown?.state.actors[slot]?.bodyScale,
-    });
+    effects ??=
+      (!state.groundAt && warmed) ||
+      createCombatEffects(scene, {
+        ...options,
+        ...(state.groundAt && { groundAt: state.groundAt }),
+      });
     effects(combatView, subtick, [outfit ?? undefined], 0, state.reducedMotion, undefined, [
       position,
       ...combatView.combatants.slice(1),
     ]);
   };
+  /** What the field's heroes and monsters cast, made while the field loads. */
+  async function warm(params: JsonValue) {
+    warmed ??= effects ?? createCombatEffects(scene, options);
+    await warmed.warm(params as unknown as Parameters<typeof warmed.warm>[0]);
+  }
+  return Object.assign(paint, { warm });
 };
 
 export const practiceCombat: BabylonCustomEntry = [PRACTICE_COMBAT_FX, draw];

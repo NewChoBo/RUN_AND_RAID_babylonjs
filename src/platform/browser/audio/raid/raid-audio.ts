@@ -44,6 +44,8 @@ export function createRaidAudio(player: MusicPlayer) {
   return {
     music,
     unlock,
+    /** Load the sounds of a match's heroes while it loads. */
+    prepareHeroes: combat.prepareHeroes,
     suspend() {
       music.pause();
       effects.suspend();

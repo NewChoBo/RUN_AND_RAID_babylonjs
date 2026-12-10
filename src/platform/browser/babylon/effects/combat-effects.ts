@@ -44,7 +44,8 @@ import {
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { brushMaskTexture } from './brush-mask.ts';
 import { setRangeLine } from './range-line.ts';
-import { lightSpriteMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial, warmLightSprite } from './light-sprite.ts';
+import { warmEffectModel } from './effect-models.ts';
 import { createDashWind, type DashShoulders } from './dash-wind.ts';
 import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
 import { createQuarryMarks } from './heroes/swift/quarry-mark.ts';
@@ -78,14 +79,33 @@ import {
   type FxHomingSampler,
 } from '#presentation/combat/effects/effect-space.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
-import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { heroEffectModels, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { visiblePlacedTrapLights } from '#presentation/combat/effects/area/placed-trap-light.ts';
 import { createHitEffects } from './hit-effects.ts';
 import { createVortexField } from './vortex-field.ts';
 import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/effects/status/decoy.ts';
 import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
+import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 
 const tau = Math.PI * 2;
+
+/**
+ * What the effects of a match's heroes load and make before it starts: the shape of
+ * `CombatFxPreload` from `src/presentation/combat/effects/fx-preload.ts`.
+ */
+interface EffectsPreload {
+  readonly kits: readonly {
+    readonly hero: HeroKit;
+    readonly visuals: readonly CombatAttackVisual[];
+  }[];
+  readonly lights: readonly {
+    readonly color: string;
+    readonly pattern: LightPattern;
+    readonly roughness: number;
+  }[];
+  readonly textures: readonly string[];
+  readonly models: readonly string[];
+}
 
 /** Effects sample match ticks, so pausing, catching up and starting a rematch have no independent timers. */
 interface CombatEffectsOptions {
@@ -132,6 +152,8 @@ export function createCombatEffects(
     actorPosition,
     objectiveContact,
     groundAt,
+    // The turret models of the hero that sets them down, for its outfit.
+    (hero, outfit, slot) => heroEffectModels(hero, outfit)[slot],
   );
   const drawAirArrows = createAirArrows(scene, groundPointAfter, groundAt);
   const drawSwiftDagger = createSwiftDaggerFx(
@@ -231,6 +253,33 @@ export function createCombatEffects(
     const vortexFields = new Map<string, ReturnType<typeof createVortexField>>();
     let slamOrigin: CombatPoint | undefined;
     const parts = [stamp, flare, ring, ...shards];
+    /**
+     * Make the parts this effect otherwise makes on the first cast that needs them, for the kits of
+     * a match, so they load and compile with the match.
+     */
+    function warm(kits: EffectsPreload['kits']) {
+      swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
+      if (!groundLight) {
+        groundLight = MeshBuilder.CreateGround('raid field light', { width: 1, height: 1 }, scene);
+        groundLight.isPickable = false;
+      }
+      groundLight.material = lightSpriteMaterial(scene, '#ffffff', 'haze');
+      pulseDome ??= createPulseDome(scene);
+      groundCracks ??= createGroundCracks(scene);
+      hammerImpact ??= createHammerImpact(scene, ringBrushRoughness);
+      for (const { hero } of kits) {
+        if (heroFx(hero).dashTrail === 'shadowBlades') blades ??= createShadowBlades(scene);
+        for (const key of skillKeys) {
+          const skillId = `${hero}:${key}` as const;
+          const style = skillFx(skillId);
+          if (style?.firePillar)
+            firePillar ??= createFirePillar(scene, fire, style.firePillar, rangeLineMetres);
+          if (style?.vortex && !vortexFields.has(skillId))
+            vortexFields.set(skillId, createVortexField(scene, style.vortex, rangeLineMetres));
+        }
+      }
+      hide();
+    }
     function hide() {
       slamOrigin = undefined;
       for (const part of parts) part.setEnabled(false);
@@ -711,7 +760,7 @@ export function createCombatEffects(
         }
       }
     }
-    return { draw, hide };
+    return { draw, hide, warm };
   }
   const active = new Map<number, ReturnType<typeof allocate>>();
   const pool: ReturnType<typeof allocate>[] = [];
@@ -725,7 +774,25 @@ export function createCombatEffects(
     groundAt,
   );
   let match: CombatView | undefined;
-  return (
+  /**
+   * Make what the effects of a match's heroes draw before the match starts: their materials,
+   * masks, sprite images and models. The stage compiles them afterwards.
+   */
+  async function warm(preload: EffectsPreload) {
+    for (const { hero, visuals } of preload.kits) for (const visual of visuals) paint(hero, visual);
+    for (const { color, pattern, roughness } of preload.lights)
+      lightSpriteMaterial(scene, color, pattern, roughness);
+    drawHits.warm();
+    // One effect ready in the pool, with every part a cast of these kits makes.
+    const ready = allocate();
+    ready.warm(preload.kits);
+    pool.push(ready);
+    await Promise.all([
+      ...preload.textures.map((url) => warmLightSprite(scene, url)),
+      ...preload.models.map((url) => warmEffectModel(scene, url)),
+    ]);
+  }
+  const draw = (
     view: CombatView,
     subtick: number,
     outfits: readonly (string | undefined)[] = [],
@@ -920,4 +987,5 @@ export function createCombatEffects(
     drawHammer(view, subtick, reducedMotion);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion, bodyScale);
   };
+  return Object.assign(draw, { warm });
 }

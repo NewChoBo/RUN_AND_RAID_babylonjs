@@ -2,7 +2,8 @@ import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts'
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
 import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
-import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
+import { createRaidScene, RAID_COMBAT_FX, raidStageSpec } from '#presentation/raid/raid-scene.ts';
+import { combatWarmSpec, type CombatFxSeat } from '#presentation/combat/effects/fx-preload.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createStageOptions, stageViewOptions } from '../stage-options.ts';
 
@@ -63,6 +64,14 @@ export async function openRaidStage(
     ...presentation,
     /** Load a hero's model ahead of the match. Resolves to whether it loaded. */
     prepareRunner: scene.prepare,
+    /**
+     * Make ready everything the match's heroes cast: effect models, sprites, masks and compiled
+     * materials. Call it after their models, so those compile too.
+     */
+    warmMatch(seats: readonly CombatFxSeat[]) {
+      const own = session.capabilities.custom.includes(RAID_COMBAT_FX);
+      return session.warm(combatWarmSpec(seats, own ? RAID_COMBAT_FX : undefined));
+    },
     placement: aim.placement,
     directionPoint: aim.directionPoint,
     pickTarget: aim.pickTarget,

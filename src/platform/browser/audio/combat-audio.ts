@@ -12,8 +12,11 @@ type Play = (clip: CombatSoundId, volume: number, speed?: number, voiceLimit?: n
 /** Plays adopted takes of generated sounds; false when the sound is not loaded. */
 export interface TakePlayer {
   play(request: SoundRequest & { readonly sound: string }): boolean;
-  /** Start loading these sounds' takes. */
-  prepare(sounds: readonly string[]): void;
+  /**
+   * Load these sounds' takes. Resolves once they are fetched, and decoded if the browser already
+   * allows audio; a take that fails to load is left out.
+   */
+  prepare(sounds: readonly string[]): Promise<void>;
 }
 
 /**
@@ -24,13 +27,17 @@ export function createCombatAudio(play: Play, tickRate: number, takes?: TakePlay
   const sounds = createCombatSounds(tickRate, Math.random);
   const prepared = new Set<HeroId>();
 
-  function prepare(view: CombatSoundView) {
+  /** Load the takes of these heroes. A match calls it while it loads, before the first cast. */
+  async function prepareHeroes(heroes: readonly HeroId[]) {
     if (!takes) return;
-    for (const runner of view.combatants) {
-      if (prepared.has(runner.hero)) continue;
-      prepared.add(runner.hero);
-      takes.prepare(heroSoundIds(runner.hero));
-    }
+    const fresh = heroes.filter((hero) => !prepared.has(hero));
+    for (const hero of fresh) prepared.add(hero);
+    await Promise.all(fresh.map((hero) => takes.prepare(heroSoundIds(hero))));
+  }
+
+  /** A hero that joins without being prepared starts loading when first seen. */
+  function prepare(view: CombatSoundView) {
+    for (const { hero } of view.combatants) if (!prepared.has(hero)) void prepareHeroes([hero]);
   }
 
   function perform(request: SoundRequest) {
@@ -43,6 +50,7 @@ export function createCombatAudio(play: Play, tickRate: number, takes?: TakePlay
   }
 
   return {
+    prepareHeroes,
     reset: sounds.reset,
     skipPast(view: CombatSoundView) {
       prepare(view);

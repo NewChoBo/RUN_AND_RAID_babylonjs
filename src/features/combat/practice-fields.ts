@@ -29,6 +29,9 @@ export function createPracticeFields(signal: AbortSignal) {
     const practice = await create(seed);
     entry.signal.throwIfAborted();
     const sound = audio.combat(practice.tickRate);
+    // The field's sounds load with it, not on the first cast.
+    await sound.prepareHeroes(practice.combatView.combatants.map(({ hero }) => hero));
+    entry.signal.throwIfAborted();
     const { progress, start } = extras?.(practice) ?? {};
     return {
       session: practice,

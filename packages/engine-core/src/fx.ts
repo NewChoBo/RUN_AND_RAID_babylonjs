@@ -1,14 +1,16 @@
-export type LightPattern =
-  | 'halo'
-  | 'glint'
-  | 'haze'
-  | 'mist'
-  | 'status-spread'
-  | 'fire-rim'
-  | 'frost'
-  | 'burst'
-  | 'void'
-  | 'gloom';
+export const lightPatterns = [
+  'halo',
+  'glint',
+  'haze',
+  'mist',
+  'status-spread',
+  'fire-rim',
+  'frost',
+  'burst',
+  'void',
+  'gloom',
+] as const;
+export type LightPattern = (typeof lightPatterns)[number];
 
 /**
  * How a pattern is laid over what is behind it. Light is added to it. Smoke and darkness cover

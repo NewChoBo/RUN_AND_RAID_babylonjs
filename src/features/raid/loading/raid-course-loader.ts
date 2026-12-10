@@ -12,6 +12,8 @@ interface CoursePreparation {
   roundStartsAt: () => number | undefined;
   isCurrent: () => boolean;
   modelPrepared?: (slot: number, available: boolean) => void;
+  /** Load the sounds of these heroes. The match starts once they have loaded. */
+  prepareSounds?: (heroes: readonly HeroId[]) => Promise<void>;
 }
 
 export function createRaidCourseLoader(
@@ -79,6 +81,7 @@ export function createRaidCourseLoader(
     roundStartsAt,
     isCurrent,
     modelPrepared,
+    prepareSounds,
   }: CoursePreparation) {
     // Warm caches can settle in a microtask. Keep repeat-entry line-ups visible briefly.
     const showUntil = performance.now() + 850;
@@ -87,15 +90,25 @@ export function createRaidCourseLoader(
       const heroes =
         roster?.map((seat) => seat.hero) ??
         (trainingHero ? RaidMatch.trainingRoster(trainingHero) : []);
+      const sounds = prepareSounds?.(heroes);
       const [arena] = await Promise.all([course ?? load(), loadHeroes(heroes)]);
       if (!isCurrent()) return;
-      if (trainingHero) await arena.prepareRunner(trainingHero);
+      if (trainingHero) {
+        await arena.prepareRunner(trainingHero);
+        await Promise.all([arena.warmMatch(heroes.map((hero) => ({ hero }))), sounds]);
+      }
       if (roster) {
+        // Effects make ready after the models, so the stage compiles the models' materials too.
         const models = Promise.all(
           roster.map(async (seat) => {
             const available = await arena.prepareRunner(seat.hero, seat.outfit?.id);
             modelPrepared?.(seat.slot, available);
           }),
+        ).then(() =>
+          Promise.all([
+            arena.warmMatch(roster.map(({ hero, outfit }) => ({ hero, outfit: outfit?.id }))),
+            sounds,
+          ]),
         );
         // Leave the guest time to steer even when the room has already scheduled the start.
         const startsAt = roundStartsAt();

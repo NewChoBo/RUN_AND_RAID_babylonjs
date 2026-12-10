@@ -1,15 +1,14 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { ModelMotion } from '../../../actors/model-motion.ts';
 import {
-  LoadAssetContainerAsync,
   MeshBuilder,
   TransformNode,
   Vector3,
-  type AssetContainer,
   type InstantiatedEntries,
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
+import { loadEffectModel } from '../../effect-models.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 
 import {
@@ -60,6 +59,19 @@ const restMuzzles = {
 } as const;
 type TurretSkin = keyof typeof restMuzzles;
 
+/** The skin an outfit id such as `hof/western` names, if it has turrets of its own. */
+function turretSkin(outfit: string | undefined): TurretSkin {
+  const skin = outfit?.split('/')[1];
+  return skin !== undefined && Object.hasOwn(restMuzzles, skin) ? (skin as TurretSkin) : 'default';
+}
+
+/** The model of a turret slot for a hero's outfit, from the hero's effect settings. */
+export type TurretModel = (
+  hero: CombatView['combatants'][number]['hero'],
+  outfit: string | undefined,
+  slot: TurretSlot,
+) => string | undefined;
+
 function fallbackMuzzle(
   skin: TurretSkin,
   kind: TurretSlot,
@@ -79,8 +91,8 @@ export function createHofTurrets(
   actorPosition: FxActorPosition = currentActorPosition,
   objectiveContact: FxObjectiveContact = () => undefined,
   groundAt: FxGround = flatFxGround,
+  turretModel: TurretModel = () => undefined,
 ) {
-  const assets = new Map<string, Promise<AssetContainer>>();
   const live = new Map<string, InstalledModel>();
   const effects = createHofShotEffects(scene);
   const createMeters = createHofTurretMeters(scene);
@@ -97,7 +109,13 @@ export function createHofTurrets(
     item.root.dispose();
     live.delete(key);
   }
-  function spawn(key: string, skin: TurretSkin, slot: TurretSlot, placed: number) {
+  function spawn(
+    key: string,
+    hero: CombatView['combatants'][number]['hero'],
+    outfit: string | undefined,
+    slot: TurretSlot,
+    placed: number,
+  ) {
     const root = new TransformNode('Hof ' + kinds[slot] + ' installation', scene);
     const ring = MeshBuilder.CreateTorus(
       'Hof placement ring',
@@ -110,16 +128,10 @@ export function createHofTurrets(
     ring.isPickable = false;
     const item: InstalledModel = { root, placed };
     live.set(key, item);
-    const url = './assets/raid/characters/hof/turrets/hof-' + skin + '-' + kinds[slot] + '.glb';
-    let load = assets.get(url);
-    if (!load) {
-      load = LoadAssetContainerAsync(url, scene, {
-        pluginOptions: { gltf: { animationStartMode: 0 } },
-      });
-      assets.set(url, load);
-      void load.catch(() => assets.delete(url));
-    }
-    void load
+    const url = turretModel(hero, outfit, slot);
+    // Without a model the placement ring and the shots still show where the turret stands.
+    if (!url) return item;
+    void loadEffectModel(scene, url)
       .then((asset) => {
         if (scene.isDisposed || live.get(key) !== item) return;
         const model = asset.instantiateModelsToScene((name) =>
@@ -156,14 +168,6 @@ export function createHofTurrets(
     item.barrel.aim(target);
     return item.barrel.muzzle(Vector3.Zero());
   }
-  scene.onDisposeObservable.addOnce(() => {
-    for (const asset of assets.values())
-      void asset.then(
-        (a) => a.dispose(),
-        () => {},
-      );
-    assets.clear();
-  });
   return (
     view: CombatView,
     subtick: number,
@@ -184,15 +188,14 @@ export function createHofTurrets(
       const workshop = hofTurretView(r.heroView);
       if (!workshop) continue;
       const outfit = outfits[r.slot];
-      const skin =
-        outfit === 'hof/western' ? 'western' : outfit === 'hof/astronaut' ? 'astronaut' : 'default';
+      const skin = turretSkin(outfit);
       const installations = workshop.turrets;
       const keyFor = (id: number) => r.slot + '/' + id + '/' + skin;
       for (const turret of installations) {
         const key = keyFor(turret.id);
         visible.add(key);
         if (live.has(key) && live.get(key)!.placed !== turret.placed) remove(key);
-        const item = live.get(key) ?? spawn(key, skin, turret.slot, turret.placed);
+        const item = live.get(key) ?? spawn(key, r.hero, outfit, turret.slot, turret.placed);
         item.root.position.set(turret.x, groundAt(turret.x, turret.z), turret.z);
         item.meters ??= createMeters(item.root, restMuzzles[skin][turret.slot][0] + 0.56);
         item.meters(turret.vitals, now, turret.placed, r.team === localTeam);

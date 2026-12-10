@@ -29,8 +29,10 @@ export function createCombatEffectPlayer<Extra extends string = never>(
   const loading = new Set<Clip>();
   const active = new Set<AudioBufferSourceNode>();
   const takeBuffers = new Map<string, AudioBuffer>();
-  const takeLoading = new Set<string>();
-  const wantedTakes = new Set<string>();
+  /** Take files being decoded, until they are decoded or fail. */
+  const takeLoading = new Map<string, Promise<void>>();
+  /** Every take file wanted, fetched as soon as it is wanted: no audio context is needed. */
+  const takeFiles = new Map<string, Promise<ArrayBuffer | undefined>>();
   const activeTakes = {
     effect: new Set<AudioBufferSourceNode>(),
     voice: new Set<AudioBufferSourceNode>(),
@@ -77,7 +79,7 @@ export function createCombatEffectPlayer<Extra extends string = never>(
       limiter.connect(ctx.destination);
       output = limiter;
     }
-    loadTakes(ctx);
+    void loadTakes(ctx);
     for (const clip of clips) {
       if (buffers.has(clip) || loading.has(clip)) continue;
       loading.add(clip);
@@ -117,31 +119,46 @@ export function createCombatEffectPlayer<Extra extends string = never>(
     source.start();
   }
 
-  function loadTakes(ctx: AudioContext) {
-    for (const file of wantedTakes) {
-      if (takeBuffers.has(file) || takeLoading.has(file)) continue;
-      takeLoading.add(file);
-      void fetch(`./assets/heroes/${file}`, {
-        signal: lifetime.signal,
-      })
+  function fetchTake(file: string) {
+    let data = takeFiles.get(file);
+    if (!data) {
+      data = fetch(`./assets/heroes/${file}`, { signal: lifetime.signal })
         .then((response) => {
           if (!response.ok) throw new Error(`Audio request failed: ${response.status}`);
           return response.arrayBuffer();
         })
-        .then((data) => ctx.decodeAudioData(data))
-        .then((buffer) => {
-          if (!lifetime.signal.aborted) takeBuffers.set(file, buffer);
-        })
-        .catch(() => {})
-        .finally(() => takeLoading.delete(file));
+        .catch(() => undefined);
+      takeFiles.set(file, data);
     }
+    return data;
+  }
+
+  /** Decode the fetched takes once the browser allows audio. Each file decodes once. */
+  function loadTakes(ctx: AudioContext) {
+    return Promise.all(
+      [...takeFiles].map(([file, data]) => {
+        if (takeBuffers.has(file)) return Promise.resolve();
+        let decoding = takeLoading.get(file);
+        if (!decoding) {
+          decoding = data
+            .then((bytes) => bytes && ctx.decodeAudioData(bytes))
+            .then((buffer) => {
+              if (buffer && !lifetime.signal.aborted) takeBuffers.set(file, buffer);
+            })
+            .catch(() => {})
+            .finally(() => takeLoading.delete(file));
+          takeLoading.set(file, decoding);
+        }
+        return decoding;
+      }),
+    );
   }
 
   const takes: TakePlayer = {
-    prepare(sounds) {
-      for (const sound of sounds)
-        for (const take of soundTakes[sound] ?? []) wantedTakes.add(take.file);
-      if (context) loadTakes(context);
+    async prepare(sounds) {
+      const files = sounds.flatMap((sound) => (soundTakes[sound] ?? []).map(({ file }) => file));
+      await Promise.all(files.map(fetchTake));
+      if (context) await loadTakes(context);
     },
     play(request) {
       const percent = audioVolume();

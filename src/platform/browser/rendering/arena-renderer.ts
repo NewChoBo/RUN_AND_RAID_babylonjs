@@ -3,6 +3,7 @@ import { createArenaAim } from '#presentation/combat/aim/arena-aim.ts';
 import { arenaLens, arenaStageSpec, createArenaScene } from '#presentation/combat/arena-scene.ts';
 import type { ArenaMatch } from '#game/arena/arena-match.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
+import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
 import { createFieldRenderHost } from './field-render-host.ts';
 import { fieldStageDriver } from './battle-renderer.ts';
 import { createStageOptions } from './stage-options.ts';
@@ -35,6 +36,9 @@ export function arenaRenderHost(
         lifetime,
         rect,
       );
+      // The masks of every hero's lights bake before the match is shown.
+      await stage.warm(combatWarmSpec(game.players.map(({ hero }) => ({ hero }))));
+      lifetime.throwIfAborted();
       const scene = createArenaScene(game, slot, stage.report, defaultLook);
       let preview: CombatAim | null = null;
       return {

@@ -1,5 +1,13 @@
 import type { HeroFxProfile } from './types.ts';
 
+/** Turret kinds in the order of their installation slots. */
+const turretKinds = ['gun', 'ice', 'thunder'] as const;
+/** Skins that have turrets of their own. Any other outfit sets down the default turrets. */
+const turretSkins = ['default', 'astronaut', 'western'] as const;
+
+export const hofTurretModel = (skin: (typeof turretSkins)[number], slot: 0 | 1 | 2) =>
+  './assets/raid/characters/hof/turrets/hof-' + skin + '-' + turretKinds[slot] + '.glb';
+
 export const hofFx = {
   tint: '#e9bf63',
   sprite: 'scorch_01',
@@ -33,4 +41,10 @@ export const hofFx = {
     },
   },
   skills: { q: { weaponImpact: 'bullet' } },
+  effectModels: Object.fromEntries(
+    turretSkins.map((skin) => [
+      skin,
+      ([0, 1, 2] as const).map((slot) => hofTurretModel(skin, slot)),
+    ]),
+  ),
 } as const satisfies HeroFxProfile;

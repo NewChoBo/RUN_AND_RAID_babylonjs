@@ -8,9 +8,11 @@ import { practiceCameraLens } from '#presentation/field/practice-camera.ts';
 import { createPracticeFrames, type PracticeFrame } from '#presentation/field/practice-frame.ts';
 import {
   createPracticeScene,
+  PRACTICE_COMBAT_FX,
   practiceModels,
   practiceStageSpec,
 } from '#presentation/field/practice-scene.ts';
+import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
 import type { BattleRenderer } from '../device/battle-settings.ts';
 import { practiceEngine } from './battle-renderer.ts';
@@ -65,20 +67,27 @@ export async function openPracticeStage(
 ): Promise<{ stage: FieldStage; runtime: Pick<RenderRuntime, 'startRendering'> }> {
   const rect = () => canvas.getBoundingClientRect();
   const options = createStageOptions(canvas, view, reducedMotion());
+  const model = heroModelSource(source.hero);
   const session = await openStage(
     driver,
     canvas,
-    practiceStageSpec(
-      source.hero,
-      source.encounter,
-      heroModelSource(source.hero),
-      source.map,
-      source.run?.pool,
-    ),
+    practiceStageSpec(source.hero, source.encounter, model, source.map, source.run?.pool),
     options.current,
     signal,
     rect,
   );
+  // Everything the field's heroes and monsters cast is ready before the field is shown.
+  const own = session.capabilities.custom.includes(PRACTICE_COMBAT_FX);
+  await session.warm(
+    combatWarmSpec(
+      [
+        { hero: source.hero, outfit: model.outfitId ?? null },
+        ...source.combatView.combatants.map(({ hero }) => ({ hero })),
+      ],
+      own ? PRACTICE_COMBAT_FX : undefined,
+    ),
+  );
+  signal.throwIfAborted();
   const scene = createPracticeScene(source, session.report, session.capabilities);
   const models = practiceModels(session.report);
   const aim = createPracticeAim(session.viewport, rect, models.boxes, models.monsters);

@@ -1,4 +1,4 @@
-import type { Capabilities, EngineDriver, EngineStage } from '../contract/driver.ts';
+import type { Capabilities, EngineDriver, EngineStage, WarmSpec } from '../contract/driver.ts';
 import type { Frame } from '../contract/frame.ts';
 import type { RenderOptions } from '../contract/options.ts';
 import type { AssetReport } from '../contract/report.ts';
@@ -9,6 +9,8 @@ export interface StageRecording {
   readonly specs: StageSpec[];
   /** The models of each `prepare` call. */
   readonly prepared: (readonly ModelSpec[])[];
+  /** What each `warm` call asked to make ready. */
+  readonly warmed: WarmSpec[];
   readonly frames: Frame[];
   readonly options: RenderOptions[];
   /** Run the active render callback once, as an engine's loop would. */
@@ -28,6 +30,7 @@ export function createRecordingDriver(
   const recording: StageRecording = {
     specs: [],
     prepared: [],
+    warmed: [],
     frames: [],
     options: [],
     tick: () => active?.(),
@@ -63,6 +66,9 @@ export function createRecordingDriver(
               models.flatMap(({ id }) => (report.models[id] ? [[id, report.models[id]]] : [])),
             ),
           };
+        },
+        async warm(spec) {
+          recording.warmed.push(spec);
         },
         present: (frame) => void recording.frames.push(frame),
         setOptions(next) {

@@ -3,6 +3,7 @@ import type {
   EngineDriver,
   EngineExtensions,
   StageSignal,
+  WarmSpec,
 } from '../contract/driver.ts';
 import type { Frame } from '../contract/frame.ts';
 import type { RenderOptions } from '../contract/options.ts';
@@ -30,6 +31,11 @@ export interface StageSession extends RenderRuntime {
   present(frame: Frame): void;
   /** Load more models and add what the driver measured of them to `report`. */
   prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
+  /**
+   * Make ready what a match will draw before it starts, so nothing loads or compiles the first
+   * time it is cast. Resolves at once on a driver that does not warm.
+   */
+  warm(spec: WarmSpec): Promise<void>;
   /** Pick the nearest of `candidates` within `radius` pixels of the cursor. */
   pick<T>(
     cursor: ScreenPoint,
@@ -108,6 +114,9 @@ export async function openStage<Surface>(
       const added = await stage.prepare(models);
       report = { models: { ...report.models, ...added.models } };
       return added;
+    },
+    async warm(spec) {
+      await stage.warm?.(spec);
     },
     pick: (cursor, radius, candidates, eligible) =>
       shown && pickActorBox(viewport.project, rect(), cursor, radius, candidates, eligible),

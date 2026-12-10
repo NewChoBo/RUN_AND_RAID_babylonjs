@@ -1,5 +1,7 @@
+import type { LightPattern } from '../fx.ts';
 import type { RenderRuntime } from '../render-runtime.ts';
 import type { Frame } from './frame.ts';
+import type { JsonValue } from './json.ts';
 import type { RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
 import type { ModelSpec, StageSpec } from './stage.ts';
@@ -38,6 +40,18 @@ export interface StageRequirements {
  */
 export interface EngineExtensions {}
 
+/**
+ * What a match will draw, so that a stage can make it ready while the loading screen shows: files
+ * fetched, textures baked and shaders compiled before the first frame of play rather than the
+ * first time something is cast.
+ */
+export interface WarmSpec {
+  /** What each custom draw will be asked to draw, by its `CustomDraw.key`. */
+  readonly customs?: Readonly<Record<string, JsonValue>>;
+  /** Light masks that inks of the frames will use. */
+  readonly lights?: readonly { readonly pattern: LightPattern; readonly roughness?: number }[];
+}
+
 export interface EngineStage extends RenderRuntime {
   /** Prepare models, ground and lights, and report clip lengths and model boxes. */
   load(spec: StageSpec): Promise<AssetReport>;
@@ -47,6 +61,11 @@ export interface EngineStage extends RenderRuntime {
    * loaded is left out, and nodes naming it are not drawn.
    */
   prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
+  /**
+   * Make ready what a match will draw: load its files and compile what draws it. A driver without
+   * it makes things as frames ask for them.
+   */
+  warm?(spec: WarmSpec): Promise<void>;
   present(frame: Frame): void;
   setOptions(options: Partial<RenderOptions>): void;
   extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;

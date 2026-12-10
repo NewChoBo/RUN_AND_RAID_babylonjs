@@ -15,6 +15,7 @@ import {
   impactColor,
   impactGlintStyle,
   impactShape,
+  impactShapes,
   type ImpactFragmentShape,
   type ImpactShape,
 } from '#presentation/combat/effects/impact-shape.ts';
@@ -166,7 +167,7 @@ export function createHitEffects(
   const used = new Map<ImpactShape, number>();
   const accents = new Map<CombatTarget, ImpactGlint>();
   const bursts = createFlightLights(scene, 'skill contact burst');
-  return (
+  const draw = (
     view: ImpactView,
     subtick: number,
     team: Team,
@@ -302,4 +303,11 @@ export function createHitEffects(
         meshes[i]!.light?.setEnabled(false);
       }
   };
+  /** Make the source of every hit shape, so the first hit of each kind does not make it. */
+  function warm() {
+    for (const kind of impactShapes) source(kind);
+    for (const [color, shape] of Object.values(contactLights))
+      lightSpriteMaterial(scene, color, shape);
+  }
+  return Object.assign(draw, { warm });
 }

@@ -5,6 +5,7 @@ import type {
 } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 import type { LoadedBabylonModel } from '@run-and-raid/engine-driver-babylon/models.ts';
 import type { CustomDraw } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
@@ -57,9 +58,10 @@ const arena: BabylonCustom = async ({ scene, shadows, watchLook }) => {
   };
 };
 
-const wagon: BabylonCustom = ({ scene, shadows, watchLook }) => {
+const wagon: BabylonCustom = async ({ scene, shadows, watchLook }) => {
   const visual = createRaidWagonVisual(scene, watchLook, shadows);
-  void visual.loadCommander().catch(() => {
+  // The course loads with its wagon whole, not filling in after the match starts.
+  await visual.loadCommander().catch(() => {
     // Keep the temporary rig if the optional asset cannot be loaded.
   });
   let shown: boolean | undefined;
@@ -206,6 +208,11 @@ function createHeroWear(scene: Scene, hero: HeroId) {
   };
 }
 
+/** What the match's heroes cast, from `combatFxPreload`, and who they are. */
+type CombatWarm = Parameters<ReturnType<typeof createCombatEffects>['warm']>[0] & {
+  readonly heroes: readonly HeroId[];
+};
+
 /**
  * Every combat effect, and what a hero wears in a fight: attachments, ward and blade trail.
  * It becomes ordinary draws as the FX step of the roadmap lands
@@ -223,7 +230,7 @@ const combat: BabylonCustom = ({ scene, node }) => {
     rigFor: (slot) => worn[slot]?.rig,
     barHeight: (slot) => shown!.barHeight(slot),
   });
-  return (draws) => {
+  const paint = (draws: readonly CustomDraw[]) => {
     const local = sceneOf(draws);
     worn.length = 0;
     if (local)
@@ -241,6 +248,14 @@ const combat: BabylonCustom = ({ scene, node }) => {
     const { view, subtick, outfits, player, reducedMotion, roadTick, positions } = local.frame;
     effects(view, subtick, outfits, player.team, reducedMotion, roadTick, positions);
   };
+  /** What the roster's heroes wear and cast, made while the match loads. */
+  async function warm(params: JsonValue) {
+    const preload = params as unknown as CombatWarm;
+    for (const hero of preload.heroes)
+      if (!wears.has(hero)) wears.set(hero, createHeroWear(scene, hero));
+    await effects.warm(preload);
+  }
+  return Object.assign(paint, { warm });
 };
 
 export const raidCustoms: readonly BabylonCustomEntry[] = [
