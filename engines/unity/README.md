@@ -20,7 +20,7 @@ Unity Hub에서 `engines/unity`를 열고 `Assets/Scenes/Practice.unity`의 Play
 ./engines/unity/Builds/Windows/RaidPractice.exe
 ```
 
-Windows 빌드에는 Visual Studio의 C++ 데스크톱 워크로드와 Windows SDK가 필요하며, 실행에는 Microsoft Edge WebView2 Runtime이 필요하다. **게임 시작 → AI Slop → 뱀서류 생존전 → 해머**에서 Unity로 플레이한다. 설정과 로비 복귀는 웹과 같은 UI를 쓴다. UI만 바꾼 경우 실행 파일을 닫고 저장소 루트에서 `npm run build:unity-ui`를 실행하면 패키지의 `StreamingAssets/Ui`만 갱신된다.
+Windows 빌드에는 Visual Studio의 C++ 데스크톱 워크로드와 Windows SDK가 필요하며, 실행에는 Microsoft Edge WebView2 Runtime이 필요하다. **게임 시작 → 실험실 → 뱀서류 생존전 → 해머**에서 Unity로 플레이한다. 설정과 로비 복귀는 웹과 같은 UI를 쓴다. UI만 바꾼 경우 실행 파일을 닫고 저장소 루트에서 `npm run build:unity-ui`를 실행하면 패키지의 `StreamingAssets/Ui`만 갱신된다.
 
 웹은 Unity Hub에서 같은 버전의 Web Build Support를 설치하고 아래 명령을 저장소 루트에서 실행한다.
 

@@ -3,6 +3,8 @@
   import { t } from '#content/locales/locale.ts';
   import type { RaidEntry } from '../../../platform/photon/raid/raid-room.ts';
   import UiButton from '../../../ui/UiButton.svelte';
+  import UiPager from '../../../ui/UiPager.svelte';
+  import { pageOf } from '../../../ui/pager.ts';
 
   interface Actions {
     connect(code: string, entry: RaidEntry): void;
@@ -15,9 +17,10 @@
     entry: 'chooseMode',
     private: 'customGame',
     code: 'enterCode',
-    experiments: 'aiSlop',
+    lab: 'lab',
     story: 'storyMode',
   } as const;
+  const labPageSize = 6;
   const experiments = [
     ['experimentSiege', null],
     ['experimentControl', null],
@@ -39,13 +42,15 @@
     code: '#match-code',
   };
   const returnFocus: Partial<Record<Page, string>> = {
-    experiments: '#match-experiments',
+    lab: '#match-lab',
     story: '#match-story',
   };
 
   const { dialog, heading }: { dialog: HTMLDialogElement; heading: HTMLHeadingElement } = $props();
   let actions: Actions | undefined;
   let page = $state<Page>('entry');
+  let labPage = $state(0);
+  const shownExperiments = $derived(pageOf(experiments, labPage, labPageSize));
   let room = $state(false);
   let startupError = $state(false);
   let message = $state('');
@@ -94,7 +99,10 @@
       room = inRoom;
       startupError = false;
       message = '';
-      if (resetPage) page = 'entry';
+      if (resetPage) {
+        page = 'entry';
+        labPage = 0;
+      }
     });
     heading.textContent = room ? t('raid', 'connecting') : t('ui', titles[page]);
     if (hidden) {
@@ -156,12 +164,8 @@
           <UiButton variant="menu-practice" onclick={() => actions?.practice()}>
             {t('ui', 'offlinePractice')}
           </UiButton>
-          <UiButton
-            id="match-experiments"
-            variant="menu-practice"
-            onclick={() => select('experiments')}
-          >
-            {t('ui', 'aiSlop')}
+          <UiButton id="match-lab" variant="menu-practice" onclick={() => select('lab')}>
+            {t('ui', 'lab')}
           </UiButton>
           <UiButton id="match-story" variant="menu-practice" onclick={() => select('story')}>
             {t('ui', 'storyMode')}
@@ -197,8 +201,8 @@
           {/each}
         </ol>
       {:else}
-        <ul class="match-modes match-experiments" aria-labelledby={heading.id}>
-          {#each experiments as [mode, path] (mode)}
+        <ul class="match-modes match-lab" aria-labelledby={heading.id}>
+          {#each shownExperiments.items as [mode, path] (mode)}
             <li>
               <UiButton
                 variant="menu"
@@ -210,6 +214,18 @@
             </li>
           {/each}
         </ul>
+        <UiPager
+          class="match-pager"
+          page={shownExperiments.page}
+          count={shownExperiments.count}
+          labels={{
+            group: t('ui', 'labPages'),
+            previous: t('ui', 'previousPage'),
+            next: t('ui', 'nextPage'),
+            status: (current, count) => t('ui', 'pageStatus', { page: current, count }),
+          }}
+          onchange={(next) => (labPage = next)}
+        />
       {/if}
       {#if page !== 'entry'}
         <UiButton class="match-back" onclick={back}>{t('ui', 'back')}</UiButton>

@@ -86,15 +86,16 @@ body.raid-mode :is(#game, .raid-render-surface) {
 }
 .match-modes,
 .match-story,
+.match-pager,
 .match-back {
   grid-column: 1 / -1;
 }
-.match-experiments {
+.match-lab {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.match-experiments li > button {
+.match-lab li > button {
   width: 100%;
   height: 100%;
 }
