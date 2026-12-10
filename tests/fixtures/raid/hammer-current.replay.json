@@ -4,7 +4,7 @@
   "slot": 0,
   "outfits": [null, null, null, null],
   "tape": {
-    "version": 111,
+    "version": 112,
     "tickRate": 30,
     "durationTicks": 9000,
     "heroes": ["hammer", "hof", "longshot", "jade"],

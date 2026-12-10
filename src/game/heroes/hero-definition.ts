@@ -70,6 +70,9 @@ export interface HeroView {
   readonly trackingDagger?: TrackingDagger | null;
   readonly escapeTicks?: number;
   readonly escapeDurationTicks?: number;
+  /** A held leap climbs over the first ticks and falls over the last ones, hovering between. */
+  readonly escapeRiseTicks?: number;
+  readonly escapeFallTicks?: number;
   readonly concealedUntil?: number;
   readonly decoy?: CombatDecoy;
   readonly phasedUntil?: number;

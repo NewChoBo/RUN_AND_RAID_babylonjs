@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T00:30+09:00',
+    tag: 'runner',
+    title: '발렛 비상탈출의 높이',
+    body: '발렛 비상탈출이 2초 내내 천천히 올라갔다 내려오던 것을 원작처럼 바꿨습니다. 0.4초 만에 높이 솟아 머물다가 0.3초 만에 떨어집니다. 다시 누르면 바닥으로 순간이동하지 않고 그 자리에서 0.3초 동안 떨어져 착지 충격을 냅니다.',
+  },
+  {
     updatedAt: '2026-12-10T23:50+09:00',
     tag: 'runner',
     title: '궁중 악사 스위프트의 바이올린',

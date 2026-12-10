@@ -3,6 +3,10 @@ import type { CombatantView, Skill } from '../combat-state.ts';
 import type { SkillInfo } from './skill-rule.ts';
 import { isAirborne } from '../movement/air-timing.ts';
 
+/** A held leap can be cut short until its fall has begun. */
+export const canCutEscapeShort = ({ heroView }: Pick<CombatantView, 'heroView'>) =>
+  !!heroView.escapeTicks && heroView.escapeTicks > (heroView.escapeFallTicks ?? 0);
+
 export const isSpinCancel = (combatant: CombatantView, skill: Skill) =>
   combatant.spin?.skill === skill && !!combatant.spin.cancelCue;
 /**
@@ -34,7 +38,7 @@ export function canUseCombatSkill(
   }
   return (
     ((combatant.cooldowns[skill] ?? 0) <= cooldownSlack ||
-      (skill === 2 && !!combatant.heroView.escapeTicks)) &&
+      (skill === 2 && canCutEscapeShort(combatant))) &&
     (!rule.available || rule.available(combatant)) &&
     (skill !== 3 ||
       rule.noRageCost ||

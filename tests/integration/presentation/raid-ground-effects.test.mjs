@@ -1089,6 +1089,8 @@ test('Vallet E reads the same skill footprint for damage and FX on moving and st
     assert.equal(match.skillRange(0, 2).radius, radius);
     assert.ok(match.cast(0, 2));
     assert.ok(match.cast(0, 2));
+    // The recast starts the fall. The burst lands with Vallet.
+    while (caster.heroView.escapeTicks) match.step();
     const impact = match.actions.at(-1);
     assert.equal(impact.skillId, rule.id);
     assert.equal(impact.footprint.radius, radius);
@@ -1909,7 +1911,9 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   match.move(0, 1, 0);
   for (let i = 0; i < 8; i++) match.step();
   assert.ok(match.cast(0, 2));
-  match.step();
+  // Hold still through the short fall so the target stays inside the landing.
+  match.move(0, 0, 0);
+  while (runner.heroView.escapeTicks) match.step();
   const cue = match.actions.findLast((action) => action.slot === 0 && action.skill === 2);
   const { point, tick } = cue.motionImpact;
   const expectedZ = point.z - raidRoadTravel(match.tick - tick);

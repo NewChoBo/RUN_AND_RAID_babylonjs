@@ -67,7 +67,8 @@ test('control immunity blocks the confusion a hit carries', () => {
     const hp = rival.hp;
     assert.ok(match.cast(0, 2));
     assert.ok(match.cast(0, 2));
-    advance(match, 2);
+    while (match.combatants[0].heroView.escapeTicks) advance(match, 1);
+    advance(match, 1);
     assert.ok(rival.hp < hp);
     assert.equal(rival.confused > 0, !guarded);
   }

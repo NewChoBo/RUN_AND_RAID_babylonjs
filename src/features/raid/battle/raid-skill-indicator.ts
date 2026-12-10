@@ -1,5 +1,5 @@
 import { t } from '#content/locales/locale.ts';
-import { isSpinCancel } from '#game/combat/skills/skill-availability.ts';
+import { canCutEscapeShort, isSpinCancel } from '#game/combat/skills/skill-availability.ts';
 import { canUseHeroSkill, heroSkillAimKind, heroSkill } from '#game/heroes/hero-catalog.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { CombatantView, Skill } from '#game/combat/combat-state.ts';
@@ -12,7 +12,7 @@ export function raidSkillIndicator(runner: CombatantView, slot: Skill) {
   const cancelActive =
     (runner.dash?.skill === slot && rule.kind === 'pulse' && !!rule.recastDuringDash) ||
     isSpinCancel(runner, slot);
-  const land = slot === 2 && !!runner.heroView.escapeTicks;
+  const land = slot === 2 && canCutEscapeShort(runner);
   const ticks = cancelActive || land ? 0 : runner.cooldowns[slot]!;
   const degrees = skillCooldownDegrees(ticks, runner.cooldownDurations[slot]!);
   const rage = skillRageFill(runner, slot, rule);

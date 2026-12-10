@@ -166,7 +166,12 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
     beside();
     if (recast) {
       assert.ok(cast({ skill: 2 }));
-      match.step();
+      // About 0.3 s of fall follows the second tap.
+      for (let i = 0; i < 0.3 * RAID_HZ; i++) {
+        assert.equal(enemy.hp, hp);
+        beside();
+        match.step();
+      }
     } else
       for (let i = 0; i < 30; i++) {
         beside();

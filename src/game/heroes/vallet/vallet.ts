@@ -12,6 +12,12 @@ import { confuse } from '../../combat/crowd-control.ts';
 
 // Damage follows the GM skill table (guide 22713). PD and MD are the equipment bonuses.
 const escapeDurationSeconds = 2;
+/**
+ * Footage (1:52.25-1:53.3) climbs to the top in about 0.4 s, hangs there, and drops in about
+ * 0.3 s. A recast starts that drop instead of snapping to the ground.
+ */
+const escapeRiseSeconds = 0.4;
+const escapeFallSeconds = 0.3;
 /** The guide gives one second. Footage shows the mark over a struck enemy for as long. */
 const escapeConfusionSeconds = 1;
 const scattershot = {
@@ -34,7 +40,14 @@ function basicInterval(base: number, stacks: number) {
 
 class Vallet implements HeroEvents {
   readonly releaseSounds = { basic: 'shot', q: 'shot', w: 'blade', e: 'shot', r: 'shot' } as const;
-  readonly view = { escapeTicks: 0, escapeDurationTicks: 0, firingStacks: 0, ultimateRecasts: 0 };
+  readonly view = {
+    escapeTicks: 0,
+    escapeDurationTicks: 0,
+    escapeRiseTicks: 0,
+    escapeFallTicks: 0,
+    firingStacks: 0,
+    ultimateRecasts: 0,
+  };
   private readonly bleeding = new Map<number, { tick: number; remaining: number }>();
   private firingUntil = 0;
   private recastUntil = 0;
@@ -109,6 +122,14 @@ class Vallet implements HeroEvents {
     this.view.escapeTicks = 0;
     return 2 as const;
   }
+  /** Cut the hover short. The landing still follows the fall. */
+  descend(c: HeroCombat) {
+    const skipped = this.view.escapeTicks - this.view.escapeFallTicks;
+    if (skipped <= 0) return;
+    this.view.escapeTicks -= skipped;
+    this.view.escapeDurationTicks -= skipped;
+    if (!c.self.launchDuration) c.self.jumping = this.view.escapeTicks;
+  }
   land(c: HeroCombat) {
     this.view.escapeTicks = 0;
     if (!c.self.launchDuration) c.self.jumping = 0;
@@ -179,10 +200,12 @@ export const vallet = defineHero('vallet', {
       },
       apply(c, cast, state) {
         if (state.view.escapeTicks) {
-          state.land(c);
+          state.descend(c);
           return;
         }
         const duration = secondsToTicks(escapeDurationSeconds, c.tickRate);
+        state.view.escapeRiseTicks = secondsToTicks(escapeRiseSeconds, c.tickRate);
+        state.view.escapeFallTicks = secondsToTicks(escapeFallSeconds, c.tickRate);
         state.view.escapeDurationTicks = state.view.escapeTicks = c.self.jumping = duration;
         c.record(cast.skill, c.self, undefined, { motionImpact: 'pending' });
       },

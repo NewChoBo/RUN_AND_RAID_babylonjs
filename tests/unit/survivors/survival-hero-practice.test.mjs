@@ -210,6 +210,10 @@ test('a jump locks normal skills and keeps explicit airborne skills available', 
   assert.ok(match.combatants[0].jumping);
   assert.equal(match.previewSkill(0, 0, null, 1).status, 'unavailable');
   assert.ok(match.cast(0, 2));
+  const { heroView } = match.combatants[0];
+  assert.equal(match.combatants[0].jumping, heroView.escapeFallTicks);
+  assert.equal(match.cast(0, 2), false, 'the fall has already begun');
+  while (heroView.escapeTicks) match.step();
   assert.equal(match.combatants[0].jumping, 0);
 });
 

@@ -32,6 +32,18 @@ function airHeightAfter(r: CombatantView, ticks: number) {
   );
 }
 
+/** Climbs with a slowing ease, hovers at the apex, then drops with a gravity-like ease. */
+function heldLeapHeight(r: CombatantView, subtick: number) {
+  const { escapeTicks, escapeDurationTicks = 0, escapeRiseTicks, escapeFallTicks } = r.heroView;
+  if (!escapeTicks || !escapeRiseTicks || !escapeFallTicks) return undefined;
+  const left = Math.max(0, r.jumping - subtick);
+  const ease = (fraction: number) => 1 - (1 - clamp(fraction, 0, 1)) ** 2;
+  return (
+    combatJumpApexMetres *
+    Math.min(ease((escapeDurationTicks - left) / escapeRiseTicks), ease(left / escapeFallTicks))
+  );
+}
+
 export function combatantHeight(r: CombatantView, subtick = 0) {
   if (r.dash?.aerialVolley) {
     // The Max take flips around the pelvis. The moving character supplies the lift above the arena.
@@ -58,9 +70,10 @@ export function combatantHeight(r: CombatantView, subtick = 0) {
         Math.min(1, (r.leap.elapsed + subtick) / leapTravelTicks(r.tickRate)),
         r.leap.rise,
       )
-    : combatAirMovementAt(r.tickRate).fixedHeight(
-        Math.max(0, r.jumping - subtick),
-        activeJumpTicks(r),
-        r.launchDuration ? r.launchFromHeight : 0,
-      );
+    : (heldLeapHeight(r, subtick) ??
+        combatAirMovementAt(r.tickRate).fixedHeight(
+          Math.max(0, r.jumping - subtick),
+          activeJumpTicks(r),
+          r.launchDuration ? r.launchFromHeight : 0,
+        ));
 }

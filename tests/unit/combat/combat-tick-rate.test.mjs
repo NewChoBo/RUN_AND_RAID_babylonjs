@@ -104,7 +104,31 @@ test('Vallet E reports its actual jump duration and an active launch takes prece
   close(combatantHeight(runner, duration / 2), 3.2);
   assert.equal(activeJumpTicks({ ...runner, launchDuration: 12 }), 12);
   assert.ok(match.cast(0, 2));
+  // The recast keeps the elapsed climb and leaves only the fall.
+  assert.equal(runner.jumping, runner.tickRate * 0.3);
+  assert.equal(activeJumpTicks(runner), runner.jumping);
+  while (runner.heroView.escapeTicks) match.step();
   assert.equal(activeJumpTicks(runner), standardJumpTicks(runner.tickRate));
+});
+
+test('Vallet E climbs fast, hangs at the top, and drops fast', () => {
+  const match = new RaidMatch(['vallet', 'hammer', 'alice', 'longshot']);
+  const [runner] = match.combatants;
+  const { tickRate } = runner;
+  assert.ok(match.cast(0, 2));
+  const heights = [combatantHeight(runner)];
+  while (runner.heroView.escapeTicks) {
+    match.step();
+    heights.push(combatantHeight(runner));
+  }
+  const top = heights.filter((h) => h >= 3.2 - 1e-9).length / tickRate;
+  close(heights.findIndex((h) => h >= 3.2 - 1e-9) / tickRate, 0.4);
+  close((heights.length - 1) / tickRate, 2);
+  close(top, 2 - 0.4 - 0.3 + 1 / tickRate);
+  // The climb slows near the top. The fall speeds up toward the ground.
+  const climbed = 0.4 * tickRate;
+  assert.ok(heights[1] > heights[climbed] - heights[climbed - 1]);
+  assert.ok(heights.at(-2) > heights.at(-3) - heights.at(-2));
 });
 
 test('ground movement and brake transitions use elapsed time at every tested rate', () => {
