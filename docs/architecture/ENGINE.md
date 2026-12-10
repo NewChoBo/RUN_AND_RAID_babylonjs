@@ -267,7 +267,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ### Babylon Lite
 
-[Babylon Lite](https://www.npmjs.com/package/@babylonjs/lite) 1.44는 WebGPU 전용의 함수형 Babylon이다. [Lite 드라이버](../../packages/engine-driver-babylon-lite/src/lite-driver.ts)는 Three처럼 `custom`을 등록하지 않고 대체 표현으로 생존전과 레이드를 그린다. 설정 → 그래픽에서 고르며, WebGPU 어댑터가 없는 브라우저에서는 목록에 나오지 않고 저장된 선택도 Babylon으로 실행한다.
+[Babylon Lite](https://www.npmjs.com/package/@babylonjs/lite) 1.44는 WebGPU 전용의 함수형 Babylon이다. [Lite 드라이버](../../packages/engine-driver-babylon-lite/src/lite-driver.ts)는 Three처럼 `custom`을 등록하지 않고 대체 표현으로 생존전과 레이드를 그린다. 설정 → 그래픽에서 고른다. WebGPU 어댑터가 없는 브라우저에서는 경기 중 설정의 선택지가 꺼지고, 로비에서 고른 선택은 경기를 시작할 때 Babylon으로 실행한다.
 
 - `registerScene`이 그때 장면에 있는 머티리얼의 파이프라인을 만든다. 드로 풀은 종류마다 숨긴 메시 하나를 등록 전에 만든다.
 - 조명 없는 Standard 머티리얼의 색은 `emissive × diffuse`다. 드로의 잉크는 emissive에 칠하고 diffuse는 흰색으로 둔다. 실행 중에 바꾼 머티리얼 값은 `markMaterialUboDirty`를 불러야 반영된다.
@@ -275,6 +275,20 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 - `setParent`는 월드 변환을 유지한다. 모델은 rig에 붙인 뒤 크기를 정한다.
 - 길이가 바뀌는 선은 `updateMeshGeometryCapacity`로 버퍼를 늘린다.
 - 한계: 모션 레이어를 섞지 않고 부위마다 가장 많이 보이는 레이어 하나를 쓴다. 외곽선 셰이더가 없어 `shell` 도형은 옅은 면으로 그린다. 영웅 FX와 마차·도로는 `fallback`이다. 실시간 그림자와 효과 강도별 조명 값은 적용하지 않는다.
+- 새 노드마다 GLB를 다시 읽어 사본을 만든다. 적이 한꺼번에 나올 때의 끊김은 재지 않았다.
+
+2026-12-11 개발 서버에서 잰 프레임당 메인 스레드 시간이다. 게임 시뮬레이션을 포함하고, CPU 6배 감속은 Chrome의 CPU 제한 에뮬레이션이다. 감속하지 않으면 세 렌더러 모두 모니터 주사율(약 130fps)에 걸린다. Lite는 그리는 것이 적으므로 차이의 일부는 드라이버가 아니라 표현의 차이다. GPU 시간은 재지 않았다.
+
+| 장면                         | Babylon        | Lite           | Three          |
+| ---------------------------- | -------------- | -------------- | -------------- |
+| 연습장, 감속 없음            | 1.22ms         | 0.97ms         | 0.91ms         |
+| 레이드 훈련장, 감속 없음     | 2.59ms         | 1.05ms         | 1.03ms         |
+| 생존전 2라운드, 감속 없음    | 1.80ms         | 1.42ms         | 1.55ms         |
+| 연습장, CPU 6배 감속         | 11.9ms · 83fps | 5.1ms · 130fps | 5.2ms · 131fps |
+| 레이드 훈련장, CPU 6배 감속  | 19.7ms · 51fps | 6.1ms · 128fps | 5.5ms · 131fps |
+| 생존전 2라운드, CPU 6배 감속 | 11.5ms · 74fps | 5.6ms · 108fps | 11.0ms · 90fps |
+
+JS 힙은 생존전에서 Babylon 143MB, Three 115~135MB, Lite 67~71MB였다. 정적 import 기준 드라이버 번들(gzip)은 Babylon 2,026kB, Three 492kB, Lite 104kB다.
 
 모드별 연결은 다음과 같다.
 
