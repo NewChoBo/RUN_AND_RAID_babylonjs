@@ -313,30 +313,48 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     color: string,
     echoColor: string,
   ) {
-    for (const { points, opacity, layer } of layers) {
+    for (const { points, opacity, layer, lean } of layers) {
+      const sin = Math.sin(facing);
+      const cos = Math.cos(facing);
       const place = ({ ahead, right, up }: (typeof points)[number]) => ({
-        x: at.x + Math.sin(facing) * ahead + Math.cos(facing) * right,
+        x: at.x + sin * ahead + cos * right,
         y: lift + up,
-        z: at.z + Math.cos(facing) * ahead - Math.sin(facing) * right,
+        z: at.z + cos * ahead - sin * right,
       });
-      for (let index = 1; index < points.length; index++) {
-        const from = points[index - 1]!;
-        const to = points[index]!;
-        const width = (from.width + to.width) / 2;
-        if (width < 0.01) continue;
+      const centre = points.map(place);
+      // The crescent's plane: across it the cut has its width, so it reads from above and below.
+      const normal = {
+        x: -cos * Math.sin(lean),
+        y: Math.cos(lean),
+        z: sin * Math.sin(lean),
+      };
+      const across = (index: number, share: number) => {
+        const before = centre[Math.max(0, index - 1)]!;
+        const after = centre[Math.min(centre.length - 1, index + 1)]!;
+        const tx = after.x - before.x;
+        const ty = after.y - before.y;
+        const tz = after.z - before.z;
+        const ox = ty * normal.z - tz * normal.y;
+        const oy = tz * normal.x - tx * normal.z;
+        const oz = tx * normal.y - ty * normal.x;
+        const reach = (share * points[index]!.width) / 2 / (Math.hypot(ox, oy, oz) || 1);
+        return { x: ox * reach, y: oy * reach, z: oz * reach };
+      };
+      // One unbroken ribbon each, so no joins pile light on one another: a soft halo the full
+      // width of the cut and a thin hot core along its middle.
+      const tint = layer ? echoColor : color;
+      for (const [share, strength] of [
+        [1, 0.4],
+        [0.32, 1],
+      ] as const)
         draws.push({
-          kind: 'beam',
-          from: place(from),
-          to: place(to),
-          width,
-          // The leading end of the cut is its brightest.
-          ink: {
-            color: layer ? echoColor : color,
-            opacity: opacity * (0.55 + 0.45 * to.along),
-            blend: 'add',
-          },
+          kind: 'polyline',
+          closed: false,
+          width: 0,
+          points: centre,
+          offsets: centre.map((_, index) => across(index, share)),
+          ink: { color: tint, opacity: opacity * strength, blend: 'add' },
         });
-      }
     }
   }
   /** Draws streaks that trail behind `at` against the unit direction of travel. */

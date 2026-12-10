@@ -21,6 +21,8 @@ export interface SlashArcLayer {
   readonly opacity: number;
   /** The main crescent is 0; its echoes count up from 1. */
   readonly layer: number;
+  /** How far the crescent's plane leans to the right from lying flat, in radians. */
+  readonly lean: number;
 }
 
 /**
@@ -70,6 +72,7 @@ export function sampleSlashArc(
       points,
       opacity: style.opacity * heldFade(t, 1, 0.4) * (layer ? 0.7 - 0.25 * echo : 1),
       layer,
+      lean,
     });
   }
   return layers;

@@ -62,13 +62,15 @@ export const kaikenFx = {
             ticks: 10,
             reachInRadii: 1,
             sweep: 2.4,
-            thickness: 0.42,
+            // A thin cut of light, not a band: the ribbon's hot core is a third of this.
+            thickness: 0.2,
             tilt: 0,
             layers: 2,
             height: 0,
             opacity: 0.85,
           },
-          perBeat: 6,
+          // Few enough that each cut still reads as its own stroke.
+          perBeat: 3,
           reachInRadii: [0.45, 1],
           fromInReach: 0.15,
           height: [0.3, 2],

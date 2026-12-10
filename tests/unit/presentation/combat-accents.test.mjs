@@ -336,14 +336,20 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
   match.step();
   match.step();
   const cue = match.actions.find((action) => action.slot === 0 && action.skill === 0);
-  const arc = combatAccentDraws(scene()).filter(({ width }) => width > 0.15);
-  assert.ok(arc.length >= 6, `wide beams ${arc.length}`);
-  for (const { from, ink } of arc) {
+  // Each crescent is one unbroken ribbon: a soft halo and a thin core, never a row of beams.
+  const arc = combatAccentDraws(scene()).filter(({ kind, offsets }) => kind === 'polyline' && offsets);
+  assert.ok(arc.length >= 2 && arc.length % 2 === 0, `ribbons ${arc.length}`);
+  for (const { points, offsets, ink } of arc) {
     assert.equal(ink.blend, 'add');
-    // Out in front, within the reach of the hit.
-    const distance = Math.hypot(from.x - rildin.x, from.z - rildin.z);
-    assert.ok(distance <= cue.footprint.radius + 1e-6, `distance ${distance}`);
-    assert.ok(from.z > rildin.z - 0.5);
+    // Pointed at both ends.
+    for (const end of [offsets[0], offsets.at(-1)])
+      assert.ok(Math.hypot(end.x, end.y, end.z) < 0.02);
+    for (const point of points) {
+      // Out in front, about the reach of the hit: an echo may stand a little farther out.
+      const distance = Math.hypot(point.x - rildin.x, point.z - rildin.z);
+      assert.ok(distance <= 1.22 * cue.footprint.radius + 1e-6, `distance ${distance}`);
+      assert.ok(point.z > rildin.z - 0.5);
+    }
   }
 });
 
