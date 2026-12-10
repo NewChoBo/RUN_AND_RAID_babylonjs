@@ -16,7 +16,7 @@
   font: 600 clamp(11px, 2.8dvh, 15px) var(--font-ui);
 }
 .team-seats .draft-bot-hero:focus-visible {
-  outline: 2px solid #ffda82;
+  outline: 2px solid var(--ui-focus-ring);
   outline-offset: 1px;
 }
 .lobby[data-screen='ready']:has(#overlay[data-draft]),
@@ -158,26 +158,22 @@ body.raid-mode :is(#game, .raid-render-surface) {
   padding: clamp(4px, 1vw, 12px);
   align-items: start;
 }
-#overlay .title-copy,
-#overlay .solo-setup,
 #overlay .raid-lobby {
   min-width: 0;
   background: linear-gradient(#403b36, #292627);
   border: 1px solid var(--line);
 }
-#overlay :is(.title-copy, .solo-setup, .raid-lobby) > h2 {
+#overlay .raid-lobby > h2 {
   margin: 0;
   padding: 0.3em 0.65em;
-  background: linear-gradient(#fff5df, #c7b99e);
+  background: var(--ui-heading-raised);
   color: #352d23;
   font: 800 clamp(0.9rem, 1.5vw, 1.15rem)/1.35 var(--font-ui);
 }
-#solo-profile,
 .raid-pick-profile {
   margin: 0;
   padding: clamp(6px, 1vw, 14px);
 }
-#solo-profile img,
 #overlay .raid-pick-profile > img {
   display: block;
   object-fit: contain;
@@ -186,14 +182,10 @@ body.raid-mode :is(#game, .raid-render-surface) {
   margin: auto;
   background: radial-gradient(ellipse at bottom, #665643, transparent 70%);
 }
-#solo-profile p,
 #overlay .raid-pick-profile p {
   margin: 0.3em 0;
   font-size: clamp(0.75rem, 1.25vw, 0.95rem);
   line-height: 1.45;
-}
-#overlay:has(.in-room) #solo-profile {
-  display: none;
 }
 #overlay .raid-setup {
   display: grid;
@@ -204,11 +196,9 @@ body.raid-mode :is(#game, .raid-render-surface) {
 #overlay .raid-setup.in-room {
   grid-template-columns: 1fr;
 }
-#overlay .solo-setup,
 #overlay .raid-lobby {
   padding: 0 0 0.6rem;
 }
-.solo-setup > :not(h2),
 .raid-lobby > :not(h2, dialog) {
   margin: 0.5rem 0.65rem;
 }
@@ -220,22 +210,16 @@ body.raid-mode :is(#game, .raid-render-surface) {
   border: 1px solid #998974;
   color: #fff4da;
 }
-#overlay button {
+/* Room buttons without a shared variant are raised. Any class rule and every shared control win. */
+:where(#overlay) button:where(:not(.ui-button)) {
   border: 1px solid #a08e73;
-  border-radius: 3px;
-  color: #302820;
-  background: linear-gradient(#f6ecd5, #bcad93);
+  border-radius: var(--ui-control-radius);
+  color: var(--ui-control-raised-text);
+  background: var(--ui-control-raised);
   font-weight: 700;
 }
-#overlay button:disabled {
+:where(#overlay) button:where(:not(.ui-button)):disabled {
   opacity: 0.55;
-}
-#overlay #start {
-  display: block;
-  width: calc(100% - 1.3rem);
-  color: white;
-  border-color: #b65b38;
-  background: linear-gradient(#ef582d, #992617);
 }
 #overlay .raid-pick-grid button[aria-pressed='true'] {
   background: #68482e;
@@ -286,23 +270,12 @@ body.raid-mode :is(#game, .raid-render-surface) {
   #overlay .raid-setup {
     font-size: clamp(0.75rem, 1.7vw, 0.88rem);
   }
-  .solo-setup > :not(h2),
   .raid-lobby > :not(h2, dialog) {
     margin: 0.35rem;
-  }
-  #overlay #start {
-    width: calc(100% - 0.7rem);
   }
 }
 @media (max-width: 620px) {
   #overlay .raid-setup {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 480px) {
-  #overlay .solo-setup > p {
-    margin: 0.35rem;
-    line-height: 1.35;
   }
 }

@@ -29,6 +29,23 @@
   --ui-control-background: var(--ui-control-raised);
   --ui-control-text: var(--ui-control-raised-text);
 }
+.ui-button--primary,
+.ui-button--go {
+  --ui-control-text: #fff;
+  text-shadow: 0 1px 1px #0006;
+}
+.ui-button--primary {
+  --ui-control-border: var(--ui-control-primary-border);
+  --ui-control-background: var(--ui-control-primary);
+}
+.ui-button--go {
+  --ui-control-border: var(--ui-control-go-border);
+  --ui-control-background: var(--ui-control-go);
+}
+:is(.ui-button--primary, .ui-button--go):not(:disabled):hover {
+  border-color: var(--ui-control-border);
+  filter: brightness(1.12);
+}
 .ui-button--plain {
   --ui-control-border: transparent;
   --ui-control-background: transparent;

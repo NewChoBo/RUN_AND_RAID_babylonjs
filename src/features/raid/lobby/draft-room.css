@@ -1,9 +1,4 @@
 /* The original character-select screen puts the two teams across a central score strip. */
-.runner-picker button {
-  background: linear-gradient(#fff3dc, #ad9c84);
-  color: #29251f;
-  border: 1px solid #746554;
-}
 #overlay:has(.drafting) {
   width: min(100%, 166.667dvh);
   margin-inline: auto;
@@ -13,7 +8,6 @@
   line-height: 1.08;
   text-align: center;
 }
-#overlay:has(.drafting) .title-copy,
 #overlay:has(.drafting) .room-heading {
   display: none;
 }
@@ -224,10 +218,6 @@
   font-size: clamp(11px, 2.8dvh, 17px);
   line-height: 1.1;
 }
-#overlay .drafting > .raid-draft button:first-child {
-  background: linear-gradient(#89a607, #496700);
-  color: white;
-}
 #overlay .drafting > .raid-draft button:last-child {
   order: -1;
 }
@@ -425,7 +415,6 @@
   flex: none;
 }
 #overlay .raid-lobby button,
-#overlay .solo-setup button,
 .runner-picker button,
 #overlay .room-heading a,
 #overlay summary {
@@ -436,10 +425,6 @@
 #overlay .room-heading a,
 #overlay summary {
   align-content: center;
-}
-#overlay .solo-setup > button[aria-haspopup] {
-  width: calc(100% - 1.3rem);
-  text-align: left;
 }
 @media (orientation: landscape) and (max-height: 500px) {
   #overlay .raid-lobby input {

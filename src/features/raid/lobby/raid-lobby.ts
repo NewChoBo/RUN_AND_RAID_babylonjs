@@ -14,7 +14,7 @@ import { skillLabel } from '../characters/presentation/raid-skill-icon.ts';
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
-import { uiButton } from '../../../ui/elements.ts';
+import { uiButton, uiButtonClass } from '../../../ui/elements.ts';
 import type { mountMatchMenu } from './match-menu.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
 import {
@@ -112,8 +112,7 @@ export function createRaidLobby(
   picker.id = 'runner-picker';
   picker.className = 'runner-picker';
   picker.setAttribute('aria-label', t('ui', 'chooseCharacter'));
-  const confirm = document.createElement('button');
-  confirm.textContent = t('ui', 'ok');
+  const confirm = uiButton(t('ui', 'ok'), { variant: 'primary' });
   confirm.onclick = () => {
     const own = seats.find((seat) => seat.actor === self);
     if (own && !own.hero && (own.preferred !== preview || own.outfit !== loadout.outfit()))
@@ -196,6 +195,7 @@ export function createRaidLobby(
   notice.setAttribute('aria-live', 'polite');
   const lock = document.createElement('button');
   lock.type = 'button';
+  lock.className = uiButtonClass('raised');
   let preview: HeroId = actions.selected();
   let seats: DraftSeat[] = [];
   let self = 0;
@@ -400,9 +400,10 @@ export function createRaidLobby(
       loadout.rageLoadout(),
     );
   };
-  const choose = document.createElement('button');
-  choose.textContent = t('ui', 'chooseCharacter');
-  choose.onclick = () => picker.showModal();
+  const choose = uiButton(t('ui', 'chooseCharacter'), {
+    variant: 'go',
+    action: () => picker.showModal(),
+  });
   const selection = document.createElement('section');
   selection.className = 'picker-roster';
   const selectionBody = document.createElement('div');
@@ -426,9 +427,10 @@ export function createRaidLobby(
   group.append(teams, versus, notice, chat.dock, draft, picker, chat.dialog);
   matchMenu.configure(actions);
   const start = uiButton(t('raid', 'startRound'), {
+    variant: 'raised',
     action: () => actions.start(soloRoom ? botPicks : undefined),
   });
-  const leave = uiButton(t('raid', 'leaveRoom'), { action: actions.leave });
+  const leave = uiButton(t('raid', 'leaveRoom'), { variant: 'raised', action: actions.leave });
   draft.append(start);
   const roomInfo = document.createElement('div');
   roomInfo.className = 'draft-room-info';

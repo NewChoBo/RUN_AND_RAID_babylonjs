@@ -23,7 +23,7 @@ export function button(parent: HTMLElement, text: string, action?: () => void) {
   return node;
 }
 
-type ButtonVariant = 'plain' | 'raised' | 'compact' | 'menu' | 'menu-practice';
+type ButtonVariant = 'plain' | 'raised' | 'primary' | 'go' | 'compact' | 'menu' | 'menu-practice';
 
 export function uiButtonClass(variant?: ButtonVariant) {
   if (variant === 'menu-practice') return 'ui-button ui-button--menu ui-button--menu-practice';

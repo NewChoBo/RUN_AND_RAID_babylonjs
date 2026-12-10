@@ -17,4 +17,12 @@
   --ui-control: #39332b;
   --ui-control-raised: linear-gradient(#e8ddc6, #c2b296);
   --ui-control-raised-text: #332919;
+  --ui-control-primary: linear-gradient(#ec482b, #a52011);
+  --ui-control-primary-border: #bb5943;
+  --ui-control-go: linear-gradient(#89a607, #496700);
+  --ui-control-go-border: #94ad3a;
+  --ui-heading-raised: linear-gradient(#fff5df, #c7b99e);
+  --ui-heading-raised-text: #352d23;
+  --ui-scrollbar-thumb: #9b886d;
+  --ui-scrollbar-track: transparent;
 }

@@ -101,11 +101,15 @@
   padding: 0;
   border: 0;
 }
+/* A floated legend lays out like a heading, so the row divider is not drawn through it. */
 .battle-choices legend {
+  float: left;
+  width: 100%;
   padding: 0;
   margin-bottom: 5px;
 }
 .battle-choices > div {
+  clear: both;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -142,7 +146,27 @@
   grid-template-columns: 9em minmax(32px, 1fr) 4ch;
   align-items: center;
   gap: 6px;
-  border-top: 1px solid #938c795e;
+}
+/* Every setting after the first in a tab gets one hairline above it; notes stay with their row. */
+.battle-settings
+  > :is(
+    .settings-row,
+    .battle-choices,
+    .battle-quality,
+    .battle-performance,
+    .raid-hud-range,
+    .battle-volume
+  )
+  ~ :is(
+    .settings-row,
+    .battle-choices,
+    .battle-quality,
+    .battle-performance,
+    .raid-hud-range,
+    .battle-volume
+  ) {
+  padding-top: 4px;
+  background: linear-gradient(#938c795e, #938c795e) top / 100% 1px no-repeat;
 }
 
 .battle-settings[hidden] {

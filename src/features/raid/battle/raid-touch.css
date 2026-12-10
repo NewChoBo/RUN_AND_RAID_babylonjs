@@ -1,16 +1,6 @@
 body.raid-mode #overlay[data-screen='title'] {
   padding: 0;
 }
-body.raid-mode #overlay[data-screen='title'] .menu-folio {
-  display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
-  align-content: center;
-  align-items: start;
-  column-gap: clamp(16px, 4vw, 46px);
-  min-height: 100dvh;
-  padding: max(10px, var(--safe-top)) max(16px, var(--safe-right)) max(10px, var(--safe-bottom))
-    max(16px, var(--safe-left));
-}
 body.raid-mode #overlay[data-screen='title'] .menu-actions {
   width: min(100%, 28rem);
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -27,9 +17,6 @@ body.raid-mode #overlay[data-screen='title'] .menu-actions {
 }
 body.raid-mode #overlay[data-screen='title'] .menu-actions button {
   min-height: 44px;
-}
-body.raid-mode .title-copy h1 {
-  font-size: clamp(2rem, 5vw, 4rem);
 }
 .raid-hud {
   /* Only HUD anchors move. The canvas, floating damage and aim coordinates stay viewport-relative. */
@@ -67,7 +54,7 @@ body.raid-mode .title-copy h1 {
   filter: drop-shadow(0 1px 2px #111);
 }
 .raid-hud button:focus-visible {
-  outline: 2px solid #ffe79f;
+  outline: 2px solid var(--ui-focus-ring);
   outline-offset: -2px;
 }
 .raid-deck {
@@ -167,7 +154,7 @@ body.raid-mode .title-copy h1 {
 .raid-ping[data-selected='enemy1'] [data-ping='enemy1'],
 .raid-ping[data-selected='enemy2'] [data-ping='enemy2'],
 .raid-ping-choices button:focus-visible {
-  outline: 2px solid #ffe495;
+  outline: 2px solid var(--ui-focus-ring);
   outline-offset: 0;
   filter: brightness(1.25);
 }
@@ -286,17 +273,6 @@ body.raid-mode .title-copy h1 {
     font-size: 12px;
     line-height: 1.28;
     gap: 3px;
-  }
-  body.raid-mode #overlay[data-screen='title'] .menu-folio {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);
-    gap: 12px;
-    padding-inline: max(10px, var(--safe-left)) max(10px, var(--safe-right));
-  }
-  body.raid-mode .title-copy small {
-    grid-column: 1 / -1;
-    margin-top: 4px;
-    font: 400 12px/1.3 var(--font-ui);
-    color: var(--mist);
   }
 }
 .raid-hud:has(.combat-aim:not([hidden])) :is(.raid-skills, .raid-ping) {

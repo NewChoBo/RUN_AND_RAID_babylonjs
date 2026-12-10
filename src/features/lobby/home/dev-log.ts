@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-10T22:10+09:00',
+    tag: 'lobby',
+    title: '버튼 색과 화면 정리',
+    body: '확인은 붉은 버튼, 캐릭터 선택은 초록 버튼, 나머지는 크림색 버튼으로 모든 화면의 버튼 색을 맞췄습니다. 주자 상세의 닫기 버튼과 탭도 다른 창과 같아졌습니다.\n어두운 화면에 밝게 뜨던 스크롤 막대를 얇고 어두운 막대로 바꾸고, 개발일지 목록의 칸 정렬, 상점 탭 글자 줄바꿈, 상점 로고 잘림, 화면 끝에 붙던 분노 막대, 설정 창의 구분선을 고쳤습니다.',
+  },
+  {
     updatedAt: '2026-12-10T21:10+09:00',
     tag: 'lobby',
     title: '경기 로딩 진행률',

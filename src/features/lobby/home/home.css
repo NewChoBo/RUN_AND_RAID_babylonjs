@@ -28,7 +28,7 @@ a {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #ffd681;
+  outline: 3px solid var(--ui-focus-ring);
   outline-offset: -3px;
 }
 .lobby-toolbar {
@@ -352,33 +352,44 @@ a:focus-visible {
   border-inline-end: 2px solid var(--ui-panel-line);
 }
 .board h2 {
-  background: linear-gradient(#fff8df, #d4c7ae);
-  color: #312e29;
+  background: var(--ui-heading-raised);
+  color: var(--ui-heading-raised-text);
   font-size: calc(2.7 * var(--unit));
   line-height: 1.2;
   padding: 0.3cqh 0.7cqw;
 }
+/* The heading and every entry share one tag column, so titles start on one line. */
+.list {
+  --dev-log-tag: 4em;
+}
+.list:lang(en) {
+  --dev-log-tag: 5.6em;
+}
 .columns {
-  padding: 0.65cqh 2cqw;
+  display: grid;
+  grid-template-columns: var(--dev-log-tag) minmax(0, 1fr);
+  justify-items: center;
+  column-gap: 0.5cqw;
+  padding: 0.65cqh calc(1.05cqw + 1px);
   border-block: 1px solid #6f6758;
   font-size: calc(1.95 * var(--unit));
   font-weight: 700;
 }
 .columns span {
-  margin-left: 7cqw;
+  justify-self: start;
 }
 #items,
 .article-body {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #baad97 #282521;
 }
 #items {
   padding: 0.4cqh 0.6cqw;
 }
 #items button {
   width: 100%;
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--dev-log-tag) minmax(0, 1fr);
   align-items: center;
   gap: 0.5cqw;
   text-align: left;
@@ -397,7 +408,9 @@ a:focus-visible {
   border-color: #af9f87;
 }
 #items [data-kind] {
-  flex: none;
+  justify-self: stretch;
+  text-align: center;
+  white-space: nowrap;
   border-radius: 0.45cqw;
   padding: 0.22cqh 0.6cqw;
   color: white;
@@ -520,10 +533,8 @@ a:focus-visible {
     line-height: 1.5;
   }
   .columns {
-    padding: 5px 12px;
-  }
-  .columns span {
-    margin-left: 36px;
+    column-gap: 6px;
+    padding: 5px 11px;
   }
   #items {
     padding: 4px;

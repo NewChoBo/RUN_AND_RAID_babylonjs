@@ -34,8 +34,8 @@
   grid-template-columns: var(--ui-touch-target) minmax(0, 1fr) var(--ui-touch-target);
   flex: none;
   align-items: center;
-  color: #352d23;
-  background: linear-gradient(#fff5df, #c7b99e);
+  color: var(--ui-heading-raised-text);
+  background: var(--ui-heading-raised);
 }
 .ui-dialog-header > h2 {
   grid-column: 2;

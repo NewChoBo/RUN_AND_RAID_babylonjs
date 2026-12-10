@@ -187,7 +187,7 @@ body:has(.raid-ending[open]) .raid-respawn {
   background: linear-gradient(#d94a2c, #a9291c);
 }
 .raid-result button:focus-visible {
-  outline: 2px solid #ffe79f;
+  outline: 2px solid var(--ui-focus-ring);
   outline-offset: -3px;
 }
 .raid-result h2:focus {

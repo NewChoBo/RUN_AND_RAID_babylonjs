@@ -59,9 +59,6 @@
 }
 @media (min-width: 820px) and (min-height: 480px),
   (orientation: landscape) and (min-width: 568px) and (min-height: 320px) {
-  #overlay .title-copy:has(.raid-pick-profile:not([hidden])) h1 {
-    font-size: clamp(1.4rem, 2.5vw, 2.2rem);
-  }
   .raid-pick-profile {
     max-width: 23rem;
     padding: 0 0.75rem 0.7rem;
@@ -92,9 +89,6 @@
   }
   .raid-pick-profile > img {
     max-height: 22vh;
-  }
-  #overlay .menu-folio:has(.raid-draft:not([hidden])) {
-    align-content: start;
   }
 }
 .raid-setup.in-room > :not(.raid-lobby) {
@@ -182,9 +176,6 @@
 }
 .raid-setup small {
   color: #d4d2c8;
-}
-body.raid-mode :is(.hud, #crosshair) {
-  display: none;
 }
 body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden]))
   :is(#game, .raid-render-surface) {

@@ -70,8 +70,6 @@
   gap: var(--picker-gap);
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #998e7d #292725;
 }
 #runner-picker .picker-roster .raid-pick-grid button {
   position: relative;
@@ -354,7 +352,6 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   list-style: none;
   font-size: clamp(11px, 2.8dvh, 15px);
 }
@@ -394,9 +391,6 @@
   width: 35%;
   min-height: var(--picker-control);
   padding: 0 4px;
-  border-color: #bb5943;
-  background: linear-gradient(#ec482b, #a52011);
-  color: white;
   font: 750 clamp(15px, 3.6dvh, 20px)/1 var(--font-ui);
 }
 .draft-character-details {
@@ -405,27 +399,6 @@
 }
 #overlay .draft-character-details .ui-dialog-header > h2 {
   color: #352d23;
-}
-#overlay .draft-character-details .ui-button {
-  border: 1px solid var(--ui-control-border, var(--ui-panel-line));
-  background: var(--ui-control-background, var(--ui-control));
-  color: var(--ui-control-text, var(--ui-panel-text));
-}
-#overlay .draft-character-details .ui-button[aria-pressed='true'] {
-  border-color: var(--ui-panel-accent);
-  background: var(--ui-panel-selected);
-  color: var(--ui-panel-text);
-}
-#overlay .draft-character-details .ui-tabs > button {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--ui-panel-muted);
-}
-#overlay .draft-character-details .ui-tabs > button[aria-selected='true'] {
-  border-bottom-color: var(--ui-panel-accent);
-  background: var(--ui-panel-selected);
-  color: var(--ui-panel-text);
 }
 #overlay .draft-character-details .hero-stat-loadout ul {
   display: flex;
@@ -437,14 +410,16 @@
   background: transparent;
 }
 .draft-character-details > .ui-dialog-body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
   padding: 8px 12px;
 }
-.draft-character-details p {
-  margin: 6px 0;
+.draft-character-details > .ui-dialog-body > * {
+  margin: 0;
 }
 .draft-loadout-notes {
   display: block;
-  margin-top: 8px;
 }
 .draft-character-details a {
   color: #f5d899;
