@@ -13,12 +13,15 @@ import './arena.css';
 import '../../ui/styles/kill-callout.css';
 import { mountArenaStandings, mountArenaHistory } from './arena-standings.ts';
 import { saveArenaRecord } from '../../platform/browser/storage/arena-history.ts';
+import type { FieldLook } from '#presentation/actors/field-look.ts';
 import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
+import { arenaRenderHost } from '../../platform/browser/rendering/arena-renderer.ts';
 import { joinArenaRoom, type ArenaRoomFailure } from '../../platform/photon/arena/arena-room.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { createKillCallout } from '../../ui/kill-callout.ts';
-import type { FieldScenario } from './field-combat-mode.ts';
-import { FieldLaunchError } from './field-picker.ts';
+import type { FieldCombatMode, FieldScenario } from './field-combat-mode.ts';
+import { FieldLaunchError, openFieldPicker } from './field-picker.ts';
+import { mountCombatField } from './field-screen.ts';
 
 function roomCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -285,4 +288,62 @@ export function deathmatchScenario(
       };
     },
   };
+}
+
+/** A way to see and control the deathmatch. A mode that has one passes its controls and camera. */
+export interface DeathmatchView {
+  label(): string;
+  instructions(): string;
+  combat: FieldCombatMode;
+  /** The camera for a fresh match, given the hero's starting heading. */
+  look(): (yaw: number) => FieldLook;
+}
+
+/**
+ * The team deathmatch screen: view, room and hero. The quarter view stays listed but closed until
+ * the arena takes cursor-aimed basic attacks; the arena steps only direct basic attacks.
+ */
+export function openTeamDeathmatch(
+  signal: AbortSignal,
+  exit: () => void,
+  views: readonly [DeathmatchView, ...DeathmatchView[]],
+) {
+  openFieldPicker(signal, exit, t('teamArena', 'name'), (menu) => {
+    let view = views[0];
+    const scenario = deathmatchScenario((surface, signal, label, game, slot) =>
+      arenaRenderHost(surface, signal, label, game, slot, view.look()),
+    );
+    const group = element('div', menu);
+    group.className = 'field-mode-choice';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t('teamArena', 'view'));
+    const help = element('p', menu);
+    help.className = 'field-mode-info';
+    const choices = views.map((option) => {
+      const button = uiButton(option.label(), { variant: 'compact', action: () => choose(option) });
+      group.append(button);
+      return { option, button };
+    });
+    const quarter = uiButton(t('teamArena', 'viewQuarter'), { variant: 'compact', disabled: true });
+    quarter.setAttribute('aria-describedby', 'deathmatch-quarter-pending');
+    group.append(quarter);
+    const pending = element('p', menu, t('teamArena', 'quarterPending'));
+    pending.id = 'deathmatch-quarter-pending';
+    pending.className = 'field-mode-info';
+    function choose(option: DeathmatchView) {
+      view = option;
+      help.textContent = option.instructions() + ' ' + t('teamArena', 'localEsc');
+      for (const { option: own, button } of choices)
+        button.setAttribute('aria-pressed', String(own === option));
+    }
+    choose(view);
+    const panel = element('section', menu);
+    scenario.configure!(panel);
+    return async (entry) => {
+      const chosen = view;
+      const encounter = await scenario.open(entry, undefined, chosen.combat.attacks);
+      entry.signal.throwIfAborted();
+      return mountCombatField(entry, exit, encounter, chosen.combat);
+    };
+  });
 }

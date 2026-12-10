@@ -24,6 +24,7 @@
     ['experimentSurvival', null],
     ['experimentOpenField', '/survival'],
     ['thirdPersonCombat', '/third-person'],
+    ['teamDeathmatch', '/deathmatch'],
     ['mapEditor', '/map-editor'],
     ['experimentZombie', null],
     ['experimentOperations', null],

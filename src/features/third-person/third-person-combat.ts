@@ -2,8 +2,7 @@ import './third-person.css';
 import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { t } from '#content/locales/locale.ts';
 import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
-import { deathmatchScenario } from '../combat/team-deathmatch.ts';
-import { arenaRenderHost } from '../../platform/browser/rendering/arena-renderer.ts';
+import type { DeathmatchView } from '../combat/team-deathmatch.ts';
 import { createThirdPersonCamera } from '#presentation/third-person/camera.ts';
 import { mountCombatField } from '../combat/field-screen.ts';
 import { createThirdPersonControls } from './third-person-controls.ts';
@@ -21,12 +20,7 @@ export function openThirdPersonCombat(
     group.className = 'field-mode-choice';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', t('field', 'mode'));
-    const rooms = [
-      ...scenarios,
-      deathmatchScenario((surface, signal, label, game, slot) =>
-        arenaRenderHost(surface, signal, label, game, slot, createThirdPersonCamera()),
-      ),
-    ];
+    const rooms = scenarios;
     const settings = new Map<FieldScenario, HTMLElement>();
     for (const scenario of rooms) {
       const button = uiButton(scenario.title(), {
@@ -72,4 +66,12 @@ export const thirdPersonCombat: FieldCombatMode = {
   title: () => t('ui', 'thirdPersonCombat'),
   keyboardHint: () => t('thirdPerson', 'keyboard'),
   controls: createThirdPersonControls,
+};
+
+/** The deathmatch seen from behind the hero. */
+export const thirdPersonDeathmatch: DeathmatchView = {
+  label: () => t('teamArena', 'viewThird'),
+  instructions: () => t('thirdPerson', 'instructions'),
+  combat: thirdPersonCombat,
+  look: () => createThirdPersonCamera(),
 };

@@ -3,6 +3,7 @@ import { createSurvivalField } from '../features/survivors/survival-field.ts';
 import {
   openThirdPersonCombat,
   thirdPersonCombat,
+  thirdPersonDeathmatch,
 } from '../features/third-person/third-person-combat.ts';
 import type { LobbyHost, LobbyMatchMode } from '../features/lobby/lobby-mode.ts';
 
@@ -19,5 +20,9 @@ export const modes = {
     track: './assets/music/survivors/wasteland-overdrive.mp3',
   },
   /** The third-person view of field combat, also used to playtest an edited map. */
-  thirdPerson: { open: openThirdPersonCombat, combat: thirdPersonCombat },
+  thirdPerson: {
+    open: openThirdPersonCombat,
+    combat: thirdPersonCombat,
+    deathmatch: thirdPersonDeathmatch,
+  },
 };

@@ -618,6 +618,10 @@ export const en = {
     serviceFull:
       'The game service is at its simultaneous player limit. Try again after a slot opens.',
     localEsc: 'Esc releases your mouse. The match continues.',
+    view: 'View',
+    viewThird: 'TPS',
+    viewQuarter: 'Quarter view',
+    quarterPending: 'Quarter-view deathmatch is coming soon.',
     format: 'Team size',
     versus: '{size}v{size}',
     online: '{online}/{total} online',
@@ -977,6 +981,7 @@ export const en = {
     experimentControl: 'Point Control',
     experimentSurvival: 'Wave Defense',
     thirdPersonCombat: 'Hero TPS',
+    teamDeathmatch: 'Team Deathmatch',
     mapEditor: 'Map editor',
     experimentOpenField: 'Survivors-like',
     experimentZombie: 'Zombie Co-op',

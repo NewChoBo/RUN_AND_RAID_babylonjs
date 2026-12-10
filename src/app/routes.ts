@@ -3,6 +3,7 @@ import '../features/lobby/home/home.ts';
 import { openMapEditor } from '../features/map-editor/map-editor.ts';
 import { testEditorMap } from '../features/map-editor/map-playtest.ts';
 import { createPracticeFields } from '../features/combat/practice-fields.ts';
+import { openTeamDeathmatch } from '../features/combat/team-deathmatch.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import {
   replaceGameUrl,
@@ -53,7 +54,14 @@ let routeGeneration = 0;
 let activeReplay: string | null = null;
 const lobbyRoutes: Record<
   string,
-  'ready' | 'assets' | 'shop' | 'history' | 'survival' | 'third-person' | 'map-editor'
+  | 'ready'
+  | 'assets'
+  | 'shop'
+  | 'history'
+  | 'survival'
+  | 'third-person'
+  | 'deathmatch'
+  | 'map-editor'
 > = {
   '#/ready': 'ready',
   '#/assets': 'assets',
@@ -61,6 +69,7 @@ const lobbyRoutes: Record<
   '#/history': 'history',
   '#/survival': 'survival',
   '#/third-person': 'third-person',
+  '#/deathmatch': 'deathmatch',
   '#/map-editor': 'map-editor',
 };
 
@@ -75,11 +84,9 @@ function route(openReadyMenu = true) {
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
   const generation = ++routeGeneration;
   const leavingMatch = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
-  const field = screen === 'survival' || screen === 'third-person' || screen === 'map-editor';
-  const leavingField =
-    lobby.dataset.screen === 'survival' ||
-    lobby.dataset.screen === 'third-person' ||
-    lobby.dataset.screen === 'map-editor';
+  const fieldScreens: readonly string[] = ['survival', 'third-person', 'deathmatch', 'map-editor'];
+  const field = fieldScreens.includes(screen);
+  const leavingField = fieldScreens.includes(lobby.dataset.screen ?? '');
   fieldSession?.abort();
   fieldSession = undefined;
   if (screen === 'replay' || field || (leavingMatch && !match.matchmaking)) match.exit();
@@ -103,6 +110,7 @@ function route(openReadyMenu = true) {
     replay: 'historyReplay',
     survival: 'experimentOpenField',
     'third-person': 'thirdPersonCombat',
+    deathmatch: 'teamDeathmatch',
     'map-editor': 'mapEditor',
   } as const;
   document.title = t('ui', 'gameName') + ' · ' + t('ui', titleKey[screen]);
@@ -131,6 +139,8 @@ function route(openReadyMenu = true) {
       openMapEditor(fieldSession.signal, exit, (map, lifetime, back) =>
         testEditorMap(lifetime, back, fields.training, map, modes.thirdPerson.combat),
       );
+    else if (screen === 'deathmatch')
+      openTeamDeathmatch(fieldSession.signal, exit, [modes.thirdPerson.deathmatch]);
     else if (screen === 'third-person')
       modes.thirdPerson.open(fieldSession.signal, exit, [survivors.survival, fields.training]);
     else survivors.openSurvival();
