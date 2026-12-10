@@ -60,6 +60,7 @@ function makeCombatant(
     leap: null,
     respawn: 0,
     respawnInvulnerableUntil: 0,
+    untargetableUntil: 0,
     basic: 0,
     ...createSkillCooldowns(4),
     shield: 0,

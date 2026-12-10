@@ -113,9 +113,6 @@ class Swift implements HeroEvents {
         : 0;
     return { amount, cooldown: Math.ceil(cooldown / (1 + haste)) };
   }
-  onIncomingHit(combat: HeroCombat) {
-    return this.view.guardUntil > combat.tick();
-  }
   onOutgoingHit(combat: HeroCombat, hit: Hit) {
     if (!combat.self.respawn && hit.skill === 2) {
       this.view.quarry = hit.target;
@@ -176,6 +173,8 @@ export const swift = defineHero('swift', {
       movement: { kind: 'blink', plan: (_combat, { point }) => ({ x: point.x, z: point.z - 1.1 }) },
       apply(combat, _cast, state) {
         state.view.guardUntil = combat.tick() + 8;
+        // The finishing blink is fully invulnerable: no skill, attack or hazard takes Swift.
+        combat.self.untargetableUntil = state.view.guardUntil;
       },
     },
   ],

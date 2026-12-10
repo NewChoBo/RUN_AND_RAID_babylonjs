@@ -1,4 +1,5 @@
 import type { AreaReach } from '../combat/area-reach.ts';
+import type { DamageSchool } from '../combat/damage/damage.ts';
 import { shapedPowers, type HeroPower } from './hero-power.ts';
 import type {
   CombatAction,
@@ -216,6 +217,11 @@ export interface Hit {
   from: number | null;
   /** A hit from the ground or the mode with no attacker: a pit fall, a lightning strike. */
   readonly environmental?: true;
+  /**
+   * What kind of blow a hit with no attacker is, for guards that only answer one kind: the boss's
+   * lightning is magic. Absent, it is a physical blow such as a monster's slam.
+   */
+  readonly school?: DamageSchool;
   target: CombatTarget;
   amount: number;
   skill?: Skill;

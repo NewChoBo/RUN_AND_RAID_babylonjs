@@ -34,7 +34,10 @@ export class Frostbite implements HeroEvents {
     if (
       this.view.guardUntil <= c.tick() ||
       hit.rule?.piercesShield ||
-      (!hit.environmental && (hit.skill === undefined || damageType !== 'magic'))
+      // Only magic: an enemy's magic skill or the boss's lightning, not a slam from the field.
+      (hit.environmental
+        ? hit.school !== 'magic'
+        : hit.skill === undefined || damageType !== 'magic')
     )
       return false;
     this.view.guardUntil = 0;

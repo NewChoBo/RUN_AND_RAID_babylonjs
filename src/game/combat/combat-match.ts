@@ -93,6 +93,7 @@ import { planarDistance as distance } from '../../shared/math.ts';
 import { isAirborne, leapTravelTicks } from './movement/air-timing.ts';
 import {
   respawnProtected,
+  untargetable,
   type CombatAction,
   type CombatAim,
   type CombatPoint,
@@ -419,7 +420,9 @@ export class CombatMatch {
     if (typeof target !== 'number') return this.position(r, target);
     const other = this.#combatants[target];
     if (!other || other.respawn) return;
-    if (other.team === r.team || (other.heroView.concealedUntil ?? 0) <= this.tick) return other;
+    if (other.team === r.team) return other;
+    if (untargetable(other, this.tick)) return;
+    if ((other.heroView.concealedUntil ?? 0) <= this.tick) return other;
   }
   protected position(
     r: Combatant,
@@ -437,7 +440,9 @@ export class CombatMatch {
         : undefined;
     }
     const other = typeof target === 'number' ? this.#combatants[target] : undefined;
-    return other && other.team !== r.team && !other.respawn ? other : undefined;
+    return other && other.team !== r.team && !other.respawn && !untargetable(other, this.tick)
+      ? other
+      : undefined;
   }
   protected visibleTarget(r: Combatant, target: DamageTarget, aim?: SightAim) {
     const point = this.position(r, target);
@@ -1556,7 +1561,8 @@ export class CombatMatch {
   #advanceProjectiles(previous: CombatSample) {
     if (!previous || (!this.projectiles.length && !this.basicProjectiles.length)) return;
     const targets = projectileTargets(
-      this.combatants,
+      // Shots pass an untargetable body; ally shots never touch allies anyway.
+      this.combatants.filter((c) => !untargetable(c, this.tick)),
       previous,
       combatantHeight,
       this.#damageableDeployables(),

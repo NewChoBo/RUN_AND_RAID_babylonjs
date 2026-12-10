@@ -242,6 +242,13 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
   deaths: number;
   assists: number;
 }
+/** Whether no skill, attack or hazard may take `target` as its target this tick. */
+export function untargetable(
+  target: (CombatPoint & { readonly untargetableUntil?: number }) | undefined,
+  tick: number,
+) {
+  return tick < (target?.untargetableUntil ?? 0);
+}
 /** Aiming at a protected combatant is allowed. Status and damage are checked on contact. */
 export function respawnProtected(
   target: (CombatPoint & { readonly respawnInvulnerableUntil?: number }) | undefined,

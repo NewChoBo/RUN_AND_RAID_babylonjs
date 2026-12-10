@@ -2,7 +2,7 @@ import type { CombatPoint } from '../combat/combat-state.ts';
 import type { TerrainSpec } from '../terrain/terrain.ts';
 import { ArenaMatch, type ArenaSeat } from './arena-match.ts';
 
-export const battleRoyaleRoom = { mode: 'battle-royale', version: 1, tickRate: 30 } as const;
+export const battleRoyaleRoom = { mode: 'battle-royale', version: 2, tickRate: 30 } as const;
 
 export interface SafeZone {
   readonly center: Readonly<CombatPoint>;

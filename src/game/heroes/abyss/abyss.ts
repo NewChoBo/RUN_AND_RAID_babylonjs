@@ -30,9 +30,6 @@ class Abyss implements HeroEvents {
     const target = c.position(hit.target);
     return target && distance(c.self, target) <= sacrificeRadius ? hit.amount * 1.25 : hit.amount;
   }
-  onIncomingHit(c: HeroCombat) {
-    return c.tick() < this.view.phasedUntil;
-  }
   onBeforeHits(c: HeroCombat) {
     const left = this.view.phasedUntil - c.tick();
     if (
@@ -94,6 +91,8 @@ function defineAbyss(
         attack: { kind: 'none', area: depthsArea },
         apply(c, cast, state) {
           state.view.phasedUntil = c.tick() + 2 * authoredCombatHz;
+          // Phased out, nothing takes the body as a target: no skill, attack or hazard.
+          c.self.untargetableUntil = state.view.phasedUntil;
           state.depthsRadius = cast.radius;
           c.record(cast.skill, c.self, 'ground');
         },

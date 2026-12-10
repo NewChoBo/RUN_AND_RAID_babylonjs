@@ -172,20 +172,29 @@ test('Rildin weaves four frontal slashes with basics and reopens the chain with 
   assert.ok(r.x < x - 2.5);
 });
 
-test('Counter negates one incoming hit and stuns enemies around Rildin', () => {
-  const { match, send } = battle(['rildin', 'hammer', 'alice', 'rime']);
-  const [r, , enemy] = match.combatants;
-  for (const runner of match.combatants) runner.basic = 99;
-  // The counter reaches 2.5 m around Rildin: the guide's "범위 5m" is a diameter.
-  Object.assign(enemy, { x: r.x + 2.4, z: r.z });
-  const before = r.hp;
-  assert.ok(send(0, 'cast', { skill: 1 }));
-  assert.ok(send(2, 'cast', { skill: 1, target: 0 }));
-  assert.ok(send(3, 'cast', { skill: 1, target: 0 }));
-  match.step();
-  assert.equal(r.hp, before - championDamage(r.hero, 'unconfirmed', 3 * HEROES.rime.power));
-  assert.equal(r.silenced, 0);
-  assert.equal(enemy.stunned, RAID_HZ);
+test('Counter negates one incoming blow, lets magic through and stuns enemies around Rildin', () => {
+  const setUp = (counter) => {
+    const { match, send } = battle(['rildin', 'hammer', 'alice', 'rime']);
+    const [r, , enemy] = match.combatants;
+    for (const runner of match.combatants) runner.basic = 99;
+    // The counter reaches 2.5 m around Rildin: the guide's "범위 5m" is a diameter.
+    Object.assign(enemy, { x: r.x + 2.4, z: r.z });
+    const before = r.hp;
+    if (counter) assert.ok(send(0, 'cast', { skill: 1 }));
+    assert.ok(send(2, 'cast', { skill: 1, target: 0 }));
+    if (counter) assert.ok(send(3, 'cast', { skill: 1, target: 0 }));
+    match.step();
+    return { r, enemy, taken: before - r.hp };
+  };
+  // Alice's magic goes through the counter; the counter takes Rime's blow instead.
+  const magicOnly = setUp(false);
+  const countered = setUp(true);
+  assert.ok(magicOnly.taken > 0);
+  assert.equal(countered.taken, magicOnly.taken);
+  assert.equal(countered.r.heroView.guardUntil, 0);
+  // Alice's silence comes with her magic, counter or not.
+  assert.equal(countered.r.silenced, magicOnly.r.silenced);
+  assert.equal(countered.enemy.stunned, RAID_HZ);
 });
 
 test('Chain Slash previews the same frontal, ground-level targets that it hits', () => {

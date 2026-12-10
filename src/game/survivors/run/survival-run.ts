@@ -601,7 +601,7 @@ export class SurvivalRun implements SurvivalRunView, FieldRun {
           Math.hypot(combatant.x - strike.x, combatant.z - strike.z) <= strike.radius &&
           areaReaches('sky', combatant, undefined)
         )
-          match.strikeFromArena(combatant.slot, strike.damage, strike.stunSeconds);
+          match.strikeFromArena(combatant.slot, strike.damage, strike.stunSeconds, 'magic');
       }
     }
     const fade = this.#ticks(strikeAfterglow);

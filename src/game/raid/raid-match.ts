@@ -51,6 +51,8 @@ export class RaidMatch extends CombatMatch implements RaidView {
     this.enqueueHit({
       from: null,
       environmental: true,
+      // The boss's lightning is magic: an ice shield takes it, a counter does not.
+      school: 'magic',
       target: slot,
       amount,
       rule: { control: [stun(stunTicks)] },

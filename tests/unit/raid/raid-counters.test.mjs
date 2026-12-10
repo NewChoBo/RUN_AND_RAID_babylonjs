@@ -383,13 +383,28 @@ test('one electric contact deals damage and stuns for exactly the configured tic
   assert.ok(runner.z < z);
 });
 
-test('a counter blocks the electric hit, Whirlwind resists its stun and a damage barrier only absorbs its damage', () => {
-  const guarded = beforeFirstLowImpact('rildin');
-  assert.ok(guarded.match.cast(0, 1));
-  guarded.match.step();
-  assert.equal(guarded.runner.hp, guarded.hp);
-  assert.equal(guarded.runner.stunned, 0);
-  assert.equal(guarded.runner.heroView.guardUntil, 0);
+test('an ice shield blocks the electric hit, a counter does not, Whirlwind resists its stun and a damage barrier only absorbs its damage', () => {
+  const shielded = beforeFirstLowImpact('froze');
+  shielded.runner.heroView.guardUntil = shielded.match.tick + 5;
+  shielded.match.step();
+  assert.equal(shielded.runner.hp, shielded.hp);
+  assert.equal(shielded.runner.stunned, 0);
+  assert.equal(shielded.runner.heroView.guardUntil, 0);
+
+  // Rildin's counter answers blows, not magic: the lightning goes through and the stance stays.
+  const countering = beforeFirstLowImpact('rildin');
+  assert.ok(countering.match.cast(0, 1));
+  countering.match.step();
+  assert.equal(countering.runner.hp, countering.hp - RAID_COUNTERS.low.damage);
+  assert.equal(countering.runner.stunned, RAID_COUNTERS.low.stunTicks);
+  assert.ok(countering.runner.heroView.guardUntil > countering.match.tick);
+
+  // Phased out, Abyss is no target for the lightning at all.
+  const phased = beforeFirstLowImpact('abyss');
+  assert.ok(phased.match.cast(0, 2));
+  phased.match.step();
+  assert.equal(phased.runner.hp, phased.hp);
+  assert.equal(phased.runner.stunned, 0);
 
   const spinning = beforeFirstLowImpact('hammer');
   assert.ok(spinning.match.cast(0, 2));
@@ -592,4 +607,18 @@ test('online replay agrees on a stun, expiry tick and the casting slot cooldown'
     assert.equal(peer.match.combatants[2].stunned, tick < 9 ? 0 : Math.max(0, 32 - tick));
     assert.equal(peer.match.combatants[0].cooldowns[1], 390 - tick);
   }
+});
+
+test('an untargetable body is no target for enemies while allies can still reach it', () => {
+  const match = new RaidMatch(['abyss', 'hammer', 'rildin', 'longshot']);
+  assert.ok(match.actionTargetPoint(2, 0));
+  assert.ok(match.cast(0, 2));
+  match.step();
+  assert.equal(match.actionTargetPoint(2, 0), undefined);
+  assert.equal(match.actionTargetPoint(3, 0), undefined);
+  // An ally's help is no hostile act: the teammate still finds Abyss.
+  assert.ok(match.actionTargetPoint(1, 0));
+  // The phase ends with the body targetable again.
+  while (match.tick < match.combatants[0].untargetableUntil) match.step();
+  assert.ok(match.actionTargetPoint(2, 0));
 });

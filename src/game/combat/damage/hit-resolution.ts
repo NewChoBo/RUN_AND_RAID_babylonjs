@@ -13,6 +13,7 @@ import type { CombatSkillDefinition } from '../skills/skill-rule.ts';
 import type { ForcedMotion } from '../attack-rule.ts';
 import {
   respawnProtected,
+  untargetable,
   type CombatPoint,
   type Combatant,
   type HealingFlight,
@@ -267,6 +268,8 @@ export class CombatHitResolution {
             });
       if (victim) {
         if (victim.respawn || respawnProtected(victim, tick)) continue;
+        // An untargetable body takes nothing hostile; an ally's help still reaches it.
+        if (untargetable(victim, tick) && attacker?.team !== victim.team) continue;
         const guard =
           hit.skill === undefined && attacker && !hit.rule?.lingering
             ? this.#rules.basicHitGuardTicks?.(victim)
@@ -434,6 +437,7 @@ export class CombatHitResolution {
         victim.afflictions.length = 0;
         victim.hasteTicks = 0;
         victim.controlGuardUntil = 0;
+        victim.untargetableUntil = 0;
         victim.respawn = this.#rules.respawnTicks(victim.deaths, victim);
         victim.jumping = 0;
         delete victim.jumpLock;

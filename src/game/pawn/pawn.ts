@@ -18,6 +18,11 @@ export interface PawnState extends PawnPosition, CrowdControlState, StatEffectSt
   hp: number;
   respawn: number;
   respawnInvulnerableUntil: number;
+  /**
+   * Until this tick no skill, attack or hazard takes the pawn as its target: an Abyss phase, a
+   * Swift finishing blink. Unlike respawn protection, nothing aims at it at all.
+   */
+  untargetableUntil: number;
   shield: number;
   barrier: {
     amount: number;

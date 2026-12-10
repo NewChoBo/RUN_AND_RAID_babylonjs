@@ -165,13 +165,23 @@ class MeasurementSandbox extends CombatMatch {
     return this.#options.roster.runtimes[slot]!.events;
   }
 
-  triggerGuard(targetSlot: number) {
-    this.enqueueHit({
-      from: null,
-      environmental: true,
-      target: targetSlot,
-      amount: fromLegacyHealth(10),
-    });
+  /**
+   * Strike a guarding hero so its guard answers. The first try is a hit from the field, which an
+   * ice shield takes as magic; a counter that only answers blows gets a basic blow from `from`
+   * next.
+   */
+  triggerGuard(targetSlot: number, from: number, attempt: number) {
+    this.enqueueHit(
+      attempt === 0
+        ? {
+            from: null,
+            environmental: true,
+            school: 'magic',
+            target: targetSlot,
+            amount: fromLegacyHealth(10),
+          }
+        : { from, target: targetSlot, amount: fromLegacyHealth(10) },
+    );
   }
 }
 
@@ -520,7 +530,7 @@ function runSkillPass(
   let maxRecasts = 0;
   let firstDamageTick: number | undefined;
   let lastActivityTick = castTick;
-  let guardTriggered = false;
+  let guardTriggers = 0;
   let sawPush = false;
   let sawPull = false;
   let sawActiveDurationTicks = 0;
@@ -627,9 +637,8 @@ function runSkillPass(
       dummy.basic = 9999;
 
       // Trigger guard/counter skills on the tick after casting so counter damage/effects resolve.
-      if (!guardTriggered && (caster.heroView.guardUntil ?? 0) > sandbox.tick) {
-        guardTriggered = true;
-        sandbox.triggerGuard(CASTER_SLOT);
+      if (guardTriggers < 2 && (caster.heroView.guardUntil ?? 0) > sandbox.tick) {
+        sandbox.triggerGuard(CASTER_SLOT, DUMMY_SLOT, guardTriggers++);
       }
 
       sandbox.step();

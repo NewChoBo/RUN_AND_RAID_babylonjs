@@ -13,7 +13,9 @@ import {
   type CombatRead,
   type HeroCombat,
   type HeroEvents,
+  type Hit,
 } from '../hero-definition.ts';
+import type { CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { CombatantView, Skill } from '../../combat/combat-state.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
 import {
@@ -108,8 +110,14 @@ class Rildin implements HeroEvents {
       startSkillCooldown(combat.self, 2, combat.skillCooldown(2));
     }
   }
-  onIncomingHit(combat: HeroCombat) {
-    if (this.view.guardUntil <= combat.tick()) return false;
+  onIncomingHit(
+    combat: HeroCombat,
+    hit: Hit,
+    damageType: CombatAttackEffect['damage'] | undefined,
+  ) {
+    // The counter answers blows, not magic: a magic skill or the boss's lightning goes through.
+    const magic = hit.environmental ? hit.school === 'magic' : damageType === 'magic';
+    if (this.view.guardUntil <= combat.tick() || magic) return false;
     this.view.guardUntil = 0;
     combat.counter(1);
     const rank = skillRank(combat.self.rageLoadout, 1);
