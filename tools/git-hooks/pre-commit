@@ -1,0 +1,8 @@
+#!/bin/sh
+# Checks the formatting of staged files before a commit. Enable it once with `npm run hooks`.
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+echo "$staged" | tr '\n' '\0' | xargs -0 npx --no-install prettier --check --ignore-unknown || {
+  echo 'Run `npx prettier --write` on the files above, stage them, and commit again.' >&2
+  exit 1
+}

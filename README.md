@@ -40,7 +40,7 @@ npm test
 npm run build
 ```
 
-`npm run check`는 Oxlint, Prettier, TypeScript 검사를 실행하며 GitHub Actions에서도 같은 명령을 사용합니다. [Oxlint 설정](.oxlintrc.json)은 순환 의존과 중복 import, 타입 전용 import, 불필요한 조건 분기와 배열 검색을 검사합니다. 게임 코어의 엔진 의존성, 시간·난수 사용, 틱과 리플레이 기준은 [게임 코어 작업 규칙](src/game/AGENTS.md)을 따릅니다.
+`npm run check`는 Oxlint, Prettier, TypeScript 검사를 실행하며 GitHub Actions에서도 같은 명령을 사용합니다. `main`에 push하면 [Pages 워크플로](.github/workflows/pages.yml)가 검사 후 배포하고, 다른 브랜치와 PR은 [검사 워크플로](.github/workflows/ci.yml)가 `check`와 `test`를 돌립니다. `npm run hooks`를 한 번 실행하면 커밋 전에 스테이징한 파일의 서식을 검사합니다. `npm run test:coverage`는 `src`와 `packages`의 커버리지를 출력합니다. [Oxlint 설정](.oxlintrc.json)은 순환 의존과 중복 import, 타입 전용 import, 불필요한 조건 분기와 배열 검색을 검사합니다. 게임 코어의 엔진 의존성, 시간·난수 사용, 틱과 리플레이 기준은 [게임 코어 작업 규칙](src/game/AGENTS.md)을 따릅니다.
 
 작은 배열의 포함 여부는 `includes()`로 간결하게 표현할 수 있습니다. `Set`은 반복 조회 비용과 자료의 수명을 보고 선택합니다. 길이만 있고 원소가 비어 있는 배열은 손상된 데이터를 만드는 테스트에 사용할 수 있습니다.
 

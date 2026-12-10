@@ -22,6 +22,8 @@
     "check": "npm run lint && npm run format:check && npm run typecheck",
     "typecheck": "tsc -p tsconfig.game.json && svelte-check --tsconfig ./tsconfig.json",
     "test": "node --experimental-strip-types --import ./tests/load-raid-heroes.mjs --test \"tests/{unit,integration,content}/**/*.test.mjs\"",
+    "test:coverage": "node --experimental-strip-types --import ./tests/load-raid-heroes.mjs --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"packages/*/src/**\" --test \"tests/{unit,integration,content}/**/*.test.mjs\"",
+    "hooks": "git config core.hooksPath tools/git-hooks",
     "dev": "vite --host 127.0.0.1",
     "build": "npm run typecheck && vite build",
     "creator:pack": "node tools/creator-kit/pack.mjs",
