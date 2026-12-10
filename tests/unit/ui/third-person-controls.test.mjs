@@ -159,3 +159,16 @@ test('when native locking is unavailable, capture and Escape still gate every at
   assert.equal(view.playing(), false);
   assert.equal(view.takeAttack(), undefined);
 });
+
+test('the wheel pulls the camera in and pushes it out within its range', (t) => {
+  const { view, surface } = controls(t);
+  const behind = () => -view.look().camera({ x: 0, z: 0 }, 1.8, 0).eye.z;
+  const usual = behind();
+  const wheel = (deltaY) =>
+    surface.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY }));
+  wheel(-400);
+  assert.ok(behind() < usual);
+  for (let i = 0; i < 40; i++) wheel(400);
+  const farthest = behind();
+  assert.ok(farthest > usual * 1.7 && farthest < usual * 1.85, `${farthest} of ${usual}`);
+});

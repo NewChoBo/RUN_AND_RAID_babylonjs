@@ -1,7 +1,7 @@
 import type { CameraPose, PerspectiveLens } from '@run-and-raid/engine-core/camera.ts';
 
 import { quarterOffset as offset } from '../terrain/quarter-view.ts';
-export const practiceCameraLens = { fov: 0.68, near: 0.2, far: 100 } satisfies PerspectiveLens;
+export const practiceCameraLens = { fov: 0.9, near: 0.2, far: 100 } satisfies PerspectiveLens;
 
 export function practiceCameraPose(
   { x, z }: { x: number; z: number },

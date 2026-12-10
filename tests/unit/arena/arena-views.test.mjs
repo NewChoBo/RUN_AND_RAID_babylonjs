@@ -16,7 +16,7 @@ const target = { x: 0, y: 1, z: 4 };
 
 test('first-person and third-person centre aim and quarter-view cursor aim resolve the same duel', () => {
   const thirdPerson = createThirdPersonCamera();
-  const level = thirdPerson(0, 0).camera({ x: 0, z: -4 }, box.head, 0);
+  const level = thirdPerson({ yaw: 0, pitch: 0 }).camera({ x: 0, z: -4 }, box.head, 0);
   const shoulder = level.eye.x;
   const depth = target.z + 4;
   const thirdYaw = -Math.asin(shoulder / depth);
@@ -29,7 +29,7 @@ test('first-person and third-person centre aim and quarter-view cursor aim resol
         look: target,
       }),
     }),
-    third: () => thirdPerson(thirdYaw, thirdPitch),
+    third: () => thirdPerson({ yaw: thirdYaw, pitch: thirdPitch }),
     quarter: () => ({ camera: practiceCameraPose }),
   };
   const results = [];
@@ -122,4 +122,16 @@ test('a crowded team loads each distinct hero model once and gives every seat an
     heroes,
   );
   assert.equal(new Set(frame.nodes.map((n) => n.id)).size, 30);
+});
+
+test('a jump lifts the hero up the screen before the third-person camera follows it up', () => {
+  const look = createThirdPersonCamera()({ yaw: 0 });
+  const at = { x: 0, z: 0 };
+  const ground = look.camera(at, 1.8, 0, undefined, 1 / 60).eye.y;
+  // A tenth of a second into a jump that has risen a metre and a half.
+  let eye;
+  for (let frame = 0; frame < 6; frame++) eye = look.camera(at, 1.8, 1.5, undefined, 1 / 60).eye;
+  assert.ok(eye.y - ground < 0.6, `rose ${eye.y - ground}`);
+  for (let frame = 0; frame < 120; frame++) eye = look.camera(at, 1.8, 1.5, undefined, 1 / 60).eye;
+  assert.ok(Math.abs(eye.y - ground - 1.5) < 0.05, 'it settles on the new height');
 });

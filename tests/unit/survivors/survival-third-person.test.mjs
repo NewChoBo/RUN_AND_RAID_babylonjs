@@ -28,7 +28,7 @@ test('either shoulder offsets the eye without rotating the reticle away from the
   const at = { x: 3, z: -1 };
   for (const yaw of [0, 0.7, Math.PI / 2, Math.PI]) {
     for (const shoulder of [-1, 1]) {
-      const { eye, look } = createThirdPersonCamera(shoulder)(yaw).camera(at, 1.8, 3);
+      const { eye, look } = createThirdPersonCamera(shoulder)({ yaw }).camera(at, 1.8, 3);
       const forward = thirdPersonDirection(0, 1, yaw);
       const side = thirdPersonDirection(1, 0, yaw);
       assert.ok(((eye.x - at.x) * side.x + (eye.z - at.z) * side.z) * shoulder > 0.8);
@@ -42,17 +42,17 @@ test('either shoulder offsets the eye without rotating the reticle away from the
 test('camera eases towards the body and out of cover while staying on the clear side', () => {
   const camera = createThirdPersonCamera();
   const at = { x: 0, z: 0 };
-  const open = camera(0).camera(at, 1.8, 0);
-  const near = camera(0).camera(at, 1.8, 0, (_, to) => to.z < -4.35, 1 / 60);
+  const open = camera({ yaw: 0 }).camera(at, 1.8, 0);
+  const near = camera({ yaw: 0 }).camera(at, 1.8, 0, (_, to) => to.z < -4.35, 1 / 60);
   assert.ok(near.eye.z > open.eye.z && near.eye.z < -4);
-  const blocked = camera(0).camera(at, 1.8, 0, (_, to) => to.z < -1, 1 / 60);
+  const blocked = camera({ yaw: 0 }).camera(at, 1.8, 0, (_, to) => to.z < -1, 1 / 60);
   assert.ok(blocked.eye.z >= -1 && blocked.eye.x < near.eye.x);
-  const firstClear = camera(0).camera(at, 1.8, 0, undefined, 1 / 60);
+  const firstClear = camera({ yaw: 0 }).camera(at, 1.8, 0, undefined, 1 / 60);
   assert.ok(firstClear.eye.z < blocked.eye.z && firstClear.eye.z > open.eye.z);
   let settled;
-  for (let i = 0; i < 120; i++) settled = camera(0).camera(at, 1.8, 0, undefined, 1 / 60);
+  for (let i = 0; i < 120; i++) settled = camera({ yaw: 0 }).camera(at, 1.8, 0, undefined, 1 / 60);
   assert.ok(Math.abs(settled.eye.z - open.eye.z) < 1e-6);
-  const moving = camera(0).camera({ x: 1, z: 0 }, 1.8, 0, undefined, 1 / 60);
+  const moving = camera({ yaw: 0 }).camera({ x: 1, z: 0 }, 1.8, 0, undefined, 1 / 60);
   assert.ok(moving.eye.x > open.eye.x && moving.eye.x < open.eye.x + 0.5);
 });
 
@@ -73,7 +73,7 @@ test('strafing keeps the body facing the input heading independently of the came
     seconds: 0,
     dt: 0,
     subtick: 0,
-    look: createThirdPersonCamera()(facing),
+    look: createThirdPersonCamera()({ yaw: facing }),
     reducedMotion: true,
   });
   assert.equal(frame.actors[0].yaw, facing);
@@ -149,7 +149,11 @@ test('a manual swing starts without a target and resolves the front arc at conta
 
 function aimedField(yaw, pitch, others = [], rayBlocked) {
   const position = { x: 0, y: 0, z: 0 };
-  const camera = createThirdPersonCamera()(yaw, clampPitch(pitch)).camera(position, 1.8, 0);
+  const camera = createThirdPersonCamera()({ yaw, pitch: clampPitch(pitch) }).camera(
+    position,
+    1.8,
+    0,
+  );
   const rect = () => ({ left: 31, top: 19, width: 840, height: 390 });
   const viewport = perspectiveViewport(() => camera, practiceCameraLens, rect);
   const box = { halfWidth: 0.4, halfDepth: 0.4, foot: 0, head: 1.8 };

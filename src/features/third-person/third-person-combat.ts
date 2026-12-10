@@ -73,5 +73,8 @@ export const thirdPersonDeathmatch: DeathmatchView = {
   label: () => t('teamArena', 'viewThird'),
   instructions: () => t('thirdPerson', 'instructions'),
   combat: thirdPersonCombat,
-  look: () => createThirdPersonCamera(),
+  look: () => {
+    const camera = createThirdPersonCamera();
+    return (yaw) => camera({ yaw });
+  },
 };

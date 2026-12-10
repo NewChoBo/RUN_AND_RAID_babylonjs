@@ -20,6 +20,18 @@ const hipShoulder = 0.9;
 const adsShoulder = 0.66;
 const collisionMargin = 0.28;
 const followFrequency = 24;
+/**
+ * The pivot rises and falls more slowly than it moves across the ground, so a jump lifts the
+ * hero up the screen instead of throwing the whole world down and back up.
+ */
+const riseFrequency = 7;
+
+/** How far the wheel can pull the camera in or push it out, as a share of the usual distance. */
+export const zoomRange = [0.7, 1.8] as const;
+
+export function clampZoom(zoom: number) {
+  return Math.max(zoomRange[0], Math.min(zoomRange[1], zoom));
+}
 
 function interpolate(from: Vec3, to: Vec3, amount: number): Vec3 {
   return {
@@ -33,14 +45,24 @@ function damp(value: number, target: number, rate: number, dt: number) {
   return target + (value - target) * Math.exp(-rate * dt);
 }
 
-function spring(value: number, velocity: number, target: number, dt: number) {
+function spring(value: number, velocity: number, target: number, dt: number, frequency: number) {
   const error = value - target;
-  const change = velocity + followFrequency * error;
-  const decay = Math.exp(-followFrequency * dt);
+  const change = velocity + frequency * error;
+  const decay = Math.exp(-frequency * dt);
   return {
     value: target + (error + change * dt) * decay,
-    velocity: (velocity - followFrequency * change * dt) * decay,
+    velocity: (velocity - frequency * change * dt) * decay,
   };
+}
+
+export interface ThirdPersonView {
+  readonly yaw: number;
+  /** `initialPitch` when absent. */
+  readonly pitch?: number;
+  readonly side?: Shoulder;
+  readonly aiming?: boolean;
+  /** The share of the usual distance the player has wheeled the camera to; 1 when absent. */
+  readonly zoom?: number;
 }
 
 /** Follow the body with a damped pivot while applying mouse look directly to the view axis. */
@@ -51,19 +73,20 @@ export function createThirdPersonCamera(initialShoulder: Shoulder = 1) {
   let distance = hipDistance;
   let clearance: number | undefined;
 
-  return (
-    yaw: number,
+  return ({
+    yaw,
     pitch = initialPitch,
-    side: Shoulder = initialShoulder,
+    side = initialShoulder,
     aiming = false,
-  ): FieldLook => ({
+    zoom = 1,
+  }: ThirdPersonView): FieldLook => ({
     camera(position, height, feet, blocked, dt = 0) {
       const anchor = { ...position, y: feet + height + 0.1 };
       const snap =
         !pivot ||
         dt <= 0 ||
         Math.hypot(pivot.x - anchor.x, pivot.y - anchor.y, pivot.z - anchor.z) > 3;
-      const targetDistance = aiming ? adsDistance : hipDistance;
+      const targetDistance = (aiming ? adsDistance : hipDistance) * clampZoom(zoom);
       const targetShoulder = side * (aiming ? adsShoulder : hipShoulder);
       if (snap || !pivot) {
         pivot = anchor;
@@ -71,9 +94,9 @@ export function createThirdPersonCamera(initialShoulder: Shoulder = 1) {
         shoulder = targetShoulder;
         distance = targetDistance;
       } else {
-        const x = spring(pivot.x, velocity.x, anchor.x, dt);
-        const y = spring(pivot.y, velocity.y, anchor.y, dt);
-        const z = spring(pivot.z, velocity.z, anchor.z, dt);
+        const x = spring(pivot.x, velocity.x, anchor.x, dt, followFrequency);
+        const y = spring(pivot.y, velocity.y, anchor.y, dt, riseFrequency);
+        const z = spring(pivot.z, velocity.z, anchor.z, dt, followFrequency);
         pivot = { x: x.value, y: y.value, z: z.value };
         velocity = { x: x.velocity, y: y.velocity, z: z.velocity };
         shoulder = damp(shoulder, targetShoulder, 16, dt);

@@ -20,7 +20,7 @@ import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import type { StageSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 
-export const arenaLens = { fov: 0.8, near: 0.15, far: 100 };
+export const arenaLens = { fov: 0.9, near: 0.15, far: 100 };
 export function arenaStageSpec(
   game: ArenaMatch,
   modelSource: (hero: HeroId) => HeroModelSource,

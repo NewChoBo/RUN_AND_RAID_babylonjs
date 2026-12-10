@@ -1,6 +1,7 @@
 import { t } from '#content/locales/locale.ts';
 import {
   clampPitch,
+  clampZoom,
   createThirdPersonCamera,
   initialPitch,
   thirdPersonDirection,
@@ -29,6 +30,8 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
   let shoulder: Shoulder = 1;
   let aiming = false;
   let rightHeld = false;
+  // The wheel pulls the camera in or pushes it out; it lasts for the match.
+  let zoom = 1;
   const look = createThirdPersonCamera();
   let pressed: ReturnType<typeof aimShot>;
   let state: 'free' | 'requesting' | 'locked' | 'local' | 'touch' = matchMedia('(pointer: coarse)')
@@ -237,6 +240,15 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
     surface.addEventListener(name, endDrag, { signal });
   surface.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
+  surface.addEventListener(
+    'wheel',
+    (event) => {
+      if (!enabled()) return;
+      event.preventDefault();
+      zoom = clampZoom(zoom * Math.exp(event.deltaY * 0.0012));
+    },
+    { signal, passive: false },
+  );
   return {
     playing,
     refresh,
@@ -252,7 +264,7 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
       facing += Math.max(-limit, Math.min(turn, limit));
       return facing;
     },
-    look: () => look(yaw, pitch, shoulder, aiming),
+    look: () => look({ yaw, pitch, side: shoulder, aiming, zoom }),
     direction(right, forward) {
       const scale = (aiming ? adsSpeed : 1) / Math.max(1, Math.hypot(right, forward));
       return thirdPersonDirection(right * scale, forward * scale, yaw);
