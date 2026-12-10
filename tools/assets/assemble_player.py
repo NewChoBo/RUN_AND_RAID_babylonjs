@@ -73,7 +73,9 @@ def sample_motion(target, mesh, scene, body):
         raise ValueError(f"Empty take: {scene.name}")
     scene.frame_set(first)
     source = body.find_armature()
-    native = source_record(scene)["meshes"][body.name]
+    # A take with no evaluated Max skin record (the musician's own takes besides idle) has
+    # nothing to correct against; its bones bake as Blender imports them.
+    native = source_record(scene)["meshes"].get(body.name, {"corrections": {}, "groups": []})
     fixes = native["corrections"]
     # Evaluate skinning in the source mesh's coordinates. A Max file may store a different
     # animated armature object transform and bind pose for each take of the same character.
@@ -276,11 +278,13 @@ def assemble(blend, outfit=None, item=None, plan=None):
         takes = []
         for stage in stages:
             tokens = [stage, "run", "fly", "idle"] if clip in {"run", "walk"} else [stage]
-            choices = scenes
-            # The musician's dedicated take keeps the default file name inside its own folder.
-            if clip == "idle" and (hero, skin) == ("swift", "musician"):
-                choices = {k: v for k, v in scenes.items() if "/musician/" in k}
-            found = find_take(choices, dict.fromkeys(prefixes), tokens, weights)
+            # The musician's dedicated takes keep the default file names inside their own folder,
+            # and only they hold the violin in her hand. The default takes fill in what is missing.
+            found = None
+            if (hero, skin) == ("swift", "musician"):
+                own = {k: v for k, v in scenes.items() if "/musician/" in k}
+                found = find_take(own, dict.fromkeys(prefixes), tokens, weights)
+            found = found or find_take(scenes, dict.fromkeys(prefixes), tokens, weights)
             if found:
                 takes.append(found)
         if len(takes) != len(stages):

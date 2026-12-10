@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-10T23:50+09:00',
+    tag: 'runner',
+    title: '궁중 악사 스위프트의 바이올린',
+    body: '궁중 악사 스위프트가 달리거나 공격할 때 바이올린이 손을 떠나 허리 아래에 떠 있던 문제를 고쳤습니다. 대기 동작 말고는 기본 스위프트의 동작을 쓰고 있었는데, 이제 원작에 있는 악사 전용 동작을 모두 써서 바이올린을 늘 왼손에 듭니다.',
+  },
+  {
     updatedAt: '2026-12-10T23:40+09:00',
     tag: 'controls',
     title: 'TPS에서 움직이며 쏘는 화살의 조준',

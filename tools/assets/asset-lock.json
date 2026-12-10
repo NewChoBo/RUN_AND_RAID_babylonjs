@@ -3,5 +3,10 @@
     "file": "blender/rildin.blend",
     "sha256": "045128f950e36ad857c43137b1d88e63330e0f432c87fde4932b1aef9c16823b",
     "commit": "3ffd9c957b2ccc912e0f9bf44d7d91425cf1f5ac"
+  },
+  "swift": {
+    "file": "blender/swift.blend",
+    "sha256": "183e6877481819c196848b076005e013dadd7053cf24478313de856f1748863d",
+    "commit": "f34fec56d150797640956280e6fdec19792a4f2b"
   }
 }

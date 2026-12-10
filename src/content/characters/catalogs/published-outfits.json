@@ -901,7 +901,7 @@
     "group": "swift",
     "skin": "musician",
     "model": "./assets/raid/characters/swift/models/swift-musician.glb",
-    "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
+    "clips": ["idle", "run", "walk", "jump", "death", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "swift",
