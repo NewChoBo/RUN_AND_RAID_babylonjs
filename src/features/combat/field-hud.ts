@@ -16,10 +16,7 @@ import {
   paintSkillAimKind,
   paintSkillCooldown,
 } from '../../ui/combat-skill-button.ts';
-import {
-  createCombatSkillGestures,
-  createSkillAimCancelZone,
-} from '../../ui/combat-skill-gestures.ts';
+import { createCombatSkillGestures } from '../../ui/combat-skill-gestures.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { setButtonIconLabel } from '../../ui/icons.ts';
 import { formatSkillCooldown, skillCooldownDegrees } from '../../ui/skill-cooldown.ts';
@@ -106,14 +103,7 @@ export function createFieldHud(
   const gestures = createCombatSkillGestures<FieldSkill>(
     AIM_CONTROLS.skillDragThresholdPx,
     () => !actions.hidden && handlers.enabled(),
-    {
-      travel: AIM_CONTROLS.dragAimTravel,
-      cancelZone: createSkillAimCancelZone(
-        actions,
-        t('aim', 'cancelAim'),
-        AIM_CONTROLS.dragCancelZonePx,
-      ),
-    },
+    { travel: AIM_CONTROLS.dragAimTravel },
   );
   const { drag } = handlers;
   const dragging = () => !!drag?.enabled();

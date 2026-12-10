@@ -18,10 +18,7 @@ import {
   paintSkillAimKind,
   paintSkillCooldown,
 } from '../../../ui/combat-skill-button.ts';
-import {
-  createCombatSkillGestures,
-  createSkillAimCancelZone,
-} from '../../../ui/combat-skill-gestures.ts';
+import { createCombatSkillGestures } from '../../../ui/combat-skill-gestures.ts';
 interface SkillActions {
   repeatCast(slot: Skill): void;
   skill(slot: Skill): void;
@@ -35,14 +32,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
   const gestures = createCombatSkillGestures<Skill>(
     AIM_CONTROLS.skillDragThresholdPx,
     () => aimPad.skill === null,
-    {
-      travel: AIM_CONTROLS.dragAimTravel,
-      cancelZone: createSkillAimCancelZone(
-        deck,
-        t('aim', 'cancelAim'),
-        AIM_CONTROLS.dragCancelZonePx,
-      ),
-    },
+    { travel: AIM_CONTROLS.dragAimTravel },
   );
   const { dragAim } = actions;
   let displayedRunner: RaidView['combatants'][number] | undefined;

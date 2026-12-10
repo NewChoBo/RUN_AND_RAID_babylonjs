@@ -152,7 +152,6 @@ export const ko = {
     invalidGround: '지정할 수 없는 지면',
     unavailable: '지금은 사용 불가',
     noTarget: '대상 없음',
-    cancelAim: '취소',
     aimHits: '시전 가능 · 적중 대상 {count}개',
     aimEmpty: '시전 가능 · 적중 대상 없음',
     aimGrove: '시전 가능 · 범위 안 공격 대상 {count}개 · 아군 {allies}명',

@@ -154,7 +154,6 @@ export const en = {
     invalidGround: 'Cannot place here',
     unavailable: 'Cannot cast now',
     noTarget: 'No target',
-    cancelAim: 'Cancel',
     aimHits: 'Ready · Targets in area {count}',
     aimEmpty: 'Ready · No targets in area',
     aimGrove: 'Ready · Targets {count} · Allies in grove {allies}',

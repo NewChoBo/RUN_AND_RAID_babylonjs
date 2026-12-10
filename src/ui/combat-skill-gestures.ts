@@ -1,6 +1,3 @@
-import { element } from './elements.ts';
-import { uiIcon } from './icons.ts';
-
 // Styled by combat-skill-button.css, which the buttons these gestures are bound to bring in.
 
 /** A skill button held as a stick. Distances are CSS pixels from where the contact began. */
@@ -10,32 +7,21 @@ export interface SkillStickActions {
    * zone. `width` is the button's.
    */
   move(dx: number, dy: number, width: number): { x: number; y: number } | null;
-  /** Lifted after it had left the dead zone, outside the cancel zone. */
+  /** Lifted after it had left the dead zone. */
   release(dx: number, dy: number, width: number): void;
-  /** Ended without a cast: lifted over the cancel zone, or interrupted. */
+  /** Ended without a cast: interrupted, or the button turned off under the thumb. */
   cancel(): void;
-}
-
-/** The zone a stick drag is released over to cancel it. Hidden until a drag leaves the button. */
-export function createSkillAimCancelZone(parent: HTMLElement, label: string, diameter: number) {
-  const zone = element('div', parent);
-  zone.className = 'combat-aim-cancel';
-  zone.style.setProperty('--aim-cancel-size', diameter + 'px');
-  zone.hidden = true;
-  zone.append(uiIcon('close'));
-  element('span', zone, label);
-  return zone;
 }
 
 /**
  * Taps and drags on skill buttons, one contact at a time. A button whose `stick` answers is held
  * as a stick: it follows the thumb inside a ring `stickView.travel` button widths around its
- * place, and `stickView.cancelZone` shows while it is out of the dead zone.
+ * place. Once it has left the dead zone, lifting it casts: there is no zone to drop it on.
  */
 export function createCombatSkillGestures<Slot>(
   dragThreshold: number,
   canStart: () => boolean,
-  stickView?: { travel: number; cancelZone: HTMLElement },
+  stickView?: { travel: number },
 ) {
   let gesture: {
     id: number;
@@ -48,22 +34,8 @@ export function createCombatSkillGestures<Slot>(
   } | null = null;
   let ring: HTMLElement | undefined;
 
-  const overCancel = ({ clientX, clientY }: Pick<PointerEvent, 'clientX' | 'clientY'>) => {
-    const zone = stickView?.cancelZone;
-    if (!zone || zone.hidden) return false;
-    const { left, top, right, bottom } = zone.getBoundingClientRect();
-    return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
-  };
-
-  function paintStick(
-    button: HTMLButtonElement,
-    thumb: { x: number; y: number } | null,
-    contact: Pick<PointerEvent, 'clientX' | 'clientY'>,
-  ) {
+  function paintStick(button: HTMLButtonElement, thumb: { x: number; y: number } | null) {
     if (!stickView) return;
-    // The zone has no place on screen until it is shown.
-    stickView.cancelZone.hidden = false;
-    const cancel = overCancel(contact);
     if (!ring) {
       ring = document.createElement('i');
       ring.className = 'combat-skill-stick';
@@ -78,11 +50,10 @@ export function createCombatSkillGestures<Slot>(
       button.before(ring);
       ring.hidden = false;
     }
-    const state = thumb && !cancel ? 'aim' : 'cancel';
+    const state = thumb ? 'aim' : 'cancel';
     if (button.dataset.stick !== state) button.dataset.stick = state;
     button.style.setProperty('--thumb-x', (thumb?.x ?? 0) + 'px');
     button.style.setProperty('--thumb-y', (thumb?.y ?? 0) + 'px');
-    stickView.cancelZone.toggleAttribute('data-over', cancel);
   }
 
   /** Let go of the contact and put the button back. Returns the gesture that ended. */
@@ -97,10 +68,6 @@ export function createCombatSkillGestures<Slot>(
       contact.button.style.removeProperty('--thumb-x');
       contact.button.style.removeProperty('--thumb-y');
       if (ring) ring.hidden = true;
-      if (stickView) {
-        stickView.cancelZone.hidden = true;
-        stickView.cancelZone.removeAttribute('data-over');
-      }
     }
     return contact;
   }
@@ -145,16 +112,15 @@ export function createCombatSkillGestures<Slot>(
       }
       const thumb = gesture.stick.move(dx, dy, button.offsetWidth);
       if (thumb) gesture.dragged = true;
-      if (gesture.dragged) paintStick(button, thumb, event);
+      if (gesture.dragged) paintStick(button, thumb);
     }
     button.onpointermove = track;
     button.onpointerup = (event) => {
       if (gesture?.id !== event.pointerId || gesture.slot !== slot) return;
       track(event);
-      const cancelled = overCancel(event);
       const { dragged, stick, x, y } = finish()!;
       if (stick) {
-        if (dragged && (cancelled || button.disabled)) stick.cancel();
+        if (dragged && button.disabled) stick.cancel();
         else if (dragged) stick.release(event.clientX - x, event.clientY - y, button.offsetWidth);
         else if (!button.disabled) actions.tap();
         return;

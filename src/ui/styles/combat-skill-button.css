@@ -194,34 +194,6 @@ button.combat-jump-button.ui-button {
   background: radial-gradient(circle, #182b4059 36%, #34506c4d 37%, #16283c73 70%);
   pointer-events: none;
 }
-.combat-aim-cancel {
-  position: fixed;
-  z-index: 6;
-  top: max(6px, var(--safe-top, 0px));
-  left: 50%;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1px;
-  width: var(--aim-cancel-size);
-  height: var(--aim-cancel-size);
-  box-sizing: border-box;
-  translate: -50% 0;
-  border: 2px solid #ffb4a8;
-  border-radius: 50%;
-  background: #3a1214d9;
-  box-shadow: 0 2px 6px #0009;
-  color: #ffe9e4;
-  font: 700 11px/1 var(--font-ui);
-  pointer-events: none;
-  --ui-icon-size: 20px;
-}
-.combat-aim-cancel[hidden],
 .combat-skill-stick[hidden] {
   display: none;
-}
-.combat-aim-cancel[data-over] {
-  scale: 1.14;
-  background: #a3272cf0;
-  border-color: #fff;
 }

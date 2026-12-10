@@ -13,6 +13,4 @@ export const AIM_CONTROLS = {
   dragAimTravel: 0.75,
   /** How far to either side of the stick's direction a target skill looks for its target. */
   dragTargetConeDegrees: 45,
-  /** Diameter of the zone a drag is released over to cancel it. */
-  dragCancelZonePx: 64,
 } as const;

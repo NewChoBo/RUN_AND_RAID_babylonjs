@@ -173,12 +173,7 @@ function mountButton(t) {
       this.captured = undefined;
     },
   };
-  const cancelZone = {
-    ...node(),
-    hidden: true,
-    getBoundingClientRect: () => ({ left: 100, right: 164, top: 0, bottom: 64 }),
-  };
-  const gestures = createCombatSkillGestures(12, () => true, { travel: 0.75, cancelZone });
+  const gestures = createCombatSkillGestures(12, () => true, { travel: 0.75 });
   const touch = (type, x, y) =>
     button['onpointer' + type]({
       button: 0,
@@ -187,11 +182,11 @@ function mountButton(t) {
       clientY: y,
       preventDefault() {},
     });
-  return { button, cancelZone, gestures, touch };
+  return { button, gestures, touch };
 }
 
-test('a held button is a stick: a still press taps, a drag releases, the cancel zone cancels', (t) => {
-  const { button, cancelZone, gestures, touch } = mountButton(t);
+test('a held button is a stick: a still press taps, a drag releases wherever it is let go', (t) => {
+  const { button, gestures, touch } = mountButton(t);
   const calls = [];
   let stick = true;
   gestures.bind(button, 'q', {
@@ -217,26 +212,24 @@ test('a held button is a stick: a still press taps, a drag releases, the cancel 
   touch('move', 300, 260);
   assert.equal(gestures.aiming(), true);
   assert.equal(button.dataset.stick, 'aim');
-  assert.equal(cancelZone.hidden, false);
   // Back at the centre the button shows the cancel, and the release reports where it was let go.
   touch('move', 301, 300);
   assert.equal(button.dataset.stick, 'cancel');
   touch('up', 301, 300);
   assert.deepEqual(calls.at(-1), ['release', 1, 0]);
   assert.equal(button.dataset.stick, undefined);
-  assert.equal(cancelZone.hidden, true);
 
+  // Far across the screen it still casts: there is no zone to drop it on.
   touch('down', 300, 300);
   touch('move', 130, 30);
-  assert.equal(cancelZone['data-over'], true);
   touch('up', 130, 30);
-  assert.equal(calls.at(-1), 'cancel');
+  assert.deepEqual(calls.at(-1), ['release', -170, -270]);
 
   // A drag that is interrupted is cancelled.
   touch('down', 300, 300);
   touch('move', 300, 250);
   gestures.end();
-  assert.equal(calls.filter((call) => call === 'cancel').length, 2);
+  assert.equal(calls.filter((call) => call === 'cancel').length, 1);
   assert.equal(gestures.aiming(), false);
 
   // Without a stick the button keeps its tap and its drag-out.
