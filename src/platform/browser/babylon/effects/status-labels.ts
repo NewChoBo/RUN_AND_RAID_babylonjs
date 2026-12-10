@@ -22,6 +22,9 @@ export function createStatusLabels(scene: Scene) {
   plane.isPickable = false;
   const texture = new DynamicTexture(plane.name, size, scene, false);
   texture.hasAlpha = true;
+  // A dynamic texture is not ready until its first upload, and the stage waits for it while the
+  // match loads. Upload the blank canvas now.
+  texture.update();
   const ink = new StandardMaterial(plane.name, scene);
   ink.disableLighting = true;
   ink.disableDepthWrite = true;
