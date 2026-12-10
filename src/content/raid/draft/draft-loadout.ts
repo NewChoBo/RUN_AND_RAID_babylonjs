@@ -11,7 +11,6 @@ export type CatalogHero = keyof typeof entries;
 export function hasDraftCatalog(hero: HeroId): hero is CatalogHero {
   return Object.hasOwn(entries, hero);
 }
-export const draftCatalog = entries;
 export function selectableSkins(hero: CatalogHero) {
   return entries[hero].skins.filter((skin) => battleOutfit(hero, hero + '/' + skin.modelSkin));
 }
@@ -29,7 +28,7 @@ export interface RaidBattleLoadout extends CombatLoadout {
 
 export const defaultSkillRanks = (): SkillRanks => [1, 1, 1];
 export const maxSkillRank = 4;
-export const skillRankBudget = 6;
+const skillRankBudget = 6;
 export function isSkillRanks(value: unknown): value is SkillRanks {
   return (
     Array.isArray(value) &&

@@ -56,7 +56,7 @@ export const RAID_LOCOMOTION = {
   leapApexMetres: combatLeapApexMetres,
 } as const;
 // The original duration of the protection window is unconfirmed.
-export const RAID_RESPAWN = {
+const RAID_RESPAWN = {
   firstSeconds: 10,
   incrementSeconds: 5,
   maxSeconds: 35,

@@ -33,7 +33,7 @@ export interface CombatStatChanges {
   readonly attackSpeedPercent?: number;
 }
 export type CombatStatKey = keyof CombatStatChanges;
-export const combatStatKeys = [
+const combatStatKeys = [
   'armor',
   'magicResistance',
   'armorPercent',

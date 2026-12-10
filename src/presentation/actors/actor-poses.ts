@@ -3,7 +3,7 @@ import type { MotionClips, MotionPlayback } from './combat-motion.ts';
 import { LayeredPoseResolver } from './layered-pose.ts';
 
 /** Cross-fade length when an actor's body take changes. */
-export const ACTOR_POSE_TRANSITION = 0.1;
+const ACTOR_POSE_TRANSITION = 0.1;
 
 /**
  * The pose layers of one actor, from the takes its motion asks for. Every renderer applies the

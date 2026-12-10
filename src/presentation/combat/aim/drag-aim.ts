@@ -98,7 +98,7 @@ function nearest<Id>(origin: CombatPoint, candidates: readonly AimCandidate<Id>[
  * The nearest candidate within the cone around `direction`, a unit vector on the ground. The
  * caster itself, when it is a candidate, is taken only if the cone holds no one else.
  */
-export function targetInDirection<Id>(
+function targetInDirection<Id>(
   origin: CombatPoint,
   direction: CombatPoint,
   candidates: readonly AimCandidate<Id>[],

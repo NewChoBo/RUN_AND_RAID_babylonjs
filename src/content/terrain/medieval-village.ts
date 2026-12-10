@@ -8,7 +8,7 @@ const ridge = 6;
 const house = 6;
 
 /** Ground shapes: the castle plateau and its ramp, the east ridge and its ramp, the pond. */
-export const villageGround: readonly TerrainShape[] = [
+const villageGround: readonly TerrainShape[] = [
   // The castle plateau, reached up the ramp at its centre.
   { kind: 'platform', x: 0, z: 31, halfX: 20, halfZ: 9, top: plateau },
   { kind: 'ramp', x: 0, z: 19.5, halfX: 3, halfZ: 2.5, axis: 'z', from: 0, to: plateau },

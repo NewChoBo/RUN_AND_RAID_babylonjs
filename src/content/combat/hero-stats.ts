@@ -21,7 +21,7 @@ export interface HeroChartGrades {
 
 type ChartHero = Exclude<(typeof ORIGINAL_HERO_IDS)[number], 'freesia'>;
 
-export const chartGrades = {
+const chartGrades = {
   hammer: { hp: 4, attack: 4, speed: 4, range: 1 },
   longshot: { hp: 3, attack: 3, speed: 4, range: 5 },
   flare: { hp: 2, attack: 3, speed: 3, range: 5 },

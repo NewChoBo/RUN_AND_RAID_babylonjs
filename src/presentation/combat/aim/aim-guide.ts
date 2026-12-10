@@ -20,8 +20,8 @@ export const aimPolylines = [
   },
 ] as const;
 
-export const aimSectorSegments = 32;
-export function sampleAimSector<T>(angles: readonly number[], pointAt: (angle: number) => T): T[] {
+const aimSectorSegments = 32;
+function sampleAimSector<T>(angles: readonly number[], pointAt: (angle: number) => T): T[] {
   const start = Math.min(...angles);
   const end = Math.max(...angles);
   return Array.from({ length: aimSectorSegments + 1 }, (_, index) =>

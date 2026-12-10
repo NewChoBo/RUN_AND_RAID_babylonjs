@@ -6,7 +6,7 @@ import {
 } from './resources.ts';
 
 export type Locale = 'en' | 'ko';
-export const DEFAULT_LOCALE: Locale = 'ko';
+const DEFAULT_LOCALE: Locale = 'ko';
 let locale: Locale = DEFAULT_LOCALE;
 
 const messages = createInstance();

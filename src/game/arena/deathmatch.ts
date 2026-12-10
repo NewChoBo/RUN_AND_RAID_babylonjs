@@ -2,7 +2,7 @@ import { courtyard } from '#content/terrain/courtyard.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 import { ArenaMatch, type ArenaSeat } from './arena-match.ts';
 export const deathmatchRoom = { mode: 'team-deathmatch', version: 2, tickRate: 30 } as const;
-export const deathmatchRules = { scoreLimit: 3, timeLimitTicks: 180 * deathmatchRoom.tickRate };
+const deathmatchRules = { scoreLimit: 3, timeLimitTicks: 180 * deathmatchRoom.tickRate };
 
 const spawnColumns = [0, -2, 2, -4, 4];
 const spawnRows = [4, 7, 10];

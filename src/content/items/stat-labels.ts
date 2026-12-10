@@ -1,7 +1,7 @@
 import type { ItemStat, StatBonus } from '#game/items/item-stats.ts';
 
 /** The locale key that names each item stat, in the `ui` table. */
-export const itemStatLabels = {
+const itemStatLabels = {
   hp: 'statHp',
   basicAttack: 'statAttack',
   power: 'statPower',

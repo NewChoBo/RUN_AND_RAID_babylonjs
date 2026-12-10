@@ -31,7 +31,7 @@ function roomCode() {
   ).join('');
 }
 
-export function deathmatchScenario(
+function deathmatchScenario(
   render: (
     surface: HTMLElement,
     signal: AbortSignal,

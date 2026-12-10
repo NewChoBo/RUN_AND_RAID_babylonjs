@@ -44,7 +44,7 @@ export interface InputSettings {
 export const skillAimModes = ['pad', 'drag'] as const;
 export type SkillAimMode = (typeof skillAimModes)[number];
 export type HudSettings = Pick<InputSettings, keyof typeof CONTROL_RANGES>;
-export const DEFAULTS: InputSettings = {
+const DEFAULTS: InputSettings = {
   version: 12,
   sensitivity: CONTROL_RANGES.sensitivity.defaultValue,
   invertLookY: false,

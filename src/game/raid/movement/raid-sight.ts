@@ -39,7 +39,7 @@ export function raidCameraPose(runner: CombatPoint, rig: RaidCameraRig = chaseRi
 }
 
 // The cone faces along the road by default. Its ground outline uses the same half-angle.
-export function inBasicAttackArc(runner: CombatPoint, target: CombatPoint, facing = 0) {
+function inBasicAttackArc(runner: CombatPoint, target: CombatPoint, facing = 0) {
   const heading = Math.atan2(target.x - runner.x, target.z - runner.z);
   const offset = heading - facing;
   const angle = facing === 0 ? heading : Math.atan2(Math.sin(offset), Math.cos(offset));
@@ -76,7 +76,7 @@ export function inRaidSight(
 }
 
 /** Clip the wagon's near-to-far side at its aim height. The chase camera looks straight along +Z. */
-export function visibleWagonSide(
+function visibleWagonSide(
   runner: CombatPoint,
   near: CombatPoint,
   farZ: number,

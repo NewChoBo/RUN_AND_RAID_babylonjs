@@ -177,7 +177,7 @@ export function clearCrowdControl(victim: CrowdControlState) {
   victim.taunt = null;
 }
 
-export function applyCrowdControl(
+function applyCrowdControl(
   victim: CrowdControlState,
   effects: readonly CrowdControlEffect[],
   tick: number,

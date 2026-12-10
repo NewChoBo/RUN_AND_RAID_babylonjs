@@ -5,7 +5,7 @@ import { gearPageBonuses, type GearPage } from '#content/items/gear-pages.ts';
 import { swiftRageBonusPercent } from '#content/combat/hero-loadout-fields.ts';
 
 // Original skin amounts after the June 17 patch. Attack/drain use 1.88 × 2.
-export const skinEffects = {
+const skinEffects = {
   hp: ['hp', 40],
   resist: ['magicResistance', 7.5],
   armor: ['armor', 7.5],

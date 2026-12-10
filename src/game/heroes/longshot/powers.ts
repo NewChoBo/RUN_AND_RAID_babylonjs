@@ -1,7 +1,7 @@
 import { morePulses, moreShots, piercing, wider, type HeroPower } from '../hero-power.ts';
 
 /** Fire arrows: each level burns what an arrow hits for this many seconds more. */
-export const fireArrowSeconds = 3;
+const fireArrowSeconds = 3;
 
 /** Longshot's powers: arrows that go through, more arrows, a heavier rain, arrows on fire. */
 export const longshotPowers: readonly HeroPower[] = [

@@ -128,7 +128,7 @@ export function modelBox(
  * where the model is solid and open where it is open, under an arch or a roof, and stood on
  * wherever its top is. Undefined for a model with none baked.
  */
-export function bakedColliders(model: MedievalModel, scale: number) {
+function bakedColliders(model: MedievalModel, scale: number) {
   const rows = medievalColliders[model];
   return rows?.map(([x, z, halfX, halfZ, bottom, height]): TerrainCollider => ({
     x: x! * scale,

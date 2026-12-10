@@ -114,7 +114,7 @@ export const raidHeroModel = (hero: HeroId) => 'raid.hero.' + hero;
 export const RAID_DECOY_NODE = 100;
 
 /** The practice dummy of a driver that draws the training ground itself. */
-export const raidTrainingDummy = {
+const raidTrainingDummy = {
   barHeight: 2.58,
   box: { foot: 0, head: 2.355, halfWidth: 0.39, halfDepth: 0.39 },
 } as const;

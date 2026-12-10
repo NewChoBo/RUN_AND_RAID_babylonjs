@@ -26,9 +26,7 @@ function layout(seed: number) {
   });
 }
 
-export const arrowRainLayouts = Array.from({ length: style.layouts }, (_, index) =>
-  layout(index + 1),
-);
+const arrowRainLayouts = Array.from({ length: style.layouts }, (_, index) => layout(index + 1));
 
 const slope = Math.tan(style.angle);
 

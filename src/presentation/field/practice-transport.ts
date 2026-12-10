@@ -12,7 +12,7 @@ import { aimFlight, aimGuideStyle, aimPolylines } from '../combat/aim/aim-guide.
 import type { PracticeFrame } from './practice-frame.ts';
 
 /** Hero GLB units to metres, as Babylon's rig applies them. */
-export const ENGINE_HERO_SCALE = heroBodyScale * heroRigScale;
+const ENGINE_HERO_SCALE = heroBodyScale * heroRigScale;
 
 /**
  * Static field description for engines that build the practice stage from shared content.

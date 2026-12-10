@@ -48,7 +48,7 @@ export interface CombatTerrain {
 }
 
 /** How much slower a body wades through a mire. */
-export const mireSpeedScale = 0.5;
+const mireSpeedScale = 0.5;
 
 /**
  * Ground from a baked map (`terrain/`): bodies run `speed` metres a second, times `speedOf` for
@@ -195,7 +195,7 @@ export function locomotionSpeedScale(combatant: CombatantView) {
   );
 }
 
-export function terrainCombatantPositionAfter(
+function terrainCombatantPositionAfter(
   terrain: CombatTerrain,
   combatant: CombatantView,
   ticks: number,

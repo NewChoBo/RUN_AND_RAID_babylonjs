@@ -13,9 +13,7 @@ interface FxMeasurementCase {
   readonly aimLabel?: string;
 }
 
-export const fxMeasurementCases: Partial<
-  Record<HeroId, Partial<Record<Skill, FxMeasurementCase>>>
-> = {
+const fxMeasurementCases: Partial<Record<HeroId, Partial<Record<Skill, FxMeasurementCase>>>> = {
   hof: { 3: { leadQTicks: 40 } },
   froze: { 1: { leadQTicks: 22 }, 2: { provoked: true } },
   rildin: { 1: { provoked: true } },

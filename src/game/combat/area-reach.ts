@@ -19,9 +19,9 @@ export type AreaReach =
   | 'floor';
 
 /** How high an attack rising from the ground reaches above the ground a body stands on. */
-export const riseHeight = 2;
+const riseHeight = 2;
 /** How far above or below the centre's ground a floor-bound attack still runs: one step. */
-export const floorReach = 0.45;
+const floorReach = 0.45;
 
 /** The footprint on terrain includes ground within this vertical distance of its centre. */
 export function areaGroundLimit(reach: AreaReach = 'burst') {

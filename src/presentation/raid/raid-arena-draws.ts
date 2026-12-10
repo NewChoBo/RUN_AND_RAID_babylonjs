@@ -106,7 +106,7 @@ export const raidCommanderModel = (): ModelSpec => ({
   scale: 0.02 * 0.74,
 });
 /** The node id of the rider. Runner nodes use their slots. */
-export const RAID_COMMANDER_NODE = 1000;
+const RAID_COMMANDER_NODE = 1000;
 
 const wood = '#5b3423';
 const struckWood = '#a2573d';

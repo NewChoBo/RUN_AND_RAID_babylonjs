@@ -75,7 +75,7 @@ export function contactBurstLights(
   );
 }
 
-export function offsetContactPoint(point: CombatPoint, source: CombatPoint, offset: number) {
+function offsetContactPoint(point: CombatPoint, source: CombatPoint, offset: number) {
   if (!offset) return point;
   const x = source.x - point.x;
   const z = source.z - point.z;
