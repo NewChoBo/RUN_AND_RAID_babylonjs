@@ -115,7 +115,7 @@ import로 드러나지 않는 결합도 있다.
 7. **표현과 화면의 공용화.** 배우 그리기, 조준 흐름, HUD 조립, 렌더 호스트에서 두 모드가 같은 일을 하는 부분을 모은다. 세 번째 모드를 만들기 전에 한다.
 8. **모드 실행기.** 모드가 진입점을 등록하는 것까지 했다. 실행기가 세션과 화면을 여는 것은 세 번째 모드와 함께 만든다.
 
-게임 코어를 바꾸는 1~4는 단계마다 [리플레이](../../tests/integration/raid/raid-replay.test.mjs), [생존전 연습](../../tests/unit/survivors/survival-hero-practice.test.mjs) 검사로 결과가 같은지 확인한다. 저장소의 [전투 기준 경기](../../tests/integration/raid/raid-combat-baseline.test.mjs)는 규칙 61 기록이라 지금은 현재 플레이어가 거부하는지만 본다. 현행 규칙의 기준 경기는 [제작 프레임워크 계획 1](FRAMEWORK.md#계획)에서 만든다.
+게임 코어를 바꾸는 1~4는 단계마다 [리플레이](../../tests/integration/raid/raid-replay.test.mjs), [생존전 연습](../../tests/unit/survivors/survival-hero-practice.test.mjs) 검사로 결과가 같은지 확인한다. [전투 기준 경기 검사](../../tests/integration/raid/raid-combat-baseline.test.mjs)는 [현행 규칙 봇전](../../tests/fixtures/raid/hammer-current.replay.json)을 두 번 재생해 원 경기의 체크포인트와 대조한다. 규칙 버전을 올리면 기준 경기를 다시 뽑는다.
 
 ## 세션
 
