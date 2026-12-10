@@ -1,5 +1,13 @@
 import { createRealtimeClient, type RealtimeClient, type Room } from '@photonengine/realtime-core';
 
+/**
+ * The App ID as Photon accepts it. A build variable pasted from a file saved with a byte order
+ * mark, or with a stray space or line break, carries characters Photon refuses outright.
+ */
+export function photonAppId(raw: string) {
+  return raw.replace(/[\uFEFF\u200B]/g, '').trim();
+}
+
 /** Owns one SDK client, including cancellation while its shared WASM module is loading. */
 export class PhotonSession {
   readonly #life = new AbortController();
@@ -15,7 +23,7 @@ export class PhotonSession {
     if (signal.aborted) return;
     try {
       const client = await createRealtimeClient({
-        appId,
+        appId: photonAppId(appId),
         // Keep the first live Core 6 pool. Room names and matchmaking lobbies carry the rules version.
         appVersion: 'core6-arena-3-team-deathmatch-1',
         regionSelection: 'select',
