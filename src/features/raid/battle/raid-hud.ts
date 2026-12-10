@@ -31,6 +31,7 @@ import {
   type AimActions,
   type AimFeedback,
 } from '../../combat/aim/aim-pad.ts';
+import type { SkillDragAim } from '../../combat/aim/skill-drag-aim.ts';
 import './raid.css';
 import '../../../ui/styles/combat-numbers.css';
 import '../../combat/aim/aim-pad.css';
@@ -54,6 +55,7 @@ interface RaidActions extends AimActions {
   jump(held?: boolean): void;
   steer(input: MovementInput): void;
   beginPadAim(slot: Skill): boolean;
+  readonly dragAim: SkillDragAim;
 }
 
 // A second thumb or a preceding aim drag can suppress the browser's compatibility click.
@@ -175,7 +177,8 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     castBar.update(castGauge(view, slot));
     updateCombatControls(runner, aiming);
     updateRespawn(runner.respawn);
-    if (aiming !== null || performance.now() >= feedbackUntil)
+    // A held skill stick writes its own aim into the hint each frame.
+    if (aiming !== null || (performance.now() >= feedbackUntil && !actions.dragAim.aiming))
       hint.textContent = aiming !== null ? t('raid', 'aim') : '';
     hint.hidden = !!runner.respawn || !hint.textContent;
   }

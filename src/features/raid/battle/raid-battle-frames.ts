@@ -325,8 +325,7 @@ export function createRaidBattleFrames(
     lastHudCall = call;
     // The network owns whole ticks. Sample only the fraction before its next tick.
     const subtick = battle.clock?.subtick(now) ?? localSubtick;
-    const refreshAim =
-      aim.activeSkill() !== null && !onlineInputBlocked() ? aim.refresh : undefined;
+    const refreshAim = aim.previewing() && !onlineInputBlocked() ? aim.refresh : undefined;
     renderCourse(battle.tutorial?.frozen ? 0 : Math.min(dt, 0.1), subtick, undefined, refreshAim);
     audio.update(battle.match, battle.slot);
   }

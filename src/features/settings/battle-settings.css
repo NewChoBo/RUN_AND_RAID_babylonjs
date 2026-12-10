@@ -95,19 +95,20 @@
   grid-template-columns: 1fr auto minmax(3.6em, auto) auto;
   align-items: center;
 }
-.graphics-strength {
+.battle-choices {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.graphics-strength legend {
+.battle-choices legend {
   padding: 0;
   margin-bottom: 5px;
 }
-.graphics-strength > div {
+.battle-choices > div {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .battle-quality output {

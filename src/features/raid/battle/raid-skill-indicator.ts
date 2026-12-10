@@ -3,6 +3,7 @@ import { isSpinCancel } from '#game/combat/skills/skill-availability.ts';
 import { canUseHeroSkill, heroSkillAimKind, heroSkill } from '#game/heroes/hero-catalog.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { CombatantView, Skill } from '#game/combat/combat-state.ts';
+import { canPressSkill } from '#presentation/combat/aim/drag-aim.ts';
 import { formatSkillCooldown, skillCooldownDegrees } from '../../../ui/skill-cooldown.ts';
 
 export function raidSkillIndicator(runner: CombatantView, slot: Skill) {
@@ -23,6 +24,8 @@ export function raidSkillIndicator(runner: CombatantView, slot: Skill) {
   return {
     kind: heroSkillAimKind(runner.hero, slot),
     ready: canUseHeroSkill(runner, slot),
+    /** Whether a press is taken: ready, or cooling so briefly that the match holds it. */
+    pressable: canPressSkill(runner, slot, rule, RAID_HZ),
     cancelActive,
     land,
     ticks,

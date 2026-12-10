@@ -19,6 +19,8 @@ import { setButtonIcon, setButtonIconLabel } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 import { closeSessionSettings, openSettings } from '../settings/settings.ts';
 import { inspectFieldAim } from './field-aim.ts';
+import { createSkillDragAim } from './aim/skill-drag-aim.ts';
+import { aimCandidates, canPressSkill } from '#presentation/combat/aim/drag-aim.ts';
 import { createFieldFrames } from './field-frames.ts';
 import { createFieldHud } from './field-hud.ts';
 import { createFieldInput } from './field-input.ts';
@@ -120,6 +122,7 @@ export function mountCombatField(
   actions.className = 'field-actions';
   actions.hidden = true;
   const jet = practice.usesJet;
+  let dragAim: ReturnType<typeof createSkillDragAim<number>> | undefined;
   function releaseJump() {
     if (jet) controls.releaseJump();
   }
@@ -131,6 +134,7 @@ export function mountCombatField(
       enabled: () => skillAim?.skill == null && canPlay(),
       select: selectSkill,
       repeat: view ? undefined : (skill) => controls.cast({ skill, repeat: true }),
+      drag: view ? undefined : createDragAim(),
       basic: view ? { attack: view.attack } : { toggleAuto: controls.toggleAuto },
       jump(held) {
         if (held === false) releaseJump();
@@ -140,6 +144,57 @@ export function mountCombatField(
     encounter.progress,
   );
   const skillAim = combatMode ? undefined : createClassicAim();
+  /** Skill buttons dragged as sticks, for the field that aims from its buttons. */
+  function createDragAim() {
+    const kind = (slot: Skill) => skillAimKind(practice.definition.skills[slot]);
+    const player = () => practice.combatView.combatants[practice.playerSlot];
+    const drag = createSkillDragAim<number>({
+      enabled: () => devicePreferences.get().skillAim === 'drag',
+      kind,
+      origin: () => practice.position,
+      facing: () => practice.facing,
+      range: (slot) => practice.skillRange(slot),
+      candidates(slot) {
+        const self = player();
+        if (!self) return [];
+        return aimCandidates(
+          kind(slot),
+          practice.position,
+          practice.skillRange(slot),
+          practice.combatView.combatants
+            .filter((body) => !body.respawn)
+            .map(({ slot: id, x, z, team }) => ({ id, x, z, enemy: team !== self.team })),
+          practice.canUseSkill(slot)
+            ? (id) => practice.previewSkill(slot, null, id).status === 'ready'
+            : undefined,
+        );
+      },
+      direction,
+      canPress(slot) {
+        const self = player();
+        return (
+          !!self &&
+          !!renderHost.stage &&
+          canPlay() &&
+          canPressSkill(self, slot, practice.skillRule(slot), practice.tickRate)
+        );
+      },
+      inspect: (slot, { point, target }) => practice.previewSkill(slot, point, target),
+      show: (aim) => renderHost.stage?.showAim(aim),
+      cast(slot, { point, target }) {
+        const skill = fieldSkills[slot];
+        if (kind(slot) === 'pulse') controls.cast({ skill });
+        else if (target !== undefined) controls.cast({ skill, index: target });
+        else if (point) controls.cast({ skill, target: point });
+        else return false;
+        return true;
+      },
+      feedback: (text) => hud.showFeedback(text),
+    });
+    signal.addEventListener('abort', () => drag.forget(), { once: true });
+    dragAim = drag;
+    return drag;
+  }
   function createClassicAim() {
     const cancelAim = uiButton('', { action: () => pad.close() });
     setButtonIcon(cancelAim, 'close', t('ui', 'close'));
@@ -258,7 +313,10 @@ export function mountCombatField(
       paintField();
       encounter.ticked();
     },
-    refreshAim: () => skillAim?.refresh(),
+    refreshAim() {
+      if (dragAim?.aiming) dragAim.refresh();
+      else skillAim?.refresh();
+    },
     drawCombatNumbers,
     drawFog,
     look: () => view?.look(),

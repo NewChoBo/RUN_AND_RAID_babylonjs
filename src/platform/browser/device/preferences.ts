@@ -26,6 +26,11 @@ export interface InputSettings {
   raidSkillSize: number;
   raidHudPadding: number;
   dominantHand: 'left' | 'right';
+  /**
+   * How a touch aims a skill: on the aim pad a tap of its button opens, or by dragging the
+   * button itself as a stick.
+   */
+  skillAim: SkillAimMode;
   cameraShoulder: 'left' | 'center' | 'right';
   /** Whether a swung weapon leaves a short trail of light. */
   weaponTrails: boolean;
@@ -36,6 +41,8 @@ export interface InputSettings {
   fpsLimit: number | null;
   bindings: Record<InputAction, string>;
 }
+export const skillAimModes = ['pad', 'drag'] as const;
+export type SkillAimMode = (typeof skillAimModes)[number];
 export type HudSettings = Pick<InputSettings, keyof typeof CONTROL_RANGES>;
 export const DEFAULTS: InputSettings = {
   version: 12,
@@ -44,6 +51,7 @@ export const DEFAULTS: InputSettings = {
   raidSkillSize: CONTROL_RANGES.raidSkillSize.defaultValue,
   raidHudPadding: CONTROL_RANGES.raidHudPadding.defaultValue,
   dominantHand: 'right',
+  skillAim: 'pad',
   cameraShoulder: 'left',
   weaponTrails: true,
   pointerLock: true,
@@ -135,6 +143,7 @@ export function sanitizePreferences(raw: unknown): InputSettings {
     raidSkillSize: sliderValue(value.raidSkillSize, CONTROL_RANGES.raidSkillSize),
     raidHudPadding: sliderValue(value.raidHudPadding, CONTROL_RANGES.raidHudPadding),
     dominantHand: value?.dominantHand === 'left' ? 'left' : 'right',
+    skillAim: value.skillAim === 'drag' ? 'drag' : DEFAULTS.skillAim,
     cameraShoulder:
       value.cameraShoulder === 'left' ||
       value.cameraShoulder === 'center' ||

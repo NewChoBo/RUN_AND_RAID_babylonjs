@@ -1,7 +1,7 @@
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import { canUseHeroSkill, heroSkillAimKind, heroSkill } from '#game/heroes/hero-catalog.ts';
-import type { CombatTarget, Skill } from '#game/combat/combat-state.ts';
+import type { CombatAim, CombatTarget, Skill } from '#game/combat/combat-state.ts';
 import type { RaidMatch } from '#game/raid/raid-match.ts';
 import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 import {
@@ -10,6 +10,8 @@ import {
   type AimFeedback,
   type AimInput,
 } from '../../combat/aim/aim-pad.ts';
+import { createSkillDragAim } from '../../combat/aim/skill-drag-aim.ts';
+import { aimCandidates, canPressSkill, type AimBody } from '#presentation/combat/aim/drag-aim.ts';
 import type { createRaidHud } from './raid-hud.ts';
 
 type AimToken = { id: number; interruptions: number };
@@ -24,6 +26,8 @@ interface AimContext {
   readonly playing: boolean;
   readonly blocked: boolean;
   readonly tutorialSkill: Skill | 'all' | null | undefined;
+  /** Whether skill buttons are aimed by dragging them. */
+  readonly dragAim: boolean;
   submit(payload: object, token?: AimToken): 'applied' | 'sent' | 'rejected';
   ping(target: CombatTarget): void;
 }
@@ -102,9 +106,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     return match.previewSkill(slot, skill, hit.point, hit.target);
   }
 
-  function preview(skill: Skill, input: AimInput): AimFeedback {
-    const aim = pick(skill, input);
-    context.course.showAim(aim);
+  function labelled(aim: CombatAim): AimFeedback {
     const { match } = context;
     return {
       ...aim,
@@ -118,6 +120,87 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
             : undefined,
     };
   }
+
+  function preview(skill: Skill, input: AimInput): AimFeedback {
+    const aim = pick(skill, input);
+    context.course.showAim(aim);
+    return labelled(aim);
+  }
+
+  /** The living bodies the local runner sees, itself first. */
+  function bodies() {
+    const { match, slot } = context;
+    const runner = match.combatants[slot]!;
+    const found: AimBody<CombatTarget>[] = [{ id: slot, x: runner.x, z: runner.z, enemy: false }];
+    const add = (id: CombatTarget, enemy: boolean) => {
+      const point = match.actionTargetPoint(slot, id);
+      if (point) found.push({ id, x: point.x, z: point.z, enemy });
+    };
+    for (const other of match.combatants) {
+      if (other.slot === slot || other.respawn) continue;
+      const enemy = other.team !== runner.team;
+      if (!enemy || match.canSeeTarget(slot, other.slot)) add(other.slot, enemy);
+    }
+    if (match.canSeeTarget(slot, 'wagon')) add('wagon', true);
+    return found;
+  }
+
+  const runner = () => context.match.combatants[context.slot]!;
+  /** Skill buttons dragged as sticks. The chase camera looks up the road: screen up is +Z. */
+  const drag = createSkillDragAim<CombatTarget>({
+    enabled: () => context.dragAim,
+    kind: (skill) => heroSkillAimKind(runner().hero, skill),
+    origin: () => ({ x: runner().x, z: runner().z }),
+    facing: () => runner().yaw,
+    range: (skill) => context.match.skillRange(context.slot, skill).range,
+    candidates(skill) {
+      const { match, slot } = context;
+      return aimCandidates(
+        heroSkillAimKind(runner().hero, skill),
+        runner(),
+        match.skillRange(slot, skill).range,
+        bodies(),
+        canUseHeroSkill(runner(), skill)
+          ? (id) => match.previewSkill(slot, skill, null, id).status === 'ready'
+          : undefined,
+      );
+    },
+    direction: (right, up) => ({ x: right, z: up }),
+    canPress(skill) {
+      const { tutorialSkill, match } = context;
+      return (
+        context.playing &&
+        !context.blocked &&
+        activeSkill() === null &&
+        (tutorialSkill === undefined || tutorialSkill === 'all' || tutorialSkill === skill) &&
+        canPressSkill(runner(), skill, heroSkill(runner().hero, skill), match.tickRate)
+      );
+    },
+    inspect: (skill, { point, target }) =>
+      context.match.previewSkill(context.slot, skill, point, target),
+    show(aim) {
+      context.course.showAim(aim);
+      if (aim) context.hud.showSkillAim(labelled(aim));
+    },
+    cast(skill, { point, target }) {
+      const { match, slot, hud } = context;
+      const kind = heroSkillAimKind(runner().hero, skill);
+      const payload =
+        kind === 'pulse'
+          ? { skill }
+          : kind === 'ward'
+            ? { skill, ally: target }
+            : kind === 'target'
+              ? { skill, target }
+              : kind === 'direction'
+                ? point && { skill, dx: point.x - runner().x, dz: point.z - runner().z }
+                : point && { skill, x: point.x, z: point.z };
+      const sent = !!payload && context.submit(payload) !== 'rejected';
+      hud.update(match, null, slot);
+      return sent;
+    },
+    feedback: (text) => context.hud.showFeedback(text),
+  });
 
   function refreshKeyboard() {
     if (keyboardSkill === null) return;
@@ -213,8 +296,12 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
       cursor = pointerId = null;
       context.hud.aimPad.releaseContact();
     },
+    drag,
+    /** Whether a preview is on screen that the moving course has to follow. */
+    previewing: () => activeSkill() !== null || drag.aiming,
     refresh() {
       if (keyboardSkill !== null) refreshKeyboard();
+      else if (drag.aiming) drag.refresh();
       else context.hud.aimPad.refresh();
     },
     cast(skill: Skill) {

@@ -185,6 +185,9 @@ export function prepareRaid(
     get tutorialSkill() {
       return battle.tutorial?.controls.skill;
     },
+    get dragAim() {
+      return device.get().skillAim === 'drag';
+    },
     submit(payload, token) {
       if (token && battle.room) {
         return battle.room.order('cast', payload, token.id, token.interruptions)
@@ -202,6 +205,7 @@ export function prepareRaid(
       steer: input.steer,
       clearPreview: () => courseLoader.current?.showAim(null),
       beginPadAim: aim.begin,
+      dragAim: aim.drag,
       preview: aim.preview,
       aimSensitivity: () => device.get().sensitivity,
       jump: input.jump,
@@ -338,6 +342,7 @@ export function prepareRaid(
     battle.phase = 'setup';
     battle.slot = 0;
     aim.resetKeyboard();
+    aim.drag.forget();
     input.clearMovement();
     hud.reset();
     hud.setChatAvailable(false);

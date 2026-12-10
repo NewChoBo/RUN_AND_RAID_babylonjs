@@ -38,67 +38,6 @@ export function paintSkillAimKind(button: HTMLButtonElement, kind: SkillAimKind)
   return t('ui', aimLabels[kind]);
 }
 
-export function createCombatSkillGestures<Slot>(dragThreshold: number, canStart: () => boolean) {
-  let gesture: {
-    id: number;
-    slot: Slot;
-    x: number;
-    y: number;
-    dragged: boolean;
-    button: HTMLButtonElement;
-  } | null = null;
-
-  function end() {
-    const contact = gesture;
-    gesture = null;
-    if (contact?.button.hasPointerCapture(contact.id))
-      contact.button.releasePointerCapture(contact.id);
-  }
-
-  function bind(
-    button: HTMLButtonElement,
-    slot: Slot,
-    actions: { tap(): void; dragOut(event: PointerEvent): void; activate(): void },
-  ) {
-    button.onpointerdown = (event) => {
-      if (gesture || !canStart() || event.button !== 0 || button.disabled) return;
-      event.preventDefault();
-      gesture = {
-        id: event.pointerId,
-        slot,
-        x: event.clientX,
-        y: event.clientY,
-        dragged: false,
-        button,
-      };
-      button.setPointerCapture(event.pointerId);
-    };
-    function track(event: PointerEvent) {
-      if (gesture?.id !== event.pointerId || gesture.slot !== slot) return;
-      if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > dragThreshold)
-        gesture.dragged = true;
-    }
-    button.onpointermove = track;
-    button.onpointerup = (event) => {
-      if (gesture?.id !== event.pointerId || gesture.slot !== slot) return;
-      track(event);
-      const dragged = gesture.dragged;
-      end();
-      if (button.disabled) return;
-      if (!button.contains(document.elementFromPoint(event.clientX, event.clientY)))
-        actions.dragOut(event);
-      else if (!dragged) actions.tap();
-    };
-    button.onpointercancel = button.onlostpointercapture = (event) => {
-      if (gesture?.id === event.pointerId) end();
-    };
-    button.onclick = (event) => {
-      if (event.detail === 0 && !gesture && canStart()) actions.activate();
-    };
-  }
-  return { bind, end, isActive: (slot: Slot) => gesture?.slot === slot };
-}
-
 /** Captured pointer input still activates while another thumb is steering. */
 export function bindCombatTap(button: HTMLButtonElement, action: () => void) {
   button.onpointerdown = (event) => {

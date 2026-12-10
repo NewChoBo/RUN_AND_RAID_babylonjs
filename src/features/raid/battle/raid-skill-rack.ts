@@ -7,20 +7,25 @@ import { heroSkillAimKind } from '#game/heroes/hero-catalog.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import type { RaidView } from '#game/raid/raid-match.ts';
 import type { AimPad } from '../../combat/aim/aim-pad.ts';
+import type { SkillDragAim } from '../../combat/aim/skill-drag-aim.ts';
 import { battleIconIndex, setSkillIcon } from '../../combat/skill-icon.ts';
 import { kitSkillName, skillSlots } from '../../combat/skill-names.ts';
 import { raidSkillIndicator } from './raid-skill-indicator.ts';
 import { element } from '../../../ui/elements.ts';
 import {
   createCombatSkillButton,
-  createCombatSkillGestures,
   paintSkillAimKind,
   paintSkillCooldown,
 } from '../../../ui/combat-skill-button.ts';
+import {
+  createCombatSkillGestures,
+  createSkillAimCancelZone,
+} from '../../../ui/combat-skill-gestures.ts';
 interface SkillActions {
   repeatCast(slot: Skill): void;
   skill(slot: Skill): void;
   beginPadAim(slot: Skill): boolean;
+  readonly dragAim: SkillDragAim;
 }
 export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: SkillActions) {
   const rack = element('div', deck);
@@ -32,7 +37,16 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
   const gestures = createCombatSkillGestures<Skill>(
     AIM_CONTROLS.skillDragThresholdPx,
     () => aimPad.skill === null,
+    {
+      travel: AIM_CONTROLS.dragAimTravel,
+      cancelZone: createSkillAimCancelZone(
+        deck,
+        t('aim', 'cancelAim'),
+        AIM_CONTROLS.dragCancelZonePx,
+      ),
+    },
   );
+  const { dragAim } = actions;
   let displayedRunner: RaidView['combatants'][number] | undefined;
   const buttons = skillSlots.map((key, i) => {
     const slot = i as Skill;
@@ -43,12 +57,15 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
     gestures.bind(b, slot, {
       tap() {
         if (!displayedRunner) return;
+        if (dragAim.enabled()) return dragAim.tap(slot);
         const kind = heroSkillAimKind(displayedRunner.hero, slot);
         if (kind === 'pulse') actions.skill(slot);
         else if (actions.beginPadAim(slot)) aimPad.open(slot, name.textContent ?? '', kind);
       },
-      dragOut: () => actions.repeatCast(slot),
+      // In drag aim only an instant skill has no stick, and leaving its button still casts it.
+      dragOut: () => (dragAim.enabled() ? dragAim.tap(slot) : actions.repeatCast(slot)),
       activate: () => actions.skill(slot),
+      stick: () => (dragAim.enabled() ? dragAim.stick(slot) : undefined),
     });
     return { slot, b, art, charge, name };
   });
@@ -83,7 +100,9 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
           (['magnusCharge', 'magnusTaunt', 'magnusCry', 'magnusBattle'] as const)[slot],
         );
       if (name.textContent !== label) name.textContent = label;
-      const disabled = (allowed !== 'all' && allowed !== slot) || !status.ready;
+      const disabled =
+        (allowed !== 'all' && allowed !== slot) ||
+        !(dragAim.enabled() ? status.pressable : status.ready);
       if (b.disabled !== disabled) b.disabled = disabled;
       if (b.disabled && gestures.isActive(slot)) gestures.end();
       b.toggleAttribute('data-cancel-active', status.cancelActive);

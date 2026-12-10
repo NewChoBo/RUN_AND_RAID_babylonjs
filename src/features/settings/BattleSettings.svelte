@@ -4,6 +4,7 @@
   import { CONTROL_RANGES } from '#content/combat/control-ranges.ts';
   import {
     devicePreferences,
+    skillAimModes,
     type InputSettings,
     type HudSettings,
   } from '../../platform/browser/device/preferences.ts';
@@ -65,6 +66,7 @@
     medium: ['qualityMedium', 'qualityMediumEffects', 'enhancedMediumEffects'],
     high: ['qualityHigh', 'qualityHighEffects', 'enhancedHighEffects'],
   } as const;
+  const skillAimLabels = { pad: 'skillAimPad', drag: 'skillAimDrag' } as const;
   const strengthLabels = {
     off: 'graphicsStrengthOff',
     weak: 'graphicsStrengthWeak',
@@ -165,6 +167,24 @@
           <span aria-hidden="true">{format(value)}</span>
         </label>
       {/each}
+      <fieldset class="battle-choices">
+        <legend>{t('combat', 'skillAimMode')}</legend>
+        <div>
+          {#each skillAimModes as value (value)}
+            <label class="ui-choice">
+              <input
+                type="radio"
+                name={`${prefix}-skill-aim`}
+                {value}
+                checked={preferences.skillAim === value}
+                onchange={() =>
+                  devicePreferences.set({ ...devicePreferences.get(), skillAim: value })}
+              />
+              <span>{t('combat', skillAimLabels[value])}</span>
+            </label>
+          {/each}
+        </div>
+      </fieldset>
       <label class="battle-performance">
         <span>{t('ui', 'invertLookY')}</span>
         <input
@@ -179,7 +199,7 @@
       </label>
     {:else if tab === 'graphics'}
       {@render graphicsHeader?.()}
-      <fieldset class="graphics-strength">
+      <fieldset class="battle-choices">
         <legend>{t('ui', 'graphicsEffectStrength')}</legend>
         <div>
           {#each graphicsStrengths as value (value)}

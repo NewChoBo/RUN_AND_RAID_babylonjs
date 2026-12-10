@@ -12,13 +12,18 @@ import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';
 import { createCombatJumpButton } from '../../ui/combat-jump-button.ts';
 import {
   createCombatSkillButton,
-  createCombatSkillGestures,
   paintSkillAimKind,
   paintSkillCooldown,
 } from '../../ui/combat-skill-button.ts';
+import {
+  createCombatSkillGestures,
+  createSkillAimCancelZone,
+} from '../../ui/combat-skill-gestures.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { setButtonIconLabel } from '../../ui/icons.ts';
 import { formatSkillCooldown, skillCooldownDegrees } from '../../ui/skill-cooldown.ts';
+import { canPressSkill } from '#presentation/combat/aim/drag-aim.ts';
+import type { SkillDragAim } from './aim/skill-drag-aim.ts';
 import { battleIconIndex, setSkillIcon } from './skill-icon.ts';
 import { kitSkillName, skillSlots } from './skill-names.ts';
 
@@ -30,6 +35,8 @@ interface HudActions {
   select(skill: FieldSkill): void;
   /** Cast the skill again with its previous aim. */
   repeat?: (skill: FieldSkill) => void;
+  /** Skill buttons dragged as sticks, where the field aims its skills from the buttons. */
+  drag?: SkillDragAim;
   /** Flip automatic attacks. Returns whether they are on now. */
   basic: { toggleAuto(): boolean } | { attack(): void };
   /** The jump button: a press without `held`, or the start and the end of a hold. */
@@ -97,7 +104,17 @@ export function createFieldHud(
   const gestures = createCombatSkillGestures<FieldSkill>(
     AIM_CONTROLS.skillDragThresholdPx,
     () => !actions.hidden && handlers.enabled(),
+    {
+      travel: AIM_CONTROLS.dragAimTravel,
+      cancelZone: createSkillAimCancelZone(
+        actions,
+        t('aim', 'cancelAim'),
+        AIM_CONTROLS.dragCancelZonePx,
+      ),
+    },
   );
+  const { drag } = handlers;
+  const dragging = () => !!drag?.enabled();
   const buttons = fieldSkills.map((skill, index) => {
     const slot = index as Skill;
     const label = kitSkillName(heroKit(practice.hero), slot);
@@ -107,9 +124,12 @@ export function createFieldHud(
     const aimLabel = paintSkillAimKind(button, kind);
     const select = () => handlers.select(skill);
     gestures.bind(button, skill, {
-      tap: select,
+      tap: () => (dragging() ? drag!.tap(slot) : select()),
       activate: select,
+      stick: () => (dragging() ? drag!.stick(slot) : undefined),
       dragOut() {
+        // In drag aim only an instant skill has no stick, and leaving its button still casts it.
+        if (dragging()) return drag!.tap(slot);
         if (!handlers.repeat) return select();
         if (kind === 'pulse') return;
         const aim = practice.previewRepeat(slot);
@@ -129,7 +149,7 @@ export function createFieldHud(
     setSkillIcon(art, practice.hero, battleIconIndex(practice.hero, slot));
     const key = element('kbd', button, keyLabels[index]);
     key.dataset.touchLabel = skill.toUpperCase();
-    return { slot, button, art, countdown };
+    return { slot, skill, button, art, countdown };
   });
   const jet = practice.usesJet;
   const jumpControl = createCombatJumpButton(actions, t('combat', 'jump'), handlers.jump);
@@ -149,6 +169,12 @@ export function createFieldHud(
       jumpControl.release();
       gestures.end();
     },
+    /** Tell the player why a skill was not cast. */
+    showFeedback(text: string) {
+      feedback.textContent = text;
+      feedback.hidden = false;
+      feedbackUntil = performance.now() + 1500;
+    },
     /** Read the practice and repaint what changed. */
     paint() {
       const hud = practice.readHud();
@@ -166,11 +192,15 @@ export function createFieldHud(
       const jumpLabel = t('combat', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
       jumpControl.show(jumpLabel, player && jetFuelShare(player));
       if (!feedback.hidden && performance.now() >= feedbackUntil) feedback.hidden = true;
-      for (const { slot, button, art, countdown } of buttons) {
+      for (const { slot, skill, button, art, countdown } of buttons) {
         const { cooldown: ticks, duration, available } = hud.skills[slot]!;
-        const unavailable = !available;
+        // Drag aim takes a press the match would hold until a short cooldown ends.
+        const unavailable = !(dragging() && player
+          ? canPressSkill(player, slot, practice.skillRule(slot), practice.tickRate)
+          : available);
         setSkillIcon(art, practice.hero, battleIconIndex(practice.hero, slot, hud.shieldMode));
         if (button.disabled !== unavailable) button.disabled = unavailable;
+        if (unavailable && gestures.isActive(skill)) gestures.end();
         paintSkillCooldown(button, ticks > 0, skillCooldownDegrees(ticks, duration));
         const label = formatSkillCooldown(ticks, practice.tickRate);
         if (countdown.textContent !== label) countdown.textContent = label;
