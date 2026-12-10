@@ -77,8 +77,9 @@ test('Hammer E follows the equipped tip in both directions and has three fading,
 test('releasing E and hiding, teleporting or equipping another model clears all previous samples', (t) => {
   const { scene, origin, fx, draw, current } = weapon(t);
   const basic = { id: 2, skill: 'basic' };
+  // The bands are made with the hero so their shader compiles while the match loads, hidden.
   draw(0, 0, basic);
-  assert.equal(current(), null);
+  assert.ok(!current().isEnabled());
   for (let i = 0; i <= 5; i++) draw(i, i);
   const mesh = current();
   assert.ok(mesh.isEnabled());

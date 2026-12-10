@@ -792,6 +792,7 @@ export function createCombatEffects(
     for (const { color, pattern, roughness } of preload.lights)
       lightSpriteMaterial(scene, color, pattern, roughness);
     drawHits.warm();
+    drawStatus.warm();
     // One effect ready in the pool, with every part a cast of these kits makes.
     const ready = allocate();
     ready.warm(preload.kits);

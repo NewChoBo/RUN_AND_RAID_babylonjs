@@ -44,6 +44,9 @@ export function createStatusGround(scene: Scene) {
   mesh.hasVertexAlpha = true;
   mesh.isPickable = false;
   mesh.visibility = art.opacity;
+  // Shaped and hidden from the start, so the stage compiles its shader while the match loads.
+  paintSectors(mesh, ['#ffffff']);
+  mesh.setEnabled(false);
   let previous = '';
   let startedAt: number | undefined;
   return {

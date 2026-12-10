@@ -287,7 +287,21 @@ export function createStatusEffects(scene: Scene) {
     mist: createFlightLights(scene, 'rest mist'),
     mote: createFlightLights(scene, 'rest mist mote'),
   };
-  return (
+  /**
+   * Make the first combatant's marks before the match, so their shaders compile with it and the
+   * first stun does not stop a frame.
+   */
+  function warm() {
+    const pool = (pools[0] ??= { cues: {} });
+    (pool.ground ??= createStatusGround(scene)).hide();
+    if (canDrawLabels) (pool.labels ??= createStatusLabels(scene)).hide();
+    for (const kind of statuses) {
+      const mesh = (pool.cues[kind] ??= makeStatusMesh(scene, kind, silenceMaterial));
+      sources[kind] ??= mesh;
+      mesh.setEnabled(false);
+    }
+  }
+  const draw = (
     view: Pick<CombatView, 'combatants' | 'tick' | 'result'>,
     positions: readonly CombatPoint[],
     subtick: number,
@@ -422,4 +436,5 @@ export function createStatusEffects(scene: Scene) {
       } else pool.labels?.hide();
     }
   };
+  return Object.assign(draw, { warm });
 }

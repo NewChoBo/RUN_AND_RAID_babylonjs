@@ -175,6 +175,21 @@ function makeRibbon(
   data.uvs = uvs;
   data.uvs2 = strokeUvs;
   data.applyToMesh(mesh, true);
+  // A stroke paints the trail with its own texture, which is a shader of its own. A hidden twin
+  // wears that look, so the stage compiles it while the match loads.
+  const firstStroke = heroStrokes(hero)[0];
+  let twin: Mesh | undefined;
+  if (firstStroke) {
+    const texture = createSwordStrokeTexture(scene, firstStroke);
+    inks.set(firstStroke.name, texture);
+    const stroked = material.clone(hero + ' afterimage stroke');
+    stroked.diffuseTexture = texture;
+    stroked.alphaMode = Constants.ALPHA_ADD;
+    stroked.useAlphaFromDiffuseTexture = true;
+    twin = mesh.clone(hero + ' blade afterimage stroke');
+    twin.material = stroked;
+    twin.setEnabled(false);
+  }
 
   const samples = Array.from({ length: historySize }, () => ({
     at: 0,
@@ -201,6 +216,8 @@ function makeRibbon(
     dispose() {
       mesh.dispose();
       material.dispose();
+      twin?.material?.dispose();
+      twin?.dispose();
       for (const texture of inks.values()) texture.dispose();
     },
     draw(cue: WeaponSwing, now: number, origin: Vector3, empowered: boolean) {
@@ -318,6 +335,13 @@ function makeRibbon(
   };
 }
 
+/** Every stroke a hero's skills paint with. */
+function heroStrokes(hero: HeroId) {
+  const profile = heroFx(hero);
+  const strokes = Object.values(profile?.skills ?? {}).map((skill) => skill?.swordStroke);
+  return [...strokes, profile?.empoweredStroke].filter((stroke) => !!stroke);
+}
+
 /** Bind to the imported weapon, independently for each hand and equipped skin. */
 export function createSwordAfterimage(
   hero: HeroId,
@@ -341,7 +365,8 @@ export function createSwordAfterimage(
   if (!ribbons.length) return;
   const previousOrigin = Vector3.Zero();
   const spinTip = Vector3.Zero();
-  let spinTrail: ReturnType<typeof createHammerSpinTrail> | undefined;
+  // Made with the hero, so the stage compiles it while the match loads.
+  let spinTrail = spinWeapon && createHammerSpinTrail(body.getScene(), trailBrushRoughness(hero));
   let unboundBlade: ReturnType<typeof createUnboundBlade> | undefined;
   function hideTrail() {
     for (const ribbon of ribbons) ribbon.hide();

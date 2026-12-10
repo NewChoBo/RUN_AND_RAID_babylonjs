@@ -558,7 +558,38 @@ export function createDrawPools(
         shine(made.take().material, { ...sample, pattern: undefined });
       }
       paint(beams().take().material, sample);
-      for (const used of pools) used.finish();
+      // Every other primitive, opaque and translucent: a shader differs by the mesh's vertex
+      // layout and by whether its ink blends, so each pairing is drawn once out of sight.
+      const at = { x: 0, y: -500, z: 0 };
+      const points = [at, { ...at, x: 1 }, { ...at, x: 2 }];
+      const across = points.map(() => ({ x: 0, y: 0, z: 0.1 }));
+      const size = { x: 1, y: 1, z: 1 };
+      for (const opacity of [1, 0.5]) {
+        const ink: Ink = { color: '#ffffff', opacity };
+        ring({ kind: 'ring', center: at, radius: 1, ink });
+        ring({ kind: 'ring', center: at, radius: 1, thickness: 0.1, ink });
+        disc({ kind: 'disc', center: at, radius: 1, ink });
+        disc({ kind: 'blob', center: at, radius: 1, ink });
+        sector({ kind: 'sector', center: at, yaw: 0, halfAngle: 0.5, radius: 1, ink });
+        polyline({ kind: 'polyline', points, closed: false, width: 0, ink });
+        polyline({ kind: 'polyline', points, closed: false, width: 0.2, ink });
+        polyline({ kind: 'polyline', points, offsets: across, closed: false, width: 0, ink });
+        for (const kind of Object.keys(shapeSources) as Shape[])
+          for (const surface of ['lit', 'flat', 'shell'] as const)
+            shape({ kind: 'shape', shape: kind, center: at, size, yaw: 0, surface, ink });
+      }
+      bar({
+        kind: 'bar',
+        anchor: at,
+        width: 1,
+        thickness: 0.1,
+        hp: 1,
+        barrier: 0,
+        max: 1,
+        ally: true,
+      });
+      // The samples stay shown, far below the ground, so the scene compiles them while it warms.
+      // The first frame hides them.
     },
   };
 }
