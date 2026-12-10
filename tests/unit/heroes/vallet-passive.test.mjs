@@ -25,6 +25,8 @@ test('each successful cast accelerates actual basic shots and their animation cu
     [3, 18],
   ]) {
     const { match, shooter, advance, shots } = practice();
+    // Road discharges would stun the shooter and shift the shot timing under test.
+    shooter.respawnInvulnerableUntil = Infinity;
     if (stacks >= 1) assert.ok(match.cast(0, 0, 'wagon'));
     // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
     if (stacks >= 2) while (match.actions[0].releaseTick > match.tick) match.step();

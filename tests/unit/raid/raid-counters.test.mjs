@@ -30,12 +30,12 @@ import { RAID_FRONT_Z, RAID_REAR_Z } from '../../../src/game/raid/movement/runne
 import { wagonCenter } from '../../../src/game/raid/arena/wagon.ts';
 import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
 
-test('eight 2m columns cover the road with one owner per seam and keep the 3.6m row pitch', () => {
+test('eight 2m columns cover the road with one owner per seam and rows keep the same 2m pitch', () => {
   const { columns, width, depth } = RAID_ELECTRIC_GRID;
   assert.equal(columns, 8);
   assert.equal(width, 2);
   assert.equal(width * columns, RAID_ROAD_WIDTH);
-  assert.equal(depth, 3.6);
+  assert.equal(depth, width);
   const cells = Array.from({ length: columns }, (_, col) => ({
     x: raidElectricColumnX(col),
     z: 0,
@@ -164,7 +164,8 @@ test('pillar banks and wide ground waves flash on successive tiles through the l
     for (const [t, frame] of frames.entries()) {
       for (const cell of frame?.cells ?? []) {
         assert.equal(cell.z, raidElectricRowZ(cell.row, start + t));
-        if (cell.phase === 'impact' && cell.row !== rows.at(-1)) rows.push(cell.row);
+        // A pillar row stays lit a few ticks after the next row strikes.
+        if (cell.phase === 'impact' && !rows.includes(cell.row)) rows.push(cell.row);
       }
     }
     assert.ok(rows.length > 8);
@@ -174,7 +175,7 @@ test('pillar banks and wide ground waves flash on successive tiles through the l
         ? [tick]
         : [],
     );
-    const step = kind === 'low' ? 16 : 10;
+    const step = kind === 'low' ? 9 : 6;
     assert.equal(raidElectricRowStepTicks(kind), step);
     assert.equal(strikeTicks[1] - strikeTicks[0], step);
     assert.deepEqual(

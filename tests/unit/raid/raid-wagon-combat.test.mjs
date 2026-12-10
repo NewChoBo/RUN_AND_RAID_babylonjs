@@ -73,6 +73,8 @@ test('a sliver of wagon side on screen permits a basic only inside the visible a
   aspect = 0.8;
   caster.z = 4.2;
   caster.basic = 0;
+  // Only the sight and reach rules are under test; clear any road discharge stun.
+  caster.stunned = 0;
   match.step();
   const impact = match.actions.find((action) => action.slot === 0 && action.skill === 'basic')?.to;
   assert.ok(impact && inRaidSight(caster, impact, 2, aspect));
@@ -91,7 +93,8 @@ test('a projectile clips the right wheel of the shifted wagon and a parallel sho
     while (match.tick < 6 * RAID_HZ) match.step();
     const center = wagonCenter(match.tick);
     assert.ok(center.x >= 1);
-    Object.assign(runner, { x: center.x + WAGON_BODY.halfWidth + offset, z: 7 });
+    // Only the projectile path is under test; clear any road discharge stun.
+    Object.assign(runner, { x: center.x + WAGON_BODY.halfWidth + offset, z: 7, stunned: 0 });
     assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
     const release = match.actions.at(-1).releaseTick;
     while (match.tick < release || match.projectiles.length) match.step();

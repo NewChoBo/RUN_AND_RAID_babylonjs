@@ -399,6 +399,16 @@ test('only original runners enter practice and every original bot uses its full 
         for (const skill of [0, 1, 2, 'basic']) assert.ok(used.has(skill), hero + ' ' + skill);
       if (used.has(3)) break;
     }
+    // Matches can all end by destruction before rage fills. Then check the bot with full rage.
+    if (!used.has(3)) {
+      const match = new RaidMatch(roster);
+      const sim = new RaidSimulation(match, new Set());
+      match.combatants[0].rage = 100;
+      while (!match.result && !used.has(3)) {
+        sim.step();
+        for (const a of match.actions) if (a.slot === 0) used.add(a.skill);
+      }
+    }
     assert.deepEqual([...used].sort(), [0, 1, 2, 3, 'basic'].sort(), hero);
   }
 });
