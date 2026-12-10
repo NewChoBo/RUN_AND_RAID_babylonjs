@@ -5,7 +5,7 @@ import { createRaidTrainingGallery } from '../../../src/platform/browser/babylon
 import {
   trainingEffectTiming,
   trainingExhibits,
-} from '../../../src/features/raid/training/training-effects.ts';
+} from '../../../src/content/raid/training/training-effects.ts';
 import { HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { ROUND_TICKS } from '../../../src/game/raid/raid-rules.ts';

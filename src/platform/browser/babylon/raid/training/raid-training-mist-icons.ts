@@ -3,7 +3,7 @@ import {
   trainingEffectTiming,
   trainingMistIconArt as art,
   type TrainingEffect,
-} from '../../../../../features/raid/training/training-effects.ts';
+} from '#content/raid/training/training-effects.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { createFlightLights } from '../../effects/flight-lights.ts';
 import { statusGlyphs, type GlyphStroke } from '../../effects/status-effects.ts';

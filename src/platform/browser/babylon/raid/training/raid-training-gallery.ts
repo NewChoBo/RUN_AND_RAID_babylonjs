@@ -13,7 +13,7 @@ import {
   trainingExhibitLabelRange,
   trainingExhibits,
   trainingMistArt,
-} from '../../../../../features/raid/training/training-effects.ts';
+} from '#content/raid/training/training-effects.ts';
 import { displacedPosition } from '#game/combat/movement/displacement.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';

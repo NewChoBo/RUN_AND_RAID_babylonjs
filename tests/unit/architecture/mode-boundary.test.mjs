@@ -37,6 +37,21 @@ const sharedFolders = {
   content: ['characters', 'combat', 'items', 'locales', 'monsters', 'terrain'],
   presentation: ['actors', 'combat', 'field', 'rendering', 'terrain', 'vision'],
   features: ['combat', 'launch', 'lobby', 'map-editor', 'settings', 'shop'],
+  platform: ['browser', 'photon', 'server'],
+  'platform/browser': [
+    'assets',
+    'audio',
+    'babylon',
+    'device',
+    'navigation',
+    'performance',
+    'rendering',
+    'storage',
+    'three',
+    'unity',
+  ],
+  'platform/photon': ['arena'],
+  'platform/server': [],
 };
 
 const source = new URL('../../../src/', import.meta.url);

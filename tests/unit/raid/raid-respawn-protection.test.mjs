@@ -8,7 +8,7 @@ import {
   raidRespawnTicks,
 } from '../../../src/game/raid/raid-rules.ts';
 import { healthMeter } from '#presentation/combat/hud/health-display.ts';
-import { healthMeterPainter } from '../../../src/ui/combat-health-meter.ts';
+import { healthMeterPainter } from '../../../src/presentation/combat/hud/health-meter.ts';
 
 function arena(heroes) {
   const match = new RaidMatch(heroes);

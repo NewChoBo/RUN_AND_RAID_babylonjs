@@ -101,6 +101,40 @@
       }
     },
     {
+      "files": ["src/platform/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@babylonjs/*",
+                  "@babylonjs/**",
+                  "three",
+                  "three/**",
+                  "@types/three",
+                  "@types/three/**"
+                ],
+                "message": "Import the SDK only inside its renderer adapter. Use shared values and renderer contracts from other modules."
+              },
+              {
+                "group": [
+                  "**/features/*",
+                  "**/features/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/app/*",
+                  "**/app/**"
+                ],
+                "message": "platform sits below features, ui and app. Move what both need into content or presentation, or pass it in."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/platform/browser/babylon/**", "packages/engine-driver-babylon/**"],
       "rules": {
         "no-restricted-imports": [
@@ -117,6 +151,17 @@
                   "@run-and-raid/engine-driver-three/**"
                 ],
                 "message": "Import Three.js and its driver only inside the Three adapter."
+              },
+              {
+                "group": [
+                  "**/features/*",
+                  "**/features/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/app/*",
+                  "**/app/**"
+                ],
+                "message": "platform sits below features, ui and app. Move what both need into content or presentation, or pass it in."
               }
             ]
           }
@@ -138,6 +183,17 @@
                   "@run-and-raid/engine-driver-babylon/**"
                 ],
                 "message": "Import Babylon.js and its driver only inside the Babylon adapter."
+              },
+              {
+                "group": [
+                  "**/features/*",
+                  "**/features/**",
+                  "**/ui/*",
+                  "**/ui/**",
+                  "**/app/*",
+                  "**/app/**"
+                ],
+                "message": "platform sits below features, ui and app. Move what both need into content or presentation, or pass it in."
               }
             ]
           }

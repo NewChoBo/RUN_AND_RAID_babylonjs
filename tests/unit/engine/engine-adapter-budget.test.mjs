@@ -18,7 +18,10 @@ const drivers = {
 };
 
 const budgets = {
-  babylon: { game: 108, content: 46, presentation: 55 },
+  // content went from 46 to 48 and presentation from 55 to 56 when the training gallery's exhibit
+  // table left features/raid and the health meter painter left ui. This count did not see those
+  // two layers, which sit above the adapter; it reads nothing new.
+  babylon: { game: 108, content: 48, presentation: 56 },
   three: { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

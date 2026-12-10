@@ -1,6 +1,6 @@
 import type { Scene, TransformNode } from '@babylonjs/core';
 import type { CombatVitals } from '#presentation/combat/hud/health-display.ts';
-import { healthMeterPainter } from '../../../../ui/combat-health-meter.ts';
+import { healthMeterPainter } from '#presentation/combat/hud/health-meter.ts';
 import { createBarQuad } from '@run-and-raid/engine-driver-babylon/bar-quad.ts';
 
 export const combatHealthBarSize = { width: 1.48, height: 0.22 };

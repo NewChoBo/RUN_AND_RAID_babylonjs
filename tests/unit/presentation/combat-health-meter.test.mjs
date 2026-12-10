@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { healthMeter } from '#presentation/combat/hud/health-display.ts';
-import { healthMeterPainter } from '../../../src/ui/combat-health-meter.ts';
+import { healthMeterPainter } from '../../../src/presentation/combat/hud/health-meter.ts';
 
 test('HUD and overhead bars track remaining absorption, expiry, guard and respawn independently of HP', () => {
   const runner = new RaidMatch(['magnus', 'jade', 'swift', 'rildin']).combatants[0];
