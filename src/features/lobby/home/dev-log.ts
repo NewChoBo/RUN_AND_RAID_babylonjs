@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-10T21:10+09:00',
+    tag: 'lobby',
+    title: '경기 로딩 진행률',
+    body: '경기를 불러올 때 지금 준비하는 단계와 진행률을 막대로 보여 줍니다. 경기장, 스킬 규칙, 주자 모델, 스킬 효과, 소리 순서로 준비합니다.\n경기 직전에 스킬 효과를 미리 준비하면서 로딩이 40초 넘게 멈추던 문제도 고쳤습니다.',
+  },
+  {
     updatedAt: '2026-12-10T20:40+09:00',
     tag: 'arena',
     title: '마차 체력 40000',

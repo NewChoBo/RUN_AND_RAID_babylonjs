@@ -5,6 +5,11 @@ import { raidEngine } from '../../../platform/browser/rendering/raid/raid-engine
 import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 import { battleRenderer } from '../../../platform/browser/device/battle-settings.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
+import {
+  createLoadingProgress,
+  type LoadingProgress,
+  type LoadingStep,
+} from './loading-progress.ts';
 
 interface CoursePreparation {
   roster?: MatchLoadingRoster;
@@ -12,6 +17,8 @@ interface CoursePreparation {
   roundStartsAt: () => number | undefined;
   isCurrent: () => boolean;
   modelPrepared?: (slot: number, available: boolean) => void;
+  /** How far the entry has loaded, for the loading screen. */
+  progress?: (progress: LoadingProgress) => void;
   /** Load the sounds of these heroes. The match starts once they have loaded. */
   prepareSounds?: (heroes: readonly HeroId[]) => Promise<void>;
 }
@@ -82,6 +89,7 @@ export function createRaidCourseLoader(
     isCurrent,
     modelPrepared,
     prepareSounds,
+    progress,
   }: CoursePreparation) {
     // Warm caches can settle in a microtask. Keep repeat-entry line-ups visible briefly.
     const showUntil = performance.now() + 850;
@@ -90,12 +98,23 @@ export function createRaidCourseLoader(
       const heroes =
         roster?.map((seat) => seat.hero) ??
         (trainingHero ? RaidMatch.trainingRoster(trainingHero) : []);
-      const sounds = prepareSounds?.(heroes);
-      const [arena] = await Promise.all([course ?? load(), loadHeroes(heroes)]);
+      const steps =
+        progress && createLoadingProgress(roster?.length ?? (trainingHero ? 1 : 0), progress);
+      steps?.start();
+      const track = <T>(step: LoadingStep, work: T) => (steps ? steps.track(step, work) : work);
+      const sounds = track('sounds', prepareSounds?.(heroes));
+      const [arena] = await Promise.all([
+        track('arena', course ?? load()),
+        track('rules', loadHeroes(heroes)),
+      ]);
       if (!isCurrent()) return;
       if (trainingHero) {
         await arena.prepareRunner(trainingHero);
-        await Promise.all([arena.warmMatch(heroes.map((hero) => ({ hero }))), sounds]);
+        steps?.runnerReady();
+        await Promise.all([
+          track('effects', arena.warmMatch(heroes.map((hero) => ({ hero })))),
+          sounds,
+        ]);
       }
       if (roster) {
         // Effects make ready after the models, so the stage compiles the models' materials too.
@@ -103,10 +122,14 @@ export function createRaidCourseLoader(
           roster.map(async (seat) => {
             const available = await arena.prepareRunner(seat.hero, seat.outfit?.id);
             modelPrepared?.(seat.slot, available);
+            steps?.runnerReady();
           }),
         ).then(() =>
           Promise.all([
-            arena.warmMatch(roster.map(({ hero, outfit }) => ({ hero, outfit: outfit?.id }))),
+            track(
+              'effects',
+              arena.warmMatch(roster.map(({ hero, outfit }) => ({ hero, outfit: outfit?.id }))),
+            ),
             sounds,
           ]),
         );
@@ -131,6 +154,7 @@ export function createRaidCourseLoader(
           ),
         ]);
       }
+      steps?.complete();
       return arena;
     } finally {
       window.clearTimeout(cutoff);

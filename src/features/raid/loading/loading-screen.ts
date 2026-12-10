@@ -1,5 +1,6 @@
 import { t } from '#content/locales/locale.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
+import type { LoadingProgress } from './loading-progress.ts';
 import { matchPortraitPosition } from '../characters/presentation/match-portrait.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
 
@@ -8,6 +9,7 @@ const title = arenaLoading.querySelector<HTMLElement>('#loading-title')!;
 const lineup = arenaLoading.querySelector<HTMLElement>('.match-lineup')!;
 const teams = Array.from(lineup.querySelectorAll<HTMLElement>('.match-team'));
 const status = arenaLoading.querySelector<HTMLElement>('.loading-status')!;
+const bar = arenaLoading.querySelector<HTMLElement>('.loading-progress')!;
 const tip = arenaLoading.querySelector<HTMLElement>('#loading-tip')!;
 const cancel = arenaLoading.querySelector<HTMLButtonElement>('.loading-cancel')!;
 const tips = ['tipMarkTarget', 'tipWalk', 'tipQuickMatch', 'tipPractice'] as const;
@@ -36,11 +38,23 @@ export function showArenaLoading(cancelEntry: () => void, roster?: MatchLoadingR
     team.replaceChildren();
     team.setAttribute('aria-label', t('ui', i === 0 ? 'blueTeam' : 'redTeam'));
   }
-  let count = 0;
-  function updateStatus() {
-    status.textContent = roster
-      ? t('loading', 'lineupProgress', { count, total: roster.length })
-      : t('ui', 'arenaLoading');
+  function showProgress({ fraction, step, runners }: LoadingProgress) {
+    const percent = Math.floor(fraction * 100);
+    const label =
+      step === 'done'
+        ? t('loading', 'stepDone')
+        : step === 'arena'
+          ? t('loading', 'stepArena')
+          : step === 'rules'
+            ? t('loading', 'stepRules')
+            : step === 'runners'
+              ? t('loading', 'stepRunners', runners)
+              : step === 'effects'
+                ? t('loading', 'stepEffects')
+                : t('loading', 'stepSounds');
+    status.textContent = t('loading', 'progress', { step: label, percent });
+    bar.style.setProperty('--loading-progress', String(fraction));
+    bar.setAttribute('aria-valuenow', String(percent));
   }
   const cards = roster?.map((seat) => {
     const card = document.createElement('article');
@@ -64,7 +78,11 @@ export function showArenaLoading(cancelEntry: () => void, roster?: MatchLoadingR
     teams[seat.slot < 2 ? 0 : 1]!.append(card);
     return { card, progress };
   });
-  updateStatus();
+  showProgress({
+    fraction: 0,
+    step: 'arena',
+    runners: { count: 0, total: roster?.length ?? 0 },
+  });
   arenaLoading.querySelector<HTMLElement>('.loading-tip strong')!.textContent = t('loading', 'tip');
   cancel.textContent = t('ui', 'cancelEntry');
   cancel.onclick = cancelEntry;
@@ -77,12 +95,15 @@ export function showArenaLoading(cancelEntry: () => void, roster?: MatchLoadingR
   timer = window.setInterval(nextTip, 8000);
   if (!arenaLoading.open) arenaLoading.showModal();
   title.focus({ preventScroll: true });
-  return (slot: number, available: boolean) => {
-    const entry = cards?.[slot];
-    if (!entry || !entry.card.isConnected || entry.card.dataset.state !== 'loading') return;
-    entry.card.dataset.state = available ? 'ready' : 'fallback';
-    entry.progress.textContent = t('loading', available ? 'modelReady' : 'modelFallback');
-    count++;
-    updateStatus();
+  return {
+    modelPrepared(slot: number, available: boolean) {
+      const entry = cards?.[slot];
+      if (!entry || !entry.card.isConnected || entry.card.dataset.state !== 'loading') return;
+      entry.card.dataset.state = available ? 'ready' : 'fallback';
+      entry.progress.textContent = t('loading', available ? 'modelReady' : 'modelFallback');
+    },
+    progress(progress: LoadingProgress) {
+      if (arenaLoading.open) showProgress(progress);
+    },
   };
 }

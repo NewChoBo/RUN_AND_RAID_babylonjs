@@ -18,7 +18,7 @@
 }
 #arena-loading[open] {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   row-gap: 1.2dvh;
 }
 #arena-loading::backdrop {
@@ -157,6 +157,28 @@
 .match-card[data-state='fallback'] .match-status {
   color: #efc37d;
 }
+.loading-progress {
+  justify-self: center;
+  width: min(100%, 190cqh);
+  height: 6px;
+  border-radius: 3px;
+  background: #3a3631;
+  overflow: hidden;
+}
+.loading-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #c9964f, #f0cf8a);
+  transform: scaleX(var(--loading-progress, 0));
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-progress-fill {
+    transition: none;
+  }
+}
 .loading-footer {
   display: flex;
   align-items: center;
@@ -173,6 +195,7 @@
 .loading-status {
   flex: none;
   color: #e0cfad;
+  font-variant-numeric: tabular-nums;
 }
 .loading-tip {
   display: -webkit-box;

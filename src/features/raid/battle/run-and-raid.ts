@@ -124,7 +124,7 @@ export function prepareRaid(
     const token = battle.attempt;
     battle.phase = 'loading';
     audio.music.stop();
-    const modelPrepared = background
+    const screen = background
       ? undefined
       : showArenaLoading(() => {
           if (replay) location.hash = '/history';
@@ -134,7 +134,8 @@ export function prepareRaid(
       const arena = await courseLoader.prepare({
         roster,
         trainingHero,
-        modelPrepared,
+        modelPrepared: screen?.modelPrepared,
+        progress: screen?.progress,
         prepareSounds: audio.prepareHeroes,
         roundStartsAt: () => battle.clock?.startsAt,
         isCurrent: () => token === battle.attempt,

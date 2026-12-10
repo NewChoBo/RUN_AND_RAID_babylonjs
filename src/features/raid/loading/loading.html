@@ -13,8 +13,18 @@
       <div class="match-team" data-team="red" role="group"></div>
     </div>
   </div>
+  <div
+    class="loading-progress"
+    role="progressbar"
+    aria-labelledby="loading-status"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+  >
+    <span class="loading-progress-fill"></span>
+  </div>
   <div class="loading-footer">
-    <p class="loading-status" role="status"></p>
+    <p class="loading-status" id="loading-status" role="status"></p>
     <p class="loading-tip"><strong></strong> <span id="loading-tip"></span></p>
     <button type="button" class="loading-cancel"></button>
   </div>
