@@ -25,14 +25,8 @@ export function installUiText() {
         return t('ui', 'typeTarget');
       },
     },
-    killTitle(kind, streak) {
-      if (kind === 'assist') return t('ui', 'assistCallout');
-      if (streak === 2) return t('ui', 'doubleKillCallout');
-      if (streak === 3) return t('ui', 'tripleKillCallout');
-      if (streak === 4) return t('ui', 'quadraKillCallout');
-      if (streak >= 5) return t('ui', 'multiKillCallout', { count: streak });
-      return t('ui', 'killCallout');
-    },
+    killTitle: (kind, count) =>
+      kind === 'assist' ? t('ui', 'assistCallout') : t('ui', 'killCallout', { count }),
     killAnnouncement: (kind, title, victim) =>
       t('ui', kind === 'kill' ? 'killCalloutAnnouncement' : 'assistCalloutAnnouncement', {
         title,

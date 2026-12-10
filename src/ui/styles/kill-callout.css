@@ -35,45 +35,6 @@
   color: var(--ui-panel-text, #f8f0de);
   white-space: nowrap;
 }
-.kill-callout[data-streak='2'] .kill-callout-card {
-  --callout-border: #ffc457;
-  --callout-ink: #fff0a3;
-  --callout-bg: linear-gradient(
-    90deg,
-    #2f1c0d00,
-    #331e0ee8 12%,
-    #4c2a12f2 50%,
-    #331e0ee8 88%,
-    #2f1c0d00
-  );
-  --callout-glow: 0 3px 16px #180c04cc, 0 0 22px #ffae3366;
-}
-.kill-callout[data-streak='3'] .kill-callout-card {
-  --callout-border: #ff944d;
-  --callout-ink: #ffe48a;
-  --callout-bg: linear-gradient(
-    90deg,
-    #38160f00,
-    #3d1810eb 12%,
-    #5d2315f4 50%,
-    #3d1810eb 88%,
-    #38160f00
-  );
-  --callout-glow: 0 3px 18px #1e0905d1, 0 0 26px #ff7b2e73;
-}
-.kill-callout[data-streak='4'] .kill-callout-card {
-  --callout-border: #ff6b5b;
-  --callout-ink: #fff2b2;
-  --callout-bg: linear-gradient(
-    90deg,
-    #3f101400,
-    #451216ed 12%,
-    #6b1b20f6 50%,
-    #451216ed 88%,
-    #3f101400
-  );
-  --callout-glow: 0 4px 20px #240608d9, 0 0 28px #ff564780;
-}
 .kill-callout[data-kind='assist'] .kill-callout-card {
   --callout-border: #82bfc2b8;
   --callout-ink: #b9eef0;

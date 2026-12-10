@@ -5,7 +5,7 @@ import { uiText } from './text.ts';
 export interface KillCalloutDisplay<Portrait> {
   readonly id: number;
   readonly kind: KillCalloutKind;
-  readonly streak: number;
+  readonly count: number;
   readonly victim: Portrait;
   readonly victimName: string;
   readonly leaving?: boolean;
@@ -14,14 +14,11 @@ export interface KillCalloutDisplay<Portrait> {
 
 type KillCalloutKind = 'kill' | 'assist';
 
-export const killCalloutTitle = (kind: KillCalloutKind, streak: number) =>
-  uiText().killTitle(kind, streak);
+export const killCalloutTitle = (kind: KillCalloutKind, count: number) =>
+  uiText().killTitle(kind, count);
 
-export const killCalloutAnnouncement = (
-  kind: KillCalloutKind,
-  streak: number,
-  victimName: string,
-) => uiText().killAnnouncement(kind, killCalloutTitle(kind, streak), victimName);
+export const killCalloutAnnouncement = (kind: KillCalloutKind, count: number, victimName: string) =>
+  uiText().killAnnouncement(kind, killCalloutTitle(kind, count), victimName);
 
 /**
  * Shared centre-top personal kill/assist callout banner. Mode CSS positions the host when a HUD
@@ -52,7 +49,6 @@ export function createKillCallout<Portrait>(
     host.hidden = true;
     host.replaceChildren();
     delete host.dataset.kind;
-    delete host.dataset.streak;
     if (announcements.textContent) announcements.textContent = '';
   }
 
@@ -65,9 +61,6 @@ export function createKillCallout<Portrait>(
       shownId = entry.id;
       host.replaceChildren();
       host.dataset.kind = entry.kind;
-      if (entry.kind === 'kill' && entry.streak >= 2)
-        host.dataset.streak = String(Math.min(entry.streak, 4));
-      else delete host.dataset.streak;
 
       card = element('div', host);
       card.className = 'kill-callout-card';
@@ -79,7 +72,7 @@ export function createKillCallout<Portrait>(
       const titleRow = element('strong', body);
       titleRow.className = 'kill-callout-title';
       titleRow.append(uiIcon(entry.kind === 'kill' ? 'kill' : 'assist'));
-      element('span', titleRow, killCalloutTitle(entry.kind, entry.streak));
+      element('span', titleRow, killCalloutTitle(entry.kind, entry.count));
       if (entry.victimName) {
         const victim = element('small', body, entry.victimName);
         victim.className = 'kill-callout-victim';
@@ -89,7 +82,7 @@ export function createKillCallout<Portrait>(
       if (entry.announce) {
         announcements.textContent = killCalloutAnnouncement(
           entry.kind,
-          entry.streak,
+          entry.count,
           entry.victimName,
         );
       }

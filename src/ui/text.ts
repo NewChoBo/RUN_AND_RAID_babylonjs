@@ -9,8 +9,8 @@ export interface UiText {
   /** Spoken label of a jump button held as a jet, with the fuel left as a whole percent. */
   jetHeld(fuelPercent: number): string;
   readonly aim: Readonly<Record<'instant' | 'direction' | 'ground' | 'target', string>>;
-  /** Banner title for a kill (`streak` counts the run, 1 for a single kill) or an assist. */
-  killTitle(kind: 'kill' | 'assist', streak: number): string;
+  /** Banner title for a kill (`count` is the killer's kills this match) or an assist. */
+  killTitle(kind: 'kill' | 'assist', count: number): string;
   /** What a screen reader announces for the banner. */
   killAnnouncement(kind: 'kill' | 'assist', title: string, victim: string): string;
 }
@@ -20,13 +20,7 @@ const english: UiText = {
   character: 'Character',
   jetHeld: (fuel) => `Hold to fly · Jet fuel ${fuel}%`,
   aim: { instant: 'Instant', direction: 'Dir', ground: 'Point', target: 'Unit' },
-  killTitle(kind, streak) {
-    if (kind === 'assist') return 'Assist';
-    if (streak === 2) return 'Double Kill!';
-    if (streak === 3) return 'Triple Kill!';
-    if (streak === 4) return 'Quadra Kill!';
-    return streak >= 5 ? `${streak}x Kill!` : 'Kill!';
-  },
+  killTitle: (kind, count) => (kind === 'assist' ? 'Assist' : `${count} KILL`),
   killAnnouncement: (kind, title, victim) =>
     kind === 'kill' ? `${title} ${victim}` : `${title} · ${victim}`,
 };

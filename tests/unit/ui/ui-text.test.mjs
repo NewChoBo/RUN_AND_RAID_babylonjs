@@ -10,7 +10,7 @@ test('the shared UI reads no locale and speaks English until the app gives it wo
   assert.equal(uiText().close, 'Close');
   assert.equal(uiText().aim.ground, 'Point');
   assert.equal(uiText().jetHeld(40), 'Hold to fly · Jet fuel 40%');
-  assert.equal(uiText().killTitle('kill', 6), '6x Kill!');
+  assert.equal(uiText().killTitle('kill', 6), '6 KILL');
   assert.equal(uiText().killAnnouncement('assist', 'Assist', 'Kaiken'), 'Assist · Kaiken');
 
   const locale = getLocale();
@@ -18,7 +18,7 @@ test('the shared UI reads no locale and speaks English until the app gives it wo
   installUiText();
   setLocale('ko');
   assert.equal(uiText().close, '닫기');
-  assert.equal(uiText().killTitle('kill', 2), '더블 킬!');
+  assert.equal(uiText().killTitle('kill', 2), '2 KILL');
   setLocale('en');
   assert.equal(uiText().close, 'Close', 'the installed words follow the current language');
 });

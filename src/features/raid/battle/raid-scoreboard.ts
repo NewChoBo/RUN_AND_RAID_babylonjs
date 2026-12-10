@@ -187,7 +187,7 @@ export function createRaidScoreboard(root: HTMLElement) {
     killCallout.show({
       id: active.id,
       kind: active.kind,
-      streak: active.streak,
+      count: active.count,
       victim: victimHero,
       victimName: t('combat', victimHero),
       leaving: active.leaving,

@@ -7,7 +7,6 @@ import {
   isPersonalKnockout,
   KILL_CALLOUT_FADE_SECONDS,
   KILL_CALLOUT_SECONDS,
-  KILL_STREAK_WINDOW_SECONDS,
 } from '../../../src/presentation/combat/hud/kill-callout.ts';
 import {
   createKillCallout,
@@ -136,7 +135,7 @@ test('personal callout distinguishes kills, assists, unrelated knockouts and own
   // Local slot 0 assists ally slot 1 on enemy slot 2.
   res = tracker.update({ tick: 60, tickRate: 30, knockouts: [ko(60, 1, 2, [0])] }, 0);
   assert.equal(res.triggered?.kind, 'assist');
-  assert.equal(res.triggered?.streak, 0);
+  assert.equal(res.triggered?.count, 0);
   assert.equal(res.triggered?.victim, 2);
   assert.equal(res.pulseKill, false);
   assert.equal(res.pulseAssist, true);
@@ -144,7 +143,7 @@ test('personal callout distinguishes kills, assists, unrelated knockouts and own
   // Local slot 0 scores a kill on enemy slot 3.
   res = tracker.update({ tick: 75, tickRate: 30, knockouts: [ko(75, 0, 3, [1])] }, 0);
   assert.equal(res.triggered?.kind, 'kill');
-  assert.equal(res.triggered?.streak, 1);
+  assert.equal(res.triggered?.count, 1);
   assert.equal(res.triggered?.victim, 3);
   assert.equal(res.pulseKill, true);
   assert.equal(res.pulseAssist, false);
@@ -156,48 +155,55 @@ test('personal callout distinguishes kills, assists, unrelated knockouts and own
   assert.equal(isPersonalKnockout(ko(75, null, 3, []), 0), false);
 });
 
-test('consecutive kills within 10 s build a multi-kill streak and reset after the window', () => {
+test("each kill is numbered by the killer's kills this match, however far apart", () => {
   const tracker = createKillCalloutTracker();
   const hz = 30;
-  const windowTicks = KILL_STREAK_WINDOW_SECONDS * hz;
   const durationTicks = Math.round(KILL_CALLOUT_SECONDS * hz);
   const fadeTicks = Math.round(KILL_CALLOUT_FADE_SECONDS * hz);
+  const kills = [0, 0, 0, 0];
+  const step = (tick, knockouts) => {
+    for (const event of knockouts) if (event.tick === tick) kills[event.attacker]++;
+    return tracker.update(
+      { tick, tickRate: hz, knockouts, combatants: kills.map((k) => ({ kills: k })) },
+      0,
+    );
+  };
 
-  const step = (tick, knockouts) => tracker.update({ tick, tickRate: hz, knockouts }, 0);
-
-  // Kill 1 at tick 100
   let r = step(100, [{ tick: 100, attacker: 0, victim: 2, assists: [] }]);
-  assert.equal(r.triggered?.streak, 1);
+  assert.equal(r.triggered?.count, 1);
   assert.equal(r.active?.leaving, false);
 
   // Enters fade tail before expiry, then hides at durationTicks
   r = step(100 + durationTicks - fadeTicks, [{ tick: 100, attacker: 0, victim: 2, assists: [] }]);
   assert.equal(r.triggered, null);
   assert.equal(r.active?.leaving, true);
-
   r = step(100 + durationTicks, [{ tick: 100, attacker: 0, victim: 2, assists: [] }]);
   assert.equal(r.active, null);
 
-  // Kill 2 at tick 250 (+5s -> Double Kill)
-  r = step(250, [{ tick: 250, attacker: 0, victim: 3, assists: [] }]);
-  assert.equal(r.triggered?.streak, 2);
+  // Three minutes later the next kill is still the second, as in the original footage.
+  r = step(5500, [{ tick: 5500, attacker: 0, victim: 3, assists: [] }]);
+  assert.equal(r.triggered?.count, 2);
 
-  // Kill 3 at tick 550 (+10s exact boundary, e.g. across respawn -> Triple Kill)
-  r = step(550, [{ tick: 550, attacker: 0, victim: 2, assists: [] }]);
-  assert.equal(r.triggered?.streak, 3);
+  // Two kills read in one update are numbered in order and the later one takes the banner.
+  const pair = [
+    { tick: 5600, attacker: 0, victim: 2, assists: [] },
+    { tick: 5600, attacker: 0, victim: 3, assists: [] },
+  ];
+  r = step(5600, pair);
+  assert.equal(r.triggered?.count, 4);
 
-  // Kill 4 at tick 700 (+5s -> Quadra Kill)
-  r = step(700, [{ tick: 700, attacker: 0, victim: 3, assists: [] }]);
-  assert.equal(r.triggered?.streak, 4);
-
-  // Kill 5 at tick 800 (+3.3s -> 5x Kill)
-  r = step(800, [{ tick: 800, attacker: 0, victim: 2, assists: [] }]);
-  assert.equal(r.triggered?.streak, 5);
-
-  // Kill 6 after windowTicks + 1 -> resets to 1
-  const afterWindow = 800 + windowTicks + 1;
-  r = step(afterWindow, [{ tick: afterWindow, attacker: 0, victim: 3, assists: [] }]);
-  assert.equal(r.triggered?.streak, 1);
+  // A tracker that starts mid-match (reconnect or a new viewpoint) continues the match count.
+  const late = createKillCalloutTracker();
+  r = late.update(
+    {
+      tick: 6000,
+      tickRate: hz,
+      knockouts: [{ tick: 6000, attacker: 0, victim: 2, assists: [] }],
+      combatants: [{ kills: 5 }, { kills: 0 }, { kills: 0 }, { kills: 0 }],
+    },
+    0,
+  );
+  assert.equal(r.triggered?.count, 5);
 });
 
 test('re-rendering the same tick never repeats a callout, and same-tick kill overrides assist', () => {
@@ -229,7 +235,7 @@ test('replay backward seek and viewpoint switch skip stale callouts without bloc
   // Play forward through tick 100 -> triggers kill for slot 0
   let r = tracker.update({ tick: 100, tickRate: 30, knockouts: [killA] }, 0);
   assert.equal(r.triggered?.kind, 'kill');
-  assert.equal(r.triggered?.streak, 1);
+  assert.equal(r.triggered?.count, 1);
 
   // Seek backwards to tick 110 after reaching tick 140 -> killA is still in knockouts, must NOT fire
   tracker.update({ tick: 140, tickRate: 30, knockouts: [killA] }, 0);
@@ -248,7 +254,7 @@ test('replay backward seek and viewpoint switch skip stale callouts without bloc
   assert.equal(r.active, null);
   r = tracker.update({ tick: 100, tickRate: 30, knockouts: [killA] }, 0);
   assert.equal(r.triggered?.kind, 'kill');
-  assert.equal(r.triggered?.streak, 1);
+  assert.equal(r.triggered?.count, 1);
 
   // Switch replay viewpoint to slot 2 at tick 120 -> clears slot 0's active banner
   r = tracker.update({ tick: 120, tickRate: 30, knockouts: [killA] }, 2);
@@ -274,21 +280,15 @@ test('kill callout UI renders localized banners and announces without double-ann
   const { node } = mockDom(t);
 
   setLocale('ko');
-  assert.equal(killCalloutTitle('kill', 1), '처치!');
-  assert.equal(killCalloutTitle('kill', 2), '더블 킬!');
-  assert.equal(killCalloutTitle('kill', 3), '트리플 킬!');
-  assert.equal(killCalloutTitle('kill', 4), '쿼드라 킬!');
-  assert.equal(killCalloutTitle('kill', 5), '5연속 처치!');
+  assert.equal(killCalloutTitle('kill', 1), '1 KILL');
+  assert.equal(killCalloutTitle('kill', 7), '7 KILL');
   assert.equal(killCalloutTitle('assist', 0), '어시스트');
-  assert.equal(killCalloutAnnouncement('kill', 2, '카이켄'), '더블 킬! 카이켄');
+  assert.equal(killCalloutAnnouncement('kill', 2, '카이켄'), '2 KILL 카이켄');
   assert.equal(killCalloutAnnouncement('assist', 0, '카이켄'), '어시스트 · 카이켄');
 
   setLocale('en');
-  assert.equal(killCalloutTitle('kill', 1), 'Kill!');
-  assert.equal(killCalloutTitle('kill', 2), 'Double Kill!');
-  assert.equal(killCalloutTitle('kill', 3), 'Triple Kill!');
-  assert.equal(killCalloutTitle('kill', 4), 'Quadra Kill!');
-  assert.equal(killCalloutTitle('kill', 5), '5x Kill!');
+  assert.equal(killCalloutTitle('kill', 1), '1 KILL');
+  assert.equal(killCalloutTitle('kill', 3), '3 KILL');
   assert.equal(killCalloutTitle('assist', 0), 'Assist');
 
   setLocale('ko');
@@ -304,7 +304,7 @@ test('kill callout UI renders localized banners and announces without double-ann
   callout.show({
     id: 1,
     kind: 'kill',
-    streak: 2,
+    count: 2,
     victim: 'kaiken',
     victimName: '카이켄',
     leaving: false,
@@ -313,17 +313,16 @@ test('kill callout UI renders localized banners and announces without double-ann
   const host = callout.element;
   assert.equal(host.hidden, false);
   assert.equal(host.dataset.kind, 'kill');
-  assert.equal(host.dataset.streak, '2');
   const [live] = findByClass(root, 'kill-callout-announcement');
   assert.equal(live.attributes.role, 'status');
-  assert.equal(live.textContent, '더블 킬! 카이켄');
+  assert.equal(live.textContent, '2 KILL 카이켄');
 
   // Same id with leaving=true updates attribute without recreating card or re-announcing
   const card = host.children[0];
   callout.show({
     id: 1,
     kind: 'kill',
-    streak: 2,
+    count: 2,
     victim: 'kaiken',
     victimName: '카이켄',
     leaving: true,
@@ -332,18 +331,16 @@ test('kill callout UI renders localized banners and announces without double-ann
   assert.equal(host.children[0], card);
   assert.equal(card.hasAttribute('data-leaving'), true);
 
-  // Assist renders without streak attribute
   callout.show({
     id: 2,
     kind: 'assist',
-    streak: 0,
+    count: 0,
     victim: 'alice',
     victimName: '앨리스',
     leaving: false,
     announce: true,
   });
   assert.equal(host.dataset.kind, 'assist');
-  assert.equal(host.dataset.streak, undefined);
   assert.equal(live.textContent, '어시스트 · 앨리스');
 
   // Clearing hides banner and clears status text so the next identical kill re-announces
@@ -406,7 +403,7 @@ test('raid scoreboard pulses local K or A stat on personal kill/assist and clear
 
   const [calloutLive] = findByClass(root, 'kill-callout-announcement');
   const [feedLive] = findByClass(root, 'kill-feed-announcement');
-  assert.equal(calloutLive.textContent, '처치! 카이켄');
+  assert.equal(calloutLive.textContent, '1 KILL 카이켄');
   assert.equal(feedLive.textContent, '');
 
   // Assist pulses A chip

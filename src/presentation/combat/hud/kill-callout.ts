@@ -5,8 +5,6 @@ import { authoredCombatHz } from '#game/session/tick-time.ts';
 export const KILL_CALLOUT_SECONDS = 1.6;
 /** Tail of the visibility window during which the banner fades out. */
 export const KILL_CALLOUT_FADE_SECONDS = 0.25;
-/** Maximum gap between consecutive personal kills to advance a multi-kill streak. */
-export const KILL_STREAK_WINDOW_SECONDS = 10;
 
 export type KillCalloutKind = 'kill' | 'assist';
 
@@ -14,8 +12,8 @@ export interface PersonalKillCallout {
   /** Monotonically increasing sequence id so the UI starts a fresh animation per event. */
   readonly id: number;
   readonly kind: KillCalloutKind;
-  /** 1 = single kill, 2 = double, 3 = triple, 4 = quadra, 5+ = higher streak; 0 for assist. */
-  readonly streak: number;
+  /** The viewed slot's kills this match including this one, as the original's "2 KILL"; 0 for assist. */
+  readonly count: number;
   readonly victim: number;
   readonly tick: number;
   /** True during the exit fade tail before the banner disappears. */
@@ -33,6 +31,8 @@ export interface KillCalloutView {
   readonly knockouts: readonly EliminationEvent[];
   readonly tick: number;
   readonly tickRate?: number;
+  /** Each slot's kills so far. Without it the count starts from the tracker's first update. */
+  readonly combatants?: readonly { readonly kills: number }[];
 }
 
 /** Whether `event` belongs to `observerSlot`'s personal kill or assist callout. */
@@ -48,15 +48,14 @@ const eventKey = (event: EliminationEvent) => `${event.tick}:${event.attacker}:$
 type ActiveCallout = Omit<PersonalKillCallout, 'leaving'>;
 
 /**
- * Tracks personal kills, multi-kill streaks and assists for one viewed slot. Re-rendering the same
+ * Tracks personal kills and assists for one viewed slot and numbers each kill in the match. Re-rendering the same
  * tick never repeats a callout, and seeking backwards or changing viewpoints clears stale state.
  */
 export function createKillCalloutTracker() {
   const seen = new Set<string>();
   let lastNow = -Infinity;
   let lastSlot: number | undefined;
-  let lastKillTick = -Infinity;
-  let streak = 0;
+  let kills = 0;
   let active: ActiveCallout | null = null;
   let nextId = 0;
 
@@ -64,8 +63,7 @@ export function createKillCalloutTracker() {
     seen.clear();
     lastNow = -Infinity;
     lastSlot = undefined;
-    lastKillTick = -Infinity;
-    streak = 0;
+    kills = 0;
     active = null;
   }
 
@@ -78,8 +76,7 @@ export function createKillCalloutTracker() {
     }
     lastNow = now;
     lastSlot = observerSlot;
-    lastKillTick = -Infinity;
-    streak = 0;
+    kills = view.combatants?.[observerSlot]?.kills ?? 0;
     active = null;
   }
 
@@ -92,7 +89,6 @@ export function createKillCalloutTracker() {
     const now = view.tick + elapsedTicks;
     const durationTicks = Math.round(KILL_CALLOUT_SECONDS * tickRate);
     const fadeTicks = Math.round(KILL_CALLOUT_FADE_SECONDS * tickRate);
-    const streakWindowTicks = Math.round(KILL_STREAK_WINDOW_SECONDS * tickRate);
 
     // Seeking backwards or switching the viewed slot skips past existing eliminations.
     if (lastSlot !== undefined && (observerSlot !== lastSlot || now < lastNow)) {
@@ -124,6 +120,10 @@ export function createKillCalloutTracker() {
       );
     }
 
+    // The match counter already includes every kill read below; number them up to it.
+    const total = view.combatants?.[observerSlot]?.kills;
+    if (total !== undefined) kills = total - incoming.filter(({ kind }) => kind === 'kill').length;
+
     let triggered: ActiveCallout | null = null;
     let pulseKill = false;
     let pulseAssist = false;
@@ -131,14 +131,13 @@ export function createKillCalloutTracker() {
     for (const { event, kind } of incoming) {
       const fresh = now - event.tick < durationTicks;
       if (kind === 'kill') {
-        streak = event.tick - lastKillTick <= streakWindowTicks ? streak + 1 : 1;
-        lastKillTick = event.tick;
+        kills++;
         if (fresh) {
           pulseKill = true;
           triggered = active = {
             id: ++nextId,
             kind: 'kill',
-            streak,
+            count: kills,
             victim: event.victim,
             tick: event.tick,
           };
@@ -148,7 +147,7 @@ export function createKillCalloutTracker() {
         triggered = active = {
           id: ++nextId,
           kind: 'assist',
-          streak: 0,
+          count: 0,
           victim: event.victim,
           tick: event.tick,
         };
