@@ -2,16 +2,18 @@ import { t } from '#content/locales/locale.ts';
 import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
-import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
+import type { SurvivalChoice, SurvivalRunView } from '#game/survivors/run/survival-run.ts';
 import { survivalMaxRanks } from '#game/survivors/run/survival-run.ts';
 import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';
 import { dialogHeader } from '../../ui/dialog.ts';
+import { createDrawCards, type DrawCard, type DrawCardRarity } from '../../ui/draw-cards.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { uiIcon } from '../../ui/icons.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import { kitSkillName } from '../combat/skill-names.ts';
 import { survivalAugments } from '#content/survivors/augments.ts';
-import { augmentText, powerText } from './survival-augment-text.ts';
+import { augmentIcon, augmentText, powerText } from './survival-augment-text.ts';
+import '../../ui/styles/draw-cards.css';
 import './survival-run-hud.css';
 
 interface RunHudActions {
@@ -23,6 +25,14 @@ interface RunHudActions {
   changeHero(): void;
   exit(): void;
 }
+
+/** How rare each kind of card reads: a hero's power is the rarest. */
+const rarities: Readonly<Record<'stat' | 'special' | 'power', DrawCardRarity>> = {
+  stat: 'common',
+  special: 'rare',
+  power: 'epic',
+};
+const tierNames = { stat: 'tierStat', special: 'tierSpecial', power: 'tierPower' } as const;
 
 const roundNames = {
   horde: 'roundHorde',
@@ -96,21 +106,50 @@ export function createSurvivalRunHud(
   picker.className = 'ui-dialog survival-augment-picker';
   const { heading } = dialogHeader(picker, t('survivors', 'chooseAugment'), { dismissible: false });
   picker.addEventListener('cancel', (event) => event.preventDefault());
-  const cards = element('div', picker);
-  cards.className = 'survival-augment-cards';
+  const table = element('div', picker);
+  table.className = 'survival-augment-table';
+  const hand = createDrawCards(table, (index) => {
+    picker.close();
+    offered = '';
+    actions.choose(index);
+  });
   element('p', picker, t('survivors', 'chooseKeys')).className = 'survival-augment-keys';
   let offered = '';
   picker.addEventListener('keydown', (event) => {
     const index = ['Digit1', 'Digit2', 'Digit3'].indexOf(event.code);
     if (index < 0 || event.repeat) return;
     event.preventDefault();
-    pick(index);
+    hand.pick(index);
   });
-  function pick(index: number) {
-    if (!picker.open) return;
-    picker.close();
-    offered = '';
-    actions.choose(index);
+  function card(choice: SurvivalChoice, index: number): DrawCard {
+    const power = choice.kind === 'power';
+    const { name, info } = power ? powerText(hero, choice.power) : augmentText(choice.augment);
+    const held = (power ? run.powerLevels : run.augmentLevels)[choice.id] ?? 0;
+    const max = power ? choice.power.maxLevel : choice.augment.maxLevel;
+    let emblem: Element;
+    if (power) {
+      // A power belongs to one skill and its card shows that skill; one over every attack
+      // shows the hero.
+      const art = document.createElement('img');
+      art.alt = '';
+      const slot = choice.power.slot;
+      if (slot === 'all') art.src = characterFace(hero);
+      else setSkillIcon(art, hero, battleIconIndex(hero, slot));
+      emblem = art;
+    } else emblem = uiIcon(augmentIcon(choice.augment));
+    const tier = power ? 'power' : choice.augment.tier;
+    return {
+      rarity: rarities[tier],
+      ribbon: t('survivors', tierNames[tier]),
+      emblem,
+      title: name,
+      note: held
+        ? t('survivors', 'augmentLevel', { level: held + 1 })
+        : t('survivors', power ? 'powerNew' : 'augmentNew'),
+      body: info,
+      ...(max > 1 && { level: { held, max } }),
+      key: String(index + 1),
+    };
   }
   function offer() {
     const choices = run.choices;
@@ -119,49 +158,18 @@ export function createSurvivalRunHud(
     offered = key;
     if (!choices) {
       if (picker.open) picker.close();
+      hand.clear();
       return;
     }
-    cards.replaceChildren();
-    for (const [index, choice] of choices.entries()) {
-      const power = choice.kind === 'power';
-      const { name, info } = power ? powerText(hero, choice.power) : augmentText(choice.augment);
-      const level = (power ? run.powerLevels : run.augmentLevels)[choice.id] ?? 0;
-      const card = uiButton('', { action: () => pick(index) });
-      card.classList.add('survival-augment-card');
-      card.dataset.tier = power ? 'power' : choice.augment.tier;
-      element('kbd', card, String(index + 1));
-      if (power) {
-        // A power belongs to one skill and its card shows that skill; one over every attack
-        // shows the hero.
-        const art = element('img', card);
-        art.alt = '';
-        const slot = choice.power.slot;
-        if (slot === 'all') art.src = characterFace(hero);
-        else setSkillIcon(art, hero, battleIconIndex(hero, slot));
-      }
-      element('strong', card, name);
-      element(
-        'small',
-        card,
-        [
-          level
-            ? t('survivors', 'augmentLevel', { level: level + 1 })
-            : t('survivors', power ? 'powerNew' : 'augmentNew'),
-          !power && choice.augment.tier === 'special' ? t('survivors', 'augmentSpecial') : '',
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      );
-      element('span', card, info);
-      cards.append(card);
-    }
+    hand.deal(choices.map(card));
     picker.dataset.kind = choices[0]?.kind ?? 'augment';
     heading.textContent = t(
       'survivors',
       choices[0]?.kind === 'power' ? 'choosePower' : 'chooseAugment',
     );
     if (!picker.open) picker.showModal();
-    (cards.firstElementChild as HTMLElement | null)?.focus();
+    // The cards are still rising into place: focusing must not scroll the dialog after them.
+    (hand.element.firstElementChild as HTMLElement | null)?.focus({ preventScroll: true });
   }
 
   const result = element('dialog', parent);

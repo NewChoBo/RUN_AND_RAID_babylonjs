@@ -27,7 +27,18 @@ export type UiIconName =
   | 'damage-fire'
   | 'damage-ice'
   | 'damage-poison'
-  | 'damage-lightning';
+  | 'damage-lightning'
+  | 'sword'
+  | 'shield'
+  | 'haste'
+  | 'hourglass'
+  | 'boot'
+  | 'drop'
+  | 'pierce'
+  | 'magnet'
+  | 'book'
+  | 'heart'
+  | 'aura';
 
 export const uiIconHref = (name: UiIconName) => '#ui-' + name;
 

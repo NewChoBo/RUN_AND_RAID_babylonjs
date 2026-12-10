@@ -50,6 +50,19 @@
   --ui-control-border: transparent;
   --ui-control-background: transparent;
 }
+/* A card draws its own faces (`draw-cards.css`); the button keeps the press, focus and state. */
+.ui-button--card {
+  --ui-control-height: 0;
+  --ui-control-background: transparent;
+  display: block;
+  padding: 0;
+  border: 0;
+  font-weight: inherit;
+  text-align: start;
+}
+.ui-button--card:focus-visible {
+  outline-offset: 3px;
+}
 .ui-button.ui-icon-button {
   padding: 0;
   inline-size: var(--ui-touch-target);

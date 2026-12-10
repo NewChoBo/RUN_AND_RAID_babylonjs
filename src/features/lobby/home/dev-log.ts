@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T02:00+09:00',
+    tag: 'arena',
+    title: '증강 카드 뽑기',
+    body: '생존전의 증강·파워 선택을 카드 뽑기처럼 바꿨습니다. 카드 세 장이 뒷면으로 깔린 뒤 한 장씩 뒤집히고, 특수 증강은 보라색, 영웅 파워는 금색으로 빛납니다. 다른 카드보다 희귀한 카드는 뒤집히기 전에 빛을 모읍니다.\n카드마다 증강을 나타내는 문양과 단계 표시가 생겨 몇 단계를 가졌고 이번에 몇 단계가 되는지 보입니다. 뒤집히는 중에 누르면 모든 카드가 바로 공개되고, 그다음에 눌러야 골라져서 보지 못한 카드를 실수로 고르지 않습니다.',
+  },
+  {
     updatedAt: '2026-12-11T01:30+09:00',
     tag: 'lobby',
     title: 'Babylon Lite 렌더러 실험',

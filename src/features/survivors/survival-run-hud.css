@@ -126,49 +126,31 @@
   top: calc(var(--hud-top) + 160px);
 }
 .survival-augment-picker {
-  width: min(720px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - 24px));
+  background: #191612;
 }
-.survival-augment-cards {
-  padding: 10px 12px 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 10px;
-}
-.survival-augment-card {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 4px;
-  min-height: 120px;
-  padding: 10px 12px;
-  text-align: start;
-  white-space: normal;
-}
-.survival-augment-card img {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-}
-.survival-augment-card strong {
-  font-size: 1.05rem;
-}
-.survival-augment-card small {
-  opacity: 0.8;
-}
-.survival-augment-card kbd {
-  justify-self: end;
-  font-size: 0.75rem;
-  opacity: 0.7;
+/* The cards land on a dim table lit from the middle. */
+.survival-augment-table {
+  padding: clamp(14px, 3dvh, 26px) 12px clamp(10px, 2dvh, 18px);
+  background:
+    radial-gradient(ellipse at 50% 45%, #6d593a55, transparent 65%),
+    linear-gradient(#211d18, #15120f);
+  /* Clipped, not scrolled: the dialog's own focus must not scroll the rising cards out of place. */
+  overflow: clip;
 }
 .survival-augment-keys {
   margin: 0;
-  padding: 8px 12px 10px;
+  padding: 6px 12px 10px;
   font-size: 0.8rem;
+  text-align: center;
   opacity: 0.75;
 }
-@media (max-height: 420px) {
-  .survival-augment-card {
-    min-height: 0;
+@media (max-height: 500px) {
+  .survival-augment-table {
+    padding: 8px;
+  }
+  .survival-augment-keys {
+    display: none;
   }
 }
 .survival-run-kills {
