@@ -38,8 +38,7 @@ export function addSkillRageMeter(button: HTMLButtonElement) {
       const fill = rage + '%';
       if (meter.style.getPropertyValue('--rage-fill') !== fill)
         meter.style.setProperty('--rage-fill', fill);
-      const words = t('ui', 'rage') + ' ' + Math.floor(rage) + '%';
-      return ready ? words + ' · ' + t('aim', 'ready') : words;
+      return uiText().rage(Math.floor(rage), ready);
     },
   };
 }

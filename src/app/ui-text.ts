@@ -25,6 +25,8 @@ export function installUiText() {
         return t('ui', 'typeTarget');
       },
     },
+    rage: (percent, ready) =>
+      `${t('ui', 'rage')} ${percent}%` + (ready ? ` · ${t('aim', 'ready')}` : ''),
     killTitle: (kind, count) =>
       kind === 'assist' ? t('ui', 'assistCallout') : t('ui', 'killCallout', { count }),
     killAnnouncement: (kind, title, victim) =>

@@ -11,6 +11,8 @@ export interface UiText {
   readonly aim: Readonly<Record<'instant' | 'direction' | 'ground' | 'target', string>>;
   /** Banner title for a kill (`count` is the killer's kills this match) or an assist. */
   killTitle(kind: 'kill' | 'assist', count: number): string;
+  /** Spoken rage of an ultimate's meter as a whole percent, and whether it can be cast now. */
+  rage(percent: number, ready: boolean): string;
   /** What a screen reader announces for the banner. */
   killAnnouncement(kind: 'kill' | 'assist', title: string, victim: string): string;
 }
@@ -20,6 +22,7 @@ const english: UiText = {
   character: 'Character',
   jetHeld: (fuel) => `Hold to fly · Jet fuel ${fuel}%`,
   aim: { instant: 'Instant', direction: 'Dir', ground: 'Point', target: 'Unit' },
+  rage: (percent, ready) => `Rage ${percent}%` + (ready ? ' · Ready' : ''),
   killTitle: (kind, count) => (kind === 'assist' ? 'Assist' : `${count} KILL`),
   killAnnouncement: (kind, title, victim) =>
     kind === 'kill' ? `${title} ${victim}` : `${title} · ${victim}`,
