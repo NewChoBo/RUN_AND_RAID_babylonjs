@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-10T23:00+09:00',
+    tag: 'controls',
+    title: 'TPS 높은 점프의 카메라',
+    body: 'TPS에서 롱샷의 공중도약이나 회전사격처럼 높이 뛰면 카메라가 한순간 툭 끊기던 문제를 고쳤습니다. 카메라는 위치가 순간이동했을 때만 바로 옮겨 가고, 높이 뛰거나 빠르게 떨어질 때는 조금 더 빨리 따라가면서 부드럽게 움직입니다.',
+  },
+  {
     updatedAt: '2026-12-10T22:40+09:00',
     tag: 'runner',
     title: '롱샷 회전사격 후진',

@@ -25,6 +25,14 @@ const followFrequency = 24;
  * hero up the screen instead of throwing the whole world down and back up.
  */
 const riseFrequency = 7;
+/**
+ * Past this vertical trail the pivot spring stiffens by one `riseFrequency` per `riseStiffening`
+ * metres, so a double jump or a leaping skill stays on screen without a sudden stop.
+ */
+const riseLag = 1.5;
+const riseStiffening = 0.5;
+/** A body that moves further than this between two frames has been placed, not moved. */
+const teleportMetres = 3;
 
 /** How far the wheel can pull the camera in or push it out, as a share of the usual distance. */
 export const zoomRange = [0.7, 1.8] as const;
@@ -68,6 +76,7 @@ export interface ThirdPersonView {
 /** Follow the body with a damped pivot while applying mouse look directly to the view axis. */
 export function createThirdPersonCamera(initialShoulder: Shoulder = 1) {
   let pivot: Vec3 | undefined;
+  let body: Vec3 | undefined;
   let velocity = { x: 0, y: 0, z: 0 };
   let shoulder = initialShoulder * hipShoulder;
   let distance = hipDistance;
@@ -82,10 +91,13 @@ export function createThirdPersonCamera(initialShoulder: Shoulder = 1) {
   }: ThirdPersonView): FieldLook => ({
     camera(position, height, feet, blocked, dt = 0) {
       const anchor = { ...position, y: feet + height + 0.1 };
+      // Only a body placed somewhere new cuts the camera; a fast jump or fall is followed.
       const snap =
         !pivot ||
+        !body ||
         dt <= 0 ||
-        Math.hypot(pivot.x - anchor.x, pivot.y - anchor.y, pivot.z - anchor.z) > 3;
+        Math.hypot(body.x - anchor.x, body.y - anchor.y, body.z - anchor.z) > teleportMetres;
+      body = anchor;
       const targetDistance = (aiming ? adsDistance : hipDistance) * clampZoom(zoom);
       const targetShoulder = side * (aiming ? adsShoulder : hipShoulder);
       if (snap || !pivot) {
@@ -95,7 +107,9 @@ export function createThirdPersonCamera(initialShoulder: Shoulder = 1) {
         distance = targetDistance;
       } else {
         const x = spring(pivot.x, velocity.x, anchor.x, dt, followFrequency);
-        const y = spring(pivot.y, velocity.y, anchor.y, dt, riseFrequency);
+        const trail = Math.max(0, Math.abs(pivot.y - anchor.y) - riseLag);
+        const rise = riseFrequency * (1 + trail / riseStiffening);
+        const y = spring(pivot.y, velocity.y, anchor.y, dt, rise);
         const z = spring(pivot.z, velocity.z, anchor.z, dt, followFrequency);
         pivot = { x: x.value, y: y.value, z: z.value };
         velocity = { x: x.velocity, y: y.velocity, z: z.velocity };

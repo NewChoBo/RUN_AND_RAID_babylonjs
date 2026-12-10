@@ -56,6 +56,30 @@ test('camera eases towards the body and out of cover while staying on the clear 
   assert.ok(moving.eye.x > open.eye.x && moving.eye.x < open.eye.x + 0.5);
 });
 
+test('a high leap is followed without a cut, while a teleport still cuts', () => {
+  const camera = createThirdPersonCamera();
+  const at = { x: 0, z: 0 };
+  const dt = 1 / 144;
+  let previous = camera({ yaw: 0 }).camera(at, 1.8, 0, undefined, dt).eye;
+  const rest = previous.y;
+  let feet = 0;
+  // Two jumps stacked to 6.4 m, then a fall at 20 m/s: Longshot's double jump or Rolling Shot.
+  const path = [
+    ...Array.from({ length: 58 }, () => 16 * dt),
+    ...Array.from({ length: 45 }, () => 0),
+    ...Array.from({ length: 46 }, () => -20 * dt),
+  ];
+  for (const rise of path) {
+    feet = Math.max(0, feet + rise);
+    const { eye } = camera({ yaw: 0 }).camera(at, 1.8, feet, undefined, dt);
+    assert.ok(Math.abs(eye.y - previous.y) < 25 * dt, 'the eye never jumps between frames');
+    assert.ok(Math.abs(eye.y - rest - feet) < 2.4, 'the hero stays near the centre of view');
+    previous = eye;
+  }
+  const placed = camera({ yaw: 0 }).camera({ x: 10, z: 0 }, 1.8, 0, undefined, dt).eye;
+  assert.ok(Math.abs(placed.x - 10 - (previous.x - at.x)) < 1e-9);
+});
+
 test('strafing keeps the body facing the input heading independently of the camera', () => {
   const field = dummyField('hammer');
   const facing = Math.PI / 2;
