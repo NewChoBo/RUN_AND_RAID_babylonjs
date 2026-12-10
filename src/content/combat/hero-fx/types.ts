@@ -301,6 +301,11 @@ export interface SlashArcStyle {
   readonly sweep: number;
   /** The widest part of the main crescent, in metres. */
   readonly thickness: number;
+  /**
+   * The share of `thickness` drawn at full strength, 0.7 when absent. Near 1 the cut is a solid
+   * band; well under it a thin hot line runs along a soft halo the full width.
+   */
+  readonly core?: number;
   /** How far the cutting plane leans from level, in radians. A quarter turn is an upright cut. */
   readonly tilt: number;
   /** The main crescent and its echoes. */

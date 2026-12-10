@@ -23,6 +23,8 @@ export interface SlashArcLayer {
   readonly layer: number;
   /** How far the crescent's plane leans to the right from lying flat, in radians. */
   readonly lean: number;
+  /** The share of the width drawn at full strength. */
+  readonly core: number;
 }
 
 /**
@@ -73,6 +75,7 @@ export function sampleSlashArc(
       opacity: style.opacity * heldFade(t, 1, 0.4) * (layer ? 0.7 - 0.25 * echo : 1),
       layer,
       lean,
+      core: style.core ?? 0.7,
     });
   }
   return layers;

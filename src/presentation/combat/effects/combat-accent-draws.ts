@@ -313,7 +313,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     color: string,
     echoColor: string,
   ) {
-    for (const { points, opacity, layer, lean } of layers) {
+    for (const { points, opacity, layer, lean, core } of layers) {
       const sin = Math.sin(facing);
       const cos = Math.cos(facing);
       const place = ({ ahead, right, up }: (typeof points)[number]) => ({
@@ -340,13 +340,12 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         const reach = (share * points[index]!.width) / 2 / (Math.hypot(ox, oy, oz) || 1);
         return { x: ox * reach, y: oy * reach, z: oz * reach };
       };
-      // One unbroken ribbon each, so no joins pile light on one another: a soft halo the full
-      // width of the cut and a thin hot core along its middle.
+      // One unbroken ribbon each, so no joins pile light on one another: the core at full
+      // strength and, round a core narrower than the cut, a soft halo the full width.
       const tint = layer ? echoColor : color;
-      for (const [share, strength] of [
-        [1, 0.4],
-        [0.32, 1],
-      ] as const)
+      const ribbons: (readonly [number, number])[] = [[core, 1]];
+      if (core < 0.95) ribbons.unshift([1, 0.4]);
+      for (const [share, strength] of ribbons)
         draws.push({
           kind: 'polyline',
           closed: false,
