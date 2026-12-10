@@ -204,7 +204,9 @@ function raidSteeringPositionAfter(runner: CombatantView, ticks: number): Combat
   const movementBonus = (runner.modifiers.moveSpeedPercent ?? 0) / 100;
   const seconds = (ticks / tickRate) * steeringStrength * locomotionSpeedScale(runner);
   const stride = RAID_STRAFE_SPEED * (1 + movementBonus);
-  const pace = dz < 0 ? BRAKE_SPEED : RUN_SPEED;
+  // Off the road, nothing carries the body along: steering back retreats over the ground at
+  // walking pace while the wagon pulls away. Forward keeps the usual run past the wagon.
+  const pace = dz < 0 ? BRAKE_SPEED - ROAD_SPEED : RUN_SPEED;
   const foreAft =
     Math.abs(dz) < 1e-9 ? 0 : (pace + (pace + ROAD_SPEED) * movementBonus) * Math.abs(dz);
   return limitRaidPlacement(

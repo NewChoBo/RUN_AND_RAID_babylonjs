@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-10T22:40+09:00',
+    tag: 'runner',
+    title: '롱샷 회전사격 후진',
+    body: '롱샷 회전사격 중 뒤로 조작하면 마차에 끌려가지 않고 땅 위에서 뒤로 물러납니다. 1.5초 동안 마차와 15m 정도 벌어집니다. 앞과 옆으로 움직이는 속도는 그대로입니다.',
+  },
+  {
     updatedAt: '2026-12-10T22:10+09:00',
     tag: 'lobby',
     title: '버튼 색과 화면 정리',

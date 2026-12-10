@@ -147,6 +147,19 @@ test('Rolling Shot changes direction in flight and each arrow launches from the 
   assert.equal(r.dash, null);
 });
 
+test('steering back in Rolling Shot retreats over the ground while the wagon pulls away', () => {
+  const m = arena(['longshot', 'hof', 'hammer', 'jade']);
+  const [r] = m.combatants;
+  assert.ok(m.move(0, 0, 1, true));
+  assert.ok(m.cast(0, 2));
+  advance(m, 8);
+  const from = r.z;
+  advance(m, RAID_HZ);
+  const { walkMetresPerSecond, roadMetresPerSecond } = RAID_LOCOMOTION;
+  // One second in the wagon frame: the walk back plus the road the wagon covers.
+  assert.ok(Math.abs(from - r.z - (roadMetresPerSecond - walkMetresPerSecond)) < 1e-6);
+});
+
 test('steered Rolling Shot can turn away from the parapet', () => {
   const roster = ['longshot', 'hof', 'hammer', 'jade'];
   const turn = (m) => {
