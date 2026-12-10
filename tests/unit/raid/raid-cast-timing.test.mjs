@@ -3,10 +3,7 @@ import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { attackTiming } from '../../../src/content/combat/attack-timing.ts';
 import { RAID_HZ } from '../../../src/game/raid/raid-rules.ts';
-
-function advanceTo(match, tick) {
-  while (match.tick < tick) match.step();
-}
+import { advanceTo } from '../../support/match.mjs';
 
 test('Vallet begins a visible windup and launches, sounds and hits in order', () => {
   const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);

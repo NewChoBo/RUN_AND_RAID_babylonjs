@@ -15,15 +15,13 @@ import {
   raidRunnerPositionAfter,
 } from '../../../src/game/raid/movement/runner-motion.ts';
 import { movementInput } from '../../../src/game/combat/movement/movement-input.ts';
+import { advance } from '../../support/match.mjs';
 
 function arena(roster, loadouts = []) {
   const m = new RaidMatch(roster, undefined, loadouts);
   for (const r of m.combatants)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   return m;
-}
-function advance(m, count) {
-  for (let i = 0; i < count; i++) m.step();
 }
 
 test('Rolling Shot moves on the selected course heading during the original flip and lands five separate arrows', () => {

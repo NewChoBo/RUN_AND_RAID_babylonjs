@@ -3,6 +3,7 @@ import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { attackTiming } from '../../../src/content/combat/attack-timing.ts';
 import { withoutRegeneration } from '../../support/regeneration.mjs';
+import { advanceTo } from '../../support/match.mjs';
 
 function practice(rank = 1) {
   const match = new RaidMatch(['froze', 'longshot', 'flare', 'hammer'], () => 16 / 9, [
@@ -11,9 +12,6 @@ function practice(rank = 1) {
   for (const r of match.combatants)
     Object.assign(r, { x: 0, z: -15, brake: 0.4, appliedBrake: 0.4, basic: 9999 });
   return withoutRegeneration(match);
-}
-function advance(match, tick) {
-  while (match.tick < tick) match.step();
 }
 function blockFlare(match) {
   assert.ok(match.cast(0, 2));
@@ -36,15 +34,15 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
     assert.equal(froze.cooldownDurations[2], (11 - rank) * 30);
     assert.equal(froze.heroView.iceBladesUntil, 91);
     assert.equal(froze.heroView.iceCrystals, 4);
-    advance(match, 15);
+    advanceTo(match, 15);
     assert.equal(enemy.hp, hp);
     for (let i = 0; i < 6; i++) {
-      advance(match, 16 + 15 * i);
+      advanceTo(match, 16 + 15 * i);
       assert.equal(hp - enemy.hp, first + i * chilled);
     }
     assert.equal(ally.hp, allyHealth);
     assert.equal(match.healthChanges.findLast((hit) => hit.target === 2).visual, 'ice');
-    advance(match, 107);
+    advanceTo(match, 107);
     assert.ok(!match.healthChanges.some((hit) => hit.tick > 91 && hit.from === 0));
   }
   const match = practice();
@@ -52,11 +50,11 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
   blockFlare(match);
   flare.z = -12.5;
   hammer.z = -21.5;
-  advance(match, 16);
+  advanceTo(match, 16);
   assert.equal(flare.hp, 954);
   assert.equal(hammer.hp, 1220);
   froze.z = -20;
-  advance(match, 31);
+  advanceTo(match, 31);
   assert.equal(flare.hp, 954);
   assert.equal(hammer.hp, 1205);
 });
@@ -69,10 +67,10 @@ test('basics and physical skills leave the guard up, expiry is silent, and a kno
   flare.basic = 0;
   assert.ok(match.cast(0, 2));
   assert.ok(match.cast(3, 0));
-  advance(match, attackTiming.hammer.slamContact);
+  advanceTo(match, attackTiming.hammer.slamContact);
   assert.ok(froze.hp < froze.stats.hp && froze.heroView.guardUntil === 60);
   assert.equal(froze.heroView.iceBladesUntil, 0);
-  advance(match, 59);
+  advanceTo(match, 59);
   assert.ok(match.cast(2, 1));
   match.step();
   assert.equal(froze.heroView.iceBladesUntil, 0);
@@ -88,6 +86,6 @@ test('basics and physical skills leave the guard up, expiry is silent, and a kno
   assert.equal(froze.heroView.iceBladesUntil, 0);
   const hp = hammer.hp;
   hammer.x = 6;
-  advance(match, 151);
+  advanceTo(match, 151);
   assert.equal(hammer.hp, hp);
 });

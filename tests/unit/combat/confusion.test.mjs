@@ -7,6 +7,7 @@ import { applyAuthoredCrowdControl, confuse } from '../../../src/game/combat/cro
 import { pawnConditions } from '../../../src/game/combat/pawn-feedback.ts';
 import { combatStatusEntries } from '../../../src/presentation/combat/hud/combat-status.ts';
 import { withoutRegeneration } from '../../support/regeneration.mjs';
+import { advance } from '../../support/match.mjs';
 
 function arena(hero, rival = 'abyss') {
   const match = withoutRegeneration(new RaidMatch([hero, 'jade', rival, 'longshot']));
@@ -15,9 +16,6 @@ function arena(hero, rival = 'abyss') {
   match.combatants[2].z = 3;
   match.combatants[3].x = 6;
   return match;
-}
-function advance(match, ticks) {
-  for (let i = 0; i < ticks; i++) match.step();
 }
 const confuseSlot = (match, slot, ticks = RAID_HZ) =>
   applyAuthoredCrowdControl(match.combatants[slot], [confuse(ticks)], match.tick, null);

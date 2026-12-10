@@ -15,6 +15,7 @@ import { fullMoon, fullMoonDashMetres } from '../../../src/game/heroes/kaiken/tu
 import { chainSlash, counterRadius } from '../../../src/game/heroes/rildin/tuning.ts';
 import { RaidMatch, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
 import { isSupportedRaidTickRate } from '../../../src/game/raid/raid-rules.ts';
+import { advance } from '../../support/match.mjs';
 
 // Rules 105: the skills follow the official guides and the notices dated after them
 // (docs/original/SKILL-EVIDENCE.md). A guide's "범위 Nm" is a diameter.
@@ -24,9 +25,6 @@ function arena(heroes, loadouts = [], options) {
   for (const r of match.combatants)
     Object.assign(r, { basic: 100000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   return match;
-}
-function advance(match, ticks) {
-  for (let i = 0; i < ticks; i++) match.step();
 }
 
 test('Kali W goes out 2.5 seconds after it is armed when no basic attack has landed', () => {

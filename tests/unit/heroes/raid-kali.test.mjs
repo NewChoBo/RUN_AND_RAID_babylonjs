@@ -6,14 +6,12 @@ import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { wagonContact } from '../../../src/game/raid/arena/wagon.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { RAID_FRONT_Z } from '../../../src/game/raid/movement/runner-motion.ts';
+import { advance } from '../../support/match.mjs';
 
 function arena() {
   const m = new RaidMatch(['kali', 'jade', 'rend', 'hammer']);
   for (const r of m.combatants) r.basic = 1000;
   return m;
-}
-function advance(m, n) {
-  for (let i = 0; i < n; i++) m.step();
 }
 test('Shadow Strike hits inside 1.5 metres, the wagon in full, and awards one point per cast', () => {
   const m = arena(),

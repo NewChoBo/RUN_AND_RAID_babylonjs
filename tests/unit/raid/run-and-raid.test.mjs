@@ -41,10 +41,8 @@ import { chainSlash } from '../../../src/game/heroes/rildin/tuning.ts';
 import { fullMoonDashMetres } from '../../../src/game/heroes/kaiken/tuning.ts';
 import { createRaidFeature } from '../../../src/game/raid/session/raid-feature.ts';
 import { GameSession } from '../../../src/game/session/game-session.ts';
+import { advance } from '../../support/match.mjs';
 
-function advance(match, ticks) {
-  for (let i = 0; i < ticks; i++) match.step();
-}
 function battle(hero, playerAspect) {
   const match = new RaidMatch(hero, playerAspect);
   const session = new GameSession([createRaidFeature(match)]);

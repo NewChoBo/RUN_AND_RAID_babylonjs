@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
+import { advance } from '../../support/match.mjs';
 
 function arena(hero, rival = 'abyss') {
   const match = new RaidMatch([hero, 'jade', rival, 'longshot']);
@@ -10,9 +11,6 @@ function arena(hero, rival = 'abyss') {
   match.combatants[3].x = 6;
   return match;
 }
-const advance = (match, n) => {
-  for (let i = 0; i < n; i++) match.step();
-};
 const burnHits = (match, target) =>
   match.healthChanges.filter((h) => h.target === target && h.lingering && h.amount < 0);
 

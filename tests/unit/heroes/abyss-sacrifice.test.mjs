@@ -3,6 +3,7 @@ import test from 'node:test';
 import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
 import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
 import { RAID_HZ, RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { advance } from '../../support/match.mjs';
 
 function encounter(hero = 'abyss') {
   const match = new RaidMatch([hero, 'jade', 'hammer', 'kali']);
@@ -10,10 +11,6 @@ function encounter(hero = 'abyss') {
     Object.assign(runner, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   match.combatants[3].z = -10;
   return match;
-}
-
-function advance(match, ticks) {
-  for (let i = 0; i < ticks; i++) match.step();
 }
 
 test('Sacrifice checks a 2.5m inclusive radius at spell impact before barriers and leaves basics unchanged', () => {

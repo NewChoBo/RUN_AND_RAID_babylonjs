@@ -6,16 +6,13 @@ import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import { daggerReleaseTicks } from '../../../src/game/heroes/swift/tuning.ts';
 import { RaidMatch, RAID_HZ, WAGON } from '../../../src/game/raid/raid-match.ts';
 import { createSwiftDaggerFx } from '../../../src/platform/browser/babylon/effects/heroes/swift/swift-dagger.ts';
+import { advance } from '../../support/match.mjs';
 
 function practice() {
   const match = new RaidMatch(['swift', 'rime', 'rildin', 'rime']);
   for (const [slot, r] of match.combatants.entries())
     Object.assign(r, { basic: 1000, brake: 0.4, x: slot % 2 ? 2 : 0, z: slot < 2 ? 0 : 7 });
   return match;
-}
-
-function step(match, ticks) {
-  for (let i = 0; i < ticks; i++) match.step();
 }
 
 test('the archived runner with a borrowed kit keeps its instant mark', () => {
@@ -39,7 +36,7 @@ test('tracking dagger follows only the selected target and starts the five-secon
   const hp = target.hp,
     otherHp = other.hp;
   assert.ok(match.cast(0, 2, 2));
-  step(match, daggerReleaseTicks);
+  advance(match, daggerReleaseTicks);
   const shot = caster.heroView.trackingDagger;
   assert.ok(shot);
   assert.equal(target.hp, hp);
@@ -47,17 +44,17 @@ test('tracking dagger follows only the selected target and starts the five-secon
   other.z = 3;
   other.x = 0;
   target.x = 3;
-  step(match, 1);
+  advance(match, 1);
   assert.ok(shot.x > 0);
   assert.equal(target.hp, hp);
-  step(match, 1);
+  advance(match, 1);
   target.x = 1.5;
   while (caster.heroView.trackingDagger) match.step();
   assert.equal(target.hp, hp - championDamage(target.hero, 'physical', 80));
   assert.equal(other.hp, otherHp);
   assert.equal(caster.lastStrike, 2);
   assert.equal(caster.heroView.quarry, 2);
-  step(match, 5 * RAID_HZ - 1);
+  advance(match, 5 * RAID_HZ - 1);
   assert.equal(caster.heroView.quarry, 2);
   match.step();
   assert.equal(caster.heroView.quarry, null);
@@ -70,7 +67,7 @@ test('deflection, interruption during the throw and deaths leave no stray mark',
     assert.ok(match.cast(0, 2, 2));
     if (outcome === 'windup') caster.stunned = 3;
     else {
-      step(match, daggerReleaseTicks + 1);
+      advance(match, daggerReleaseTicks + 1);
       assert.ok(caster.heroView.trackingDagger);
       if (outcome === 'block') assert.ok(match.cast(2, 1));
       if (outcome === 'target knockout') {
@@ -82,7 +79,7 @@ test('deflection, interruption during the throw and deaths leave no stray mark',
         assert.ok(match.cast(3, 1, 0));
       }
     }
-    step(match, 20);
+    advance(match, 20);
     assert.equal(caster.heroView.trackingDagger, null, outcome);
     assert.equal(caster.heroView.quarry, null, outcome);
   }
@@ -106,13 +103,13 @@ test('released dagger flies from the throwing hand and disappears at wagon impac
   assert.ok(match.cast(0, 2, 'wagon'));
   draw(match, 0);
   assert.equal(scene.getTransformNodeByName('Swift tracking dagger'), null);
-  step(match, daggerReleaseTicks);
+  advance(match, daggerReleaseTicks);
   draw(match, 0);
   const dagger = scene.getTransformNodeByName('Swift tracking dagger');
   assert.ok(dagger.isEnabled());
   assert.ok(dagger.position.equalsWithEpsilon(hand.position, 1e-5));
   const leaving = dagger.position.clone();
-  step(match, 2);
+  advance(match, 2);
   draw(match, 0.4);
   assert.ok(dagger.position.z > leaving.z && dagger.position.z < WAGON.z);
   draw(practice(), 0);

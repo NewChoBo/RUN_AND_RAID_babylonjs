@@ -17,6 +17,7 @@ import {
   borrowedKits,
   isOriginalHero,
 } from '../../../src/game/heroes/hero-id.ts';
+import { advance } from '../../support/match.mjs';
 
 function arena(hero, rival = 'abyss') {
   const match = new RaidMatch([hero, 'jade', rival, 'longshot']);
@@ -25,9 +26,6 @@ function arena(hero, rival = 'abyss') {
   match.combatants[2].z = 4;
   match.combatants[3].x = 6;
   return match;
-}
-function advance(match, n) {
-  for (let i = 0; i < n; i++) match.step();
 }
 
 test('Ignite follows its target for four one-second ticks and another skill adds one tick', () => {
