@@ -13,6 +13,7 @@ import { sampleBurnFlames } from '#presentation/combat/effects/status/burn-flame
 import {
   currentActorPosition,
   type FxActorPosition,
+  type FxObjectiveBodyOf,
   type FxObjectiveContact,
 } from '#presentation/combat/effects/effect-space.ts';
 import { createFlightLights } from './flight-lights.ts';
@@ -64,16 +65,28 @@ export function createFlame(scene: Scene, name: string, material: StandardMateri
   return mesh;
 }
 
-/**
- * Draw the burn at its current target, including the opening flash on a new mark. `bodyOf` is
- * how much the flames grow around the body in a slot that is bigger than a hero's.
- */
+export interface IgnitionFxOptions {
+  readonly actorPosition?: FxActorPosition;
+  readonly objectiveContact?: FxObjectiveContact;
+  /** How much the flames grow around the body in a slot that is bigger than a hero's. */
+  readonly bodyScale?: (slot: number) => Parameters<typeof sampleBurnFlames>[3];
+  /** The body of a target that is not a combatant, such as a wagon: its floor and growth. */
+  readonly objectiveBody?: FxObjectiveBodyOf;
+}
+
+/** Where a burn stands on a target whose body the mode does not give. */
+const objectiveFloor = 1.4;
+
+/** Draw the burn at its current target, including the opening flash on a new mark. */
 export function createIgnitionFx(
   scene: Scene,
   material: StandardMaterial,
-  actorPosition: FxActorPosition = currentActorPosition,
-  objectiveContact: FxObjectiveContact = () => undefined,
-  bodyScale: (slot: number) => Parameters<typeof sampleBurnFlames>[3] = () => undefined,
+  {
+    actorPosition = currentActorPosition,
+    objectiveContact = () => undefined,
+    bodyScale = () => undefined,
+    objectiveBody = () => undefined,
+  }: IgnitionFxOptions = {},
 ) {
   const flames = createFlightLights(scene, 'ignite flame');
   const embers = createFlightLights(scene, 'ignite ember');
@@ -93,9 +106,10 @@ export function createIgnitionFx(
           ? actorPosition(target, subtick, groundTick < view.tick + subtick)
           : objectiveContact(burn.target, caster, groundTick);
         if (!center) continue;
-        const floor = target ? feetHeight(target, subtick) : 1.4;
+        const objective = target ? undefined : objectiveBody(burn.target);
+        const floor = target ? feetHeight(target, subtick) : (objective?.floor ?? objectiveFloor);
         const age = (view.tick + subtick - burn.started) / caster.tickRate;
-        const body = target && bodyScale(target.slot);
+        const body = target ? bodyScale(target.slot) : objective?.scale;
         const sample = sampleBurnFlames(caster.hero, age, reducedMotion, body);
         if (!sample) continue;
         const { ignition, ember } = sample;

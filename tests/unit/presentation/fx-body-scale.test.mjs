@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   fxBodyScale,
+  fxObjectiveBody,
   standardFxBody,
   unitFxBodyScale,
 } from '#presentation/combat/effects/body-scale.ts';
@@ -9,6 +10,9 @@ import { sampleBurnFlames } from '#presentation/combat/effects/status/burn-flame
 import { monsterKinds } from '#game/monsters/monster-kinds.ts';
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
+import { WAGON_BODY } from '#game/structures/wagon.ts';
+import { wagonTarget } from '#game/raid/arena/wagon.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 
 const kingSlime = {
   height: monsterKinds.kingSlime.bodyHeight,
@@ -67,4 +71,27 @@ test('burn flames on a big body stand wider, higher and larger', () => {
   assert.ok(big.ember.height > small.ember.height);
   assert.ok(big.ember.diameter > small.ember.diameter);
   assert.ok(big.ignition.width > small.ignition.width);
+});
+
+test('a burn on the raid wagon grows around the wagon and its rider', () => {
+  const wagon = raidEffectSpace.objectiveBody(wagonTarget.id);
+  assert.deepEqual(
+    wagon,
+    fxObjectiveBody({
+      radius: Math.min(WAGON_BODY.halfWidth, WAGON_BODY.halfDepth),
+      height: WAGON_BODY.height,
+    }),
+  );
+  assert.ok(WAGON_BODY.height > standardFxBody.height);
+  assert.ok(wagon.scale.around > 1 && wagon.scale.up > 1 && wagon.scale.size > 1);
+  // A runner is a combatant: its burn follows its own body, not an objective's.
+  assert.equal(raidEffectSpace.objectiveBody(0), undefined);
+  const small = sampleBurnFlames('flare', 0.1, false);
+  const big = sampleBurnFlames('flare', 0.1, false, wagon.scale);
+  big.flames.forEach((flame, index) => {
+    assert.ok(flame.y > small.flames[index].y);
+    assert.ok(flame.width > small.flames[index].width);
+    assert.ok(flame.height > small.flames[index].height);
+  });
+  assert.ok(wagon.floor + big.ember.height > small.ember.height);
 });

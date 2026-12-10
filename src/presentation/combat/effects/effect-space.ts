@@ -3,6 +3,7 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import { projectHomingShot, type FlightPoint } from '#game/combat/projectiles/homing-shots.ts';
 import { shotHeight } from '#game/combat/combat-ground.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
+import type { FxObjectiveBody } from './body-scale.ts';
 
 export type FxGround = (x: number, z: number) => number;
 export const flatFxGround: FxGround = () => 0;
@@ -24,6 +25,9 @@ export type FxObjectiveContact = (
   from: CombatPoint,
   tick: number,
 ) => CombatPoint | undefined;
+
+/** The body of a target that is not a combatant, or undefined where the mode draws none. */
+export type FxObjectiveBodyOf = (target: CombatTarget) => FxObjectiveBody | undefined;
 
 export type FxObjectiveAim = (
   target: CombatTarget,

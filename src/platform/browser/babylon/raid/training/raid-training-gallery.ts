@@ -157,12 +157,7 @@ export function createRaidTrainingGallery(scene: Scene) {
   const displays = trainingExhibits.map((exhibit) => makeExhibit(scene, exhibit));
   const flames = createFlameMaterial(scene);
   const status = createStatusEffects(scene);
-  const ignite = createIgnitionFx(
-    scene,
-    flames,
-    raidEffectSpace.actorPosition,
-    raidEffectSpace.objectiveContact,
-  );
+  const ignite = createIgnitionFx(scene, flames, raidEffectSpace);
   const hit = createHitEffects(scene, flames, raidGroundPointAfter);
   const heal = createHealingEffects(scene, raidGroundPointAfter);
   const mist = createFlightLights(scene, 'training effect mist');

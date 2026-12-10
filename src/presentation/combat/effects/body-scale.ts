@@ -28,3 +28,16 @@ export function fxBodyScale(body: FxBody | undefined): FxBodyScale {
   const up = Math.max(1, body.height / standardFxBody.height);
   return { around, up, size: Math.sqrt(around * up) };
 }
+
+/**
+ * A target that is not a combatant, such as a wagon with its rider: the height its body stands
+ * from and how much status effects around it grow.
+ */
+export interface FxObjectiveBody {
+  readonly floor: number;
+  readonly scale: FxBodyScale;
+}
+
+export function fxObjectiveBody(body: FxBody, floor = 0): FxObjectiveBody {
+  return { floor, scale: fxBodyScale(body) };
+}

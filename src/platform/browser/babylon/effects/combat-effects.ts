@@ -28,7 +28,7 @@ import { createAirArrows } from './heroes/longshot/air-arrows.ts';
 import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createArrowRain } from './arrow-rain.ts';
 import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
-import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
+import { createIgnitionFx, createFlameMaterial, type IgnitionFxOptions } from './ignition.ts';
 import { createFirePillar } from './fire-pillar.ts';
 import { firePillarFrame } from '#presentation/combat/effects/area/fire-pillar.ts';
 import { sampleFieldPulseWaves } from '#presentation/combat/effects/area/field-pulse.ts';
@@ -76,6 +76,7 @@ import {
   type FxGround,
   type FxActorPosition,
   type FxObjectiveContact,
+  type FxObjectiveBodyOf,
   type FxHomingSampler,
 } from '#presentation/combat/effects/effect-space.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
@@ -116,11 +117,13 @@ interface CombatEffectsOptions {
   actorPosition?: FxActorPosition;
   dashPosition?: FxActorPosition;
   objectiveContact?: FxObjectiveContact;
+  /** The body of a target that is not a combatant, which its burn grows around. */
+  objectiveBody?: FxObjectiveBodyOf;
   homing?: FxHomingSampler;
   rigFor?: (slot: number) => TransformNode | undefined;
   barHeight?: (slot: number) => number;
   /** How much effects around the body in a slot grow, for a body bigger than a hero's. */
-  bodyScale?: Parameters<typeof createIgnitionFx>[4];
+  bodyScale?: IgnitionFxOptions['bodyScale'];
   objectiveMark?: (
     target: CombatTarget,
     tick: number,
@@ -137,6 +140,7 @@ export function createCombatEffects(
     actorPosition = currentActorPosition,
     dashPosition = actorPosition,
     objectiveContact = () => undefined,
+    objectiveBody,
     rigFor = () => undefined,
     barHeight = () => 2.2,
     bodyScale = () => undefined,
@@ -164,7 +168,12 @@ export function createCombatEffects(
     groundAt,
   );
   const fire = createFlameMaterial(scene);
-  const drawIgnition = createIgnitionFx(scene, fire, actorPosition, objectiveContact, bodyScale);
+  const drawIgnition = createIgnitionFx(scene, fire, {
+    actorPosition,
+    objectiveContact,
+    bodyScale,
+    objectiveBody,
+  });
   const drawHits = createHitEffects(scene, fire, groundPointAfter);
   const drawJadeOrb = createJadeOrb(scene);
   const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);

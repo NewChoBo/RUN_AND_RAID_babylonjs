@@ -3,8 +3,11 @@ import type { CombatPoint } from '../combat/combat-state.ts';
 import type { Hittable, Targetable } from '../combat/combat-target.ts';
 import { standardContact } from '#content/combat/contact-profile.ts';
 
-/** The wagon's footprint. The rear and front wheels extend beyond the bed. Horizontal metres. */
-export const WAGON_BODY = { halfWidth: 1.8, halfDepth: 1.92 } as const;
+/**
+ * The wagon's footprint in horizontal metres; the rear and front wheels extend beyond the bed.
+ * `height` is how high it stands from the ground with the rider on its bed.
+ */
+export const WAGON_BODY = { halfWidth: 1.8, halfDepth: 1.92, height: 3.2 } as const;
 
 // Intersect a swept interval with a stationary slab on one separating axis.
 function overlap(
