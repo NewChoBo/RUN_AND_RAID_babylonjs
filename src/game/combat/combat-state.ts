@@ -238,6 +238,8 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
   readonly slowed: number;
   /** Height at impact, sampled before a knock-up replaces the current airborne motion. */
   launchFromHeight?: number;
+  /** How high the current knock-up throws, in metres. A jump's height when absent. */
+  launchApex?: number;
   kills: number;
   /** Damage dealt to the mode's objective, tallied by the mode's `objective.strike`. */
   objectiveDamage: number;

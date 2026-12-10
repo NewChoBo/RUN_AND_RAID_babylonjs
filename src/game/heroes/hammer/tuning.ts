@@ -24,6 +24,9 @@ export const hammerTuning = {
     radiusMetres: 2.5,
     hit: officialAmount([145, 165, 185, 205], 0, 0.5),
     knockUpTicks: 30,
+    // A short hop, not a jump: footage shows the target barely leaving the ground (4:29 of
+    // https://www.youtube.com/watch?v=-Fh_uNWDOps&t=268s).
+    knockUpApexMetres: 0.5,
   },
   e: { durationSeconds: 2, radiusMetres: 3, hit: officialAmount([28, 33, 38, 43], 0.5) },
   r: {

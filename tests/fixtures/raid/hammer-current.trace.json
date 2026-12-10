@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 108,
+  "rulesVersion": 109,
   "ticksPerSecond": 30,
   "durationTicks": 3032,
   "result": {
@@ -216,7 +216,7 @@
           "position": {
             "x": -0.540000000000001,
             "z": 1.683555555555554,
-            "height": 3.072
+            "height": 0.48
           },
           "hp": 768,
           "respawn": 0,

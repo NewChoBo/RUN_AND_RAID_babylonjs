@@ -49,6 +49,10 @@ export function combatantHeight(r: CombatantView, subtick = 0) {
     return peak * smoothstep(clamp((AERIAL_LANDING_TICK - age) / 18, 0, 1));
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
+  if (r.launchDuration && r.launchApex !== undefined) {
+    const t = clamp(Math.max(0, r.jumping - subtick) / r.launchDuration, 0, 1);
+    return 4 * r.launchApex * t * (1 - t) + (r.launchFromHeight ?? 0) * t * t;
+  }
   return r.leap
     ? combatLeapHeight(
         Math.min(1, (r.leap.elapsed + subtick) / leapTravelTicks(r.tickRate)),

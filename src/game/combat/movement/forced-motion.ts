@@ -32,6 +32,7 @@ export function applyForcedMotion(
   if (r.trainingDummy) return;
   if (motion.kind === CombatEffectKind.KnockUp) {
     r.launchFromHeight = combatantHeight(r);
+    r.launchApex = motion.apexMetres;
     r.dash = r.leap = null;
     r.air = null;
     r.jumping = r.launchDuration = authoredTicksAtRate(motion.ticks, r.tickRate);

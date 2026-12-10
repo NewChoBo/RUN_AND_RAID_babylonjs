@@ -7,7 +7,12 @@ import type { AttackArea, CircleArea } from './attack-area.ts';
 import { secondsToTicks } from '../session/tick-time.ts';
 
 export type ForcedMotion =
-  | { readonly kind: typeof CombatEffectKind.KnockUp; readonly ticks: number }
+  | {
+      readonly kind: typeof CombatEffectKind.KnockUp;
+      readonly ticks: number;
+      /** How high the target is thrown, in metres. As high as a jump when absent. */
+      readonly apexMetres?: number;
+    }
   | {
       readonly kind: typeof CombatEffectKind.Push;
       readonly origin?: PawnPosition;

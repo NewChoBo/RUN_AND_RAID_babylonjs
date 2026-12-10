@@ -16,7 +16,11 @@ const landing = {
   area: { kind: 'circle', radius: w.radiusMetres },
   hit: {
     ...w.hit,
-    forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: w.knockUpTicks },
+    forcedMotion: {
+      kind: CombatEffectKind.KnockUp,
+      ticks: w.knockUpTicks,
+      apexMetres: w.knockUpApexMetres,
+    },
   },
 } as const satisfies AreaAttack;
 const whirlwind = {
