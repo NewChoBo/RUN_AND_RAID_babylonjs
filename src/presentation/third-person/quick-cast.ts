@@ -13,7 +13,12 @@ export function crosshairSkillOrder(practice: SkillAimSource, stage: FieldReticl
     practice.skillRange(slot),
   );
   if (!aim) return;
-  const direction = { dx: Math.sin(aim.facing), dz: Math.cos(aim.facing), slope: aim.slope };
+  const direction = {
+    dx: Math.sin(aim.facing),
+    dz: Math.cos(aim.facing),
+    slope: aim.slope,
+    at: aim.at,
+  };
   if (rule.kind === 'target' || rule.kind === 'ward') {
     if (aim.target !== undefined && aim.muzzleBlocked) return;
     // Looking down at one's feet explicitly selects self for skills that allow it.

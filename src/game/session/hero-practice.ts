@@ -41,7 +41,7 @@ import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
 import { FieldSession, fieldSkills, type FieldAttackControl } from './field-session.ts';
 
 /** Version of field practice and the runs on it. Existing sessions trace back to version 99. */
-const PRACTICE_RULES_VERSION = 104;
+const PRACTICE_RULES_VERSION = 105;
 
 /** The open field. `speedOf` scales how fast a body moves, such as the player's stride augment. */
 const fieldTerrain = (speedOf: (body: FieldPoint) => number) => ({

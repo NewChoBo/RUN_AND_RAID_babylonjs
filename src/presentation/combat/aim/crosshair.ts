@@ -87,6 +87,8 @@ export function traceCrosshair(
     facing,
     slope,
     muzzleBlocked,
+    /** The world point under the crosshair, which a shot released later still flies at. */
+    at: hit,
     atFeet: target === undefined && distance < reach && groundDistance < 1.25 && direction.y < -0.5,
   };
 }

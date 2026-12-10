@@ -45,7 +45,12 @@ import {
   type HitRule,
   type AreaAttack,
 } from './attack-rule.ts';
-import { unitDirection, type ShotDirection } from './projectiles/projectile-contact.ts';
+import {
+  aimFromRelease,
+  unitDirection,
+  type AimedPoint,
+  type ShotDirection,
+} from './projectiles/projectile-contact.ts';
 import type { Regeneration } from './regeneration.ts';
 import { CAST_BUFFER_SECONDS, CAST_TIME_SECONDS, type BufferedCast } from './skills/cast-buffer.ts';
 import { projectileTargets } from './projectiles/projectile-targets.ts';
@@ -112,6 +117,8 @@ type CombatSample = Array<CombatPoint & { height: number; floor: number }> | nul
 export interface DirectBasicAttack {
   readonly facing: number;
   readonly slope?: number;
+  /** What the player aimed at; see `ShotDirection.at`. */
+  readonly at?: AimedPoint;
 }
 type CombatInput = {
   guidedSlot?: number;
@@ -854,12 +861,19 @@ export class CombatMatch {
             return aim;
           };
     const release = () => {
-      const aim = track ? track() : direction;
-      if (!aim) {
+      const tracked = track ? track() : direction;
+      if (!tracked) {
         cue.cancelledAt = this.tick;
         return;
       }
       // On ground with height a shot keeps the height it left at, wherever its caster goes next.
+      const height =
+        tracked.slope !== undefined
+          ? feetHeight(combatant) + shotHeight
+          : this.#ground.floorAt
+            ? combatant.floor + shotHeight
+            : undefined;
+      const aim = track ? tracked : aimFromRelease(tracked, combatant, height);
       const trace = this.#projectiles.launch(
         combatant,
         skill,
@@ -867,11 +881,7 @@ export class CombatMatch {
         launch,
         this.tick,
         this.tickRate,
-        aim.slope !== undefined
-          ? feetHeight(combatant) + shotHeight
-          : this.#ground.floorAt
-            ? combatant.floor + shotHeight
-            : undefined,
+        height,
       );
       if (trace) cue.flightTrace = trace;
       this.#heroes[combatant.slot]!.events.onProjectileRelease?.(
@@ -1300,11 +1310,11 @@ export class CombatMatch {
     return { cue, contact, attackAmount: attack?.amount };
   }
 
-  #directBasic(r: Combatant, { facing, slope }: DirectBasicAttack) {
+  #directBasic(r: Combatant, { facing, slope, at }: DirectBasicAttack) {
     if (!Number.isFinite(facing) || (slope !== undefined && !Number.isFinite(slope))) return;
     const definition = heroDefinition(r.hero);
     const range = definition.basicReach(r, this.tick);
-    const direction = { dx: Math.sin(facing), dz: Math.cos(facing), slope };
+    const direction = { dx: Math.sin(facing), dz: Math.cos(facing), slope, ...(at && { at }) };
     const end = { x: r.x + direction.dx * range, z: r.z + direction.dz * range };
     const { cue, contact, attackAmount } = this.#windupBasic(r, end, { facing });
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
@@ -1312,10 +1322,11 @@ export class CombatMatch {
       const delivery = definition.basicDelivery;
       const damage = attackAmount ?? r.stats.basicAttack;
       if (delivery) {
+        const height = feetHeight(r) + shotHeight;
         this.#basicProjectiles.launch(
           r,
           'basic',
-          direction,
+          aimFromRelease(direction, r, height),
           {
             attack: {
               kind: 'projectile',
@@ -1331,7 +1342,7 @@ export class CombatMatch {
           },
           this.tick,
           this.tickRate,
-          feetHeight(r) + shotHeight,
+          height,
         );
       } else {
         const combat = this.#contexts[r.slot]!;

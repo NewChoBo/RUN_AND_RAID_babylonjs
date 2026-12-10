@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-10T23:40+09:00',
+    tag: 'controls',
+    title: 'TPS에서 움직이며 쏘는 화살의 조준',
+    body: 'TPS에서 옆으로 움직이며 평타를 쏘면 화살이 조준점에서 1m 넘게 비껴 나가던 문제를 고쳤습니다. 활을 당기는 동안 몸이 옮겨 가도 화살은 발사 순간의 위치에서 조준한 지점을 향합니다. 준비 동작이 있는 다른 영웅의 투사체 스킬도 같습니다.',
+  },
+  {
     updatedAt: '2026-12-10T23:00+09:00',
     tag: 'controls',
     title: 'TPS 높은 점프의 카메라',

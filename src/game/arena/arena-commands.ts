@@ -9,6 +9,12 @@ const heading = (n: unknown): n is number => finite(n, 1e6);
 function point(v: unknown, limit: number) {
   if (record(v) && finite(v.x, limit) && finite(v.z, limit)) return { x: v.x, z: v.z };
 }
+/** An optional aimed point: absent is fine, anything else must be a finite point. */
+function aimed(v: unknown, limit: number): { at?: { x: number; y: number; z: number } } | null {
+  if (v === undefined) return {};
+  const at = point(v, limit);
+  return at && record(v) && finite(v.y, limit) ? { at: { ...at, y: v.y } } : null;
+}
 
 export interface ArenaInputLimits {
   readonly seats: number;
@@ -42,7 +48,9 @@ export function readArenaInput(value: unknown, limits: ArenaInputLimits): FieldI
       (shot.slope !== undefined && !finite(shot.slope, 10000))
     )
       return;
-    input.directBasic = { facing: shot.facing, slope: shot.slope };
+    const aim = aimed(shot.at, limits.targetLimit);
+    if (!aim) return;
+    input.directBasic = { facing: shot.facing, slope: shot.slope, ...aim };
   }
   if (value.skill !== undefined) {
     if (!fieldSkills.includes(value.skill as FieldSkill)) return;
@@ -71,7 +79,9 @@ export function readArenaInput(value: unknown, limits: ArenaInputLimits): FieldI
         (dir.slope !== undefined && !finite(dir.slope, 10000))
       )
         return;
-      input.skillDirection = { dx: dir.dx, dz: dir.dz, slope: dir.slope };
+      const aim = aimed(dir.at, limits.targetLimit);
+      if (!aim) return;
+      input.skillDirection = { dx: dir.dx, dz: dir.dz, slope: dir.slope, ...aim };
     }
   }
   return input;

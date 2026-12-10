@@ -97,7 +97,7 @@ export function mountCombatField(
         { ...practice.position, height: practice.height, slot: practice.playerSlot },
         Infinity,
       );
-      return hit && { facing: hit.facing, slope: hit.slope };
+      return hit && { facing: hit.facing, slope: hit.slope, at: hit.at };
     },
     releaseOrders,
     encounter.online?.initialHeading ?? practice.facing,

@@ -1,4 +1,5 @@
 import type { CombatPoint } from '#game/combat/combat-state.ts';
+import type { AimedPoint } from '#game/combat/projectiles/projectile-contact.ts';
 import type { FieldSession } from '#game/session/field-session.ts';
 
 export type SkillAimSource = Pick<
@@ -21,6 +22,7 @@ export interface FieldReticle {
         slope: number;
         atFeet: boolean;
         muzzleBlocked: boolean;
+        at: AimedPoint;
       }
     | undefined;
 }
