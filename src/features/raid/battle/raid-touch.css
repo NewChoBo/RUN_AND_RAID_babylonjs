@@ -200,9 +200,6 @@ body.raid-mode .title-copy h1 {
   font: 800 clamp(11px, calc(var(--disc) * 0.27), 22px)/1 var(--font-ui);
   text-shadow: 0 1px 3px black;
 }
-.raid-skills button[data-rage]::after {
-  right: 2%;
-}
 .raid-skills small:not(:empty) {
   font-size: 1em;
   color: #fff0cf;
@@ -234,32 +231,6 @@ body.raid-mode .title-copy h1 {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 0.85em;
-}
-.raid-hud .raid-skills button[data-rage] {
-  border: 1px solid #c9c6bc;
-  box-shadow: 0 1px 2px #0008;
-}
-.raid-hud .raid-skills button[data-rage]:disabled {
-  border-color: #686661;
-}
-.raid-skills button[data-rage]:disabled .combat-skill-art {
-  filter: brightness(0.5);
-}
-.raid-rage-meter {
-  display: none;
-  position: absolute;
-  top: -1px;
-  bottom: -1px;
-  left: calc(100% + 3px);
-  width: clamp(4px, calc(var(--disc) * 0.11), 7px);
-  box-sizing: border-box;
-  border: 1px solid #a09b93;
-  border-radius: 1px;
-  background: linear-gradient(to top, #e72b21 var(--rage-fill), #211e1cd9 var(--rage-fill));
-  pointer-events: none;
-}
-button[data-rage] > .raid-rage-meter {
-  display: block;
 }
 .raid-hud .raid-skills .armed {
   outline: 2px solid #ffedb4;

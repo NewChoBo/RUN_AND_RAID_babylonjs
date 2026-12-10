@@ -22,6 +22,28 @@ export function paintSkillCooldown(button: HTMLButtonElement, active: boolean, d
     button.style.setProperty('--cooldown', angle);
 }
 
+/**
+ * A bar beside an ultimate's button that fills as rage gathers. `paint` takes the rage in
+ * percent, or `null` for a skill that spends none, which hides the bar, and returns the words
+ * a screen reader adds to the button's label.
+ */
+export function addSkillRageMeter(button: HTMLButtonElement) {
+  const meter = element('span', button);
+  meter.className = 'combat-skill-rage';
+  meter.setAttribute('aria-hidden', 'true');
+  return {
+    paint(rage: number | null, ready: boolean) {
+      button.toggleAttribute('data-rage', rage !== null);
+      if (rage === null) return '';
+      const fill = rage + '%';
+      if (meter.style.getPropertyValue('--rage-fill') !== fill)
+        meter.style.setProperty('--rage-fill', fill);
+      const words = t('ui', 'rage') + ' ' + Math.floor(rage) + '%';
+      return ready ? words + ' · ' + t('aim', 'ready') : words;
+    },
+  };
+}
+
 const aimLabels = {
   pulse: 'instant',
   direction: 'direction',

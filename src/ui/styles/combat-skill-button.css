@@ -39,6 +39,36 @@
   box-shadow: 0 0 2px 1px #111a;
   pointer-events: none;
 }
+/* An ultimate that spends rage: a plainer rim and the rage bar on its outer side. */
+.combat-skill-button[data-rage]::after {
+  right: 2%;
+}
+.combat-skill-button.ui-button[data-rage] {
+  border: 1px solid #c9c6bc;
+  box-shadow: 0 1px 2px #0008;
+}
+.combat-skill-button.ui-button[data-rage]:disabled {
+  border-color: #686661;
+}
+.combat-skill-button[data-rage]:disabled .combat-skill-art {
+  filter: brightness(0.5);
+}
+.combat-skill-rage {
+  display: none;
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: calc(100% + 3px);
+  width: clamp(4px, calc(var(--disc) * 0.11), 7px);
+  box-sizing: border-box;
+  border: 1px solid #a09b93;
+  border-radius: 1px;
+  background: linear-gradient(to top, #e72b21 var(--rage-fill), #211e1cd9 var(--rage-fill));
+  pointer-events: none;
+}
+.combat-skill-button[data-rage] > .combat-skill-rage {
+  display: block;
+}
 .combat-skill-button[data-cooling]::before {
   content: '';
   position: absolute;

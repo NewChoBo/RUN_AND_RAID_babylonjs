@@ -13,6 +13,7 @@ import { kitSkillName, skillSlots } from '../../combat/skill-names.ts';
 import { raidSkillIndicator } from './raid-skill-indicator.ts';
 import { element } from '../../../ui/elements.ts';
 import {
+  addSkillRageMeter,
   createCombatSkillButton,
   paintSkillAimKind,
   paintSkillCooldown,
@@ -30,9 +31,6 @@ interface SkillActions {
 export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: SkillActions) {
   const rack = element('div', deck);
   rack.className = 'raid-skills combat-skill-rack';
-  const rageMeter = document.createElement('span');
-  rageMeter.className = 'raid-rage-meter';
-  rageMeter.setAttribute('aria-hidden', 'true');
 
   const gestures = createCombatSkillGestures<Skill>(
     AIM_CONTROLS.skillDragThresholdPx,
@@ -53,7 +51,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
     const { button: b, art, charge, name } = createCombatSkillButton(rack, t('raid', key));
     b.dataset.skill = key;
     name.className = 'raid-skill-name';
-    if (slot === 3) b.append(rageMeter);
+    const rage = slot === 3 ? addSkillRageMeter(b) : undefined;
     gestures.bind(b, slot, {
       tap() {
         if (!displayedRunner) return;
@@ -67,7 +65,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
       activate: () => actions.skill(slot),
       stick: () => (dragAim.enabled() ? dragAim.stick(slot) : undefined),
     });
-    return { slot, b, art, charge, name };
+    return { slot, b, art, charge, name, rage };
   });
   function update(
     runner: RaidView['combatants'][number],
@@ -75,7 +73,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
     allowed: Skill | 'all' | null,
   ) {
     displayedRunner = runner;
-    buttons.forEach(({ slot, b, art, charge, name }) => {
+    buttons.forEach(({ slot, b, art, charge, name, rage }) => {
       setSkillIcon(
         art,
         runner.hero,
@@ -107,26 +105,14 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
       if (b.disabled && gestures.isActive(slot)) gestures.end();
       b.toggleAttribute('data-cancel-active', status.cancelActive);
       paintSkillCooldown(b, status.ticks > 0, status.degrees);
-      if (slot === 3) b.toggleAttribute('data-rage', status.usesRage);
-      if (status.usesRage) {
-        const fill = runner.rage + '%';
-        if (rageMeter.style.getPropertyValue('--rage-fill') !== fill)
-          rageMeter.style.setProperty('--rage-fill', fill);
-      }
+      const rageWords = rage?.paint(status.rage, status.ready);
       if (charge.textContent !== status.value) charge.textContent = status.value;
       const title = status.cancelActive ? skillName + ' · ' + label : label + ' · ' + typeLabel;
       if (b.title !== title) b.title = title;
       const detail = status.ticks
         ? t('raid', 'cooldownRemaining', { seconds: status.value })
         : status.value;
-      const accessible = [
-        title,
-        detail,
-        status.usesRage && t('raid', 'rage') + ' ' + Math.floor(runner.rage) + '%',
-        status.usesRage && status.ready && t('aim', 'ready'),
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      const accessible = [title, detail, rageWords].filter(Boolean).join(' · ');
       if (b.getAttribute('aria-label') !== accessible) b.setAttribute('aria-label', accessible);
       b.classList.toggle('armed', slot === aiming);
       const pressed =

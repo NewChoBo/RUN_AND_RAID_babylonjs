@@ -4,6 +4,7 @@ import { canUseHeroSkill, heroSkillAimKind, heroSkill } from '#game/heroes/hero-
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { CombatantView, Skill } from '#game/combat/combat-state.ts';
 import { canPressSkill } from '#presentation/combat/aim/drag-aim.ts';
+import { skillRageFill } from '#presentation/combat/hud/rage-meter.ts';
 import { formatSkillCooldown, skillCooldownDegrees } from '../../../ui/skill-cooldown.ts';
 
 export function raidSkillIndicator(runner: CombatantView, slot: Skill) {
@@ -14,7 +15,8 @@ export function raidSkillIndicator(runner: CombatantView, slot: Skill) {
   const land = slot === 2 && !!runner.heroView.escapeTicks;
   const ticks = cancelActive || land ? 0 : runner.cooldowns[slot]!;
   const degrees = skillCooldownDegrees(ticks, runner.cooldownDurations[slot]!);
-  const usesRage = slot === 3 && !rule.noRageCost;
+  const rage = skillRageFill(runner, slot, rule);
+  const usesRage = rage !== null;
   let value = formatSkillCooldown(ticks, RAID_HZ);
   if (!ticks) {
     if (usesRage && runner.heroView.ultimateRecasts)
@@ -31,6 +33,8 @@ export function raidSkillIndicator(runner: CombatantView, slot: Skill) {
     ticks,
     degrees,
     usesRage,
+    /** The rage the button's bar shows, or `null` for a skill that spends none. */
+    rage,
     value,
   };
 }

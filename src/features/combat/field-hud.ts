@@ -11,6 +11,7 @@ import type { PlayableFieldSession } from './field-combat-mode.ts';
 import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';
 import { createCombatJumpButton } from '../../ui/combat-jump-button.ts';
 import {
+  addSkillRageMeter,
   createCombatSkillButton,
   paintSkillAimKind,
   paintSkillCooldown,
@@ -23,6 +24,7 @@ import { element, uiButton } from '../../ui/elements.ts';
 import { setButtonIconLabel } from '../../ui/icons.ts';
 import { formatSkillCooldown, skillCooldownDegrees } from '../../ui/skill-cooldown.ts';
 import { canPressSkill } from '#presentation/combat/aim/drag-aim.ts';
+import { skillRageFill } from '#presentation/combat/hud/rage-meter.ts';
 import type { SkillDragAim } from './aim/skill-drag-aim.ts';
 import { battleIconIndex, setSkillIcon } from './skill-icon.ts';
 import { kitSkillName, skillSlots } from './skill-names.ts';
@@ -145,11 +147,14 @@ export function createFieldHud(
     });
     button.dataset.skill = skillSlots[index];
     button.title = label + ' · ' + aimLabel;
-    button.setAttribute('aria-label', skill.toUpperCase() + ' · ' + button.title);
+    const accessible = skill.toUpperCase() + ' · ' + button.title;
+    button.setAttribute('aria-label', accessible);
     setSkillIcon(art, practice.hero, battleIconIndex(practice.hero, slot));
     const key = element('kbd', button, keyLabels[index]);
     key.dataset.touchLabel = skill.toUpperCase();
-    return { slot, skill, button, art, countdown };
+    // The ultimate shows its rage filling, as in the wagon chase.
+    const rage = slot === 3 ? addSkillRageMeter(button) : undefined;
+    return { slot, skill, button, art, countdown, accessible, rage };
   });
   const jet = practice.usesJet;
   const jumpControl = createCombatJumpButton(actions, t('combat', 'jump'), handlers.jump);
@@ -192,7 +197,7 @@ export function createFieldHud(
       const jumpLabel = t('combat', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
       jumpControl.show(jumpLabel, player && jetFuelShare(player));
       if (!feedback.hidden && performance.now() >= feedbackUntil) feedback.hidden = true;
-      for (const { slot, skill, button, art, countdown } of buttons) {
+      for (const { slot, skill, button, art, countdown, accessible, rage } of buttons) {
         const { cooldown: ticks, duration, available } = hud.skills[slot]!;
         // Drag aim takes a press the match would hold until a short cooldown ends.
         const unavailable = !(dragging() && player
@@ -204,6 +209,14 @@ export function createFieldHud(
         paintSkillCooldown(button, ticks > 0, skillCooldownDegrees(ticks, duration));
         const label = formatSkillCooldown(ticks, practice.tickRate);
         if (countdown.textContent !== label) countdown.textContent = label;
+        if (rage && player) {
+          const words = rage.paint(
+            skillRageFill(player, slot, practice.skillRule(slot)),
+            available,
+          );
+          const text = words ? accessible + ' · ' + words : accessible;
+          if (button.getAttribute('aria-label') !== text) button.setAttribute('aria-label', text);
+        }
       }
       // A run has no coming back: a fallen player has lost it.
       const health =
