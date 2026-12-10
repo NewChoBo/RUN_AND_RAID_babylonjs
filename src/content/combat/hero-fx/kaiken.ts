@@ -15,7 +15,49 @@ export const kaikenFx = {
   },
 
   skills: {
-    r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
+    // Original R (EaEP6Gz9U6U 2:25.14-2:28.01, docs/restoration/ATTACK-EFFECTS.md): a whitish
+    // light lies on the road out to about 4 m round Kaiken, rayed with white spikes, and follows
+    // him. White crescents are scribbled round him every way, steep and flat, from his knees to
+    // above his head; a bright burst of them comes about every half second, with each hit. The
+    // light is there in the first frame and gone a frame after the spin.
+    r: {
+      suppressDefaultSpin: true,
+      weaponImpact: 'slash',
+      // The cuts of the spin are its own: no single arc at the cast.
+      slashArc: false,
+      spinField: {
+        ground: {
+          // Inside the light the road is lifted by about the same amount in each channel.
+          color: '#f2f0f2',
+          pattern: 'burst',
+          opacity: 0.6,
+          roughness: 0.5,
+          startScale: 0.6,
+          growTicks: 3,
+          fadeTicks: 4,
+        },
+        slashes: {
+          slashArc: {
+            color: '#ffffff',
+            echoColor: '#e6ebf5',
+            ticks: 10,
+            reachInRadii: 1,
+            sweep: 2.4,
+            thickness: 0.42,
+            tilt: 0,
+            layers: 2,
+            height: 0,
+            opacity: 0.85,
+          },
+          perBeat: 6,
+          reachInRadii: [0.45, 1],
+          height: [0.3, 2],
+          tilt: 1.2,
+          sweep: [1.6, 3.2],
+          spread: 0.6,
+        },
+      },
+    },
     // Q skims the air sideways. W sends three upright crescents through the road.
     q: {
       bladeWave: {

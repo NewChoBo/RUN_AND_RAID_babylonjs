@@ -43,6 +43,7 @@ import { sampleHitBurst } from './hit-burst.ts';
 import { sampleLightLanes } from './light-lanes.ts';
 import { projectileAdvance, projectileTravel } from '../projectile-view.ts';
 import { sampleShockwave } from './area/shockwave.ts';
+import { spinFieldOf } from './area/spin-field.ts';
 import { sampleSlashArc, type SlashArcLayer } from './motion/slash-arc.ts';
 import { sampleSpeedLines, type SpeedStreak } from './motion/speed-lines.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
@@ -62,7 +63,7 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
 /**
  * The accents of every effect in view that are drawn as plain beams: short rays out of the edge
  * of an area hit and the shockwave of one with no effect of its own, bent strokes flung off a
- * spinning weapon, the crescent of a cut, a blade wave,
+ * spinning weapon, the field a spin lays round its caster, the crescent of a cut, a blade wave,
  * the wake of a dash, the burst of a skill's hit, and the ribbons of a cast aura. They are plain beams on the frame, so every
  * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
  */
@@ -99,6 +100,37 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       for (const wave of sampleFieldPulseWaves(cue, now, rate, scene.reducedMotion))
         rim(wave.radius, wave.radius * wave.thickness, 0.09, wave.color, wave.opacity);
     }
+  }
+  // A spin that lays a field keeps light on the ground over its reach while it turns, and cuts
+  // scribbled round its caster on every beat of its hits. With reduced motion the light is alone.
+  for (const combatant of view.combatants) {
+    if (combatant.respawn || !combatant.spin) continue;
+    const field = spinFieldOf(combatant, view.tick, subtick, scene.reducedMotion);
+    if (!field) continue;
+    const at = positions[combatant.slot] ?? combatant;
+    const { ground, slashes } = field.style;
+    if (field.ground.opacity > 0)
+      draws.push({
+        kind: 'disc',
+        center: { x: at.x, y: groundAt(at.x, at.z) + 0.06, z: at.z },
+        radius: field.ground.diameter / 2,
+        ink: {
+          color: ground.color,
+          opacity: Math.min(1, field.ground.opacity),
+          pattern: ground.pattern,
+          ...(ground.roughness !== undefined && { roughness: ground.roughness }),
+          blend: lightBlend(ground.pattern),
+        },
+      });
+    for (const slash of field.slashes)
+      crescents(
+        at,
+        scene.height(combatant.slot),
+        slash.facing,
+        slash.layers,
+        slashes!.slashArc.color,
+        field.echoColor,
+      );
   }
   if (scene.reducedMotion) return draws;
 

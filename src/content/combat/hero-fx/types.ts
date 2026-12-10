@@ -311,6 +311,44 @@ export interface SlashArcStyle {
 }
 
 /**
+ * What a spin lays round its caster for as long as it turns: light on the ground over the reach
+ * of the spin, and cuts scribbled round the caster on every beat of its hits.
+ */
+export interface SpinFieldStyle {
+  /**
+   * The light on the ground. It is the body of the spin (docs/architecture/FX.md): it fills the
+   * circle the spin hits, follows the caster and goes when the spin ends.
+   */
+  readonly ground: LightStyle & {
+    /** How large it starts, as a share of the radius of the spin. */
+    readonly startScale: number;
+    /** How long it takes to reach the radius, in ticks at 30 Hz. */
+    readonly growTicks: number;
+    /** How long before the spin ends it starts to fade, in ticks at 30 Hz. */
+    readonly fadeTicks: number;
+  };
+  /**
+   * Cuts thrown on each beat of the spin, each its own way: a crescent of `slashArc` facing any
+   * way round, leaning its own way and at its own height. None line up or start together.
+   */
+  readonly slashes?: {
+    readonly slashArc: SlashArcStyle;
+    /** Cuts on each beat. */
+    readonly perBeat: number;
+    /** The shortest and longest reach of a cut, as shares of the radius of the spin. */
+    readonly reachInRadii: readonly [number, number];
+    /** The lowest and highest a cut stands above the caster's feet, in metres. */
+    readonly height: readonly [number, number];
+    /** The most a cut leans from level either way, in radians. */
+    readonly tilt: number;
+    /** The narrowest and widest angle a cut covers, in radians. */
+    readonly sweep: readonly [number, number];
+    /** The latest a cut starts after its beat, as a share of the beat. */
+    readonly spread: number;
+  };
+}
+
+/**
  * A blade wave: the blade of light a cut throws ahead of itself. It is one clean shape, a bright
  * leading edge with a softer body behind it, and speed lines that trail straight back. It is not
  * a sword trail: nothing about it is rough, layered or scattered. It is the whole point of a
@@ -729,6 +767,8 @@ export interface SkillFxProfile {
   readonly weaponImpact?: WeaponImpact;
   readonly usesDefaultPeriodicImpact?: true;
   readonly suppressDefaultSpin?: true;
+  /** What this skill's spin lays round its caster while it turns. */
+  readonly spinField?: SpinFieldStyle;
   /**
    * A burst around its caster is laid on the road a little ahead of them, so that it is around
    * them when it has grown. `ground` lays it exactly where it was cast instead: ground that
