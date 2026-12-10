@@ -1,4 +1,4 @@
-import { officialAmount } from '../../combat/skill-amount.ts';
+import { officialAmount, skillRank } from '../../combat/skill-amount.ts';
 
 import { stats, crossSlash, lungeTicks, daggerReleaseTicks, daggerSpeed } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
@@ -13,6 +13,8 @@ import { actionLocked, slow } from '../../combat/crowd-control.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import type { DirectAttack, DashStrike } from '../../combat/attack-rule.ts';
 const trackingHit = officialAmount([80, 100, 120, 140], 0.3);
+// Attack speed at 1 m from the marked target by E rank; 6/7.5/9/10.5% less per metre (guide 5744).
+const markHastePercent = [60, 75, 90, 105] as const;
 const lunge = {
   kind: 'direct',
   on: 'dashEnd',
@@ -103,9 +105,11 @@ class Swift implements HeroEvents {
       this.vengeance -= 100;
     }
     const target = this.view.quarry !== null && combat.position(this.view.quarry);
+    // Fastest within a metre of the marked target; each metre further loses a tenth of the peak.
+    const peak = markHastePercent[skillRank(combat.self.rageLoadout, 2) - 1]! / 100;
     const haste =
       target && this.quarryUntil > combat.tick()
-        ? Math.max(0, 1.05 - 0.105 * Math.max(0, distance(combat.self, target) - 1))
+        ? Math.max(0, peak * (1 - 0.1 * Math.max(0, distance(combat.self, target) - 1)))
         : 0;
     return { amount, cooldown: Math.ceil(cooldown / (1 + haste)) };
   }

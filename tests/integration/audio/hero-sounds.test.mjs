@@ -87,7 +87,8 @@ function heardAfterCast(hero, skill, shield) {
   const z = RAID_FRONT_Z - 4;
   Object.assign(player, { x: 0, z });
   Object.assign(ally, { x: -2, z, hp: 100 });
-  Object.assign(target, { x: 0, z: z + 3 });
+  // Inside the shortest reach that still has a contact sound (Rildin's Chain Slash, 2.5 m).
+  Object.assign(target, { x: 0, z: z + 2.4 });
   Object.assign(other, { x: 5, z: z + 2 });
   const sounds = createCombatSounds(RAID_HZ, () => 0);
   sounds.skipPast(match, 0);

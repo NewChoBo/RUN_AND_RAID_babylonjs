@@ -170,9 +170,11 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
         ...(p.height !== undefined && { height: p.height }),
         ...(endHeight !== undefined && { endHeight }),
       };
+      const { pierceScale } = p.attack.flight;
+      // A locked shot meets only the body it was aimed at, unless it pierces along its line.
+      const only = pierceScale === undefined ? p.lockedTarget : undefined;
       for (const body of targets.contact) {
-        if (body.team === team || (p.lockedTarget !== undefined && p.lockedTarget !== body.id))
-          continue;
+        if (body.team === team || (only !== undefined && only !== body.id)) continue;
         const t = body.projectileContact(sweep);
         if (t !== null && (stop === null || t <= stop)) contacts.push({ t, target: body.id });
       }
@@ -182,9 +184,9 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
           const splash = p.attack.kind === 'projectile' ? p.attack.splashRadius : undefined;
           const scale = p.volleyTargets?.has(target)
             ? flight!.repeatHitScale!
-            : flight?.pierceScale === undefined
+            : pierceScale === undefined
               ? 1
-              : flight.pierceScale ** p.hit.size;
+              : pierceScale ** p.hit.size;
           p.hit.add(target);
           p.volleyTargets?.add(target);
           const hit =
@@ -208,7 +210,11 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
             }
           }
         }
-        if (p.attack.kind === 'lockedProjectile' || !p.attack.flight.pierces) {
+        if (
+          p.attack.kind === 'lockedProjectile'
+            ? pierceScale === undefined
+            : !p.attack.flight.pierces
+        ) {
           advance(t);
           p.remaining = 0;
           this.#finish(p, tick);

@@ -148,6 +148,7 @@ test('headless skill measurement matches direct simulation against a training du
   assert.equal(longshot.skills[1].hitCount, 4);
   assert.equal(longshot.skills[2].hitCount, 5);
   assert.equal(longshot.skills[3].piercesShield, true);
+  assert.equal(longshot.skills[3].pierceScale, 0.5);
 
   // Magnus measures both Battle and Shield modes.
   const magnus = measureHeroSkills('magnus', { targetGrade: 3 });
@@ -155,7 +156,7 @@ test('headless skill measurement matches direct simulation against a training du
   assert.ok(magnus.skills[0].rawTotal > 0, 'Magnus battle Q damage');
   assert.ok(magnus.skills[1].effects.barrier?.amount > 0, 'Magnus battle W barrier');
   assert.equal(magnus.skills[2].effects.damageDealtBuff?.percent, 15);
-  assert.equal(magnus.skills[3].effects.damageTakenReductionPercent, 20);
+  assert.equal(magnus.skills[3].effects.defenseRaisePercent, 5);
   assert.ok(magnus.alternateSkills[0].rawTotal > 0, 'Magnus shield Q charge damage');
   assert.equal(magnus.alternateSkills[1].effects.tauntSeconds, 1);
   assert.ok((magnus.alternateSkills[2].effects.healSelf ?? 0) > 0, 'Magnus shield E heal');

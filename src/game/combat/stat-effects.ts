@@ -10,6 +10,13 @@ export interface CombatStatChanges {
   readonly armor?: number;
   /** Magic defense points. Negative values break resistance. */
   readonly magicResistance?: number;
+  /**
+   * Armor raised by a share of itself, in percent: +5 makes the grade and every point added to it
+   * count 1.05 times. It does not deepen a broken armor.
+   */
+  readonly armorPercent?: number;
+  /** Magic resistance raised by a share of itself, in percent. */
+  readonly magicResistancePercent?: number;
   /** Share of the target's positive armor ignored, in percent. */
   readonly armorPenetrationPercent?: number;
   /** Share of the target's positive resistance ignored, in percent. */
@@ -29,6 +36,8 @@ export type CombatStatKey = keyof CombatStatChanges;
 export const combatStatKeys = [
   'armor',
   'magicResistance',
+  'armorPercent',
+  'magicResistancePercent',
   'armorPenetrationPercent',
   'magicPenetrationPercent',
   'armorPenetration',

@@ -2,6 +2,7 @@ import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import {
   attackWindupTicks,
   dashContactAttack,
+  isProjectileAttack,
   type ForcedMotion,
   type HitRule,
 } from '#game/combat/attack-rule.ts';
@@ -88,6 +89,8 @@ export interface MeasuredSkillEffects {
   readonly hasteSeconds?: number;
   readonly damageDealtBuff?: { readonly percent: number; readonly seconds: number };
   readonly damageTakenReductionPercent?: number;
+  /** Armor and magic resistance raised by a share of themselves while the form holds. */
+  readonly defenseRaisePercent?: number;
   readonly phasedSeconds?: number;
 }
 
@@ -510,6 +513,7 @@ function runSkillPass(
   let attackBoostTicks = 0;
   let damageDealtBuffPercent = 0;
   let damageTakenReductionPercent = 0;
+  let defenseRaisePercent = 0;
   let phasedTicks = 0;
   let maxRecasts = 0;
   let firstDamageTick: number | undefined;
@@ -570,6 +574,7 @@ function runSkillPass(
         damageDealtBuffPercent = passive?.damageDealtPercent ?? 0;
       if ((passive?.damageTakenPercent ?? 0) < -damageTakenReductionPercent)
         damageTakenReductionPercent = -(passive?.damageTakenPercent ?? 0);
+      defenseRaisePercent = Math.max(defenseRaisePercent, passive?.armorPercent ?? 0);
       if ((caster.heroView.ultimateRecasts ?? 0) > 0)
         maxRecasts = Math.max(maxRecasts, (caster.heroView.ultimateRecasts ?? 0) + 1);
       if (caster.spin)
@@ -713,6 +718,7 @@ function runSkillPass(
   // Extract static rule metadata without duplicating damage formulas.
   const hitRule = skillHitRule(rule);
   const flight = rule.attack.kind === 'projectile' ? rule.attack.flight : undefined;
+  const pierceScale = isProjectileAttack(rule.attack) ? rule.attack.flight.pierceScale : undefined;
   const dashContact = dashContactAttack(rule.attack);
   const fieldPulse = rule.attack.kind === 'field' ? rule.attack.pulse : undefined;
 
@@ -841,6 +847,7 @@ function runSkillPass(
       damageTakenReductionPercent > 0 && {
         damageTakenReductionPercent,
       }),
+    ...(!shieldMode && slot === 3 && defenseRaisePercent > 0 && { defenseRaisePercent }),
     ...(phasedTicks > 0 && { phasedSeconds: phasedTicks / SANDBOX_TICK_RATE }),
   };
 
@@ -856,7 +863,7 @@ function runSkillPass(
       hitCount: rawHits.length,
       ...(flight && flight.angles.length > 1 && { projectileCount: flight.angles.length }),
       ...(flight?.repeatHitScale !== undefined && { repeatHitScale: flight.repeatHitScale }),
-      ...(flight?.pierceScale !== undefined && { pierceScale: flight.pierceScale }),
+      ...(pierceScale !== undefined && { pierceScale }),
       ...(flight?.pierces && { pierces: true }),
       ...(hitRule?.piercesShield && { piercesShield: true }),
       ...(maxRecasts > 1 && { recasts: maxRecasts }),

@@ -3,6 +3,7 @@ import { shadow, stats } from './tuning.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
 import { sweep } from '../../combat/skills/skill-effects.ts';
+import { secondsToTicks } from '../../session/tick-time.ts';
 
 class Kali implements HeroEvents {
   readonly releaseSounds = {
@@ -19,6 +20,16 @@ class Kali implements HeroEvents {
     poison: null as { target: CombatTarget; next: number; remaining: number } | null,
   };
   private comboUntil = 0;
+  private poisonArmedUntil = 0;
+  armPoison(combat: HeroCombat) {
+    this.view.poisonArmed = true;
+    this.poisonArmedUntil =
+      combat.tick() + secondsToTicks(shadow.poisonArmedSeconds, combat.tickRate);
+  }
+  private disarmPoison() {
+    this.view.poisonArmed = false;
+    this.poisonArmedUntil = 0;
+  }
   private credited = new Set<Skill>();
 
   onCast(_combat: HeroCombat, skill: Skill) {
@@ -34,14 +45,12 @@ class Kali implements HeroEvents {
     if (combat.self.respawn) return hit.amount;
     if (hit.skill !== undefined) {
       if (hit.skill !== 1) this.gainCombo(combat, hit.skill);
-      return hit.skill === 0 && combat.isObjective(hit.target)
-        ? Math.ceil(hit.amount / 2)
-        : hit.amount;
+      return hit.amount;
     }
     const empowered = this.view.comboPoints === shadow.comboLimit;
     if (empowered) this.view.comboPoints = 0;
     if (this.view.poisonArmed) {
-      this.view.poisonArmed = false;
+      this.disarmPoison();
       this.view.poison = {
         target: hit.target,
         next: combat.tick() + shadow.poisonInterval,
@@ -53,6 +62,8 @@ class Kali implements HeroEvents {
   }
   onTimersAdvanced(combat: HeroCombat) {
     if (this.comboUntil <= combat.tick()) this.view.comboPoints = 0;
+    // The armed blade goes out if no basic attack has landed in time (5/2 notice 11486).
+    if (this.view.poisonArmed && this.poisonArmedUntil <= combat.tick()) this.disarmPoison();
     const poison = this.view.poison;
     if (!poison) return;
     if (!combat.position(poison.target)) {
@@ -80,7 +91,7 @@ export const kali = defineHero('kali', {
       kind: 'pulse',
       attack: { kind: 'none' },
       apply(combat, cast, state) {
-        state.view.poisonArmed = true;
+        state.armPoison(combat);
         combat.record(cast.skill, combat.self);
       },
     },

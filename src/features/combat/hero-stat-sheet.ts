@@ -206,6 +206,11 @@ function renderSkillEffects(
       }),
       'buff',
     );
+  if (effects.defenseRaisePercent)
+    addChip(
+      t('heroStats', 'defenseRaiseEffect', { percent: fmt1.format(effects.defenseRaisePercent) }),
+      'buff',
+    );
   if (effects.phasedSeconds)
     addChip(
       t('heroStats', 'phasedEffect', { seconds: fmt2.format(effects.phasedSeconds) }),

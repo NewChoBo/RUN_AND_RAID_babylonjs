@@ -1,6 +1,14 @@
-import { officialAmount, skillAmount } from '../../combat/skill-amount.ts';
+import { officialAmount, skillAmount, skillRank } from '../../combat/skill-amount.ts';
 import { slow } from '../../combat/crowd-control.ts';
-import { dischargeRadius, lightningAffinity, stats, ultimateReach } from './tuning.ts';
+import {
+  chainHopRadius,
+  dischargeHastePercent,
+  dischargeRadius,
+  lightningAffinity,
+  novaRadius,
+  stats,
+  ultimateReach,
+} from './tuning.ts';
 import { defineHero, type CombatRead, type HeroEvents } from '../hero-definition.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
@@ -10,7 +18,7 @@ import type { CombatPoint, CombatTarget, DamageTarget } from '../../combat/comba
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;
 const point = ({ x, z }: CombatPoint) => ({ x, z });
 const discharge = { kind: 'circle', radius: dischargeRadius } as const;
-const nova = { kind: 'circle', radius: 1.2 } as const;
+const nova = { kind: 'circle', radius: novaRadius } as const;
 const novaHit = officialAmount(180, 0, 0.7);
 const beamHit = officialAmount(180, 0, 0.6);
 const chainHit = officialAmount([115, 130, 145, 160], 0, 0.7);
@@ -54,7 +62,11 @@ export const jade = defineHero('jade', {
         },
       },
       apply(c, cast) {
-        c.haste(carrier(c).slot, authoredCombatHz);
+        c.haste(
+          carrier(c).slot,
+          authoredCombatHz,
+          dischargeHastePercent[skillRank(c.self.rageLoadout, 1) - 1]!,
+        );
         c.record(cast.skill, cast.point, 'ground');
       },
     },
@@ -69,8 +81,10 @@ export const jade = defineHero('jade', {
         const lines = [];
         for (let hop = 0; hop < 4; hop++) {
           const candidates = [
-            ...c.enemies(from, 7).map((id) => ({ id, enemy: true, pos: c.position(id, from)! })),
-            ...c.allies(from, 7).map((id) => ({ id, enemy: false, pos: c.ally(id)! })),
+            ...c
+              .enemies(from, chainHopRadius)
+              .map((id) => ({ id, enemy: true, pos: c.position(id, from)! })),
+            ...c.allies(from, chainHopRadius).map((id) => ({ id, enemy: false, pos: c.ally(id)! })),
           ].filter((candidate) => candidate.id !== current);
           candidates.sort(
             (a, b) =>

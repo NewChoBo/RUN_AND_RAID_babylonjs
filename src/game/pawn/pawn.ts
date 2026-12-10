@@ -26,6 +26,8 @@ export interface PawnState extends PawnPosition, CrowdControlState, StatEffectSt
     until: number;
   } | null;
   hasteTicks: number;
+  /** How much faster the pawn moves while `hasteTicks` runs, in percent. */
+  hastePercent: number;
   controlGuardUntil: number;
   /**
    * Whether the pawn's own rules shrug off crowd control this tick: a spin, a guarded dash, a

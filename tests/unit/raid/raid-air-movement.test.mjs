@@ -208,9 +208,10 @@ test('rated basic ranges and published landing, rain, installation and spin radi
     ['hammer', 1, 13, 2.5],
     ['longshot', 1, 13, 3],
     ['kaiken', 3, 4, 4],
-    ['hof', 0, 6, 20],
-    ['hof', 1, 6, 16],
-    ['hof', 2, 6, 14],
+    // A turret reaches half the guide's "범위 20/16/14m".
+    ['hof', 0, 6, 10],
+    ['hof', 1, 6, 8],
+    ['hof', 2, 6, 7],
   ])
     assert.deepEqual(new RaidMatch(hero).skillRange(0, skill), { range, radius });
 });

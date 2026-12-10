@@ -4,6 +4,7 @@ import {
   crescent,
   risingMoon,
   fullMoon,
+  fullMoonDashMetres,
   moonDance,
   moonPassive,
   crescentHit,
@@ -19,6 +20,7 @@ import { projectile, spin } from '../../combat/skills/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { CombatPoint } from '../../combat/combat-state.ts';
 import type { AreaAttack } from '../../combat/attack-rule.ts';
+import { secondsToTicks } from '../../session/tick-time.ts';
 const fullMoonHit = {
   kind: 'area',
   on: 'dashEnd',
@@ -79,7 +81,7 @@ export const kaiken = defineHero('kaiken', {
     projectile(risingMoon, risingMoonHit),
     {
       kind: 'pulse',
-      range: fullMoon.range,
+      range: fullMoonDashMetres,
       fx: 'fullMoon',
       steeringCast: true,
       recastDuringDash: true,
@@ -88,8 +90,8 @@ export const kaiken = defineHero('kaiken', {
         if (combat.self.dash) return;
         const direction = cast.direction ?? directionFromYaw(combat.facing());
         return {
-          point: pointAlongDirection(combat.self, direction, fullMoon.range),
-          ticks: fullMoon.dashTicks,
+          point: pointAlongDirection(combat.self, direction, fullMoonDashMetres),
+          ticks: secondsToTicks(fullMoon.dashSeconds, combat.self.tickRate),
         };
       },
       apply(combat, cast) {

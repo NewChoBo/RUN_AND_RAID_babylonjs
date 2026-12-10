@@ -103,7 +103,8 @@ test('Freesia W blinds basic-hit skills at contact, including an already release
     const match = new RaidMatch(['freesia', 'jade', hero, 'hammer']);
     const [caster, ally, attacker, other] = match.combatants;
     for (const runner of match.combatants) runner.basic = 999;
-    const attackerZ = hero === 'vallet' ? -12 : -8;
+    // Chain Slash reaches 2.5 m, Flame Burst 3 m.
+    const attackerZ = hero === 'vallet' ? -12 : hero === 'rildin' ? -7 : -8;
     Object.assign(caster, { x: 0, z: -5 });
     Object.assign(ally, { x: -7, z: -12 });
     Object.assign(attacker, { x: 0, z: attackerZ });
@@ -545,7 +546,8 @@ test('Jade E highlights recorded link endpoints without adding damage to its all
   const match = new RaidMatch(['jade', 'hammer', 'flare', 'longshot']);
   for (const r of match.combatants) Object.assign(r, { basic: 999, x: 0 });
   match.combatants.forEach((r, i) => {
-    r.z = [-8, -2, 4, -30][i];
+    // Each hop reaches 3.5 m.
+    r.z = [0, 3, 6, -30][i];
   });
   assert.ok(match.cast(0, 0, 0));
   assert.ok(match.cast(0, 2));
@@ -557,8 +559,8 @@ test('Jade E highlights recorded link endpoints without adding damage to its all
   assert.deepEqual(
     lights().map((m) => [m.position.x, m.position.z]),
     [
-      [0, -2],
-      [0, 4],
+      [0, 3],
+      [0, 6],
       [cue.lines[2].to.x, cue.lines[2].to.z],
     ],
   );
@@ -1534,7 +1536,8 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   assert.ok(!arrow.isEnabled());
   assert.ok(laser.isEnabled());
   assert.equal(laser.scaling.z, cue.flightTrace.stop.distance);
-  assert.ok(laser.scaling.z < shot.attack.flight.reach);
+  // The arrow pierces its target and runs its whole reach.
+  assert.ok(Math.abs(laser.scaling.z - shot.attack.flight.reach) < 1e-9);
   assert.ok(laser.visibility < 1);
 
   while (practice.tick < cue.recoveryUntil - 1) {
@@ -1994,13 +1997,13 @@ test('Chain Slash draws the frontal sector at its cast-time reach even after a l
   const slash = match.actions[0];
   match.combatants[0].rage = 100;
   assert.ok(match.cast(0, 3));
-  assert.equal(match.previewSkill(0, 0, null).radius, 6.5);
-  assert.deepEqual(slash.footprint, { radius: 5, halfAngle: Math.PI / 4 });
+  assert.equal(match.previewSkill(0, 0, null).radius, 4);
+  assert.deepEqual(slash.footprint, { radius: 2.5, halfAngle: Math.PI / 4 });
   for (let tick = 0; tick < 6; tick++) match.step();
   draw(match, 0);
   const rim = scene.getMeshByName('skill sector rim');
   assert.ok(rim.isEnabled());
-  assert.equal(rim.scaling.x, 5);
+  assert.equal(rim.scaling.x, 2.5);
   // A cut around its caster lies on the road, laid a little ahead of where it was cast.
   assert.equal(rim.position.z, raidGroundPointAfter(slash.from, 6 - burstLeadTicks).z);
   assert.ok(Math.abs(rim.getBoundingInfo().boundingBox.maximum.x - Math.sin(Math.PI / 4)) < 1e-6);

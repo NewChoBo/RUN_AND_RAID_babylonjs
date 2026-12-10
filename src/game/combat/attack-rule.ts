@@ -77,10 +77,14 @@ export interface ProjectileAttack extends AttackWindup {
   readonly hit: HitRule;
 }
 
-/** Aim at the selected body until release, then sweep a straight path against that body only. */
+/**
+ * Aim at the selected body until release, then sweep a straight path. The shot stops at that body
+ * and meets no other, unless `pierceScale` is set: then it runs its whole reach through every
+ * enemy body on the line, each one taking `pierceScale` times what the one before it took.
+ */
 export interface LockedProjectileAttack extends AttackWindup {
   readonly kind: 'lockedProjectile';
-  readonly flight: Pick<ProjectileProfile, 'reach' | 'speed' | 'contact'>;
+  readonly flight: Pick<ProjectileProfile, 'reach' | 'speed' | 'contact' | 'pierceScale'>;
   readonly hit: HitRule;
   readonly basicRecoveryAfterReleaseSeconds?: number;
   readonly trailSeconds?: number;

@@ -10,6 +10,8 @@ import { pointAlongDirection } from '../../combat/projectiles/projectile-contact
 
 const attackBoostByRank = [15, 25, 35, 45] as const;
 const tauntSecondsByRank = [1, 1.5, 2, 2.5] as const;
+// Armor and magic resistance in the shield stance (guide 5743).
+const shieldDefensePercent = 5;
 const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
 const shieldCharge = {
   seconds: 2,
@@ -75,10 +77,12 @@ class Magnus implements HeroEvents {
     }
   }
   passiveStats(c: HeroCombat) {
-    // The battle cry raises every hit; the shield stance lets less through.
+    // The battle cry raises every hit; the shield stance raises both defenses, gear included.
+    const raised = this.view.shieldMode ? shieldDefensePercent : 0;
     return {
       damageDealtPercent: this.view.attackBoostUntil > c.tick() ? this.attackBoostPercent : 0,
-      damageTakenPercent: this.view.shieldMode ? -20 : 0,
+      armorPercent: raised,
+      magicResistancePercent: raised,
     };
   }
 }

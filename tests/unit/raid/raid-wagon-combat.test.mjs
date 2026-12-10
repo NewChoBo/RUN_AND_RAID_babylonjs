@@ -21,7 +21,7 @@ test('a frontal slash and a basic reach the wagon flank when its nearest corner 
   const match = practice('rildin');
   const runner = match.combatants[0];
   const center = wagonCenter(0);
-  runner.x = center.x - WAGON_BODY.halfWidth - 2;
+  runner.x = center.x - WAGON_BODY.halfWidth - 1.6;
   runner.z = center.z - WAGON_BODY.halfDepth - 1;
   const closest = wagonContact(runner, 0);
   assert.ok(closest.z - runner.z < closest.x - runner.x);

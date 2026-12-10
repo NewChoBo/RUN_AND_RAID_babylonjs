@@ -16,6 +16,11 @@ import type { CombatantView, Skill } from '../../combat/combat-state.ts';
 import type { HeroSkill } from '../../combat/skills/skill-rule.ts';
 
 const holyArmor = { radius: 6, magicResistance: 8 } as const;
+// Allies receive half of what Theresa restores to herself (guide 5747).
+const healingShout = {
+  heal: officialAmount([125, 150, 175, 200], 0, 0.3),
+  allyScale: 0.5,
+} as const;
 const healingAuraArea = { kind: 'circle', radius: 3 } as const;
 
 class Theresa implements HeroEvents {
@@ -81,10 +86,11 @@ export const theresa = defineHero('theresa', {
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
       apply(c, cast) {
+        const amount = skillAmount(c.self, cast.skill, healingShout.heal);
         for (const ally of c.allies(cast.point, cast.radius))
           c.heal(
             ally,
-            skillAmount(c.self, cast.skill, officialAmount([125, 150, 175, 200], 0, 0.3)),
+            ally === c.self.slot ? amount : Math.round(amount * healingShout.allyScale),
             cast.skill,
           );
         c.record(cast.skill, c.self, 'ground');

@@ -10,12 +10,15 @@ export const stats = {
   radius: 3.1,
 } as const;
 export const fullMoon = {
-  range: 7.5,
-  dashTicks: 18,
+  // The dash is a run at a fixed speed for a fixed time. Footage shows about 0.6 s and 7 to 8 m
+  // against the wagon (docs/restoration/COMBAT-AUDIT.md); the speed is that distance over the time.
+  dashMetresPerSecond: 12.5,
+  dashSeconds: 0.6,
   spinTicks: 16,
   radius: 2.5,
   hit: officialAmount([80, 110, 140, 170], 0, 0.65),
 } as const;
+export const fullMoonDashMetres = fullMoon.dashMetresPerSecond * fullMoon.dashSeconds;
 export const moonDance = { ticks: 75, radius: 4, hit: officialAmount(90, 0, 0.5) } as const;
 export const moonPassive = {
   maxStacks: 5,

@@ -25,7 +25,7 @@ export const hammerTuning = {
     hit: officialAmount([145, 165, 185, 205], 0, 0.5),
     knockUpTicks: 30,
   },
-  e: { durationSeconds: 2, radiusMetres: 2.9, hit: officialAmount([28, 33, 38, 43], 0.5) },
+  e: { durationSeconds: 2, radiusMetres: 3, hit: officialAmount([28, 33, 38, 43], 0.5) },
   r: {
     rangeMetres: 10,
     hit: officialAmount(310, 0, 0.9),

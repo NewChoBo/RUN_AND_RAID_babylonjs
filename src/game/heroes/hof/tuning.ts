@@ -31,11 +31,12 @@ export const hofTuning = {
   targetHeight: { combatantOffsetMetres: 1, objectiveMetres: 1.9 },
   eventRetention: { shotTicks: authoredCombatHz, blastTicks: 12 },
   objectiveSkillDamageScale: 0.5,
-  // Q deploys a gun, W deploys a frost turret, and E deploys a thunder turret.
+  // Q deploys a gun, W deploys a frost turret, and E deploys a thunder turret. A turret reaches
+  // half the guide's "범위 20/16/14m", which is the diameter of its attack area (guide 5738).
   turrets: [
-    { rangeMetres: 20, intervalTicks: 15, hit: officialAmount([55, 65, 75, 85], 1) },
+    { rangeMetres: 10, intervalTicks: 15, hit: officialAmount([55, 65, 75, 85], 1) },
     {
-      rangeMetres: 16,
+      rangeMetres: 8,
       intervalTicks: 30,
       hit: officialAmount([65, 80, 95, 110], 0, 0.6),
       slowTicks: authoredCombatHz,
@@ -45,7 +46,7 @@ export const hofTuning = {
       projectileMetresPerSecond: 36,
     },
     {
-      rangeMetres: 14,
+      rangeMetres: 7,
       intervalTicks: authoredCombatHz,
       hit: officialAmount([40, 50, 60, 70], 0, 0.6),
       overload: {

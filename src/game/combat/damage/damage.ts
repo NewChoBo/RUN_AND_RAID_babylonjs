@@ -11,6 +11,9 @@ export type DefenseModifiers = Pick<
   | 'armorPenetration'
   | 'magicPenetration'
 >;
+/** A defender's numbers in a match: gear and effects, and what raises its defense by a share. */
+export type DefenderStats = DefenseModifiers &
+  Pick<CombatStatChanges, 'armorPercent' | 'magicResistancePercent'>;
 
 const ratingFromPercent = (percent: number) => (100 * percent) / (100 - percent);
 
@@ -34,16 +37,28 @@ export function defenseAfterPenetration(
   return Math.max(0, rating * (1 - Math.min(100, penetrationPercent) / 100) - flatPenetration);
 }
 
-/** A base reduction in percent, with `bonus` defense points added, as a reduction in percent. */
-export function defensePercentWithBonus(basePercent: number, bonus: number) {
-  if (!bonus) return basePercent;
-  return 100 * (1 - damageMultiplier(ratingFromPercent(basePercent) + bonus));
+/**
+ * The defense points of a grade with `bonus` points added, raised by `ratingPercent` of
+ * themselves. A defense broken below zero is not scaled.
+ */
+function defenseRating(basePercent: number, bonus: number, ratingPercent: number) {
+  const rating = ratingFromPercent(basePercent) + bonus;
+  return rating > 0 && ratingPercent ? rating * (1 + ratingPercent / 100) : rating;
+}
+
+/**
+ * A base reduction in percent, with `bonus` defense points added and the total raised by
+ * `ratingPercent`, as a reduction in percent.
+ */
+export function defensePercentWithBonus(basePercent: number, bonus: number, ratingPercent = 0) {
+  if (!bonus && !ratingPercent) return basePercent;
+  return 100 * (1 - damageMultiplier(defenseRating(basePercent, bonus, ratingPercent)));
 }
 
 /**
  * A hit after the defender's defense. `basePercent` is the defender's grade as a reduction,
- * `bonus` the defense points its passives, gear and effects add or break, and the penetration the
- * attacker's. Rounded to whole points.
+ * `bonus` the defense points its passives, gear and effects add or break, `ratingPercent` the share
+ * by which its defense is raised, and the penetration the attacker's. Rounded to whole points.
  */
 export function damageAfterDefense(
   amount: number,
@@ -51,11 +66,12 @@ export function damageAfterDefense(
   bonus: number,
   penetrationPercent: number,
   flatPenetration = 0,
+  ratingPercent = 0,
 ) {
-  if (!bonus && !penetrationPercent && !flatPenetration)
+  if (!bonus && !penetrationPercent && !flatPenetration && !ratingPercent)
     return Math.round((amount * (100 - basePercent)) / 100);
   const rating = defenseAfterPenetration(
-    ratingFromPercent(basePercent) + bonus,
+    defenseRating(basePercent, bonus, ratingPercent),
     penetrationPercent,
     flatPenetration,
   );

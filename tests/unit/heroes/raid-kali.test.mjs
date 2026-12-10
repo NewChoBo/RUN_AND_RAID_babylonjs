@@ -15,7 +15,7 @@ function arena() {
 function advance(m, n) {
   for (let i = 0; i < n; i++) m.step();
 }
-test('Shadow Strike hits inside 1.5 metres, halves boss damage and awards one point per cast', () => {
+test('Shadow Strike hits inside 1.5 metres, the wagon in full, and awards one point per cast', () => {
   const m = arena(),
     [r, , enemy, far] = m.combatants;
   Object.assign(r, { x: 0, z: 8 });
@@ -25,7 +25,8 @@ test('Shadow Strike hits inside 1.5 metres, halves boss damage and awards one po
   assert.ok(m.cast(0, 0));
   assert.equal(r.cooldowns[0], 120);
   m.step();
-  assert.equal(m.damage[0], 45);
+  // 100 against the wagon's physical defense, with no halving (guide 5739).
+  assert.equal(m.damage[0], 91);
   assert.equal(enemy.hp, HEROES.rend.hp - championDamage(enemy.hero, 'physical', 100));
   assert.equal(far.hp, HEROES.hammer.hp);
   assert.equal(r.heroView.comboPoints, 1);

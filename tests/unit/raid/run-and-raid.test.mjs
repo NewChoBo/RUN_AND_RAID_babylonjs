@@ -39,6 +39,7 @@ import {
 import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
 import { BASIC_HALF_ANGLE } from '../../../src/game/combat/combat-ground.ts';
 import { chainSlash } from '../../../src/game/heroes/rildin/tuning.ts';
+import { fullMoonDashMetres } from '../../../src/game/heroes/kaiken/tuning.ts';
 import { createRaidFeature } from '../../../src/game/raid/session/raid-feature.ts';
 import { GameSession } from '../../../src/game/session/game-session.ts';
 
@@ -175,6 +176,8 @@ test('Counter negates one incoming hit and stuns enemies around Rildin', () => {
   const { match, send } = battle(['rildin', 'hammer', 'alice', 'rime']);
   const [r, , enemy] = match.combatants;
   for (const runner of match.combatants) runner.basic = 99;
+  // The counter reaches 2.5 m around Rildin: the guide's "범위 5m" is a diameter.
+  Object.assign(enemy, { x: r.x + 2.4, z: r.z });
   const before = r.hp;
   assert.ok(send(0, 'cast', { skill: 1 }));
   assert.ok(send(2, 'cast', { skill: 1, target: 0 }));
@@ -187,11 +190,11 @@ test('Counter negates one incoming hit and stuns enemies around Rildin', () => {
 
 test('Chain Slash previews the same frontal, ground-level targets that it hits', () => {
   for (const [z, jumping, empowered, hits] of [
-    [4.5, 0, false, 1],
+    [2.4, 0, false, 1],
     [-2, 0, false, 0],
-    [3, 12, false, 0],
-    [6.5, 0, false, 0],
-    [6.5, 0, true, 1],
+    [2, 12, false, 0],
+    [3.5, 0, false, 0],
+    [3.5, 0, true, 1],
   ]) {
     const { match, send } = battle(['rildin', 'jade', 'rime', 'hammer']);
     const [caster, , rival, far] = match.combatants;
@@ -225,7 +228,7 @@ test('Rildin Q steps back on the road and hits in the held direction for the ent
     const yaw = Math.atan2(side, -1);
     const step = chainSlash.backstepMetres / Math.hypot(side, 1);
     for (let comboStep = 1; comboStep <= chainSlash.limit; comboStep++) {
-      Object.assign(target, { x: runner.x + 3 * side, z: runner.z - 3 });
+      Object.assign(target, { x: runner.x + 1.7 * side, z: runner.z - 1.7 });
       runner.basic = 1000;
       const from = { x: runner.x, z: runner.z };
       const hp = target.hp;
@@ -346,7 +349,7 @@ test('Kaiken can cut Full Moon short and hold formation at the interruption', ()
   assert.equal(send(0, 'cast', { skill: 2, dx: 1, dz: 0 }), false);
   const startZ = r.z;
   assert.ok(send(0, 'cast', { skill: 2 }));
-  assert.deepEqual(r.dash.to, { x: r.x, z: r.z + 7.5 });
+  assert.deepEqual(r.dash.to, { x: r.x, z: r.z + fullMoonDashMetres });
   advance(match, 4);
   assert.ok(Math.abs(r.z - startZ - (3.9 * 4) / 18) < 1e-8);
   const stop = { x: r.x, z: r.z };
@@ -419,8 +422,9 @@ test('Full Moon follows steering and sweeps once on natural arrival', () => {
   assert.ok(send(0, 'move', { side: -1, brake: 0 }));
   const origin = { x: r.x, z: r.z };
   assert.ok(send(0, 'cast', { skill: 2 }));
-  assert.equal(r.dash.to.x, origin.x - 7.5);
+  assert.equal(r.dash.to.x, origin.x - fullMoonDashMetres);
   assert.ok(Math.abs(r.dash.to.z - origin.z) < 1e-8);
+  // 12.5 m/s for 0.6 s.
   advance(match, 18);
   assert.equal(r.dash, null);
   assert.equal(send(0, 'cast', { skill: 2 }), false);

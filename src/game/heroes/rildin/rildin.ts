@@ -1,5 +1,12 @@
 import { officialAmount, skillRank } from '../../combat/skill-amount.ts';
-import { stats, chainSlash, advance, unboundSword, swordplayWindupScale } from './tuning.ts';
+import {
+  stats,
+  chainSlash,
+  counterRadius,
+  advance,
+  unboundSword,
+  swordplayWindupScale,
+} from './tuning.ts';
 import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 import {
   defineHero,
@@ -59,7 +66,7 @@ const chainAttack: AreaAttack<'cast'> = {
 const counter: AreaAttack<'counter'> = {
   kind: 'area',
   on: 'counter',
-  area: { kind: 'circle', radius: (c) => 5 + swordReachBonus(c.self, c.tick()) },
+  area: { kind: 'circle', radius: (c) => counterRadius + swordReachBonus(c.self, c.tick()) },
   hit: { ...officialAmount([80, 110, 140, 170], 0.8), control: [stun(30)] },
 };
 class Rildin implements HeroEvents {

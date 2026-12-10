@@ -13,7 +13,7 @@ import { frozeTuning } from '#game/heroes/froze/tuning.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import { shadow } from '#game/heroes/kali/tuning.ts';
-import { crescent, fullMoon, risingMoon } from '#game/heroes/kaiken/tuning.ts';
+import { crescent, fullMoonDashMetres, risingMoon } from '#game/heroes/kaiken/tuning.ts';
 import { scatter, arrowRain, ultimate } from '#game/heroes/longshot/tuning.ts';
 import { advance } from '#game/heroes/rildin/tuning.ts';
 import {
@@ -42,7 +42,7 @@ const skillRange = {
   alice: [0, 15, 15, 0],
   hof: [placement, placement, placement, 0],
   kali: [0, 0, shadow.stepRange, shadow.bladeRange],
-  kaiken: [crescent.reach, risingMoon.reach, fullMoon.range, 0],
+  kaiken: [crescent.reach, risingMoon.reach, fullMoonDashMetres, 0],
   abyss: [11, 15, 0, 12],
   froze: [frozeTuning.q.rangeMetres, frozeTuning.w.rangeMetres, 0, 0],
   magnus: [0, 0, 0, 0],

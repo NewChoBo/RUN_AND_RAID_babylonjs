@@ -33,9 +33,12 @@ const grades: Record<string, keyof typeof percentPerSecond> = {
 /** Five times faster after five seconds without damage. */
 const rest = { restAfterSeconds: 5, restMultiplier: 5 } as const;
 
-/** Holy Aura (guide 5737): allies within 10 m regain 75% of Alice's own regeneration too. */
+/**
+ * Holy Aura (guide 5737): allies in the aura regain 75% of Alice's own regeneration too. The
+ * guide's "범위 10m" is the aura's diameter.
+ */
 const auras: Record<string, Regeneration['aura']> = {
-  alice: { share: 0.75, radius: 10 },
+  alice: { share: 0.75, radius: 5 },
 };
 
 export type RegenerationGrade = keyof typeof percentPerSecond;

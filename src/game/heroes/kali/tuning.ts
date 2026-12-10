@@ -12,6 +12,8 @@ export const shadow = {
   comboLimit: 3,
   comboLifetime: 5 * authoredCombatHz,
   comboDamage: 40,
+  // How long the armed basic attack waits for its hit before the poison is lost.
+  poisonArmedSeconds: 2.5,
   poisonCount: 3,
   poisonInterval: authoredCombatHz,
   stepRange: 13,

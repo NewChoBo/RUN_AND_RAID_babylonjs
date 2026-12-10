@@ -1121,6 +1121,7 @@ export const ko = {
     hasteEffect: '가속 {seconds}초',
     damageBuffEffect: '주는 피해 +{percent}% ({seconds}초)',
     damageReductionEffect: '받는 피해 −{percent}%',
+    defenseRaiseEffect: '방어력·마법 저항력 +{percent}%',
     phasedEffect: '무적 {seconds}초',
     modeBattle: '전투 모드',
     modeShield: '방패 모드',

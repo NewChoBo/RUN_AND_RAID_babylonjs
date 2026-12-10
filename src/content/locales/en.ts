@@ -1125,6 +1125,7 @@ export const en = {
     hasteEffect: 'Haste {seconds}s',
     damageBuffEffect: 'Damage dealt +{percent}% ({seconds}s)',
     damageReductionEffect: 'Damage taken −{percent}%',
+    defenseRaiseEffect: 'Armor and magic resistance +{percent}%',
     phasedEffect: 'Untargetable {seconds}s',
     modeBattle: 'Battle Mode',
     modeShield: 'Shield Mode',

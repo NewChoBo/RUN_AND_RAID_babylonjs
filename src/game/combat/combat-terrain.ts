@@ -189,7 +189,10 @@ export function mapTerrain(
 }
 
 export function locomotionSpeedScale(combatant: CombatantView) {
-  return (1 - (activeSlow(combatant)?.percent ?? 0) / 100) * (combatant.hasteTicks ? 1.2 : 1);
+  return (
+    (1 - (activeSlow(combatant)?.percent ?? 0) / 100) *
+    (combatant.hasteTicks ? 1 + combatant.hastePercent / 100 : 1)
+  );
 }
 
 export function terrainCombatantPositionAfter(

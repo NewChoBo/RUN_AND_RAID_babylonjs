@@ -610,8 +610,10 @@ export class CombatMatch {
         this.#timeline.record(this.#contexts[r.slot]!, skill, p, phase, detail),
       recordAreaImpact: (skill, { x, z }, radius) =>
         this.#timeline.recordAreaImpact({ x, z, tick: this.tick, slot: r.slot, skill, radius }),
-      haste: (id, ticks) => {
-        this.#combatants[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
+      haste: (id, ticks, percent) => {
+        const hasted = this.#combatants[id]!;
+        hasted.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
+        hasted.hastePercent = percent;
       },
       strike: (id, hit, skill, designated, contact) => {
         this.#strike(r, id, skillAmount(r, skill, hit), skill, designated, hit, contact);

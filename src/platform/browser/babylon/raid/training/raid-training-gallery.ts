@@ -116,6 +116,7 @@ function sampleRunner(
         ? [{ percent: slowPercent, ticks: activeTicks, delay: 0 }]
         : [],
     hasteTicks: 0,
+    hastePercent: 0,
     taunt:
       effect === CombatEffectKind.Taunt && activeTicks
         ? { from: slot, until: tick + activeTicks }

@@ -83,18 +83,34 @@ test('Fireball explodes on collision and Flame Burst protects against control fo
   assert.equal(caster.silenced, 15);
 });
 
-test('Longshot R only hits the selected target', () => {
+test('Longshot R pierces every enemy on its line and halves for each one passed', () => {
+  for (const aimed of [2, 3]) {
+    const m = arena('longshot');
+    const [caster, , first, second] = m.combatants;
+    caster.x = first.x = second.x = 2.8;
+    first.z = 3;
+    second.z = 7;
+    const hp = [first.hp, second.hp];
+    caster.rage = 100;
+    assert.ok(m.cast(0, 3, aimed));
+    advance(m, 45);
+    // The nearer body takes the full arrow whichever one was aimed at; the next takes half.
+    assert.equal(hp[0] - first.hp, championDamage(first.hero, 'physical', 400));
+    assert.equal(hp[1] - second.hp, championDamage(second.hero, 'physical', 200));
+  }
+});
+
+test('Longshot R leaves bodies off its line alone', () => {
   const m = arena('longshot');
-  const [caster, , first, second] = m.combatants;
-  caster.x = first.x = second.x = 2.8;
-  first.z = 3;
-  second.z = 7;
-  const hp = [first.hp, second.hp];
+  const [caster, , aimed, aside] = m.combatants;
+  caster.x = aimed.x = 2.8;
+  aimed.z = 3;
+  Object.assign(aside, { x: 6, z: 7 });
+  const hp = aside.hp;
   caster.rage = 100;
-  assert.ok(m.cast(0, 3, second.slot));
+  assert.ok(m.cast(0, 3, aimed.slot));
   advance(m, 45);
-  assert.equal(hp[0], first.hp);
-  assert.equal(hp[1] - second.hp, championDamage(second.hero, 'physical', 400));
+  assert.equal(aside.hp, hp);
 });
 
 test('chart grades control starting health, unmodified basic damage and ticks between hits', () => {
@@ -407,9 +423,9 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   assert.equal(other.slowed, 0);
   assert.ok(carrier.hasteTicks && !jade.hasteTicks);
   // Put the orb on Jade. The ally is the only reachable first hop, followed by the rival.
-  jade.z = -8;
-  carrier.z = -2;
-  rival.z = 4;
+  jade.z = 0;
+  carrier.z = 3;
+  rival.z = 6;
   other.z = -30;
   jade.cooldowns[0] = 0;
   assert.ok(match.cast(0, 0, 0));
@@ -418,19 +434,19 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   assert.ok(match.cast(0, 2));
   const chain = match.actions.at(-1).lines;
   assert.equal(chain.length, 4);
-  assert.deepEqual(chain[0], { from: { x: 0, z: -8 }, to: { x: 0, z: -2 } });
-  assert.deepEqual(chain[1].to, { x: 0, z: 4 });
+  assert.deepEqual(chain[0], { from: { x: 0, z: 0 }, to: { x: 0, z: 3 } });
+  assert.deepEqual(chain[1].to, { x: 0, z: 6 });
   match.step();
   assert.equal(carrier.hp, allyHp);
   assert.deepEqual(chain[2].to, wagonContact(chain[1].to, match.actions.at(-1).tick));
-  assert.deepEqual(chain[3].to, { x: 0, z: 4 });
+  assert.deepEqual(chain[3].to, { x: 0, z: 6 });
   const chainDamage =
     championDamage(rival.hero, 'magic', 115, undefined, lightningAffinity) +
     championDamage(rival.hero, 'magic', 57.5, undefined, lightningAffinity);
   assert.equal(hp - rival.hp, chainDamage);
   // A single enemy and the caster can relay four jumps; the second hit deals half damage.
   carrier.z = -25;
-  rival.z = -4;
+  rival.z = -5;
   jade.z = -8;
   other.z = -30;
   jade.cooldowns[2] = 0;

@@ -142,14 +142,15 @@ test('Theresa taps both heals at her feet and the ultimate samples moving allies
   r.rage = 100;
   assert.equal(cast({ skill: 0, ally: 1 }), false);
   assert.ok(cast({ skill: 0 }));
-  assert.deepEqual([r.hp, ally.hp], [145, 145]);
+  // Theresa restores 125 to herself and half of it, rounded, to her ally (guide 5747).
+  assert.deepEqual([r.hp, ally.hp], [145, 83]);
   assert.ok(cast({ skill: 3 }));
   ally.x = 8;
   for (let i = 0; i < RAID_HZ; i++) match.step();
-  assert.deepEqual([r.hp, ally.hp], [145, 145]);
+  assert.deepEqual([r.hp, ally.hp], [145, 83]);
   ally.x = 1;
   for (let i = 0; i < RAID_HZ; i++) match.step();
-  assert.deepEqual([r.hp, ally.hp], [145, 220]);
+  assert.deepEqual([r.hp, ally.hp], [145, 158]);
 });
 
 test('Emergency Escape lands on a second tap or after two seconds with a single impact and cooldown', () => {

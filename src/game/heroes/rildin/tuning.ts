@@ -8,8 +8,10 @@ export const stats = {
   radius: 3.5,
 } as const;
 export const swordplayWindupScale = 0.25;
+// The guide's "범위 5m" for the slash and the counter is a diameter (guide 5746).
+export const counterRadius = 2.5;
 export const chainSlash = {
-  reach: 5,
+  reach: 2.5,
   objectiveDamageScale: 0.5,
   maxHeight: 0.7,
   limit: 4,

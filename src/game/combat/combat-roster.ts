@@ -78,6 +78,7 @@ function makeCombatant(
     staggered: 0,
     staggerGuard: 0,
     hasteTicks: 0,
+    hastePercent: 0,
     blindUntil: 0,
     controlGuardUntil: 0,
     resistingControl: false,

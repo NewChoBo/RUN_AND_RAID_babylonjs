@@ -24,6 +24,8 @@ export const scatter = {
 export const ultimate = {
   reach: 20,
   speed: 105,
+  // The arrow runs through every enemy on its line, halving with each one passed (guide 5735).
+  pierceScale: 0.5,
   contact: standardContact,
 } as const;
 

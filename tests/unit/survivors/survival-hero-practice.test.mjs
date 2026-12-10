@@ -237,7 +237,7 @@ test('takeoff cancels a charging basic attack and leaves a released shot in flig
   assert.ok(shot.impactTick !== null && released.damage > 0);
 });
 
-test('projectile target selection, charge, single-target contact and airborne steering use the real kit', () => {
+test('projectile target selection, charge, piercing contact and airborne steering use the real kit', () => {
   const practice = new HeroPractice('longshot');
   practice.step({ ...idle, skill: 'r', target: { x: 0, z: 6 } });
   assert.equal(practice.combatant.cooldowns[3], 0);
@@ -245,8 +245,11 @@ test('projectile target selection, charge, single-target contact and airborne st
   assert.ok(practice.combatant.cooldowns[3] > 0);
   assert.equal(practice.match.projectiles.length, 0);
   advance(practice, 45);
-  assert.ok(!practice.match.healthChanges.some(({ target, skill }) => target === 1 && skill === 3));
-  assert.ok(practice.match.healthChanges.some(({ target, skill }) => target === 2 && skill === 3));
+  // The arrow pierces: the dummy in front of the aimed one takes it whole, the aimed one half.
+  const pierced = (slot) =>
+    practice.match.healthChanges.find(({ target, skill }) => target === slot && skill === 3);
+  assert.ok(pierced(1).amount < 0);
+  assert.equal(pierced(2).amount, pierced(1).amount / 2);
 
   practice.step({ ...idle, skill: 'e', move: { x: 1, z: 0 } });
   advance(practice, 10);
