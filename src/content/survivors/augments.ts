@@ -111,5 +111,3 @@ export const survivalAugments = [
     effect: { kind: 'lightningWard' },
   },
 ] as const satisfies readonly Augment[];
-
-export type SurvivalAugmentId = (typeof survivalAugments)[number]['id'];

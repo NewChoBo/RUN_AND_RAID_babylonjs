@@ -43,17 +43,3 @@ export function uiButton(
   node.disabled = options.disabled ?? false;
   return node;
 }
-
-export function menuButton(
-  parent: HTMLElement,
-  text: string,
-  { action, variant = 'standard' }: { action?: () => void; variant?: 'standard' | 'practice' } = {},
-) {
-  const node = uiButton(text, {
-    action,
-    disabled: !action,
-    variant: variant === 'practice' ? 'menu-practice' : 'menu',
-  });
-  parent.append(node);
-  return node;
-}

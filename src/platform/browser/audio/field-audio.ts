@@ -33,5 +33,3 @@ export function createFieldAudio(signal: AbortSignal) {
     combat: (tickRate: number) => createCombatAudio(effects.play, tickRate, effects.takes),
   };
 }
-
-export type FieldCombatAudio = ReturnType<ReturnType<typeof createFieldAudio>['combat']>;
