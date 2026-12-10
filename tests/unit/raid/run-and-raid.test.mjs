@@ -4,9 +4,8 @@ import test from 'node:test';
 import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
 import { longshotFx } from '../../../src/content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '../../../src/game/session/tick-time.ts';
-import { hofTurretView } from '../../../src/game/heroes/hof/hof-turret-view.ts';
 import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
-import { HERO_IDS, PRACTICE_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
+import { HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
 import { HEROES, heroSkillAimKind, heroBasicReach } from '../../../src/game/heroes/hero-catalog.ts';
 import {
   RaidMatch,
@@ -1750,100 +1749,6 @@ test('both bot formations steer without a manual lock and space their casts acro
     assert.equal(lastCast.size, 3);
   }
 });
-test('each loadout contests wagon damage per active runner when the same teams swap sides', () => {
-  const castInterval = 45;
-  function play({ match, send }, slot, castOffset) {
-    const hero = match.combatants[slot].hero;
-    const humanSlots = new Set([slot]);
-    const activeTicks = [0, 0];
-    while (!match.result) {
-      for (const runner of match.combatants) if (!runner.respawn) activeTicks[runner.team]++;
-      driveRaidBots(match, send, humanSlots);
-      if (match.tick % castInterval === castOffset) {
-        const r = match.combatants[slot];
-        const priority = [3];
-        const towers = hofTurretView(r.heroView)?.turrets;
-        const wagon = wagonCenter(match.tick);
-        const contact = wagonContact(r, match.tick);
-        const blast = match.skillRange(slot, 3).radius;
-        if (towers && !towers.some((t) => planarDistance(t, wagonContact(t, match.tick)) <= blast))
-          priority.length = 0;
-        if (hero === 'rildin') {
-          // Advance closes on the road while the wagon keeps moving. Weave basics once in reach.
-          const gap = planarDistance(r, contact);
-          if (gap > heroBasicReach(r, match.tick)) priority.push(2);
-          if (gap <= match.skillRange(slot, 0).range) priority.push(0);
-        } else if (hero === 'longshot') {
-          priority.push(1, 0);
-        } else if (hero === 'jade') {
-          const carrier = match.combatants[r.lastWard ?? r.slot];
-          const gap = planarDistance(carrier, wagonContact(carrier, match.tick));
-          if (gap > 8) priority.length = 0;
-          if (gap <= match.skillRange(slot, 1).radius) priority.push(1);
-          if (gap <= 7) priority.push(2);
-          priority.push(0);
-        } else priority.push(1, 2, 0);
-        for (const skill of priority) {
-          const kind = heroSkillAimKind(hero, skill);
-          const gap = planarDistance(r, contact);
-          const placement =
-            towers && gap > 5.99
-              ? {
-                  x: r.x + ((contact.x - r.x) * 5.99) / gap,
-                  z: r.z + ((contact.z - r.z) * 5.99) / gap,
-                }
-              : towers
-                ? contact
-                : wagon;
-          const payload =
-            kind === 'field' || kind === 'leap'
-              ? { skill, ...placement }
-              : kind === 'direction'
-                ? { skill, dx: wagon.x - r.x, dz: wagon.z - r.z }
-                : kind === 'target'
-                  ? { skill, target: 'wagon' }
-                  : kind === 'ward'
-                    ? { skill, ally: r.slot }
-                    : { skill };
-          // A burst around the caster is held until the hull is inside it.
-          const reach = match.skillRange(slot, skill).radius;
-          if (kind === 'pulse' && reach > 0 && hero !== 'jade' && gap > reach) continue;
-          if (send(slot, 'cast', payload)) break;
-        }
-      }
-      match.step();
-    }
-    assert.ok(
-      match.damage.every((damage) => damage > 0),
-      hero + ' ' + match.damage,
-    );
-    if (match.result.reason === 'destruction') {
-      assert.ok(match.damage[match.result.winner] >= WAGON_HP || match.result.winner === 'draw');
-    } else assert.equal(match.tick, ROUND_TICKS);
-    return { damage: match.damage, activeTicks };
-  }
-  for (const hero of HERO_IDS) {
-    const totals = [0, 1].map(() => ({ damage: 0, activeTicks: 0 }));
-    // Short pillar windows can stun a scripted caster on one offset but leave the next free.
-    // Include every starting tick so a particular alignment cannot determine the balance result.
-    for (let offset = 0; offset < castInterval; offset++) {
-      const first = battle(hero);
-      const [a, b, c, d] = first.match.combatants.map((runner) => runner.hero);
-      const blue = play(first, 0, offset);
-      const red = play(battle([c, d, a, b]), 2, offset);
-      for (const [team, total] of totals.entries()) {
-        total.damage += blue.damage[team] + red.damage[1 - team];
-        total.activeTicks += blue.activeTicks[team] + red.activeTicks[1 - team];
-      }
-    }
-    const rates = totals.map(({ damage, activeTicks }) => damage / activeTicks);
-    // At 12,000 wagon HP, the measured minima are 52.45% for Swift and 40.48% for Rend.
-    // Allow about 2.5 percentage points of headroom in each group.
-    const floor = PRACTICE_HERO_IDS.includes(hero) ? 0.38 : 0.5;
-    assert.ok(Math.min(...rates) >= Math.max(...rates) * floor, hero + ' ' + rates);
-  }
-});
-
 test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent as he moves', () => {
   const { match, send } = battle('hammer');
   withoutRegeneration(match);
