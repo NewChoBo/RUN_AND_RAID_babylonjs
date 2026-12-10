@@ -29,6 +29,7 @@ import type { PracticeEncounter } from '#game/session/practice-session.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { monsterWarningDraws } from '../actors/monster-warning-draws.ts';
 import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
+import { summonPreviewDraws } from '../combat/aim/summon-preview.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
@@ -570,6 +571,8 @@ export function createPracticeScene(
   source: PracticeSceneSource,
   report: AssetReport,
   capabilities?: Pick<Capabilities, 'custom'>,
+  /** The outfit the player's hero wears, such as `hof/western`, for what its skills set down. */
+  outfit?: string | null,
 ) {
   const models = practiceModels(report);
   const frames = createPracticeFrames(source, models);
@@ -700,6 +703,14 @@ export function createPracticeScene(
           target,
           state.groundAt,
         ),
+        ...summonPreviewDraws({
+          aim: state.aim,
+          hero: caster?.hero,
+          outfit: caster?.slot === source.playerSlot ? outfit : undefined,
+          casterOnScreen: caster && state.actors[caster.slot]?.position,
+          groundAt: state.groundAt,
+          reducedMotion: state.reducedMotion,
+        }),
       );
     }
     const local: PracticeCombatLocal = { source, state };

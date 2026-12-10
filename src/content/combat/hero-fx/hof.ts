@@ -8,6 +8,8 @@ const turretSkins = ['default', 'astronaut', 'western'] as const;
 export const hofTurretModel = (skin: (typeof turretSkins)[number], slot: 0 | 1 | 2) =>
   './assets/raid/characters/hof/turrets/hof-' + skin + '-' + turretKinds[slot] + '.glb';
 
+const turretHologram = { color: '#6fd8ff', opacity: 0.42 } as const;
+
 export const hofFx = {
   tint: '#e9bf63',
   sprite: 'scorch_01',
@@ -40,7 +42,12 @@ export const hofFx = {
       },
     },
   },
-  skills: { q: { weaponImpact: 'bullet' } },
+  // Each turret skill shows its turret as a hologram where it will stand.
+  skills: {
+    q: { weaponImpact: 'bullet', summonPreview: { ...turretHologram, model: 0 } },
+    w: { summonPreview: { ...turretHologram, model: 1 } },
+    e: { summonPreview: { ...turretHologram, model: 2 } },
+  },
   effectModels: Object.fromEntries(
     turretSkins.map((skin) => [
       skin,

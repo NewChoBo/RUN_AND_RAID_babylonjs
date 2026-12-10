@@ -88,7 +88,7 @@ export async function openPracticeStage(
     ),
   );
   signal.throwIfAborted();
-  const scene = createPracticeScene(source, session.report, session.capabilities);
+  const scene = createPracticeScene(source, session.report, session.capabilities, model.outfitId);
   const models = practiceModels(session.report);
   const aim = createPracticeAim(session.viewport, rect, models.boxes, models.monsters);
   let shown: CombatAim | null = null;

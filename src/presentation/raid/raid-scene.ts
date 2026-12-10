@@ -49,6 +49,7 @@ import {
 } from './raid-arena-draws.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
 import { raidAimGuideDraws } from './raid-aim.ts';
+import { summonPreviewDraws } from '../combat/aim/summon-preview.ts';
 import type { RaidFrameSample, RaidPresentationFrame } from './raid-presentation.ts';
 import {
   createRaidRunnerMotion,
@@ -543,7 +544,19 @@ export function createRaidScene(host: RaidSceneHost) {
           ink: reachInk,
         });
       }
-      if (aim) draws.push(...raidAimGuideDraws(aim, input));
+      if (aim) {
+        draws.push(...raidAimGuideDraws(aim, input));
+        const caster = view.combatants.find(({ x, z }) => x === aim.origin.x && z === aim.origin.z);
+        draws.push(
+          ...summonPreviewDraws({
+            aim,
+            hero: caster?.hero,
+            outfit: caster && input.outfits[caster.slot],
+            casterOnScreen: caster && input.positions[caster.slot],
+            reducedMotion: input.reducedMotion,
+          }),
+        );
+      }
 
       const state: RaidSceneLocal = {
         frame: input,

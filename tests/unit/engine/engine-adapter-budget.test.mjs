@@ -20,8 +20,10 @@ const drivers = {
 const budgets = {
   // content went from 46 to 48 and presentation from 55 to 56 when the training gallery's exhibit
   // table left features/raid and the health meter painter left ui. This count did not see those
-  // two layers, which sit above the adapter; it reads nothing new.
-  babylon: { game: 108, content: 48, presentation: 56 },
+  // two layers, which sit above the adapter; it reads nothing new. presentation went from 56 to
+  // 57 with the summon hologram's custom draw, which reads only its key and parameters from the
+  // aim guide that makes them, as the flight lane's does.
+  babylon: { game: 108, content: 48, presentation: 57 },
   three: { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

@@ -5,6 +5,7 @@ import { combatParticle } from '#content/combat/asset-paths.ts';
 import { hofTurretModel } from '#content/combat/hero-fx/hof.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
+import { AIM_SUMMON } from '#presentation/combat/aim/summon-preview.ts';
 import {
   combatFxPreload,
   combatWarmSpec,
@@ -19,6 +20,17 @@ test('the turrets a skin places load with the match, and only that skin', () => 
   // An outfit without turrets of its own sets down the default ones.
   assert.deepEqual(combatFxPreload([{ hero: 'hof', outfit: 'hof/unknown' }]).models, plain.models);
   assert.deepEqual(combatFxPreload([{ hero: 'vallet' }]).models, []);
+});
+
+test('the turret holograms a skin shows while aiming are made ready with the match', () => {
+  const western = combatFxPreload([{ hero: 'hof', outfit: 'hof/western' }]);
+  assert.deepEqual(western.summons, western.models);
+  assert.deepEqual(combatFxPreload([{ hero: 'vallet' }]).summons, []);
+  // Every driver that draws the holograms is handed them, whether or not it draws the effects.
+  assert.deepEqual(combatWarmSpec([{ hero: 'hof', outfit: 'hof/western' }]).customs, {
+    [AIM_SUMMON]: { models: western.summons },
+  });
+  assert.equal(combatWarmSpec([{ hero: 'vallet' }]).customs, undefined);
 });
 
 test('every light and image a hero declares is in its preload', () => {
@@ -70,7 +82,7 @@ test('every hero has a preload, and masks are baked once per pattern and roughne
 });
 
 test('only a stage that draws the effects itself is handed the whole preload', () => {
-  const seats = [{ hero: 'hof' }];
+  const seats = [{ hero: 'vallet' }];
   const plain = combatWarmSpec(seats);
   assert.equal(plain.customs, undefined);
   assert.ok(plain.lights.length > 0);

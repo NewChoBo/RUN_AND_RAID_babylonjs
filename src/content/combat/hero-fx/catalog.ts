@@ -1,5 +1,6 @@
 import { HERO_IDS, heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 import { skillKeys, type SkillId } from '#game/combat/skills/skill-rule.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 import type { ArrowColors, HeroFxProfile, HeroKitFxProfile, SkillFxProfile } from './types.ts';
 import type { CombatElement } from '#game/combat/element.ts';
 import { elementLooks } from '../element-looks.ts';
@@ -96,6 +97,19 @@ export function heroEffectModels(hero: HeroId, outfit?: string | null): readonly
   if (!models) return [];
   const skin = outfit?.split('/')[1];
   return (skin !== undefined && models[skin]) || models.default || [];
+}
+
+/**
+ * The hologram `hero` shows where `skill` will set something down, with the model for the skin
+ * its outfit names. Undefined when the skill sets nothing down or the model is missing.
+ */
+export function summonPreview(hero: HeroId, outfit: string | null | undefined, skill: Skill) {
+  const key = skillKeys[skill];
+  const style =
+    profiles[hero]?.skills?.[key]?.summonPreview ??
+    profiles[heroKit(hero)].skills?.[key]?.summonPreview;
+  const model = style && heroEffectModels(hero, outfit)[style.model];
+  return model ? { ...style, model } : undefined;
 }
 
 export function skillFx(id: SkillId | undefined) {

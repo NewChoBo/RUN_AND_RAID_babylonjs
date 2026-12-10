@@ -1,9 +1,10 @@
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
-import { heroEffectModels, heroFx } from '#content/combat/hero-fx/catalog.ts';
+import { heroEffectModels, heroFx, summonPreview } from '#content/combat/hero-fx/catalog.ts';
 import { elementLooks } from '#content/combat/element-looks.ts';
 import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { WarmSpec } from '@run-and-raid/engine-core/contract/driver.ts';
 import { lightPatterns, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import { AIM_SUMMON, type SummonPreviewWarm } from '../aim/summon-preview.ts';
 
 /** One player of a match: the hero and the outfit id it wears, such as `hof/western`. */
 export interface CombatFxSeat {
@@ -38,6 +39,8 @@ export type CombatFxPreload = {
   readonly textures: readonly string[];
   /** Models the effects place in the world. */
   readonly models: readonly string[];
+  /** Models shown as a hologram where an aimed skill will set them down. */
+  readonly summons: readonly string[];
 };
 
 const patterns: ReadonlySet<string> = new Set(lightPatterns);
@@ -84,6 +87,7 @@ export function combatFxPreload(seats: readonly CombatFxSeat[]): CombatFxPreload
   const lights = new Map<string, PreloadLight>();
   const textures = new Set<string>();
   const models = new Set<string>();
+  const summons = new Set<string>();
   const kits = new Map<HeroKit, Set<CombatAttackVisual>>();
   const seen = new Set<object>();
   collect(elementLooks, lights, textures, seen);
@@ -92,6 +96,10 @@ export function combatFxPreload(seats: readonly CombatFxSeat[]): CombatFxPreload
     // A hero's particle sheet (`sprite`) loads with the kit's attack looks, from `kits`.
     for (const profile of [heroFx(kit), heroFx(hero)]) collect(profile, lights, textures, seen);
     for (const model of heroEffectModels(hero, outfit)) models.add(model);
+    for (const skill of [0, 1, 2, 3] as const) {
+      const preview = summonPreview(hero, outfit, skill);
+      if (preview) summons.add(preview.model);
+    }
     let visuals = kits.get(kit);
     if (!visuals) kits.set(kit, (visuals = new Set()));
     for (const skill of skillSlots)
@@ -108,6 +116,7 @@ export function combatFxPreload(seats: readonly CombatFxSeat[]): CombatFxPreload
     lights: byKey(lights),
     textures: [...textures].sort(),
     models: [...models].sort(),
+    summons: [...summons].sort(),
   };
 }
 
@@ -121,12 +130,18 @@ export function preloadMasks(preload: Pick<CombatFxPreload, 'lights'>) {
 
 /**
  * What a stage makes ready before a match of these players: the masks of their lights for any
- * driver, and the whole preload for the custom draw that draws their effects, if it has one.
+ * driver, the whole preload for the custom draw that draws their effects, if it has one, and the
+ * holograms their aimed skills show (`AIM_SUMMON`), for a driver that draws them.
  */
 export function combatWarmSpec(seats: readonly CombatFxSeat[], customKey?: string): WarmSpec {
   const preload = combatFxPreload(seats);
+  const summons: SummonPreviewWarm = { models: preload.summons };
+  const customs = {
+    ...(customKey && { [customKey]: preload }),
+    ...(summons.models.length && { [AIM_SUMMON]: { ...summons } }),
+  };
   return {
-    ...(customKey && { customs: { [customKey]: preload } }),
+    ...(Object.keys(customs).length && { customs }),
     lights: preloadMasks(preload),
   };
 }

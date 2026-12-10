@@ -10,6 +10,7 @@ import { DAYLIGHT_PROBE, FIELD_LIGHTING } from '#content/terrain/field-lighting.
 import { terrainStatics } from '../terrain/terrain-statics.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 import { aimGuideDraws } from './aim/aim-guide.ts';
+import { summonPreviewDraws } from './aim/summon-preview.ts';
 import { combatEffectDraws } from './effects/combat-effect-draws.ts';
 import { combatAccentDraws } from './effects/combat-accent-draws.ts';
 import { healthBarLook, healthMeter } from './hud/health-display.ts';
@@ -172,6 +173,13 @@ export function createArenaScene(
           typeof aim.target === 'number' ? actors[aim.target]?.position : undefined,
           game.terrain.groundAt,
         ),
+        ...summonPreviewDraws({
+          aim,
+          hero: local.hero,
+          casterOnScreen: focus,
+          groundAt: game.terrain.groundAt,
+          reducedMotion,
+        }),
       );
     return { camera, nodes, draws };
   };

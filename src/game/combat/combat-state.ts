@@ -98,6 +98,8 @@ export interface LeapPath {
 }
 export interface CombatAim {
   kind: SkillKind;
+  /** The skill being aimed, so a guide can show what it sets down. */
+  skill?: Skill;
   flight?: Pick<ProjectileProfile, 'angles' | 'guide' | 'contact'>;
   /** End of the dash in the host's coordinate frame at arrival. */
   dash?: { ticks: number; aerialVolley?: boolean; end: CombatPoint | null };

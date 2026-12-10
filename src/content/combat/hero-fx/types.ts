@@ -694,7 +694,24 @@ export type HeroAttachmentStyle =
       readonly radius: number;
     };
 
+/**
+ * A see-through copy of what a skill sets down, shown where it would stand while the skill is
+ * aimed. The model is one of the hero's `effectModels` for the outfit it wears.
+ */
+export interface SummonPreviewStyle {
+  /** The index of the model in the hero's `effectModels` for its skin. */
+  readonly model: number;
+  /** The glow while the point can take it. */
+  readonly color: string;
+  /** The glow where it cannot be set down. The aim guide's warning red when absent. */
+  readonly blockedColor?: string;
+  /** How much of the body shows through its rim, from 0 to 1. */
+  readonly opacity: number;
+}
+
 export interface SkillFxProfile {
+  /** The see-through model this skill shows where it will be set down while it is aimed. */
+  readonly summonPreview?: SummonPreviewStyle;
   /** A light at the muzzle that grows while the shot charges and flashes on release. */
   readonly chargeFlash?: { readonly color: string };
   /** How renderers that draw effects from shared primitives show the shot of this skill. */

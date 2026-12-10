@@ -210,6 +210,7 @@ export function resolveSkill(
   const preview: CombatAim = {
     aerialPath,
     kind: skillAimKind(rule),
+    skill,
     status,
     origin,
     point,
