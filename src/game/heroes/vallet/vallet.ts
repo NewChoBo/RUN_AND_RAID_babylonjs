@@ -8,9 +8,12 @@ import { shot } from '../archive-skills.ts';
 import type { DashPathAttack, HomingAttack } from '../../combat/attack-rule.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
+import { confuse } from '../../combat/crowd-control.ts';
 
 // Damage follows the GM skill table (guide 22713). PD and MD are the equipment bonuses.
 const escapeDurationSeconds = 2;
+/** The guide gives one second. Footage shows the mark over a struck enemy for as long. */
+const escapeConfusionSeconds = 1;
 const scattershot = {
   reach: 6,
   recoilMetres: 2,
@@ -169,7 +172,10 @@ export const vallet = defineHero('vallet', {
         kind: 'area',
         on: 'land',
         area: { kind: 'circle', radius: 2 },
-        hit: officialAmount([140, 160, 180, 200], 0, 1.5),
+        hit: {
+          ...officialAmount([140, 160, 180, 200], 0, 1.5),
+          control: [confuse(escapeConfusionSeconds * authoredCombatHz)],
+        },
       },
       apply(c, cast, state) {
         if (state.view.escapeTicks) {

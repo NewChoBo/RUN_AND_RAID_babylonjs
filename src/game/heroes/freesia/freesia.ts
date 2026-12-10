@@ -10,13 +10,21 @@ import {
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import type { DamageTarget } from '../../combat/combat-state.ts';
 import type { SkillCast } from '../../combat/skills/skill-rule.ts';
-import { blind, stackingSlow } from '../../combat/crowd-control.ts';
+import { blind, confuse, stackingSlow } from '../../combat/crowd-control.ts';
 import { defenseBreak } from '../../combat/stat-effects.ts';
 import { bolt } from '../../combat/skills/skill-effects.ts';
 import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
 const hideAndSeekSeconds = 2;
+/**
+ * The decoy's burst confuses (guide 36547, notice 37323). Neither gives a duration and no footage
+ * shows the burst landing, so this is an estimate taken from the one other confusion in the game.
+ */
+const decoyBurst = {
+  ...officialAmount([110, 155, 200, 245], 0, 0.7),
+  control: [confuse(1 * authoredCombatHz)],
+};
 const pollen = {
   radius: 3,
   range: 15,
@@ -129,8 +137,7 @@ class Freesia implements HeroEvents {
     if (decoy && c.tick() >= decoy.until) {
       const point = c.groundPointAfter(decoy, decoy.until - decoy.tick);
       c.recordAreaImpact(decoy.skill, point, decoy.radius);
-      for (const id of c.damageTargets(point, decoy.radius))
-        c.strike(id, officialAmount([110, 155, 200, 245], 0, 0.7), decoy.skill);
+      for (const id of c.damageTargets(point, decoy.radius)) c.strike(id, decoyBurst, decoy.skill);
       this.view.decoy = undefined;
     }
     this.view.plantedTraps = this.view.plantedTraps.filter((trap) => {

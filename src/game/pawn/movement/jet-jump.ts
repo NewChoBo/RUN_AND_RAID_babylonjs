@@ -2,7 +2,7 @@ import { actionLocked, type CrowdControlState } from '../../combat/crowd-control
 import type { createPawnAirMovement, PawnAirState, PawnJumpBehavior } from './air-movement.ts';
 
 export interface PawnJetState
-  extends PawnAirState, Pick<CrowdControlState, 'stunned' | 'staggered'> {
+  extends PawnAirState, Pick<CrowdControlState, 'stunned' | 'confused' | 'staggered'> {
   jetFuel?: number;
 }
 

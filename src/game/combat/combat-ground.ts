@@ -1,6 +1,7 @@
 import { aerialTravelFraction } from '../pawn/aerial-dash.ts';
 import { authoredCombatHz } from '../session/tick-time.ts';
 import type { CombatantView, CombatDash, CombatPoint } from './combat-state.ts';
+import { controlHeld } from './crowd-control.ts';
 import type { TerrainHazard } from '../terrain/terrain.ts';
 
 /** How a dash covers its distance. */
@@ -91,7 +92,7 @@ export const BASIC_HALF_ANGLE = Math.PI / 4;
 export function travelLocked(r: CombatantView) {
   return !!(
     r.trainingDummy ||
-    r.stunned ||
+    controlHeld(r) ||
     r.launchDuration ||
     (r.staggered && !r.leap) ||
     r.heroView.rootedTicks

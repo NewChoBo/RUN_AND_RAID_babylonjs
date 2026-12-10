@@ -29,7 +29,15 @@ import { createFlightLights } from './flight-lights.ts';
 type Point = [number, number, number];
 export type GlyphStroke = readonly (readonly [number, number])[];
 export const statusGlyphs = {
-  // A crossed speech bubble, an anger mark, a closed eye and an ice crystal.
+  // A crossed speech bubble, a dizzy swirl, an anger mark, a closed eye and an ice crystal.
+  [CombatEffectKind.Confuse]: [
+    // The original marks confusion with a white swirl over the head.
+    Array.from({ length: 27 }, (_, i) => {
+      const angle = (i * Math.PI) / 6;
+      const radius = 0.03 + 0.0075 * i;
+      return [radius * Math.cos(angle), radius * Math.sin(angle)] as const;
+    }),
+  ],
   [CombatEffectKind.Silence]: [
     [
       [-0.2, 0.13],
@@ -114,6 +122,7 @@ const colors = {
   [CombatEffectKind.Slow]: '#7fdfff',
   [CombatEffectKind.Haste]: '#97ffac',
   [CombatEffectKind.Silence]: '#e3a5ff',
+  [CombatEffectKind.Confuse]: '#fff4fb',
   [CombatEffectKind.Taunt]: '#ff8364',
   [CombatEffectKind.Blind]: '#cfbeff',
   [CombatEffectKind.Frostbite]: '#bcf4ff',
@@ -127,6 +136,7 @@ const statusStyles = [
   [CombatEffectKind.KnockUp, '#ffe3a3', 'knockedUp'],
   [CombatEffectKind.Stagger, '#ff9b57', 'stagger'],
   [CombatEffectKind.Silence, '#d585ff', 'silence'],
+  [CombatEffectKind.Confuse, '#ff9fcb', 'confused'],
   [CombatEffectKind.Taunt, '#ff775a', 'taunted'],
   [CombatEffectKind.Blind, '#ab9af5', 'blind'],
   [CombatEffectKind.Frostbite, '#94f4ff', 'frostbite'],
@@ -355,6 +365,7 @@ export function createStatusEffects(scene: Scene) {
       } else pool.ground?.hide();
       const glyphCount =
         Number(!!active.silence) +
+        Number(!!active.confuse) +
         Number(!!active.taunt) +
         Number(!!active.blind) +
         Number(!!active.frostbite);
@@ -388,6 +399,8 @@ export function createStatusEffects(scene: Scene) {
         } else {
           const offset = active.stun ? 1.12 : 0.32;
           mesh.position.set(point.x + glyphX, aboveBar + offset, point.z);
+          // The swirl turns about once a second, so it reads as dizziness and not as a still icon.
+          if (kind === CombatEffectKind.Confuse) mesh.rotation.z = (-frame * Math.PI) / 15;
           glyphX += 0.54;
         }
       }

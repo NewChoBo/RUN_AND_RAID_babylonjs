@@ -183,7 +183,7 @@ export function createFieldHud(
       castBar.update(castGauge(view, practice.playerSlot));
       const player = view.combatants[practice.playerSlot];
       if (attackButton && player) {
-        const unavailable = !!(player.respawn || player.basic || player.stunned);
+        const unavailable = !!(player.respawn || player.basic || player.stunned || player.confused);
         if (attackButton.disabled !== unavailable) attackButton.disabled = unavailable;
       }
       if (player) updateStatus(view, player);

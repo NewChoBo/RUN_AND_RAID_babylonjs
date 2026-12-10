@@ -18,6 +18,7 @@ const effects = [
   [CombatEffectKind.Counter, 'ice', '#8ed6ea'],
   [CombatEffectKind.Lifesteal, 'heal', '#86cf9d'],
   [CombatEffectKind.Poison, 'poison', '#aada55'],
+  [CombatEffectKind.Confuse, 'magic', '#e79cc4'],
 ] as const satisfies readonly (readonly [
   effect: CombatEffectKind,
   hit: CombatAttackVisual,
@@ -79,6 +80,8 @@ export function trainingEffectLabel(effect: TrainingEffect) {
       return t('combat', 'stun');
     case CombatEffectKind.Silence:
       return t('combat', 'silence');
+    case CombatEffectKind.Confuse:
+      return t('combat', 'confused');
     case CombatEffectKind.Slow:
       return t('combat', 'slow', { percent: trainingEffectTiming.slowPercent });
     case CombatEffectKind.Taunt:

@@ -111,6 +111,7 @@ function sampleRunner(
     stunned: effect === CombatEffectKind.Stun ? activeTicks : 0,
     staggered: 0,
     silenced: effect === CombatEffectKind.Silence ? activeTicks : 0,
+    confused: effect === CombatEffectKind.Confuse ? activeTicks : 0,
     slows:
       effect === CombatEffectKind.Slow && activeTicks
         ? [{ percent: slowPercent, ticks: activeTicks, delay: 0 }]

@@ -13,7 +13,12 @@ export interface CrowdControlState {
   slows: ActiveSlow[];
   silenced: number;
   stunned: number;
-  /** A stun or knockout invalidates any aim that started before the hit. */
+  /**
+   * Ticks of confusion left. It holds the body as a stun does until the original's behaviour is
+   * known; `controlHeld` and `actionLocked` are where the two would part.
+   */
+  confused: number;
+  /** A stun, confusion or knockout invalidates any aim that started before the hit. */
   castInterruptions: number;
   staggered: number;
   staggerGuard: number;
@@ -44,6 +49,7 @@ export type CrowdControlEffect =
     })
   | TimedControl<typeof Effect.Blind>
   | TimedControl<typeof Effect.Silence>
+  | TimedControl<typeof Effect.Confuse>
   | TimedControl<typeof Effect.Stagger>
   | TimedControl<typeof Effect.Stun>
   | (TimedControl<typeof Effect.Taunt> & { readonly damageToSourcePercent?: number });
@@ -85,6 +91,12 @@ export const silence = (ticks: Ranked): CrowdControlEffect => ({
   ticks: atRank(ticks, 1),
   ...ranked(ticks),
 });
+/** The body neither moves, attacks nor casts, and a cast in progress is interrupted. */
+export const confuse = (ticks: Ranked): CrowdControlEffect => ({
+  kind: Effect.Confuse,
+  ticks: atRank(ticks, 1),
+  ...ranked(ticks),
+});
 export const stagger = (ticks: number): CrowdControlEffect => ({
   kind: Effect.Stagger,
   ticks,
@@ -114,10 +126,14 @@ export function controlAtRank(effects: readonly CrowdControlEffect[], rank: numb
   });
 }
 
+/** Whether a stun or a confusion holds the body where it is. */
+export function controlHeld(combatant: Pick<CrowdControlState, 'stunned' | 'confused'>) {
+  return !!(combatant.stunned || combatant.confused);
+}
 export function actionLocked(
-  combatant: Pick<CrowdControlState, 'staggered' | 'stunned' | 'launchDuration'>,
+  combatant: Pick<CrowdControlState, 'staggered' | 'stunned' | 'confused' | 'launchDuration'>,
 ) {
-  return !!(combatant.staggered || combatant.stunned || combatant.launchDuration);
+  return !!(combatant.staggered || controlHeld(combatant) || combatant.launchDuration);
 }
 export function activeSlow(combatant: Pick<CrowdControlState, 'slows'>): ActiveSlow | undefined {
   let strongest: ActiveSlow | undefined;
@@ -144,15 +160,18 @@ export function advanceSilenceAndSlows(victim: Pick<CrowdControlState, 'silenced
     else if (--slow.ticks === 0) victim.slows.splice(i, 1);
   }
 }
-export function advanceStunAndStagger(victim: Pick<CrowdControlState, 'stunned' | 'staggered'>) {
+export function advanceStunAndStagger(
+  victim: Pick<CrowdControlState, 'stunned' | 'confused' | 'staggered'>,
+) {
   if (victim.stunned) victim.stunned--;
+  if (victim.confused) victim.confused--;
   if (victim.staggered) victim.staggered--;
 }
 
 export function clearCrowdControl(victim: CrowdControlState) {
   victim.silenced = 0;
   victim.slows.length = 0;
-  victim.stunned = victim.launchDuration = 0;
+  victim.stunned = victim.confused = victim.launchDuration = 0;
   victim.staggered = victim.staggerGuard = 0;
   victim.blindUntil = 0;
   victim.taunt = null;
@@ -185,6 +204,10 @@ export function applyCrowdControl(
       }
       case Effect.Silence:
         victim.silenced = Math.max(victim.silenced, effect.ticks);
+        break;
+      case Effect.Confuse:
+        victim.confused = Math.max(victim.confused, effect.ticks);
+        if (effect.ticks > 0) victim.castInterruptions++;
         break;
       case Effect.Blind:
         victim.blindUntil = Math.max(victim.blindUntil, tick + effect.ticks);

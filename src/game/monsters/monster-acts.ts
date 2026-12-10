@@ -242,7 +242,7 @@ export class MonsterActs {
       this.#states.set(slot, state);
     }
     // A stun or a launch breaks an act that has not landed yet.
-    if (state.phase && (self.stunned || self.launchDuration)) {
+    if (state.phase && (self.stunned || self.confused || self.launchDuration)) {
       if (state.phase === 'windup') this.#cancel(state);
       state.phase = null;
       state.readyAt = tick + this.#ticks(interruptedSeconds);

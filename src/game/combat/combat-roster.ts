@@ -73,6 +73,7 @@ function makeCombatant(
       return activeSlow(this)?.ticks ?? 0;
     },
     stunned: 0,
+    confused: 0,
     castInterruptions: 0,
     launchDuration: 0,
     staggered: 0,

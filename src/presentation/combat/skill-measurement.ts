@@ -68,6 +68,7 @@ export interface MeasuredSkillEffects {
   };
   readonly stunSeconds?: number;
   readonly silenceSeconds?: number;
+  readonly confuseSeconds?: number;
   readonly blindSeconds?: number;
   readonly tauntSeconds?: number;
   readonly knockUpSeconds?: number;
@@ -457,7 +458,7 @@ function runSkillPass(
     dummy.hp = DUMMY_HP;
     dummy.slows.length = 0;
     dummy.stunned = 0;
-    dummy.silenced = 0;
+    dummy.silenced = dummy.confused = 0;
     dummy.statEffects.length = 0;
     caster.cooldowns[slot] = 0;
   }
@@ -501,6 +502,7 @@ function runSkillPass(
   let healAlly = 0;
   let maxStunTicks = 0;
   let maxSilenceTicks = 0;
+  let maxConfuseTicks = 0;
   let maxBlindTicks = 0;
   let maxTauntTicks = 0;
   let maxKnockUpTicks = 0;
@@ -675,6 +677,7 @@ function runSkillPass(
       // Observe crowd control & stat effects on the enemy dummy.
       if (dummy.stunned > maxStunTicks) maxStunTicks = dummy.stunned;
       if (dummy.silenced > maxSilenceTicks) maxSilenceTicks = dummy.silenced;
+      if (dummy.confused > maxConfuseTicks) maxConfuseTicks = dummy.confused;
       if (dummy.blindUntil > sandbox.tick)
         maxBlindTicks = Math.max(maxBlindTicks, dummy.blindUntil - sandbox.tick);
       if (dummy.taunt && dummy.taunt.until > sandbox.tick)
@@ -811,6 +814,7 @@ function runSkillPass(
     }),
     ...(maxStunTicks > 0 && { stunSeconds: maxStunTicks / SANDBOX_TICK_RATE }),
     ...(maxSilenceTicks > 0 && { silenceSeconds: maxSilenceTicks / SANDBOX_TICK_RATE }),
+    ...(maxConfuseTicks > 0 && { confuseSeconds: maxConfuseTicks / SANDBOX_TICK_RATE }),
     ...(maxBlindTicks > 0 && { blindSeconds: maxBlindTicks / SANDBOX_TICK_RATE }),
     ...(maxTauntTicks > 0 && { tauntSeconds: maxTauntTicks / SANDBOX_TICK_RATE }),
     ...(maxKnockUpTicks > 0 && { knockUpSeconds: maxKnockUpTicks / SANDBOX_TICK_RATE }),

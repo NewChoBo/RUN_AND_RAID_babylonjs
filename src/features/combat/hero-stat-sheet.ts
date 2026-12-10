@@ -134,6 +134,11 @@ function renderSkillEffects(
       t('heroStats', 'silenceEffect', { seconds: fmt2.format(effects.silenceSeconds) }),
       'control',
     );
+  if (effects.confuseSeconds)
+    addChip(
+      t('heroStats', 'confuseEffect', { seconds: fmt2.format(effects.confuseSeconds) }),
+      'control',
+    );
   if (effects.blindSeconds)
     addChip(
       t('heroStats', 'blindEffect', { seconds: fmt2.format(effects.blindSeconds) }),

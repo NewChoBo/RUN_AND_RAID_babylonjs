@@ -14,6 +14,7 @@ export type CombatStatusLabel =
   | 'abyssField'
   | 'armorBroken'
   | 'blind'
+  | 'confused'
   | 'burning'
   | 'concealed'
   | 'controlImmune'
@@ -85,6 +86,7 @@ export function combatStatusEntries(
   show('debuff', s.knockUp, 'knockedUp', s.knockUp);
   if (s.slow) show('debuff', true, 'slow', s.slow.ticks, { percent: s.slow.percent });
   show('debuff', s.silence, 'silence', s.silence);
+  show('debuff', s.confuse, 'confused', s.confuse);
   show('debuff', s.taunt, 'taunted', s.taunt);
   show('debuff', s.blind, 'blind', s.blind);
   show('debuff', s.frostbite, 'frostbite', s.frostbite);

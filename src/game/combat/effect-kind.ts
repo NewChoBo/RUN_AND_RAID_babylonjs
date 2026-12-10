@@ -3,6 +3,7 @@ export const CombatEffectKind = {
   Stun: 'stun',
   Stagger: 'stagger',
   Silence: 'silence',
+  Confuse: 'confuse',
   Slow: 'slow',
   Taunt: 'taunt',
   Blind: 'blind',

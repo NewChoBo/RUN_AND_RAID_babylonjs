@@ -200,6 +200,7 @@ export const conditionLabels: Readonly<Record<string, string>> = {
   slow: '감속',
   haste: '가속',
   silence: '침묵',
+  confuse: '혼란',
   taunt: '도발',
   blind: '실명',
   frostbite: '동상',

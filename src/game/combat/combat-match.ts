@@ -18,7 +18,12 @@ import {
   projectileReleaseTicks,
   skillRecoveryTicks,
 } from '#content/combat/attack-timing.ts';
-import { actionLocked, advanceSilenceAndSlows, advanceStunAndStagger } from './crowd-control.ts';
+import {
+  actionLocked,
+  advanceSilenceAndSlows,
+  advanceStunAndStagger,
+  controlHeld,
+} from './crowd-control.ts';
 import { pruneStatEffects, statEffectTotals } from './stat-effects.ts';
 import { advanceAir, startJump } from './movement/air-movement.ts';
 import { PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
@@ -964,7 +969,7 @@ export class CombatMatch {
       track,
     );
   }
-  #interruptStunnedCast(r: Combatant) {
+  #interruptHeldCast(r: Combatant) {
     const cast = this.#heroes[r.slot]!.events.interruptCast?.(this.#contexts[r.slot]!);
     const travel = (r.dash ?? r.leap)?.skill;
     for (const skill of [cast, travel])
@@ -1450,7 +1455,7 @@ export class CombatMatch {
         continue;
       }
       if (actionLocked(r)) {
-        interruptTravel(r, !!r.stunned);
+        interruptTravel(r, controlHeld(r));
         this.#timeline.cancelRelease(r.slot, this.tick);
       }
       if (r.spinTicks && this.#contexts[r.slot]!.controlImmune()) r.slows.length = 0;
@@ -1654,8 +1659,8 @@ export class CombatMatch {
     for (const r of this.#combatants) {
       if (r.respawn || actionLocked(r)) this.#timeline.cancelRelease(r.slot, this.tick);
       // The first rendered pose after a hit already belongs to the interrupted motion.
-      if (r.stunned) this.#interruptStunnedCast(r);
-      if (actionLocked(r)) interruptTravel(r, !!r.stunned);
+      if (controlHeld(r)) this.#interruptHeldCast(r);
+      if (actionLocked(r)) interruptTravel(r, controlHeld(r));
       // A remembered target belongs to this life, even if the same slot later respawns.
       if (
         r.respawn ||

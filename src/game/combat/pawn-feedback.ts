@@ -11,6 +11,7 @@ export interface PawnConditions {
   readonly [CombatEffectKind.Slow]: Readonly<ActiveSlow> | undefined;
   readonly [CombatEffectKind.Haste]: number;
   readonly [CombatEffectKind.Silence]: number;
+  readonly [CombatEffectKind.Confuse]: number;
   readonly [CombatEffectKind.Taunt]: number;
   readonly [CombatEffectKind.Blind]: number;
   readonly [CombatEffectKind.Frostbite]: number;
@@ -43,6 +44,7 @@ export function pawnConditions(
     slow: activeSlow(combatant),
     haste: combatant.hasteTicks,
     silence: combatant.silenced,
+    confuse: combatant.confused,
     taunt: Math.max(0, (combatant.taunt?.until ?? 0) - tick),
     blind: Math.max(0, combatant.blindUntil - tick),
     frostbite,
