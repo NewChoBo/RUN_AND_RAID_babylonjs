@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-10T20:40+09:00',
+    tag: 'arena',
+    title: '마차 체력 40000',
+    body: '마차 체력을 12000에서 40000으로 올렸습니다. 12000에서는 한 경기가 1분 남짓 만에 끝나서, 피해 공식을 원작 가이드에 맞추기 전처럼 4분 가까이 이어지도록 맞췄습니다. 원작 영상에서 추정한 체력은 여전히 12000 안팎입니다.',
+  },
+  {
     updatedAt: '2026-12-10T18:00+09:00',
     tag: 'lobby',
     title: '12월 6일~10일 패치노트 · 밸런스, 체력 재생과 실험실',

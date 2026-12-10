@@ -109,7 +109,8 @@ test('each loadout contests wagon damage per active runner when the same teams s
       }
     }
     const rates = totals.map(({ damage, activeTicks }) => damage / activeTicks);
-    // At 12,000 wagon HP, the measured minima are 52.45% for Swift and 40.48% for Rend.
+    // At 12,000 wagon HP (rules 109), the measured minima were 52.45% for Swift and 40.48% for Rend.
+    // The sweep still passes at 40,000.
     // Allow about 2.5 percentage points of headroom in each group.
     const floor = PRACTICE_HERO_IDS.includes(hero) ? 0.38 : 0.5;
     assert.ok(Math.min(...rates) >= Math.max(...rates) * floor, hero + ' ' + rates);

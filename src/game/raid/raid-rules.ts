@@ -43,7 +43,12 @@ export const RAID_RUN_LIMIT_X =
 export const ROUND_MINUTES = 5;
 export const raidRoundTicks = (tickRate: number) => ROUND_MINUTES * 60 * tickRate;
 export const ROUND_TICKS = raidRoundTicks(RAID_HZ);
-export const WAGON_HP = 12_000;
+/**
+ * Footage puts the original's wagon near 12,000 (docs/architecture/DAMAGE.md), but at that much a
+ * match against this port's damage ends in about a minute. The wagon keeps the break time it had
+ * before the official skill formulas instead: bot matches break it in about 3.8 minutes.
+ */
+export const WAGON_HP = 40_000;
 export const RAID_LOCOMOTION = {
   roadMetresPerSecond: 6,
   runMetresPerSecond: 2.8,
