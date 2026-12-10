@@ -10,7 +10,7 @@
   "env": {
     "builtin": true
   },
-  "ignorePatterns": ["dist/", "asset-sources/", ".asset-work/", "public/"],
+  "ignorePatterns": ["dist/", "asset-sources/", ".asset-work/", "public/", ".claude/"],
   "rules": {
     "array-callback-return": "error",
     "default-case-last": "error",

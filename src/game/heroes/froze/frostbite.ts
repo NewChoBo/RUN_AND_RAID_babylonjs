@@ -1,5 +1,5 @@
 import { skillRank } from '../../combat/skill-amount.ts';
-import type { CombatAttackEffect } from '#content/combat/attack-effects.ts';
+import { DamageType } from '../../combat/damage/damage.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
 import { frozeTuning } from './tuning.ts';
@@ -30,14 +30,13 @@ export class Frostbite implements HeroEvents {
   onTimersAdvanced() {
     this.rechargeBy(1);
   }
-  onIncomingHit(c: HeroCombat, hit: Hit, damageType: CombatAttackEffect['damage'] | undefined) {
+  onIncomingHit(c: HeroCombat, hit: Hit, damageType: DamageType) {
     if (
       this.view.guardUntil <= c.tick() ||
       hit.rule?.piercesShield ||
       // Only magic: an enemy's magic skill or the boss's lightning, not a slam from the field.
-      (hit.environmental
-        ? hit.school !== 'magic'
-        : hit.skill === undefined || damageType !== 'magic')
+      damageType !== DamageType.magic ||
+      (!hit.environmental && hit.skill === undefined)
     )
       return false;
     this.view.guardUntil = 0;

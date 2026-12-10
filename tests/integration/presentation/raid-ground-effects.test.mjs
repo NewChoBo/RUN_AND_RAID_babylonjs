@@ -901,7 +901,7 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
       contacts.push(hit);
       draw(match, 0);
       const bursts = scene.meshes.filter((m) => m.name === 'skill contact burst' && m.isEnabled());
-      if (hit.school === 'magic') {
+      if (hit.damageType === 'magic') {
         assert.ok(bursts.some((m) => m.material.emissiveColor.toHexString() === '#CF5242'));
       } else assert.equal(bursts.length, 0);
     }
@@ -912,7 +912,7 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
   ]) {
     const contacts = byVictim.get(slot);
     assert.deepEqual(
-      contacts.map(({ school, beforeDefense }) => [school, beforeDefense]),
+      contacts.map(({ damageType, beforeDefense }) => [damageType, beforeDefense]),
       [
         ['physical', expected],
         ['magic', 40],

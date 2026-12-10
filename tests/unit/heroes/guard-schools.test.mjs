@@ -8,8 +8,8 @@ import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 const heroes = ['rildin', 'froze', 'abyss', 'longshot'];
 await loadHeroes(heroes);
 
-/** Each guard faces one hit from the field of the given school; the zone never closes on it. */
-function strike(hero, school) {
+/** Each guard faces one hit from the field of the given damageType; the zone never closes on it. */
+function strike(hero, damageType) {
   const entrants = heroes.map((h, x) => ({ hero: h, facing: 0, spawn: { x: 4 * x, z: 0 } }));
   const game = new BattleRoyale(freeForAll(entrants), courtyard, {
     center: { x: 0, z: 0 },
@@ -23,7 +23,7 @@ function strike(hero, school) {
   const body = game.match.combatants[slot];
   body.heroView.guardUntil = game.match.tick + 10;
   const hp = body.hp;
-  game.match.strikeFromArena(slot, 50, 0, school);
+  game.match.strikeFromArena(slot, 50, 0, damageType);
   game.step([]);
   return { blocked: body.hp === hp, guardUntil: body.heroView.guardUntil };
 }
@@ -38,8 +38,8 @@ test("Froze's ice shield takes magic lightning but not a physical slam", () => {
   assert.equal(strike('froze', 'physical').blocked, false);
 });
 
-test('a phased Abyss takes no hit from the field of either school', () => {
-  for (const school of ['physical', 'magic']) {
+test('a phased Abyss takes no hit from the field of either damageType', () => {
+  for (const damageType of ['physical', 'magic']) {
     const entrants = heroes.map((h, x) => ({ hero: h, facing: 0, spawn: { x: 4 * x, z: 0 } }));
     const game = new BattleRoyale(freeForAll(entrants), courtyard, {
       center: { x: 0, z: 0 },
@@ -53,7 +53,7 @@ test('a phased Abyss takes no hit from the field of either school', () => {
     assert.ok(game.match.cast(2, 2));
     game.step([]);
     const hp = abyss.hp;
-    game.match.strikeFromArena(2, 50, 1, school);
+    game.match.strikeFromArena(2, 50, 1, damageType);
     game.step([]);
     assert.equal(abyss.hp, hp);
     assert.equal(abyss.stunned, 0);

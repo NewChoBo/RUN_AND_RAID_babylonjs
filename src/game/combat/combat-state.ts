@@ -1,7 +1,7 @@
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
-import type { DamageSchool } from './damage/damage.ts';
+import type { DamageType } from './damage/damage.ts';
 import type { CombatLoadout, CombatModifiers } from './combat-loadout.ts';
 import type { Affliction } from './affliction.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
@@ -72,7 +72,7 @@ export interface HealthChange extends Readonly<CombatPoint> {
   readonly visual: CombatAttackVisual;
   readonly skill?: Skill | 'basic';
   /** Which defense applies to the contact. Wagon and boss hits bypass combatant defenses. */
-  readonly school?: DamageSchool;
+  readonly damageType?: DamageType;
   readonly beforeDefense?: number;
   readonly afterDefense?: number;
   readonly absorbed?: number;

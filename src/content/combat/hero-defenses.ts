@@ -2,7 +2,7 @@ import { heroKit, type HeroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import {
   damageAfterDefense,
   defensePercentWithBonus,
-  type DamageSchool,
+  DamageType,
   type DefenderStats,
   type DefenseModifiers,
 } from '#game/combat/damage/damage.ts';
@@ -46,19 +46,22 @@ export function heroDefenseGrades(hero: HeroId) {
   return { physical, magic, published: !unpublishedDefenseKits.has(kit) };
 }
 
-export function damageSchool(type: CombatAttackEffect['damage']): DamageSchool {
+export function damageTypeOf(type: CombatAttackEffect['damage']): DamageType {
   // Unclassified hits use armor regardless of their visual effect.
-  return type === 'magic' ? 'magic' : 'physical';
+  return type === 'magic' ? DamageType.magic : DamageType.physical;
 }
 
-const flatDefense = (school: DamageSchool, modifiers?: DefenseModifiers) =>
-  (school === 'physical' ? modifiers?.armor : modifiers?.magicResistance) ?? 0;
-const defenseRaise = (school: DamageSchool, modifiers?: DefenderStats) =>
-  (school === 'physical' ? modifiers?.armorPercent : modifiers?.magicResistancePercent) ?? 0;
+const flatDefense = (damageType: DamageType, modifiers?: DefenseModifiers) =>
+  (damageType === DamageType.physical ? modifiers?.armor : modifiers?.magicResistance) ?? 0;
+const defenseRaise = (damageType: DamageType, modifiers?: DefenderStats) =>
+  (damageType === DamageType.physical
+    ? modifiers?.armorPercent
+    : modifiers?.magicResistancePercent) ?? 0;
 
-export function heroDefensePercent(hero: HeroId, type: DamageSchool, modifiers?: DefenderStats) {
+export function heroDefensePercent(hero: HeroId, type: DamageType, modifiers?: DefenderStats) {
   const [armor, resistance] = grades[heroKit(hero)];
-  const percent = type === 'magic' ? magicGradeReduction[resistance] : defenseGradeReduction[armor];
+  const percent =
+    type === DamageType.magic ? magicGradeReduction[resistance] : defenseGradeReduction[armor];
   return defensePercentWithBonus(
     percent,
     flatDefense(type, modifiers),
@@ -73,10 +76,10 @@ export function championDamage(
   defender?: DefenderStats,
   attacker?: DefenseModifiers,
 ) {
-  const school = damageSchool(type);
-  const percent = heroDefensePercent(hero, school);
-  const bonus = flatDefense(school, defender);
-  const magic = school === 'magic';
+  const damageType = damageTypeOf(type);
+  const percent = heroDefensePercent(hero, damageType);
+  const bonus = flatDefense(damageType, defender);
+  const magic = damageType === DamageType.magic;
   const penetration =
     (magic ? attacker?.magicPenetrationPercent : attacker?.armorPenetrationPercent) ?? 0;
   const flatPenetration = (magic ? attacker?.magicPenetration : attacker?.armorPenetration) ?? 0;
@@ -86,6 +89,6 @@ export function championDamage(
     bonus,
     penetration,
     flatPenetration,
-    defenseRaise(school, defender),
+    defenseRaise(damageType, defender),
   );
 }

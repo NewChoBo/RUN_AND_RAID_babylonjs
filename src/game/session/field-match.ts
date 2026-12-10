@@ -2,7 +2,7 @@ import { CombatMatch } from '../combat/combat-match.ts';
 import type { CombatLoadout, CombatModifiers } from '../combat/combat-loadout.ts';
 import type { CombatPoint, Team } from '../combat/combat-state.ts';
 import { stun } from '../combat/crowd-control.ts';
-import type { DamageSchool } from '../combat/damage/damage.ts';
+import { DamageType } from '../combat/damage/damage.ts';
 
 /** Ticks a fallen body stays down: longer than any field. Only its mode brings it back. */
 export const FIELD_DORMANT_TICKS = 1e9;
@@ -26,13 +26,13 @@ export class FieldMatch extends CombatMatch {
     slot: number,
     amount: number,
     stunSeconds = 0,
-    school: DamageSchool = 'physical',
+    damageType: DamageType = DamageType.physical,
   ) {
     this.enqueueHit({
       from: null,
-      // Guards answer it by its school: a counter takes a physical slam, an ice shield lightning.
+      // Guards answer it by its damageType: a counter takes a physical slam, an ice shield lightning.
       environmental: true,
-      school,
+      damageType,
       target: slot,
       amount,
       // Crowd control is authored at 30 Hz and converted to the match's rate.

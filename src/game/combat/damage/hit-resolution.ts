@@ -3,8 +3,8 @@ import { afflict, lingeringHit } from '../affliction.ts';
 import { grownPower } from '../combat-loadout.ts';
 import { rageGain } from '#content/combat/hero-rage.ts';
 import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
-import { championDamage, damageSchool } from '#content/combat/hero-defenses.ts';
-import { applyDamage, damageAfterDefense, scaledDamage, type DamageSchool } from './damage.ts';
+import { championDamage, damageTypeOf } from '#content/combat/hero-defenses.ts';
+import { applyDamage, damageAfterDefense, DamageType, scaledDamage } from './damage.ts';
 import { EliminationLog } from './elimination-log.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.ts';
@@ -69,7 +69,7 @@ export interface CombatHitRules {
   };
   readonly objective?: {
     beginHits(combatants: readonly Combatant[]): void;
-    strike(attacker: Combatant, amount: number, school: DamageSchool): number;
+    strike(attacker: Combatant, amount: number, damageType: DamageType): number;
     contact(attacker: CombatPoint, tick: number): CombatPoint;
   };
 }
@@ -128,7 +128,7 @@ export class CombatHitResolution {
     visual: CombatAttackVisual,
     details: Pick<
       HealthChange,
-      'displayTick' | 'absorbed' | 'school' | 'beforeDefense' | 'afterDefense' | 'skill'
+      'displayTick' | 'absorbed' | 'damageType' | 'beforeDefense' | 'afterDefense' | 'skill'
     > = {},
   ) {
     if (!amount && !details.absorbed) return;
@@ -237,7 +237,7 @@ export class CombatHitResolution {
                     shieldMode: attacker.heroView.shieldMode,
                     stage: hit.rule?.effectStage,
                   });
-            const magic = damageSchool(effect.damage) === 'magic';
+            const magic = damageTypeOf(effect.damage) === DamageType.magic;
             const stats = modifiers[attacker.slot]!;
             amount = damageAfterDefense(
               hit.amount,
@@ -281,7 +281,9 @@ export class CombatHitResolution {
         const blocked = this.events(victim.slot).onIncomingHit?.(
           this.contexts[victim.slot]!,
           hit,
-          effect?.damage,
+          hit.environmental
+            ? (hit.damageType ?? DamageType.physical)
+            : damageTypeOf(effect?.damage ?? 'unconfirmed'),
         );
         if (blocked) {
           if (blocked !== true) chargeRageFromDamage(victim, hit.amount * blocked.rageMultiplier);
@@ -319,7 +321,7 @@ export class CombatHitResolution {
           const damage = this.#rules.objective.strike(
             attacker,
             amount,
-            damageSchool(effect?.damage ?? 'unconfirmed'),
+            damageTypeOf(effect?.damage ?? 'unconfirmed'),
           );
           this.#record(tick, hit, -damage, visual);
           if (hit.designated && damage > 0) attacker.lastStrike = hit.target;
@@ -327,15 +329,15 @@ export class CombatHitResolution {
         continue;
       }
       if (!victim) continue;
-      const school =
+      const damageType =
         attacker && attacker.team !== victim.team && effect
-          ? damageSchool(effect.damage)
+          ? damageTypeOf(effect.damage)
           : undefined;
       const resisted =
-        school && attacker
+        damageType && attacker
           ? championDamage(
               victim.hero,
-              school,
+              damageType,
               base,
               modifiers[victim.slot],
               modifiers[attacker.slot],
@@ -359,7 +361,7 @@ export class CombatHitResolution {
       if (victim.trainingDummy && victim.hp <= 0) victim.hp = this.contexts[victim.slot]!.stats.hp;
       this.#record(tick, hit, damage ? -damage : 0, visual, {
         ...(absorbed > 0 && { absorbed }),
-        ...(school && { school, beforeDefense: base, afterDefense: resisted }),
+        ...(damageType && { damageType, beforeDefense: base, afterDefense: resisted }),
       });
       if (attacker && hit.designated && damage > 0) attacker.lastStrike = victim.slot;
       chargeRageFromDamage(victim, damage);

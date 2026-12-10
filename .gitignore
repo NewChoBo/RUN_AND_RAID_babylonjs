@@ -14,3 +14,4 @@ __pycache__/
 asset-sources/baked-fbx/
 src/content/characters/local/ready-heroes/
 src/content/characters/local/outfits.json
+.claude/worktrees/

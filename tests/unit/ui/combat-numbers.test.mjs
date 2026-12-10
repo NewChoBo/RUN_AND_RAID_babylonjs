@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createCombatNumbers } from '../../../src/ui/combat-numbers.ts';
 import { combatNumberRules } from '../../../src/presentation/combat/hud/health-display.ts';
 
-test('damage numbers use elemental hit cues, mitigation school and an independent incoming sign', (t) => {
+test('damage numbers use elemental hit cues, mitigation damageType and an independent incoming sign', (t) => {
   function node() {
     return {
       children: [],
@@ -39,11 +39,11 @@ test('damage numbers use elemental hit cues, mitigation school and an independen
   const base = { from: 0, target: 2, tick: 10, amount: -23, x: 0, z: 0, elevation: 0 };
   draw(
     [
-      { ...base, visual: 'physical', school: 'magic' },
-      { ...base, visual: 'magic', school: 'physical' },
-      { ...base, visual: 'fire', school: 'physical' },
-      { ...base, visual: 'poison', school: 'magic' },
-      { ...base, visual: 'ice', school: 'magic' },
+      { ...base, visual: 'physical', damageType: 'magic' },
+      { ...base, visual: 'magic', damageType: 'physical' },
+      { ...base, visual: 'fire', damageType: 'physical' },
+      { ...base, visual: 'poison', damageType: 'magic' },
+      { ...base, visual: 'ice', damageType: 'magic' },
       { ...base, visual: 'lightning', from: null, target: 0 },
       { ...base, visual: 'heal', target: 0, amount: 15 },
       { ...base, visual: 'magic', amount: 0, absorbed: 12 },

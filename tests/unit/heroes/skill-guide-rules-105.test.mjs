@@ -86,13 +86,15 @@ test('a defense raised by a share of itself scales the grade and the points adde
 });
 
 test('Magnus in the shield stance has 5% more armor and magic resistance, gear included', () => {
-  for (const school of ['physical', 'magic']) {
+  for (const damageType of ['physical', 'magic']) {
     const raised = { armorPercent: 5, magicResistancePercent: 5 };
     const geared = { armor: 30, magicResistance: 30 };
-    assert.ok(heroDefensePercent('magnus', school, raised) > heroDefensePercent('magnus', school));
     assert.ok(
-      championDamage('magnus', school, 1000, { ...geared, ...raised }) <
-        championDamage('magnus', school, 1000, geared),
+      heroDefensePercent('magnus', damageType, raised) > heroDefensePercent('magnus', damageType),
+    );
+    assert.ok(
+      championDamage('magnus', damageType, 1000, { ...geared, ...raised }) <
+        championDamage('magnus', damageType, 1000, geared),
     );
   }
   // In a match: the same basic attack does less to Magnus once he raises the shield, by the

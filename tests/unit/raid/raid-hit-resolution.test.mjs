@@ -40,12 +40,12 @@ test('basic-hit skills use basic life steal and retain their skill damage record
   hits.resolve(1);
   const damage = hits.healthChanges.find(({ target }) => target === 2);
   assert.equal(damage.skill, 0);
-  assert.equal(damage.school, 'physical');
+  assert.equal(damage.damageType, 'physical');
   assert.ok(damage.amount < 0);
   assert.equal(attacker.hp - before, Math.round(-damage.amount * 0.5));
 });
 
-test('armor and magic resistance use the damage school of each impact, including delayed hits', () => {
+test('armor and magic resistance use the damage damageType of each impact, including delayed hits', () => {
   const match = new RaidMatch(['magnus', 'flare', 'hammer', 'froze']);
   const { combatants } = match;
   assert.ok(match.cast(0, 3));
@@ -93,11 +93,11 @@ test('a contact records its skill, mitigation and barrier absorption separately 
   assert.equal(target.barrier, null);
   assert.deepEqual(
     hits.healthChanges.map(
-      ({ tick, skill, visual, school, beforeDefense, afterDefense, absorbed, amount }) => [
+      ({ tick, skill, visual, damageType, beforeDefense, afterDefense, absorbed, amount }) => [
         tick,
         skill,
         visual,
-        school,
+        damageType,
         beforeDefense,
         afterDefense,
         absorbed,
@@ -151,7 +151,7 @@ test('Holy Armor protects Theresa and living teammates up to 6 metres against ma
     assert.ok(match.cast(2, 1));
     match.step();
     const hit = match.healthChanges.find(({ target, skill }) => target === 1 && skill === 1);
-    assert.equal(hit.school, 'magic');
+    assert.equal(hit.damageType, 'magic');
     return hit;
   }
 
@@ -183,7 +183,7 @@ test('Holy Armor protects Theresa and living teammates up to 6 metres against ma
   const release = match.actions.at(-1).releaseTick;
   while (match.tick < release) match.step();
   const impact = match.healthChanges.find(({ from, target }) => from === 3 && target === 0);
-  assert.equal(impact.school, 'physical');
+  assert.equal(impact.damageType, 'physical');
   assert.equal(impact.afterDefense, championDamage('theresa', 'physical', impact.beforeDefense));
 });
 

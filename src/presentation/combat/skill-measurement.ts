@@ -176,7 +176,7 @@ class MeasurementSandbox extends CombatMatch {
         ? {
             from: null,
             environmental: true,
-            school: 'magic',
+            damageType: 'magic',
             target: targetSlot,
             amount: fromLegacyHealth(10),
           }
@@ -660,7 +660,7 @@ function runSkillPass(
           const mitigated = -change.amount;
           rawHits.push(raw);
           mitigatedHits.push(mitigated);
-          if (change.school) observedSchool ??= change.school;
+          if (change.damageType) observedSchool ??= change.damageType;
           firstDamageTick ??= change.tick;
           lastActivityTick = sandbox.tick;
           hadChange = true;

@@ -1,5 +1,5 @@
 import type { AreaReach } from '../combat/area-reach.ts';
-import type { DamageSchool } from '../combat/damage/damage.ts';
+import type { DamageType } from '../combat/damage/damage.ts';
 import { shapedPowers, type HeroPower } from './hero-power.ts';
 import type {
   CombatAction,
@@ -10,7 +10,7 @@ import type {
   Skill,
   DamageTarget,
 } from '../combat/combat-state.ts';
-import { combatAttackEffect, type CombatAttackEffect } from '#content/combat/attack-effects.ts';
+import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { CombatStatChanges, TargetDamageBonus } from '../combat/stat-effects.ts';
 import type { Infusion, CombatElement } from '../combat/element.ts';
 import type { SkillAmount } from '../combat/skill-amount.ts';
@@ -221,7 +221,7 @@ export interface Hit {
    * What kind of blow a hit with no attacker is, for guards that only answer one kind: the boss's
    * lightning is magic. Absent, it is a physical blow such as a monster's slam.
    */
-  readonly school?: DamageSchool;
+  readonly damageType?: DamageType;
   target: CombatTarget;
   amount: number;
   skill?: Skill;
@@ -246,11 +246,15 @@ export interface HeroEvents {
   onBasicAttack?(
     combat: HeroCombat,
   ): { amount?: number; cooldown?: number; windupScale?: number } | undefined;
-  /** A parry can convert the blocked hit to rage at its skill-specific multiplier. */
+  /**
+   * A guard may block a hostile hit of `damageType`: the attack's own type, or for a hit with no
+   * attacker the type it names. A parry can convert the blocked hit to rage at its skill-specific
+   * multiplier.
+   */
   onIncomingHit?(
     combat: HeroCombat,
     hit: Hit,
-    damageType: CombatAttackEffect['damage'] | undefined,
+    damageType: DamageType,
   ): boolean | { rageMultiplier: number };
   /**
    * What the hero's own rules add to its numbers right now: a passive's defense, a stance's

@@ -1,6 +1,8 @@
 import type { CombatStatChanges } from '../stat-effects.ts';
 
-export type DamageSchool = 'physical' | 'magic';
+/** How a hit is mitigated: armor takes physical damage, magic resistance takes magic. */
+export const DamageType = { physical: 'physical', magic: 'magic' } as const;
+export type DamageType = (typeof DamageType)[keyof typeof DamageType];
 /** The numbers of a combatant that mitigation reads. See docs/architecture/DAMAGE.md. */
 export type DefenseModifiers = Pick<
   CombatStatChanges,

@@ -1,3 +1,4 @@
+import { DamageType } from '../combat/damage/damage.ts';
 import { raidSkillGeometry } from './skills/skill-targeting.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { enemySlots, raidSpawn } from '#content/raid/session/match-format.ts';
@@ -52,7 +53,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
       from: null,
       environmental: true,
       // The boss's lightning is magic: an ice shield takes it, a counter does not.
-      school: 'magic',
+      damageType: DamageType.magic,
       target: slot,
       amount,
       rule: { control: [stun(stunTicks)] },

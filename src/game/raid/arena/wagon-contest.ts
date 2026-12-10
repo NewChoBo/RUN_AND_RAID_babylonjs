@@ -1,4 +1,4 @@
-import type { DamageSchool } from '../../combat/damage/damage.ts';
+import { DamageType } from '../../combat/damage/damage.ts';
 import { RAID_KNOCKOUT_RECOVERY, ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
 import type { CombatantView, Team } from '../../combat/combat-state.ts';
 import type { RaidView } from '../raid-view.ts';
@@ -30,9 +30,14 @@ export class RaidWagonContest {
     return this.#result;
   }
 
-  strike(team: Team, base: number, bonusPercent: number, school: DamageSchool = 'magic') {
+  strike(
+    team: Team,
+    base: number,
+    bonusPercent: number,
+    damageType: DamageType = DamageType.magic,
+  ) {
     if (team !== 0 && team !== 1) throw new RangeError('Unknown wagon team');
-    const defense = school === 'physical' ? 9.5 : 0;
+    const defense = damageType === DamageType.physical ? 9.5 : 0;
     const boosted = Math.round((base * (100 - defense) * (100 + bonusPercent)) / 10_000);
     const damage = Math.min(boosted, WAGON_HP - this.damage[team]);
     this.damage[team] += damage;

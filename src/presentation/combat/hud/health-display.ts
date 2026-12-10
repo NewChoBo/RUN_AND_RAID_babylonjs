@@ -59,7 +59,7 @@ export function combatNumberAge(change: HealthChange, tick: number, tickRate: nu
 }
 
 export function combatNumberStyle(
-  { amount, target, visual, school }: HealthChange,
+  { amount, target, visual, damageType }: HealthChange,
   viewer: number,
 ) {
   if (amount > 0) return { kind: 'heal' } as const;
@@ -71,6 +71,6 @@ export function combatNumberStyle(
     case 'lightning':
       return { kind, damage: visual } as const;
     default:
-      return { kind, damage: school ?? (visual === 'magic' ? 'magic' : 'physical') } as const;
+      return { kind, damage: damageType ?? (visual === 'magic' ? 'magic' : 'physical') } as const;
   }
 }

@@ -1,3 +1,4 @@
+import { DamageType } from '../../combat/damage/damage.ts';
 import { grownPower } from '../../combat/combat-loadout.ts';
 import type { CombatPoint, Skill } from '../../combat/combat-state.ts';
 import { applyStatEffects } from '../../combat/stat-effects.ts';
@@ -601,7 +602,12 @@ export class SurvivalRun implements SurvivalRunView, FieldRun {
           Math.hypot(combatant.x - strike.x, combatant.z - strike.z) <= strike.radius &&
           areaReaches('sky', combatant, undefined)
         )
-          match.strikeFromArena(combatant.slot, strike.damage, strike.stunSeconds, 'magic');
+          match.strikeFromArena(
+            combatant.slot,
+            strike.damage,
+            strike.stunSeconds,
+            DamageType.magic,
+          );
       }
     }
     const fade = this.#ticks(strikeAfterglow);
