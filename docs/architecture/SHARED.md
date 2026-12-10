@@ -22,7 +22,7 @@
 - 레이드 화면의 [`prepareRaid`](../../src/features/raid/battle/run-and-raid.ts)는 로비·로딩·경기 전환과 모듈 연결을 맡는다. 입력, 렌더 루프, 로컬·Photon·리플레이 세션 구동은 `src/features/raid/battle/`의 모듈로 나뉘어 있고, 생존전 화면도 같은 방식으로 나뉘어 있다. 두 모드는 [`FrameTickClock`](../../src/game/session/frame-tick-clock.ts)으로 고정 틱을 진행한다. 모드 ID와 시작 구성을 받아 세션과 화면을 여는 공용 실행기는 없고, [라우트](../../src/app/routes.ts)가 모드 화면을 직접 연다.
 - 추격 카메라 공식이 렌더링과 [타깃 판정](../../src/game/raid/movement/raid-sight.ts)에 함께 쓰이고 [리플레이](../../src/game/raid/replay/raid-replay-recorder.ts)가 화면 비율을 기록한다. 마차전은 이 공식을 보존한다. 새 모드는 화면에서 찾은 조준 후보를 월드 입력으로 바꾼 뒤 코어의 거리·가림·팀 규칙으로 검증한다.
 - 마차전은 이번 프레임에 그릴 추격 카메라와 주자 위치를 구한 뒤 조준 미리보기를 갱신한다. 화면 커서는 같은 카메라의 광선으로 읽고, 방향 패드의 벡터는 주자 위치를 기준으로 읽는다. 시전 검증에는 경기 틱의 좌표를 사용하며 도약 착지 표시는 그려지는 위치 기준으로 도로 경계를 적용한다.
-- [`PawnState`](../../src/game/pawn/pawn.ts)와 [`GameSession`](../../src/game/session/game-session.ts)의 상태·명령 경계는 재사용한다. 틱 실행을 `GameSession`에 붙일지는 두 세션의 공통 책임을 확인한 뒤 정한다.
+- [`PawnState`](../../src/game/pawn/pawn.ts)는 모드들이 함께 쓰는 상태 경계다. [`GameSession`](../../src/game/session/game-session.ts)은 지금 테스트만 쓰고 실제 세션(`RaidAuthority`, `FieldRun`)은 쓰지 않는다. 공용 규칙 부품을 만들 때 실제 세션이 쓰게 할지 지울지 정한다.
 
 ## 공용 로직과 모드의 경계
 

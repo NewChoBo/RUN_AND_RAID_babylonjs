@@ -143,7 +143,7 @@ docs/architecture/modes/<모드>.md
 ### 자리가 맞지 않는 것
 
 - **문구.** 영웅·스킬·상태 이름과 공용 HUD 단어는 `combat`, 필드 화면의 문구는 `field` 네임스페이스에 있고 `raid`와 `survivors`에는 그 모드의 문구만 남는다. `ui` 네임스페이스에는 앱 문구와 마차전 문구가 아직 섞여 있다.
-- **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다. 그때까지 공용 코드는 경로를 [콘텐츠의 함수](../../src/content/combat/asset-paths.ts)로 읽는다. Babylon 효과 여섯 곳은 어댑터의 콘텐츠 import 상한 때문에 문자열을 그대로 쓴다.
+- **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다. 그때까지 공용 코드는 경로를 [콘텐츠의 함수](../../src/content/combat/asset-paths.ts)로 읽는다. Babylon 효과 몇 곳(입자 마스크, 상태 아이콘)은 아직 경로 문자열을 그대로 쓴다. 어댑터도 콘텐츠를 가져올 수 있으므로 손댈 때 콘텐츠 함수로 바꾼다.
 - **장비 아이콘.** 아이템 정의는 공용 `src/content/items/`에 있지만 아이콘은 `public/assets/raid/draft/gear-icons/`에 있다. 위의 공개 에셋과 함께 옮긴다.
 - **영웅 화면 부품.** 얼굴 크롭, 주자 원화, 스킬 아이콘 연결이 `src/features/raid/characters/`에 있다. 영웅은 모든 모드가 쓰므로 `src/features/combat/`이나 `src/content/characters/`로 옮긴다.
 - **방과 기록.** 방·준비·채팅·경기 기록·리플레이 화면이 `src/features/raid/`에, 세션과 기록 형식이 `src/game/raid/`에 있다. 마차전은 이 경로를 사용한다. 아레나 팀전 방은 `src/platform/photon/arena/`에서 고정 틱의 참가자 입력을 동기화한다.

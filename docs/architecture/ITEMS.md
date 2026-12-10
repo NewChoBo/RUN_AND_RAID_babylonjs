@@ -48,7 +48,7 @@ src/content/items/         데이터
 src/content/locales/       아이템 이름과 능력치 이름표
 src/ui/                    아이템 칸, 툴팁, 능력치 비교 표(공용 컴포넌트)
 src/features/<모드>/        가방·상점·픽창 화면. 공용 컴포넌트를 배치만 한다
-src/platform/storage/      가진 아이템 저장. 온라인은 서버가 권위
+src/platform/browser/storage/  가진 아이템 저장. 온라인은 서버가 권위
 ```
 
 [모드 경계 검사](../../tests/unit/architecture/mode-boundary.test.mjs)에 `items/`를 공용 폴더로 등록한다.
