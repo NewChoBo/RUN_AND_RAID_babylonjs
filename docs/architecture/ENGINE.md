@@ -38,7 +38,7 @@ src/features                 모드 화면: 입력, HUD, 세션 루프
 
 | 계층                                   | import할 수 있는 것                         | 현재 검사                                                                                                                                   |
 | -------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `engine-core`                          | 자기 자신                                   | [경계 테스트](../../tests/unit/architecture/hero-mode-boundary.test.mjs)가 패키지 밖 import를 막는다                                        |
+| `engine-core`                          | 자기 자신                                   | [경계 테스트](../../tests/unit/architecture/engine-boundary.test.mjs)가 패키지 밖 import를 막는다                                           |
 | 드라이버 패키지                        | 자기 파일, core, 자기 SDK                   | [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 그 밖의 import를 막고, lint가 SDK와 드라이버의 교차 import를 막는다 |
 | `src/presentation`                     | `#game`, `#content`, core                   | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                                                                |
 | `src/features`                         | 표현 계층, core의 `StageSession`, 공용 UI   | lint가 어댑터와 드라이버 패키지의 직접 import를 막는다                                                                                      |

@@ -130,7 +130,7 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 3단계 뒤로 앞당겼다(D5). 코어와 두 드라이버가 이미 게임 계층을 import하지 않아 폴더를 옮기는 것으로 끝났다.
 
 - [`packages/engine-core`](../../packages/engine-core/package.json), [`packages/engine-driver-three`](../../packages/engine-driver-three/package.json), [`packages/engine-driver-babylon`](../../packages/engine-driver-babylon/package.json)을 npm 워크스페이스로 묶고 `@run-and-raid/<이름>/<파일>.ts`로 가져온다.
-- 패키지는 자기 `package.json`을 따르므로 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다. [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)와 [경계 테스트](../../tests/unit/architecture/hero-mode-boundary.test.mjs), lint가 경계를 지킨다.
+- 패키지는 자기 `package.json`을 따르므로 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다. [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)와 [경계 테스트](../../tests/unit/architecture/engine-boundary.test.mjs), lint가 경계를 지킨다.
 - 패키지는 빌드 산출물 없이 TypeScript 원본을 그대로 내보내고, 공개 진입점을 따로 추리지 않았다.
 
 ### 화면 분리
