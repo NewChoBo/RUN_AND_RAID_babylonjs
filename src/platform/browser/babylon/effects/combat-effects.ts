@@ -99,6 +99,8 @@ interface CombatEffectsOptions {
   homing?: FxHomingSampler;
   rigFor?: (slot: number) => TransformNode | undefined;
   barHeight?: (slot: number) => number;
+  /** How much effects around the body in a slot grow, for a body bigger than a hero's. */
+  bodyScale?: Parameters<typeof createIgnitionFx>[4];
   objectiveMark?: (
     target: CombatTarget,
     tick: number,
@@ -117,6 +119,7 @@ export function createCombatEffects(
     objectiveContact = () => undefined,
     rigFor = () => undefined,
     barHeight = () => 2.2,
+    bodyScale = () => undefined,
     objectiveMark,
     homing = createFxHomingSampler(actorPosition, undefined, groundAt),
   }: CombatEffectsOptions = {},
@@ -139,7 +142,7 @@ export function createCombatEffects(
     groundAt,
   );
   const fire = createFlameMaterial(scene);
-  const drawIgnition = createIgnitionFx(scene, fire, actorPosition, objectiveContact);
+  const drawIgnition = createIgnitionFx(scene, fire, actorPosition, objectiveContact, bodyScale);
   const drawHits = createHitEffects(scene, fire, groundPointAfter);
   const drawJadeOrb = createJadeOrb(scene);
   const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);
@@ -915,6 +918,6 @@ export function createCombatEffects(
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion, groundTick);
     drawFroze(view, positions, subtick, localTeam, reducedMotion);
     drawHammer(view, subtick, reducedMotion);
-    drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion);
+    drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion, bodyScale);
   };
 }

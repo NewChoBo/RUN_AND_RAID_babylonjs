@@ -64,12 +64,16 @@ export function createFlame(scene: Scene, name: string, material: StandardMateri
   return mesh;
 }
 
-/** Draw the burn at its current target, including the opening flash on a new mark. */
+/**
+ * Draw the burn at its current target, including the opening flash on a new mark. `bodyOf` is
+ * how much the flames grow around the body in a slot that is bigger than a hero's.
+ */
 export function createIgnitionFx(
   scene: Scene,
   material: StandardMaterial,
   actorPosition: FxActorPosition = currentActorPosition,
   objectiveContact: FxObjectiveContact = () => undefined,
+  bodyScale: (slot: number) => Parameters<typeof sampleBurnFlames>[3] = () => undefined,
 ) {
   const flames = createFlightLights(scene, 'ignite flame');
   const embers = createFlightLights(scene, 'ignite ember');
@@ -91,7 +95,8 @@ export function createIgnitionFx(
         if (!center) continue;
         const floor = target ? feetHeight(target, subtick) : 1.4;
         const age = (view.tick + subtick - burn.started) / caster.tickRate;
-        const sample = sampleBurnFlames(caster.hero, age, reducedMotion);
+        const body = target && bodyScale(target.slot);
+        const sample = sampleBurnFlames(caster.hero, age, reducedMotion, body);
         if (!sample) continue;
         const { ignition, ember } = sample;
         embers.draw(

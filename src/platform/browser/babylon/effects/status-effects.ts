@@ -294,6 +294,8 @@ export function createStatusEffects(scene: Scene) {
     localTeam: Team,
     barHeight: (slot: number) => number,
     reducedMotion: boolean,
+    // How much wider than a hero's the body in a slot stands: the marks around it widen.
+    bodyScale: (slot: number) => { readonly around: number } | undefined = () => undefined,
   ) => {
     const now = view.tick + subtick;
     const frame = reducedMotion ? 0 : now;
@@ -372,6 +374,7 @@ export function createStatusEffects(scene: Scene) {
       let glyphX = (1 - glyphCount) * 0.27;
       const height = feetHeight(r, subtick);
       const aboveBar = height + barHeight(slot);
+      const around = bodyScale(slot)?.around ?? 1;
       for (const kind of statuses) {
         if (!active[kind]) {
           pool.cues[kind]?.setEnabled(false);
@@ -387,6 +390,8 @@ export function createStatusEffects(scene: Scene) {
         mesh.setEnabled(true);
         if (kind === CombatEffectKind.Stun) {
           mesh.position.set(point.x, aboveBar + 0.52, point.z);
+          // The stars circle a wide crown as far out as a hero's.
+          mesh.scaling.setAll(around);
           // Even the 18-tick wagon stun shows three quarters of a revolution.
           mesh.rotation.y = (-frame * Math.PI) / 12;
         } else if (kind === CombatEffectKind.Slow || kind === CombatEffectKind.Haste) {
@@ -396,6 +401,8 @@ export function createStatusEffects(scene: Scene) {
             point.z,
           );
           mesh.rotation.y = kind === CombatEffectKind.Slow ? -phase / 4 : phase;
+          // The ring stands around the ankles, so a wide body would hide one of a hero's size.
+          mesh.scaling.set(around, 1, around);
         } else {
           const offset = active.stun ? 1.12 : 0.32;
           mesh.position.set(point.x + glyphX, aboveBar + offset, point.z);

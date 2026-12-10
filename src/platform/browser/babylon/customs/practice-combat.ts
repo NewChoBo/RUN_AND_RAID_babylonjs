@@ -82,6 +82,7 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
       rigFor: (slot) => (slot === 0 ? rig : undefined),
       barHeight: (slot) =>
         slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
+      bodyScale: (slot) => shown?.state.actors[slot]?.bodyScale,
     });
     effects(combatView, subtick, [outfit ?? undefined], 0, state.reducedMotion, undefined, [
       position,

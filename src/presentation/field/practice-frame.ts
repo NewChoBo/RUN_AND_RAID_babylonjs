@@ -30,6 +30,7 @@ import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts';
 import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
 import { jetFuelShare } from '../combat/hud/fuel-gauge.ts';
+import { fxBodyScale, type FxBodyScale } from '../combat/effects/body-scale.ts';
 import { healthMeter, type CombatVitals } from '../combat/hud/health-display.ts';
 import { practiceSlimeFrame, practiceTargetHit } from './practice-actor-frame.ts';
 import { practiceCameraPose } from './practice-camera.ts';
@@ -99,6 +100,8 @@ export interface PracticeActorFrame {
   readonly tint?: string;
   /** Height of the health bar and damage numbers above `position`. */
   readonly barHeight: number;
+  /** How much status effects around a monster's body grow to it. A hero's size when absent. */
+  readonly bodyScale?: FxBodyScale;
   /** Size of the health bar. Practice targets have none. */
   readonly bar?: { readonly width: number; readonly thickness: number; readonly ally: boolean };
   /** How full the jet is, from 0 to 1, for a hero with one: a thin gauge over the health bar. */
@@ -279,6 +282,7 @@ export function createPracticeFrames(
           shadow: !!playback && !combatant.respawn,
           ground: combatant.floor,
           barHeight: look.headHeight,
+          bodyScale: fxBodyScale({ height: body.bodyHeight, radius: body.bodyRadius }),
           ...(tint && { tint }),
           ...((marked || combatant.hp < combatant.stats.hp) && {
             bar: {
@@ -333,6 +337,10 @@ export function createPracticeFrames(
           shadow: !combatant.respawn,
           ground: combatant.floor,
           barHeight: slimeHeadHeight,
+          bodyScale: fxBodyScale({
+            height: monsterKinds.slime.bodyHeight,
+            radius: monsterKinds.slime.bodyRadius,
+          }),
           bar: { width: bars.enemy.width, thickness: bars.enemy.thickness, ally: false },
         };
       }
