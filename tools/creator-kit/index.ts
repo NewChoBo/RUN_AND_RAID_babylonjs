@@ -5,6 +5,7 @@ import { testEditorMap } from '../../src/features/map-editor/map-playtest.ts';
 import { createPracticeFields } from '../../src/features/combat/practice-fields.ts';
 import { thirdPersonCombat } from '../../src/features/third-person/third-person-combat.ts';
 import { installSettings } from '../../src/features/settings/settings.ts';
+import { installUiText } from '../../src/app/ui-text.ts';
 
 export type { MapScriptEvent } from '#game/session/map-scenario.ts';
 
@@ -23,6 +24,7 @@ export function openEditor(project: EditorProject, signal: AbortSignal): void {
   const initial = readLibrary(project.library);
   if (!initial || !project.storageKey.trim())
     throw new Error('Expected a v2 map library and a storage key.');
+  installUiText();
   installSettings(() => true, signal);
   const fields = createPracticeFields(signal);
   openMapEditor(

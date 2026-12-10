@@ -6,17 +6,17 @@
 
 **계층**은 첫 단계 폴더다. 누가 누구를 가져올 수 있는지를 정하고, lint와 타입 검사가 경로로 강제한다.
 
-| 계층                | 내용                                          | 가져올 수 있는 것                     |
-| ------------------- | --------------------------------------------- | ------------------------------------- |
-| `packages/`         | 엔진 계약과 드라이버. 게임을 모른다           | 자기 파일, 코어, 자기 SDK             |
-| `src/shared/`       | 수학 같은 기초 함수                           | 없음                                  |
-| `src/game/`         | 시뮬레이션. 브라우저 타입 없이 검사한다       | `shared`, `content`의 수치            |
-| `src/content/`      | 수치, 스킬·FX 설정, 문구, 에셋 경로           | `game`의 타입                         |
-| `src/presentation/` | 게임 상태 → 장면. 브라우저 타입 없이 검사한다 | `game`, `content`, 엔진 코어          |
-| `src/ui/`           | 게임 상태를 모르는 공용 UI 부품               | 없음                                  |
-| `src/platform/`     | 브라우저·엔진·네트워크·저장소 연결            | 아래 계층 전부                        |
-| `src/features/`     | 화면. 입력, HUD, 세션 구동                    | 아래 계층 전부. 엔진은 `rendering/`만 |
-| `src/app/`          | 시작과 라우트                                 | `features`                            |
+| 계층                | 내용                                          | 가져올 수 있는 것                                 |
+| ------------------- | --------------------------------------------- | ------------------------------------------------- |
+| `packages/`         | 엔진 계약과 드라이버. 게임을 모른다           | 자기 파일, 코어, 자기 SDK                         |
+| `src/shared/`       | 수학 같은 기초 함수                           | 없음                                              |
+| `src/game/`         | 시뮬레이션. 브라우저 타입 없이 검사한다       | `shared`, `content`의 수치                        |
+| `src/content/`      | 수치, 스킬·FX 설정, 문구, 에셋 경로           | `game`의 타입과 상수(영웅 id, 틱 시간, 영웅 튜닝) |
+| `src/presentation/` | 게임 상태 → 장면. 브라우저 타입 없이 검사한다 | `game`, `content`, 엔진 코어                      |
+| `src/ui/`           | 게임 상태를 모르는 공용 UI 부품               | 없음. 문구는 앱이 `uiText()`로 넣어 준다          |
+| `src/platform/`     | 브라우저·엔진·네트워크·저장소 연결            | 아래 계층 전부. `features`·`app`은 안 된다        |
+| `src/features/`     | 화면. 입력, HUD, 세션 구동                    | 아래 계층 전부. 엔진은 `rendering/`만             |
+| `src/app/`          | 시작, 라우트, 계층 연결(공용 UI 문구 등)      | 전부                                              |
 
 **범위**는 계층 안의 폴더 이름이다.
 
@@ -143,7 +143,6 @@ docs/architecture/modes/<모드>.md
 ### 자리가 맞지 않는 것
 
 - **문구.** 영웅·스킬·상태 이름과 공용 HUD 단어는 `combat`, 필드 화면의 문구는 `field` 네임스페이스에 있고 `raid`와 `survivors`에는 그 모드의 문구만 남는다. `ui` 네임스페이스에는 앱 문구와 마차전 문구가 아직 섞여 있다.
-- **공용 UI 부품의 의존.** `src/ui/`는 게임 코어를 가져오지 않지만 문구(`t`)와 표현 계층의 체력·피해 숫자 계산을 직접 읽는다. 문구와 계산 결과를 인자로 받게 바꾼다.
 - **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다. 그때까지 공용 코드는 경로를 [콘텐츠의 함수](../../src/content/combat/asset-paths.ts)로 읽는다. Babylon 효과 여섯 곳은 어댑터의 콘텐츠 import 상한 때문에 문자열을 그대로 쓴다.
 - **장비 아이콘.** 아이템 정의는 공용 `src/content/items/`에 있지만 아이콘은 `public/assets/raid/draft/gear-icons/`에 있다. 위의 공개 에셋과 함께 옮긴다.
 - **영웅 화면 부품.** 얼굴 크롭, 주자 원화, 스킬 아이콘 연결이 `src/features/raid/characters/`에 있다. 영웅은 모든 모드가 쓰므로 `src/features/combat/`이나 `src/content/characters/`로 옮긴다.
@@ -151,7 +150,7 @@ docs/architecture/modes/<모드>.md
 - **몬스터가 영웅 정의를 빌린다.** 전투원 명단은 영웅만 받는다. 생존전 연습은 슬라임을 렌드의 영웅 정의에 슬라임 수치를 덮어 넣고, 공격(근접 물기, 원거리 탄)은 `CombatMatch`의 `npcBasicAttack` 옵션으로 따로 넘긴다. 몬스터가 자기 정의(수치, 공격, 움직임)로 명단에 들어가게 해야 여러 종류를 섞어 낼 수 있다.
 - **구조물은 목표물 하나만 받는다.** `CombatMatch`는 구조물을 `objective` 하나로 받고 이름도 역할을 가리킨다. 마차를 호위 대상이나 엄폐물로 쓰거나 포탑·성문을 여럿 두려면, 구조물을 여러 개 받고 목표물인지는 모드가 정하게 바꿔야 한다. 차체의 부채꼴 판정은 공격자가 +Z를 본다고 가정한다.
 - **마차의 외형.** Babylon의 마차 모델·재질·깃발이 `src/platform/browser/babylon/raid/arena/`에, 다른 엔진이 그리는 대체 표현이 [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)에 있고, 둘 다 지휘관과 번개 같은 마차전 상태를 함께 그린다. 차체를 그리는 부분을 공용으로 떼어 낸다. 마차 텍스처도 `public/assets/raid/arena/`에 있다.
-- **테스트 이름.** `tests/unit/`과 `tests/integration/`의 109개 가운데 66개가 `raid-`로 시작하고, 그중에는 마차전 경기를 빌려 영웅 스킬과 공용 전투를 검사하는 것이 섞여 있다. 검사 대상을 이름 앞에 둔다. 영웅은 `hero-<영웅>-`, 공용 전투는 `combat-`, 마차·보스·세션·리플레이만 `raid-`다. 새 테스트부터 적용하고 기존 파일은 내용을 고칠 때 바꾼다.
+- **테스트 이름.** `tests/unit/`과 `tests/integration/`의 174개 가운데 62개가 `raid-`로 시작하고(그중 39개는 `raid/` 폴더 밖), 그중에는 마차전 경기를 빌려 영웅 스킬과 공용 전투를 검사하는 것이 섞여 있다. 검사 대상을 이름 앞에 둔다. 영웅은 `hero-<영웅>-`, 공용 전투는 `combat-`, 마차·보스·세션·리플레이만 `raid-`다. 새 테스트부터 적용하고 기존 파일은 내용을 고칠 때 바꾼다.
 - **쓰지 않는 공개 에셋.** `public/assets/chapters/`는 [이전 주소 처리](../../tools/build/legacy-assets.js)만 가리키고, `public/assets/raid/arena/textures/old_wooden_floor_01_diff_1k.jpg`와 `public/assets/monsters/`의 `armabee.glb`·`mushnub.glb`는 코드가 읽지 않는다. 이전 주소를 유지할지, 적 모델을 쓸 계획인지에 따라 지운다.
 
 ### 옮기는 순서

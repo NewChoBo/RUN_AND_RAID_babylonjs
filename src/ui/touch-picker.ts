@@ -1,6 +1,6 @@
-import { t } from '#content/locales/locale.ts';
 import { dialogHeader } from './dialog.ts';
 import { uiButton } from './elements.ts';
+import { uiText } from './text.ts';
 export type TouchChoice = {
   value: string;
   label: string;
@@ -40,7 +40,7 @@ export function touchPicker(
   const body = document.createElement('div');
   body.className = 'ui-dialog-body';
   const groups = document.createElement('nav');
-  groups.setAttribute('aria-label', t('ui', 'character'));
+  groups.setAttribute('aria-label', uiText().character);
   const cards = document.createElement('div');
   cards.className = 'choice-grid';
   body.append(groups, cards);

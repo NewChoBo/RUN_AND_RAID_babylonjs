@@ -119,15 +119,8 @@
                 "message": "Import the SDK only inside its renderer adapter. Use shared values and renderer contracts from other modules."
               },
               {
-                "group": [
-                  "**/features/*",
-                  "**/features/**",
-                  "**/ui/*",
-                  "**/ui/**",
-                  "**/app/*",
-                  "**/app/**"
-                ],
-                "message": "platform sits below features, ui and app. Move what both need into content or presentation, or pass it in."
+                "group": ["**/features/*", "**/features/**", "**/app/*", "**/app/**"],
+                "message": "platform sits below features and app. Move what both need into content, presentation or ui, or pass it in."
               }
             ]
           }
@@ -153,15 +146,8 @@
                 "message": "Import Three.js and its driver only inside the Three adapter."
               },
               {
-                "group": [
-                  "**/features/*",
-                  "**/features/**",
-                  "**/ui/*",
-                  "**/ui/**",
-                  "**/app/*",
-                  "**/app/**"
-                ],
-                "message": "platform sits below features, ui and app. Move what both need into content or presentation, or pass it in."
+                "group": ["**/features/*", "**/features/**", "**/app/*", "**/app/**"],
+                "message": "platform sits below features and app. Move what both need into content, presentation or ui, or pass it in."
               }
             ]
           }
@@ -185,15 +171,8 @@
                 "message": "Import Babylon.js and its driver only inside the Babylon adapter."
               },
               {
-                "group": [
-                  "**/features/*",
-                  "**/features/**",
-                  "**/ui/*",
-                  "**/ui/**",
-                  "**/app/*",
-                  "**/app/**"
-                ],
-                "message": "platform sits below features, ui and app. Move what both need into content or presentation, or pass it in."
+                "group": ["**/features/*", "**/features/**", "**/app/*", "**/app/**"],
+                "message": "platform sits below features and app. Move what both need into content, presentation or ui, or pass it in."
               }
             ]
           }
@@ -291,6 +270,52 @@
                   "**/platform/browser/unreal/**"
                 ],
                 "message": "Access the game renderer through its interface in platform/browser/rendering."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@babylonjs/*",
+                  "three",
+                  "three/*",
+                  "@run-and-raid/engine-driver-*",
+                  "@run-and-raid/engine-driver-*/**",
+                  "**/platform/browser/babylon/**",
+                  "**/platform/browser/three/**",
+                  "**/platform/browser/unity/**",
+                  "**/platform/browser/unreal/**"
+                ],
+                "message": "Access the game renderer through its interface in platform/browser/rendering."
+              },
+              {
+                "group": [
+                  "#game/*",
+                  "#game/**",
+                  "#content/*",
+                  "#content/**",
+                  "#presentation/*",
+                  "#presentation/**",
+                  "@run-and-raid/*",
+                  "@run-and-raid/**",
+                  "**/game/**",
+                  "**/content/**",
+                  "**/presentation/**",
+                  "**/platform/**",
+                  "**/features/**",
+                  "**/app/**",
+                  "**/shared/**"
+                ],
+                "message": "src/ui is the shared parts library and reads nothing outside itself. Take words from uiText(), and values or rules as arguments."
               }
             ]
           }

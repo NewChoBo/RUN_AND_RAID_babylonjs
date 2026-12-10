@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLocale, setLocale } from '../../../src/content/locales/locale.ts';
+import { installUiText } from '../../../src/app/ui-text.ts';
 import {
   createKillCalloutTracker,
   isPersonalKnockout,
@@ -15,6 +16,8 @@ import {
 } from '../../../src/ui/kill-callout.ts';
 import { createRaidBattleActivity } from '../../../src/features/raid/battle/raid-battle-activity.ts';
 import { createRaidScoreboard } from '../../../src/features/raid/battle/raid-scoreboard.ts';
+
+installUiText();
 
 function mockDom(t) {
   function node(tag = 'div') {

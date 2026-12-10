@@ -51,6 +51,9 @@ export function healthBarLook(vitals: CombatVitals, ally: boolean): BarLook {
   };
 }
 
+/** What the shared combat numbers ask about each change. */
+export const combatNumberRules = { age: combatNumberAge, look: combatNumberStyle };
+
 export function combatNumberAge(change: HealthChange, tick: number, tickRate: number) {
   return (tick - (change.displayTick ?? change.tick)) / tickRate;
 }

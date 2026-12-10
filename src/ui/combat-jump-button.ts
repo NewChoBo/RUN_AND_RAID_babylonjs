@@ -1,6 +1,6 @@
 import './styles/combat-skill-button.css';
-import { t } from '#content/locales/locale.ts';
 import { element, uiButton } from './elements.ts';
+import { uiText } from './text.ts';
 
 export function createCombatJumpButton(
   parent: HTMLElement,
@@ -66,10 +66,7 @@ export function createCombatJumpButton(
      */
     show(text: string, fuel?: number) {
       if (label.textContent !== text) label.textContent = text;
-      const spoken =
-        fuel === undefined
-          ? text
-          : `${t('combat', 'jetHold')} · ${t('combat', 'jetFuel')} ${Math.round(100 * fuel)}%`;
+      const spoken = fuel === undefined ? text : uiText().jetHeld(Math.round(100 * fuel));
       if (button.getAttribute('aria-label') !== spoken) button.setAttribute('aria-label', spoken);
     },
     setHidden(hidden: boolean) {

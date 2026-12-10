@@ -1,6 +1,6 @@
-import { t } from '#content/locales/locale.ts';
 import { button, element } from './elements.ts';
 import { setButtonIcon } from './icons.ts';
+import { uiText } from './text.ts';
 
 let nextHeading = 0;
 
@@ -27,7 +27,7 @@ export function dialogHeader(
   if (dismissible) {
     const close = button(header, '', onClose);
     close.autofocus = autofocusClose;
-    setButtonIcon(close, 'close', t('ui', 'close'));
+    setButtonIcon(close, 'close', uiText().close);
   }
   return { header, heading };
 }

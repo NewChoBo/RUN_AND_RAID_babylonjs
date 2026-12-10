@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCombatNumbers } from '../../../src/ui/combat-numbers.ts';
+import { combatNumberRules } from '../../../src/presentation/combat/hud/health-display.ts';
 
 test('damage numbers use elemental hit cues, mitigation school and an independent incoming sign', (t) => {
   function node() {
@@ -34,7 +35,7 @@ test('damage numbers use elemental hit cues, mitigation school and an independen
     else delete globalThis.document;
   });
   const parent = node();
-  const draw = createCombatNumbers(parent);
+  const draw = createCombatNumbers(parent, combatNumberRules);
   const base = { from: 0, target: 2, tick: 10, amount: -23, x: 0, z: 0, elevation: 0 };
   draw(
     [

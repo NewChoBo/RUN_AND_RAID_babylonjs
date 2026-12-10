@@ -1,11 +1,31 @@
-import { combatNumberAge, combatNumberStyle } from '#presentation/combat/hud/health-display.ts';
 import { uiIcon } from './icons.ts';
 
-/** One change of health to show, as the presentation layer styles it. */
-type HealthChange = Parameters<typeof combatNumberStyle>[0];
+/** One change of health to show: who caused it (a slot, or none) and what took it. */
+interface ShownChange {
+  readonly amount: number;
+  readonly from: number | null;
+  readonly target: number | string;
+}
+
+/** How one number looks to the viewer. */
+export type CombatNumberLook =
+  | { readonly kind: 'heal' }
+  | {
+      readonly kind: 'taken' | 'dealt';
+      readonly damage: 'physical' | 'magic' | 'fire' | 'ice' | 'poison' | 'lightning';
+    };
+
+/** What the caller decides about each change: its age in simulation seconds and its look. */
+export interface CombatNumberRules<Change extends ShownChange> {
+  age(change: Change, tick: number, tickRate: number): number;
+  look(change: Change, viewer: number): CombatNumberLook;
+}
 
 /** Each label lives for one simulation second, including when several ticks are replayed per frame. */
-export function createCombatNumbers(parent: HTMLElement) {
+export function createCombatNumbers<HealthChange extends ShownChange>(
+  parent: HTMLElement,
+  { age: combatNumberAge, look: combatNumberStyle }: CombatNumberRules<HealthChange>,
+) {
   const layer = document.createElement('div');
   layer.className = 'combat-numbers';
   layer.setAttribute('aria-hidden', 'true');

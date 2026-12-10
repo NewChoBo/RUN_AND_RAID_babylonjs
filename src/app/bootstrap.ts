@@ -9,9 +9,11 @@ import {
 import { initializeUiLanguage } from '../platform/browser/device/ui-language.ts';
 import { installGameGestures } from '../platform/browser/device/game-gestures.ts';
 import { launchScreen, showLaunchError } from '../features/launch/title-screen.ts';
+import { installUiText } from './ui-text.ts';
 
 installGameGestures();
 initializeUiLanguage();
+installUiText();
 const frame = landscapeFrame();
 if (!frame && document.documentElement.hasAttribute('data-mobile')) {
   installLandscapeRecovery();

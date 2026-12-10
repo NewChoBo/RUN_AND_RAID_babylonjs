@@ -1,7 +1,6 @@
-import { t } from '#content/locales/locale.ts';
-import type { KillCalloutKind } from '#presentation/combat/hud/kill-callout.ts';
 import { element } from './elements.ts';
 import { uiIcon } from './icons.ts';
+import { uiText } from './text.ts';
 
 export interface KillCalloutDisplay<Portrait> {
   readonly id: number;
@@ -13,22 +12,16 @@ export interface KillCalloutDisplay<Portrait> {
   readonly announce?: boolean;
 }
 
-export function killCalloutTitle(kind: KillCalloutKind, streak: number) {
-  if (kind === 'assist') return t('ui', 'assistCallout');
-  if (streak === 2) return t('ui', 'doubleKillCallout');
-  if (streak === 3) return t('ui', 'tripleKillCallout');
-  if (streak === 4) return t('ui', 'quadraKillCallout');
-  if (streak >= 5) return t('ui', 'multiKillCallout', { count: streak });
-  return t('ui', 'killCallout');
-}
+type KillCalloutKind = 'kill' | 'assist';
 
-export function killCalloutAnnouncement(kind: KillCalloutKind, streak: number, victimName: string) {
-  const title = killCalloutTitle(kind, streak);
-  return t('ui', kind === 'kill' ? 'killCalloutAnnouncement' : 'assistCalloutAnnouncement', {
-    title,
-    victim: victimName,
-  });
-}
+export const killCalloutTitle = (kind: KillCalloutKind, streak: number) =>
+  uiText().killTitle(kind, streak);
+
+export const killCalloutAnnouncement = (
+  kind: KillCalloutKind,
+  streak: number,
+  victimName: string,
+) => uiText().killAnnouncement(kind, killCalloutTitle(kind, streak), victimName);
 
 /**
  * Shared centre-top personal kill/assist callout banner. Mode CSS positions the host when a HUD

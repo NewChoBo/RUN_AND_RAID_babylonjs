@@ -13,6 +13,7 @@ import { kitSkillName } from './skill-names.ts';
 import type { FieldStage } from '../../platform/browser/rendering/field-stage.ts';
 import type { BattleRenderer } from '../../platform/browser/device/battle-settings.ts';
 import { createCombatNumbers } from '../../ui/combat-numbers.ts';
+import { combatNumberRules } from '#presentation/combat/hud/health-display.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { createMovementStick } from '../../ui/touch-pad.ts';
 import { setButtonIcon, setButtonIconLabel } from '../../ui/icons.ts';
@@ -48,7 +49,7 @@ export function mountCombatField(
   const surface = element('div', screen);
   surface.className = 'field-surface';
   const renderHost = encounter.renderer(surface, combatMode?.title() ?? t('field', 'field'));
-  const drawCombatNumbers = createCombatNumbers(screen);
+  const drawCombatNumbers = createCombatNumbers(screen, combatNumberRules);
   // The fog of war: darkness over the field beyond what the player's side sees, under the HUD.
   const fog = document.createElement('div');
   fog.className = 'field-fog';

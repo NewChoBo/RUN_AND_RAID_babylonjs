@@ -4,6 +4,7 @@ import type { FieldStage } from '../../platform/browser/rendering/field-stage.ts
 import type { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import type { FieldInput } from './field-input.ts';
 import type { FieldLook } from '#presentation/actors/field-look.ts';
+import type { HealthChange } from '#game/combat/combat-state.ts';
 
 interface FrameHooks {
   afterStep?(): void;
@@ -14,7 +15,7 @@ interface FrameHooks {
   ticked(): void;
   /** Runs before each frame is presented. */
   refreshAim(): void;
-  drawCombatNumbers: ReturnType<typeof createCombatNumbers>;
+  drawCombatNumbers: ReturnType<typeof createCombatNumbers<HealthChange>>;
   /** Lay the fog of war over the presented frame. */
   drawFog(field: FieldStage): void;
   /** Where a third-person camera looks now; undefined for the quarter view. */
