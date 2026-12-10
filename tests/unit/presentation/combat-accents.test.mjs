@@ -337,7 +337,9 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
   match.step();
   const cue = match.actions.find((action) => action.slot === 0 && action.skill === 0);
   // Each crescent is one unbroken ribbon: a soft halo and a thin core, never a row of beams.
-  const arc = combatAccentDraws(scene()).filter(({ kind, offsets }) => kind === 'polyline' && offsets);
+  const arc = combatAccentDraws(scene()).filter(
+    ({ kind, offsets }) => kind === 'polyline' && offsets,
+  );
   assert.ok(arc.length >= 2 && arc.length % 2 === 0, `ribbons ${arc.length}`);
   for (const { points, offsets, ink } of arc) {
     assert.equal(ink.blend, 'add');
