@@ -15,11 +15,12 @@ export const kaikenFx = {
   },
 
   skills: {
-    // Original R (EaEP6Gz9U6U 2:25.14-2:28.01, docs/restoration/ATTACK-EFFECTS.md): a whitish
-    // light lies on the road out to about 4 m round Kaiken, rayed with white spikes, and follows
-    // him. White crescents are scribbled round him every way, steep and flat, from his knees to
-    // above his head; a bright burst of them comes about every half second, with each hit. The
-    // light is there in the first frame and gone a frame after the spin.
+    // Original R (EaEP6Gz9U6U 2:25.14-2:28.01, docs/restoration/ATTACK-EFFECTS.md): it all comes
+    // out of Kaiken. A whitish light lies on the road out to about 4 m round his feet, rayed with
+    // white spikes that start at his feet. On each hit, about every half second, white flares out
+    // of the middle of his body with thin white streaks across the picture, and crescents curl
+    // out of him, tight round his body first and open at the reach a frame later, every way,
+    // steep and flat, from his knees to above his head. The light is gone a frame after the spin.
     r: {
       suppressDefaultSpin: true,
       weaponImpact: 'slash',
@@ -32,9 +33,27 @@ export const kaikenFx = {
           pattern: 'burst',
           opacity: 0.6,
           roughness: 0.5,
-          startScale: 0.6,
+          // It spreads out from his feet, faster than a frame of the recording.
+          startScale: 0.15,
           growTicks: 3,
           fadeTicks: 4,
+        },
+        // The streaks out of his body are white (#fffdfe at their brightest), not the orange
+        // rays that stand on whoever is hit.
+        flash: {
+          color: '#ffffff',
+          pattern: 'glint',
+          height: 1,
+          flash: { width: [0.9, 2.4], ticks: 4 },
+          rays: {
+            count: 10,
+            lifeTicks: 7,
+            length: [0.8, 2.4],
+            start: 0.3,
+            drift: 1.2,
+            width: 0.035,
+          },
+          opacity: 0.9,
         },
         slashes: {
           slashArc: {
@@ -51,6 +70,7 @@ export const kaikenFx = {
           },
           perBeat: 6,
           reachInRadii: [0.45, 1],
+          fromInReach: 0.15,
           height: [0.3, 2],
           tilt: 1.2,
           sweep: [1.6, 3.2],

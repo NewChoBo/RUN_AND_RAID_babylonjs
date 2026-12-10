@@ -328,8 +328,20 @@ export interface SpinFieldStyle {
     readonly fadeTicks: number;
   };
   /**
+   * What bursts out of the caster's body on each beat of the spin, the first with the cast: a
+   * flash in the middle of the body and rays out of it across the picture, as a hit bursts on
+   * whoever it hits. `height` is how high the middle of the body stands above the feet, in metres.
+   */
+  readonly flash?: HitBurstStyle & {
+    readonly color: string;
+    readonly pattern: LightPattern;
+    readonly height: number;
+  };
+  /**
    * Cuts thrown on each beat of the spin, each its own way: a crescent of `slashArc` facing any
-   * way round, leaning its own way and at its own height. None line up or start together.
+   * way round, leaning its own way and at its own height. None line up or start together. Each
+   * starts by the body and curls out to its reach as it is drawn, so the cuts come out of the
+   * caster rather than ring it.
    */
   readonly slashes?: {
     readonly slashArc: SlashArcStyle;
@@ -337,6 +349,8 @@ export interface SpinFieldStyle {
     readonly perBeat: number;
     /** The shortest and longest reach of a cut, as shares of the radius of the spin. */
     readonly reachInRadii: readonly [number, number];
+    /** How far out the end a cut starts from lies, as a share of the cut's reach. */
+    readonly fromInReach: number;
     /** The lowest and highest a cut stands above the caster's feet, in metres. */
     readonly height: readonly [number, number];
     /** The most a cut leans from level either way, in radians. */

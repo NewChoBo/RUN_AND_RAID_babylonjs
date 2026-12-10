@@ -2,7 +2,8 @@ import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import { surfaceGuide } from '../aim/surface-guide.ts';
 import { longshotEffectColors } from '#content/combat/effect-colors.ts';
 import { sampleFieldPulseWaves } from './area/field-pulse.ts';
-import { lightBlend } from '@run-and-raid/engine-core/fx.ts';
+import { lightBlend, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { AuraWispStyle, StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
@@ -39,7 +40,7 @@ import { sampleGathering } from './gathering.ts';
 import { sampleGuardMark } from './status/guard-mark.ts';
 import { clockwise } from './grain.ts';
 import { healthMeter } from '../hud/health-display.ts';
-import { sampleHitBurst } from './hit-burst.ts';
+import { sampleHitBurst, type HitBurst } from './hit-burst.ts';
 import { sampleLightLanes } from './light-lanes.ts';
 import { projectileAdvance, projectileTravel } from '../projectile-view.ts';
 import { sampleShockwave } from './area/shockwave.ts';
@@ -59,6 +60,28 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
   const own = skillFx(skillId)?.strays;
   return own === false ? undefined : (own ?? fallback);
 }
+
+/** The right and up of the plane that faces the camera, level with the ground across it. */
+function facingPlane({ eye, look }: CombatEffectScene['camera']) {
+  const depth = Math.hypot(look.x - eye.x, look.y - eye.y, look.z - eye.z) || 1;
+  const toward = {
+    x: (look.x - eye.x) / depth,
+    y: (look.y - eye.y) / depth,
+    z: (look.z - eye.z) / depth,
+  };
+  const level = Math.hypot(toward.x, toward.z) || 1;
+  return {
+    right: { x: toward.z / level, y: 0, z: -toward.x / level },
+    up: {
+      x: (-toward.x * toward.y) / level,
+      y: (toward.x * toward.x + toward.z * toward.z) / level,
+      z: (-toward.z * toward.y) / level,
+    },
+  };
+}
+
+/** The flash of a hit, whatever hit it. */
+const hitFlash = { color: '#ffffff', pattern: 'glint' } as const;
 
 /**
  * The accents of every effect in view that are drawn as plain beams: short rays out of the edge
@@ -101,8 +124,45 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         rim(wave.radius, wave.radius * wave.thickness, 0.09, wave.color, wave.opacity);
     }
   }
-  // A spin that lays a field keeps light on the ground over its reach while it turns, and cuts
-  // scribbled round its caster on every beat of its hits. With reduced motion the light is alone.
+  /** Draws a burst on a body: its flash, and its rays out across the picture. */
+  function bursts(
+    body: Vec3,
+    burst: HitBurst,
+    flash: { readonly color: string; readonly pattern: LightPattern },
+    rayColor: string,
+  ) {
+    const { right, up } = facingPlane(scene.camera);
+    if (burst.flash)
+      draws.push({
+        kind: 'sprite',
+        center: body,
+        width: burst.flash.width,
+        height: burst.flash.width,
+        rotation: 0,
+        ink: {
+          color: flash.color,
+          pattern: flash.pattern,
+          opacity: burst.flash.opacity,
+          blend: 'add',
+        },
+      });
+    for (const ray of burst.rays) {
+      const dx = right.x * Math.sin(ray.angle) + up.x * Math.cos(ray.angle);
+      const dy = right.y * Math.sin(ray.angle) + up.y * Math.cos(ray.angle);
+      const dz = right.z * Math.sin(ray.angle) + up.z * Math.cos(ray.angle);
+      draws.push({
+        kind: 'beam',
+        from: { x: body.x + dx * ray.from, y: body.y + dy * ray.from, z: body.z + dz * ray.from },
+        to: { x: body.x + dx * ray.to, y: body.y + dy * ray.to, z: body.z + dz * ray.to },
+        width: ray.width,
+        ink: { color: rayColor, opacity: ray.opacity, blend: 'add' },
+      });
+    }
+  }
+
+  // A spin that lays a field keeps light on the ground over its reach while it turns. On every
+  // beat of its hits a flash bursts out of its caster's body and cuts curl out round it. With
+  // reduced motion the light is alone.
   for (const combatant of view.combatants) {
     if (combatant.respawn || !combatant.spin) continue;
     const field = spinFieldOf(combatant, view.tick, subtick, scene.reducedMotion);
@@ -122,15 +182,14 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
           blend: lightBlend(ground.pattern),
         },
       });
+    const lift = scene.height(combatant.slot);
+    const flash = field.style.flash;
+    if (flash) {
+      const body = { x: at.x, y: lift + flash.height, z: at.z };
+      for (const { burst } of field.flashes) bursts(body, burst, flash, flash.color);
+    }
     for (const slash of field.slashes)
-      crescents(
-        at,
-        scene.height(combatant.slot),
-        slash.facing,
-        slash.layers,
-        slashes!.slashArc.color,
-        field.echoColor,
-      );
+      crescents(at, lift, slash.facing, slash.layers, slashes!.slashArc.color, field.echoColor);
   }
   if (scene.reducedMotion) return draws;
 
@@ -532,20 +591,6 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
 
   // A skill's hit bursts on whoever it hits: a flash and rays across the picture. A basic attack
   // has none.
-  const { eye, look } = scene.camera;
-  const depth = Math.hypot(look.x - eye.x, look.y - eye.y, look.z - eye.z) || 1;
-  const toward = {
-    x: (look.x - eye.x) / depth,
-    y: (look.y - eye.y) / depth,
-    z: (look.z - eye.z) / depth,
-  };
-  const level = Math.hypot(toward.x, toward.z) || 1;
-  const right = { x: toward.z / level, y: 0, z: -toward.x / level };
-  const up = {
-    x: (-toward.x * toward.y) / level,
-    y: (toward.x * toward.x + toward.z * toward.z) / level,
-    z: (-toward.z * toward.y) / level,
-  };
   for (const hit of view.healthChanges) {
     const source = hit.from === null ? undefined : view.combatants[hit.from];
     if (!source || hit.skill === undefined || hit.skill === 'basic') continue;
@@ -561,28 +606,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       weight,
     );
     const body = { x: hit.x, y: hit.elevation + 0.95, z: hit.z };
-    const color = attackColor(source.hero, hit.visual);
-    if (burst.flash)
-      draws.push({
-        kind: 'sprite',
-        center: body,
-        width: burst.flash.width,
-        height: burst.flash.width,
-        rotation: 0,
-        ink: { color: '#ffffff', opacity: burst.flash.opacity, pattern: 'glint', blend: 'add' },
-      });
-    for (const ray of burst.rays) {
-      const dx = right.x * Math.sin(ray.angle) + up.x * Math.cos(ray.angle);
-      const dy = right.y * Math.sin(ray.angle) + up.y * Math.cos(ray.angle);
-      const dz = right.z * Math.sin(ray.angle) + up.z * Math.cos(ray.angle);
-      draws.push({
-        kind: 'beam',
-        from: { x: body.x + dx * ray.from, y: body.y + dy * ray.from, z: body.z + dz * ray.from },
-        to: { x: body.x + dx * ray.to, y: body.y + dy * ray.to, z: body.z + dz * ray.to },
-        width: ray.width,
-        ink: { color, opacity: ray.opacity, blend: 'add' },
-      });
-    }
+    bursts(body, burst, hitFlash, attackColor(source.hero, hit.visual));
   }
 
   /** Draws the wisps of an aura around a body standing at `at`. */

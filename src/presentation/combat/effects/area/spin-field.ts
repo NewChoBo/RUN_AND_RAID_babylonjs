@@ -5,6 +5,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
+import { sampleHitBurst, type HitBurst } from '../hit-burst.ts';
 import { sampleSlashArc, type SlashArcLayer } from '../motion/slash-arc.ts';
 import { scattered } from '../scatter.ts';
 
@@ -25,9 +26,16 @@ export interface SpinSlash {
   readonly layers: readonly SlashArcLayer[];
 }
 
+/** What bursts out of the caster's body on one beat. */
+export interface SpinFlash {
+  readonly beat: number;
+  readonly burst: HitBurst;
+}
+
 export interface SpinFieldSample {
   /** The light on the ground: its diameter in metres and its strength. */
   readonly ground: { readonly diameter: number; readonly opacity: number };
+  readonly flashes: readonly SpinFlash[];
   readonly slashes: readonly SpinSlash[];
 }
 
@@ -41,12 +49,37 @@ export interface SpinFieldClock {
 }
 
 /**
+ * Brings a crescent standing about the feet in towards the body: the end it started from lies
+ * `from` of the way out, and it curls out to its full reach at its leading end. A cut that is
+ * being drawn in therefore comes out of the body.
+ */
+export function curlFromBody(
+  layers: readonly SlashArcLayer[],
+  height: number,
+  from: number,
+): SlashArcLayer[] {
+  return layers.map((layer) => ({
+    ...layer,
+    points: layer.points.map((point) => {
+      const out = from + (1 - from) * point.along;
+      return {
+        ...point,
+        ahead: point.ahead * out,
+        right: point.right * out,
+        up: height + (point.up - height) * out,
+      };
+    }),
+  }));
+}
+
+/**
  * What a spin lays round its caster at this moment, or nothing once it has ended. The light on
- * the ground grows to the radius of the spin within its first ticks, stays while the spin turns
- * and fades over its last ticks. On each beat of the spin's hits, cuts start one after another,
- * each facing, leaning and standing its own way; the cuts of the beat before may still be
- * wearing away. With reduced motion the light stands at the radius from the start and there are
- * no cuts.
+ * the ground spreads out from the caster's feet to the radius of the spin within its first
+ * ticks, stays while the spin turns and fades over its last ticks. On each beat of the spin's
+ * hits, the first with the cast, a flash bursts out of the caster's body and cuts curl out of it
+ * one after another, each facing, leaning and standing its own way; those of the beat before may
+ * still be wearing away. With reduced motion the light stands at the radius from the start and
+ * nothing bursts or is scribbled.
  */
 export function sampleSpinField(
   style: SpinFieldStyle,
@@ -57,13 +90,14 @@ export function sampleSpinField(
   const left = (spin.remaining - subtick) * toAuthored;
   if (left <= 0 || spin.radius <= 0) return;
   const turned = Math.max(0, (spin.duration - spin.remaining + subtick) * toAuthored);
-  const { ground } = style;
+  const { ground, flash } = style;
   const scale = reducedMotion ? 1 : spreadFrom(ground.startScale, turned / ground.growTicks);
   const opacity = ground.opacity * Math.min(1, left / ground.fadeTicks);
+  const flashes: SpinFlash[] = [];
   const slashes: SpinSlash[] = [];
   const cuts = style.slashes;
-  if (cuts && !reducedMotion) {
-    // A hit lands whenever the ticks left are a whole number of beats; so does a beat of cuts.
+  if (!reducedMotion && (cuts || flash)) {
+    // A hit lands whenever the ticks left are a whole number of beats; so does a beat.
     const sinceBeat = (spin.interval - (spin.remaining % spin.interval)) % spin.interval;
     const beatTicks = spin.interval * toAuthored;
     for (const back of [0, 1]) {
@@ -72,6 +106,11 @@ export function sampleSpinField(
       if (left > spin.duration) continue;
       const beat = Math.round(left * toAuthored);
       const age = (sinceBeat + subtick + back * spin.interval) * toAuthored;
+      if (flash) {
+        const burst = sampleHitBurst(flash, seed + beat * 29, age, 1);
+        if (burst.flash || burst.rays.length) flashes.push({ beat, burst });
+      }
+      if (!cuts) continue;
       for (let index = 0; index < cuts.perBeat; index++) {
         const cut = scattered(seed + beat * 13, index, cuts.perBeat);
         // The first cut lands with the hit; the others follow at their own moments.
@@ -89,11 +128,16 @@ export function sampleSpinField(
           sweep,
           index % 2 ? -1 : 1,
         );
-        if (layers.length) slashes.push({ beat, facing: cut.angle, layers });
+        if (layers.length)
+          slashes.push({
+            beat,
+            facing: cut.angle,
+            layers: curlFromBody(layers, lift, cuts.fromInReach),
+          });
       }
     }
   }
-  return { ground: { diameter: 2 * spin.radius * scale, opacity }, slashes };
+  return { ground: { diameter: 2 * spin.radius * scale, opacity }, flashes, slashes };
 }
 
 /** What a spinning combatant shows of itself to its field. */

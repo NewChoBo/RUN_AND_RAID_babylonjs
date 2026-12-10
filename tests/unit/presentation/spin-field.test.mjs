@@ -44,6 +44,41 @@ test('cuts are scribbled on every beat of the hits, each its own way', () => {
       for (const { ahead, right } of points) assert.ok(Math.hypot(ahead, right) <= 4 * 1.25);
 });
 
+test('the light spreads out from the feet', () => {
+  assert.ok(sample(0).ground.diameter <= 8 * 0.2, 'it starts by the body');
+  assert.ok(sample(1).ground.diameter < sample(2).ground.diameter);
+});
+
+test('cuts curl out of the body to their reach', () => {
+  const { fromInReach, reachInRadii } = style.slashes;
+  // Each beat's first cut is being drawn in a tick after its hit: its tip is still near the body.
+  const first = sample(16).slashes.find(({ beat }) => beat === 60);
+  const flat = (point) => Math.hypot(point.ahead, point.right);
+  const tip = first.layers[0].points.at(-1);
+  assert.ok(flat(tip) < 4 * reachInRadii[1] * 0.7, 'the tip has not reached the edge yet');
+  // A whole cut runs from near the body at its start to its reach at its leading end.
+  let whole = 0;
+  for (let elapsed = 15; elapsed < 30; elapsed++)
+    for (const { layers } of sample(elapsed).slashes) {
+      const { points } = layers[0];
+      const [start, end] = [points[0], points.at(-1)];
+      if (start.along > 0.05 || end.along < 0.95) continue;
+      whole++;
+      assert.ok(flat(start) <= 4 * fromInReach + 1e-9);
+      assert.ok(flat(end) > flat(start) * 3);
+    }
+  assert.ok(whole > 0);
+});
+
+test('a flash bursts out of the body on every beat, the first with the cast', () => {
+  const beats = (elapsed) => sample(elapsed).flashes.map(({ beat }) => beat);
+  assert.deepEqual(beats(0), [75]);
+  assert.ok(sample(0).flashes[0].burst.flash, 'the flash opens with the cast');
+  for (const hit of [15, 30, 45, 60]) assert.ok(beats(hit + 1).includes(75 - hit));
+  // Between beats it has gone out.
+  assert.deepEqual(beats(12), []);
+});
+
 test('the cuts keep their time at any tick rate', () => {
   const at60 = sampleSpinField(style, spin(46, 150, 30), { subtick: 0, tickRate: 60, seed: 5 });
   assert.deepEqual(at60, sample(23));
@@ -53,6 +88,7 @@ test('with reduced motion the light stands at the radius and nothing is scribble
   const still = sample(0, { reducedMotion: true });
   assert.equal(still.ground.diameter, 8);
   assert.deepEqual(still.slashes, []);
+  assert.deepEqual(still.flashes, []);
   assert.deepEqual(sample(23, { reducedMotion: true }).slashes, []);
 });
 
