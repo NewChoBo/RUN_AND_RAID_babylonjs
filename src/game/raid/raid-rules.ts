@@ -13,7 +13,7 @@ export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
 export const raidKnockoutVisibleTicks = (tickRate: number) => 4 * tickRate;
 export const RAID_KNOCKOUT_VISIBLE_TICKS = raidKnockoutVisibleTicks(RAID_HZ);
-// Team recovery after a champion knockout. See the footage and balance notes in COMBAT-AUDIT.
+// Team recovery after a champion knockout, tuned against the original footage.
 export const RAID_KNOCKOUT_RECOVERY = {
   flightSeconds: 1.4,
   killerHpFraction: 0.16,

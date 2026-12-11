@@ -63,3 +63,16 @@ node tools/audio/elevenlabs.mjs adopt picks.json --replace
 - 효과음은 후보 5개 중 3개, 음성은 3개 중 1개를 채택한다. 채택본은 `public/assets/heroes/<영웅>/audio/`에 복사되고 `sound-takes.json`에 기록된다.
 - 자동 채택(`pick-takes.py`)은 클리핑, 작은 소리, 중간 빈 구간, 길이 차이가 적은 순으로 고른다. 단어로 들리는 음성은 제외 목록에 적는다.
 - 원작 표본은 [`originals.mjs`](../../tools/audio/originals.mjs)가 영상에서 잘라 검토 화면에 나란히 둔다.
+
+### 녹음본 효과음
+
+같은 효과를 따로 녹음한 테이크 셋 이상을 모아 잡음을 줄인 한 벌로 합친다. 음악과 음성은 끄고, 테이크마다 원본 경로와 효과 시간을 남긴다.
+
+```powershell
+py -m pip install numpy scipy
+py tools/audio/stack-recordings.py take1.wav take2.wav take3.wav --start-ms 150 --length-ms 440 --output reviewed-impact.wav
+```
+
+- 입력은 같은 샘플레이트의 모노 16비트 PCM WAV다. [`stack-recordings.py`](../../tools/audio/stack-recordings.py)가 상관도로 정렬하고 잘 맞은 테이크의 중앙값을 낸다. 유효 테이크가 3개보다 적으면 저장하지 않는다.
+- 가장 깨끗한 단일 테이크와 같은 음량으로 비교한다. 모든 테이크에 같은 배경음이나 클리핑이 있으면 다시 녹음한다.
+- 채택한 WAV는 `public/assets/raid/audio/recordings/`에 넣고 [큐별 녹음 설정](../../src/content/combat/sound-recordings.ts)에 파일명을 적는다(예: `impact: 'approved-impact-v1.wav'`). 불러오지 못하면 기본음을 낸다. 공용 큐는 여러 영웅이 쓰므로 대표 스킬로 들어 보고, 배포용 정적 파일 해시도 갱신한다.
