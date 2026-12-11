@@ -7,7 +7,7 @@ import type { AssetReport } from './report.ts';
 import type { ModelSpec, StageSpec } from './stage.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
-export const ENGINE_CONTRACT_VERSION = '1.0';
+export const ENGINE_CONTRACT_VERSION = '2.0';
 
 export interface Capabilities {
   /** `CustomDraw.key` values this driver draws itself. */
@@ -57,6 +57,11 @@ export interface WarmSpec {
 }
 
 export interface EngineStage extends RenderRuntime {
+  /**
+   * The graphics interface the stage draws with, when the engine reports one. It can differ from
+   * `RenderOptions.api` where the asked-for interface could not start.
+   */
+  readonly api?: GraphicsApi;
   /** Prepare models, ground and lights, and report clip lengths and model boxes. */
   load(spec: StageSpec): Promise<AssetReport>;
   /**

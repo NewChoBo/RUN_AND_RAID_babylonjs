@@ -53,7 +53,7 @@ interface EngineStage {
 
 ### 그래픽 설정
 
-`RenderOptions`는 품질·강도 대신 기능별 값(그림자, 후처리, 색 보정, 윤곽광, 돌 질감, 영웅 재질, 금속)과 해상도 비율, 프레임 제한, 그래픽 API를 넘긴다. 품질·효과 강도 프리셋을 기능 값으로 바꾸는 일은 공용 [`graphicsPreset`](../../packages/engine-core/src/runtime/graphics-preset.ts)이 맡고, 드라이버는 받은 값만 적용한다. 드라이버는 적용하는 기능과 고를 수 있는 그래픽 API를 `capabilities.features`·`apis`로 알리고, 설정 화면은 나머지를 비활성으로 보인다. 엔진을 불러오기 전에 설정 화면이 읽도록 각 드라이버는 SDK를 가져오지 않는 `graphics.ts`에 이 목록을 둔다.
+`RenderOptions`는 품질·강도 대신 기능별 값(그림자, 후처리, 안티에일리어싱, 색 보정, 윤곽광, 돌 질감, 영웅 재질, 금속)과 호스트가 화면과 렌더링 해상도 설정으로 계산한 픽셀 비율, 프레임 제한, 그래픽 API를 넘긴다. 렌더링 해상도는 프리셋과 따로 고르고, `자동`은 화면 밀도대로 그리되 약 2560×1440 픽셀에서 멈춘다. 품질·효과 강도 프리셋을 기능 값으로 바꾸는 일은 공용 [`graphicsPreset`](../../packages/engine-core/src/runtime/graphics-preset.ts)이 맡고, 드라이버는 받은 값만 적용한다. 드라이버는 적용하는 기능과 고를 수 있는 그래픽 API를 `capabilities.features`·`apis`로 알리고, 설정 화면은 나머지를 비활성으로 보인다. 엔진을 불러오기 전에 설정 화면이 읽도록 각 드라이버는 SDK를 가져오지 않는 `graphics.ts`에 이 목록을 둔다. 경기 중에 바꿔도 그 판에 적용하지 못하는 설정(Babylon의 그래픽 API, Unity의 색 보정·해상도)은 호스트의 엔진 정의 `onOpen`에 적고, 설정 화면은 경기 중에 그 항목 아래에 다음 판부터 적용된다고 알린다. 고른 API로 시작하지 못하면 드라이버는 WebGL로 그리고 실제로 쓰는 API를 `EngineStage.api`로 알리며, 설정 화면이 이를 경고한다.
 
 ### 에셋 준비
 

@@ -16,7 +16,7 @@ import {
 } from '@run-and-raid/engine-core/testing/recording-driver.ts';
 import { graphicsPreset } from '@run-and-raid/engine-core/runtime/graphics-preset.ts';
 
-const { resolutionScale: _scale, ...features } = graphicsPreset({
+const features = graphicsPreset({
   quality: 'high',
   strength: 'weak',
 });
@@ -43,8 +43,8 @@ const report = {
   },
 };
 
-test('survival and raid use stage contract 1.0', () => {
-  assert.equal(ENGINE_CONTRACT_VERSION, '1.0');
+test('survival and raid use stage contract 2.0', () => {
+  assert.equal(ENGINE_CONTRACT_VERSION, '2.0');
 });
 
 test('a stage session loads the stage, presents frames and answers from the last camera', async () => {

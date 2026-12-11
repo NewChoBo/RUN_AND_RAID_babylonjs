@@ -4,7 +4,8 @@ import { supportsUnityPractice } from './stage-transport.ts';
 
 export const unityBattleEngine = {
   // Unity grades the field by strength and lets the player pick neither feature nor interface.
-  graphics: { features: ['grading'], apis: [] },
+  // The grade and the resolution go to Unity when the field opens.
+  graphics: { features: ['grading'], apis: [], onOpen: ['grading', 'resolution'] },
   practice: {
     async supports(hero, encounter) {
       if (!supportsUnityPractice(hero, encounter)) return false;

@@ -79,7 +79,6 @@ export interface BabylonDriverParts {
 
 const vector = ({ x, y, z }: Vec3) => new Vector3(x, y, z);
 
-/** The debug flags `webgpu` and `webgl` insist on one interface; without them WebGPU is tried first. */
 /** Hand a model's meshes to the sun as `ModelSpec.shadows` asks. */
 function castShadows(model: LoadedBabylonModel, shadows: SunShadows | undefined) {
   const mode = model.spec.shadows;
@@ -115,10 +114,13 @@ export function createBabylonDriver(
     async open(canvas, initial, signal) {
       signal.throwIfAborted();
       let options = initial;
-      const { engine, runtime } = await createRenderRuntime(canvas, {
+      const { engine, runtime, api } = await createRenderRuntime(canvas, {
         fpsLimit: options.fpsLimit,
         capture: options.capture,
         api: options.api,
+        // The battle lighting smooths edges in its own multisampled buffer, so it can switch
+        // antialiasing during a match.
+        antialias: false,
       });
       const scene = new Scene(engine);
       function dispose() {
@@ -239,6 +241,7 @@ export function createBabylonDriver(
 
       const stage: EngineStage = {
         ...runtime,
+        api,
         dispose,
         async load(spec): Promise<AssetReport> {
           if (loaded) throw new Error('The stage has already loaded');

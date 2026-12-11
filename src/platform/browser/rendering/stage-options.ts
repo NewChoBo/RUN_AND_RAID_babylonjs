@@ -43,13 +43,15 @@ export function stageRenderOptions(
 ): RenderOptions {
   const { width, height } = canvas.getBoundingClientRect();
   const settings = graphics();
-  const { resolutionScale, ...features } = settings.detail;
   return {
-    ...features,
+    ...settings.detail,
     // A canvas without a size keeps its ratio until it is laid out.
     pixelRatio:
       width && height
-        ? battlePixelRatio(window.devicePixelRatio || 1, resolutionScale)
+        ? battlePixelRatio(
+            { width, height, density: window.devicePixelRatio || 1 },
+            settings.resolution,
+          )
         : (previous?.pixelRatio ?? 1),
     fpsLimit: settings.fpsLimit,
     api: api ?? settings.api,

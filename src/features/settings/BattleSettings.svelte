@@ -22,7 +22,7 @@
     observeAudioVolume,
     observeGraphicsSettings,
     observeMusicVolume,
-    resolutionScales,
+    renderResolutions,
     setAudioEnabled,
     setAudioVolume,
     setFpsLimit,
@@ -30,15 +30,23 @@
     setGraphicsDetail,
     setGraphicsQuality,
     setGraphicsStrength,
+    setRenderResolution,
     setMusicEnabled,
     setMusicVolume,
     type BattleRenderer,
     type GraphicsApi,
   } from '../../platform/browser/device/battle-settings.ts';
   import { rendererGraphics } from '../../platform/browser/rendering/battle-renderer.ts';
-  import { battlePixelRatio } from '../../platform/browser/rendering/battle-pixel-ratio.ts';
-  import UiButton from '../../ui/UiButton.svelte';
-  import UiIcon from '../../ui/UiIcon.svelte';
+  import type { GraphicsSettingKey } from '../../platform/browser/rendering/battle-engine.ts';
+  import {
+    drawnApi,
+    observeActiveStage,
+    type ActiveStage,
+  } from '../../platform/browser/rendering/active-stage.ts';
+  import {
+    battlePixelRatio,
+    type RenderResolution,
+  } from '../../platform/browser/rendering/battle-pixel-ratio.ts';
   import UiTabs from '../../ui/UiTabs.svelte';
   import VolumeControl from './VolumeControl.svelte';
   import './battle-settings.css';
@@ -53,7 +61,10 @@
     renderer = battleRenderer(),
   }: {
     prefix: string;
-    /** The renderer whose supported features the graphics tab shows. */
+    /**
+     * The renderer whose supported features the graphics tab shows when no battle is on screen.
+     * During a battle the tab shows what the renderer drawing it supports.
+     */
     renderer?: BattleRenderer;
     bodyClass: string;
     beforePanels?: Snippet;
@@ -115,28 +126,45 @@
   let preferences = $state.raw(devicePreferences.get());
   let drafts = $state<Partial<HudSettings>>({});
   let graphics = $state.raw(graphicsSettings());
-  const quality = $derived(graphics.quality);
-  const support = $derived(rendererGraphics(renderer));
+  /** The battle on screen, whose renderer applies the settings now. */
+  let stage = $state.raw<ActiveStage>();
+  const drawing = $derived(stage?.renderer ?? renderer);
+  const support = $derived(rendererGraphics(drawing));
+  /** Whether a change to `key` waits for the next match. */
+  const waits = (key: GraphicsSettingKey) => !!stage && support.onOpen.includes(key);
+  /** The interface the renderer last drew with, to tell when WebGPU fell back on WebGL. */
+  const drawnWith = $derived(stage?.api ?? drawnApi(drawing));
   let music = $state(musicVolume());
   let effects = $state(audioVolume());
-  const qualityIndex = $derived(graphicsLevels.indexOf(quality));
-  const qualityName = $derived(graphics.custom ? 'graphicsCustom' : qualityLabels[quality]);
   /** The window in CSS pixels and its density, to show what each resolution draws. */
   let display = $state(readScreen());
   function readScreen() {
     return { width: innerWidth, height: innerHeight, density: devicePixelRatio || 1 };
   }
   const resolutionChoices = $derived.by(() => {
-    const current = graphics.detail.resolutionScale;
+    const current = graphics.resolution;
     // A scale saved by an earlier version stays listed while it is chosen.
-    const scales = resolutionScales.some((scale) => scale === current)
-      ? resolutionScales
-      : [...resolutionScales, current].sort((a, b) => b - a);
-    return scales.map((scale) => {
-      const ratio = battlePixelRatio(display.density, scale);
+    const choices: RenderResolution[] = renderResolutions.some((choice) => choice === current)
+      ? [...renderResolutions]
+      : [...renderResolutions, current].sort((a, b) =>
+          a === 'auto' ? -1 : b === 'auto' ? 1 : b - a,
+        );
+    return choices.map((choice) => {
+      const ratio = battlePixelRatio(display, choice);
       const size = `${Math.round(display.width * ratio)}×${Math.round(display.height * ratio)}`;
-      return { scale, label: `${Math.round(scale * 100)}% · ${size}` };
+      const name =
+        choice === 'auto' ? t('ui', 'graphicsResolutionAuto') : `${Math.round(choice * 100)}%`;
+      return { value: String(choice), label: `${name} · ${size}` };
     });
+  });
+  /** The API to show: one the renderer cannot use shows as automatic. */
+  const shownApi = $derived(
+    graphics.api !== 'auto' && support.apis.includes(graphics.api) ? graphics.api : 'auto',
+  );
+  const apiNote = $derived.by((): TranslationKey<'ui'> => {
+    if (support.apis.length === 0) return 'graphicsUnsupported';
+    if (graphics.api === 'webgpu' && drawnWith === 'webgl') return 'graphicsApiFallback';
+    return stage ? 'graphicsNextMatch' : 'graphicsApiNote';
   });
 
   function receivePreferences(next: InputSettings) {
@@ -150,6 +178,7 @@
     const stopPreferences = devicePreferences.subscribe(receivePreferences);
     receivePreferences(devicePreferences.get());
     const stopGraphics = observeGraphicsSettings((next) => (graphics = next));
+    const stopStage = observeActiveStage((next) => (stage = next));
     const resize = () => (display = readScreen());
     addEventListener('resize', resize);
     const stopMusic = observeMusicVolume((volume) => (music = volume));
@@ -158,6 +187,7 @@
       stopPreferences();
       removeEventListener('resize', resize);
       stopGraphics();
+      stopStage();
       stopMusic();
       stopEffects();
     };
@@ -183,9 +213,13 @@
     devicePreferences.set({ ...devicePreferences.get(), [key]: value });
   }
 
-  function changeQuality(delta: number) {
-    const next = graphicsLevels[qualityIndex + delta];
+  function changeQuality(value: string) {
+    const next = graphicsLevels.find((level) => level === value);
     if (next) setGraphicsQuality(next);
+  }
+
+  function changeResolution(value: string) {
+    setRenderResolution(value === 'auto' ? 'auto' : Number(value));
   }
 </script>
 
@@ -272,45 +306,42 @@
           {/each}
         </div>
       </fieldset>
-      <div class="battle-quality" role="group" aria-labelledby={`${prefix}-graphics-label`}>
-        <strong id={`${prefix}-graphics-label`}>{t('ui', 'graphicsQuality')}</strong>
-        <UiButton
-          variant="plain"
-          class="ui-icon-button"
-          aria-label={t('ui', 'lowerGraphics')}
-          title={t('ui', 'lowerGraphics')}
-          disabled={qualityIndex === 0}
-          onclick={() => changeQuality(-1)}
+      <label class="settings-row">
+        <span>{t('ui', 'graphicsQuality')}</span>
+        <select
+          class="ui-field"
+          id={`${prefix}-graphics-quality`}
+          value={graphics.custom ? 'custom' : graphics.quality}
+          aria-describedby={`${prefix}-graphics-effects`}
+          onchange={(event) => changeQuality(event.currentTarget.value)}
         >
-          <UiIcon name="previous" />
-        </UiButton>
-        <output aria-describedby={`${prefix}-graphics-effects`}>{t('ui', qualityName)}</output>
-        <UiButton
-          variant="plain"
-          class="ui-icon-button"
-          aria-label={t('ui', 'raiseGraphics')}
-          title={t('ui', 'raiseGraphics')}
-          disabled={qualityIndex === graphicsLevels.length - 1}
-          onclick={() => changeQuality(1)}
-        >
-          <UiIcon name="next" />
-        </UiButton>
-        <small id={`${prefix}-graphics-effects`}>{t('ui', 'graphicsPresetNote')}</small>
-      </div>
+          {#each graphicsLevels as level (level)}
+            <option value={level}>{t('ui', qualityLabels[level])}</option>
+          {/each}
+          {#if graphics.custom}
+            <option value="custom" disabled>{t('ui', 'graphicsCustom')}</option>
+          {/if}
+        </select>
+      </label>
+      <p class="battle-settings-note" id={`${prefix}-graphics-effects`}>
+        {t('ui', 'graphicsPresetNote')}
+      </p>
       <label class="settings-row">
         <span>{t('ui', 'graphicsResolution')}</span>
         <select
           class="ui-field"
           id={`${prefix}-graphics-resolution`}
-          value={String(graphics.detail.resolutionScale)}
-          onchange={(event) =>
-            setGraphicsDetail('resolutionScale', Number(event.currentTarget.value))}
+          value={String(graphics.resolution)}
+          onchange={(event) => changeResolution(event.currentTarget.value)}
         >
-          {#each resolutionChoices as { scale, label } (scale)}
-            <option value={String(scale)}>{label}</option>
+          {#each resolutionChoices as { value, label } (value)}
+            <option {value}>{label}</option>
           {/each}
         </select>
       </label>
+      {#if waits('resolution')}
+        <p class="battle-settings-note">{t('ui', 'graphicsNextMatch')}</p>
+      {/if}
       <label class="settings-row">
         <span>{t('ui', 'graphicsFpsLimit')}</span>
         <select
@@ -329,7 +360,8 @@
         <span>{t('ui', 'graphicsApi')}</span>
         <select
           class="ui-field"
-          value={graphics.api}
+          id={`${prefix}-graphics-api`}
+          value={shownApi}
           disabled={support.apis.length === 0}
           aria-describedby={`${prefix}-graphics-api-note`}
           onchange={(event) => setGraphicsApi(event.currentTarget.value as GraphicsApi | 'auto')}
@@ -340,10 +372,14 @@
           {/each}
         </select>
       </label>
-      <p class="battle-settings-note" id={`${prefix}-graphics-api-note`}>
-        {t('ui', 'graphicsApiNote')}
+      <p
+        class="battle-settings-note"
+        id={`${prefix}-graphics-api-note`}
+        role={apiNote === 'graphicsApiFallback' ? 'alert' : undefined}
+      >
+        {t('ui', apiNote)}
       </p>
-      <details class="battle-details">
+      <details class="ui-details battle-details">
         <summary>{t('ui', 'graphicsDetails')}</summary>
         {#each detailItems as [key, choices] (key)}
           {@const supported = support.features.includes(key)}
@@ -381,6 +417,9 @@
                 {/each}
               </select>
             </label>
+          {/if}
+          {#if supported && waits(key)}
+            <p class="battle-settings-note">{t('ui', 'graphicsNextMatch')}</p>
           {/if}
         {/each}
         {#if support.features.length < detailItems.length}

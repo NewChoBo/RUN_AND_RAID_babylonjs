@@ -16,6 +16,7 @@ import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
 import type { BattleRenderer } from '../device/battle-settings.ts';
 import { practiceEngine } from './battle-renderer.ts';
+import { showActiveStage } from './active-stage.ts';
 import { createStageOptions, type StageViewOptions } from './stage-options.ts';
 import type { FieldStage } from './field-stage.ts';
 import type { PracticeView, PracticeViewSource } from './practice-view.ts';
@@ -88,6 +89,7 @@ export async function openPracticeStage(
     ),
   );
   signal.throwIfAborted();
+  showActiveStage(session, signal);
   const scene = createPracticeScene(source, session.report, session.capabilities, model.outfitId);
   const models = practiceModels(session.report);
   const aim = createPracticeAim(session.viewport, rect, models.boxes, models.monsters);

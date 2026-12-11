@@ -6,7 +6,7 @@ import type {
   WarmSpec,
 } from '../contract/driver.ts';
 import type { Frame } from '../contract/frame.ts';
-import type { RenderOptions } from '../contract/options.ts';
+import type { GraphicsApi, RenderOptions } from '../contract/options.ts';
 import type { ActorBox, AssetReport } from '../contract/report.ts';
 import type { ModelSpec, StageSpec } from '../contract/stage.ts';
 import type { RenderRuntime } from '../render-runtime.ts';
@@ -18,6 +18,8 @@ import { perspectiveViewport, type ViewRect } from './viewport.ts';
 export interface StageSession extends RenderRuntime {
   readonly driver: string;
   readonly capabilities: Capabilities;
+  /** The graphics interface the stage draws with, when the engine reports one. */
+  readonly api: GraphicsApi | undefined;
   readonly spec: StageSpec;
   /** What the driver measured of every model loaded so far. */
   readonly report: AssetReport;
@@ -98,6 +100,7 @@ export async function openStage<Surface>(
   return {
     driver: driver.id,
     capabilities: driver.capabilities,
+    api: stage.api,
     spec,
     get report() {
       return report;

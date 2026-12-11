@@ -195,15 +195,18 @@ test('changing one detail shows the preset as custom until a preset is chosen ag
   const stop = settings.observeGraphicsSettings((next) => seen.push(next));
   assert.equal(seen[0].custom, false);
   assert.equal(seen[0].detail.shadows, 'near');
-  assert.equal(seen[0].detail.resolutionScale, 1);
+  assert.equal(seen[0].resolution, 'auto');
 
   settings.setGraphicsDetail('shadows', 'off');
-  settings.setGraphicsDetail('resolutionScale', 0.75);
+  settings.setGraphicsDetail('rimLight', false);
   settings.setGraphicsDetail('metals', 'shiny');
   assert.equal(settings.graphicsSettings().custom, true);
   assert.equal(settings.graphicsSettings().detail.shadows, 'off');
-  assert.equal(settings.graphicsSettings().detail.resolutionScale, 0.75);
   assert.equal(settings.graphicsSettings().detail.metals, 'reflective');
+  // The resolution is chosen apart from the preset, so it never makes the preset custom.
+  settings.setRenderResolution(0.75);
+  settings.setRenderResolution(2);
+  assert.equal(settings.graphicsSettings().resolution, 0.75);
 
   const reloaded =
     await import('../../../src/platform/browser/device/battle-settings.ts?detail-reload');
@@ -213,8 +216,9 @@ test('changing one detail shows the preset as custom until a preset is chosen ag
   // Setting an item back to the preset's value leaves only the other change.
   settings.setGraphicsDetail('shadows', 'near');
   assert.equal(settings.graphicsSettings().custom, true);
-  settings.setGraphicsDetail('resolutionScale', 1);
+  settings.setGraphicsDetail('rimLight', true);
   assert.equal(settings.graphicsSettings().custom, false);
+  assert.equal(settings.graphicsSettings().resolution, 0.75);
 
   settings.setGraphicsDetail('rimLight', false);
   settings.setGraphicsStrength('strong');
@@ -230,5 +234,63 @@ test('changing one detail shows the preset as custom until a preset is chosen ag
   const kept = await import('../../../src/platform/browser/device/battle-settings.ts?fps');
   assert.equal(kept.graphicsSettings().fpsLimit, 60);
   assert.equal(kept.graphicsSettings().api, 'webgl');
+  assert.equal(kept.graphicsSettings().resolution, 0.75);
   assert.equal(seen.at(-1).api, 'webgl');
+  // Reading the settings again without a change returns the same object.
+  assert.equal(kept.graphicsSettings(), kept.graphicsSettings());
+  kept.setFpsLimit(null);
+  kept.setRenderResolution('auto');
+  const reset = await import('../../../src/platform/browser/device/battle-settings.ts?reset');
+  assert.equal(reset.graphicsSettings().fpsLimit, null);
+  assert.equal(reset.graphicsSettings().resolution, 'auto');
+});
+
+test('saved details that are broken, unknown or equal to the preset are left out', async (t) => {
+  const values = new Map([
+    ['run-and-raid.graphics', 'high'],
+    ['run-and-raid.graphics.strength', 'weak'],
+    // An earlier version kept the resolution with the details.
+    [
+      'run-and-raid.graphics.detail',
+      JSON.stringify({
+        toString: 'x',
+        shadows: 'near',
+        metals: 'polished',
+        grading: 'loud',
+        resolutionScale: 0.8,
+      }),
+    ],
+  ]);
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+    },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  const saved = await import('../../../src/platform/browser/device/battle-settings.ts?saved');
+  const settings = saved.graphicsSettings();
+  // `shadows: near` is what the preset sets, so only the metals differ.
+  assert.equal(settings.custom, true);
+  assert.equal(settings.detail.shadows, 'near');
+  assert.equal(settings.detail.metals, 'polished');
+  assert.equal(settings.detail.grading, 'weak');
+  assert.equal(settings.resolution, 0.8);
+
+  values.set('run-and-raid.graphics.detail', '{not json');
+  values.set('run-and-raid.graphics.resolution', 'auto');
+  const broken = await import('../../../src/platform/browser/device/battle-settings.ts?broken');
+  assert.equal(broken.graphicsSettings().custom, false);
+  assert.equal(broken.graphicsSettings().resolution, 'auto');
+
+  values.set('run-and-raid.graphics.detail', '["shadows"]');
+  values.set('run-and-raid.graphics.resolution', '0.2');
+  const odd = await import('../../../src/platform/browser/device/battle-settings.ts?odd');
+  assert.equal(odd.graphicsSettings().custom, false);
+  assert.equal(odd.graphicsSettings().resolution, 'auto');
 });

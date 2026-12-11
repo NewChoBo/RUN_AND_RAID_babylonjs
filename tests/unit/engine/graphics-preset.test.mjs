@@ -12,7 +12,6 @@ test('presets turn on the features each quality and strength used to imply', () 
     surfaceRelief: 'strong',
     characterFinish: 'strong',
     metals: 'reflective',
-    resolutionScale: 1,
   });
   assert.deepEqual(graphicsPreset({ quality: 'medium', strength: 'weak' }), {
     shadows: 'off',
@@ -23,7 +22,6 @@ test('presets turn on the features each quality and strength used to imply', () 
     surfaceRelief: 'weak',
     characterFinish: 'weak',
     metals: 'polished',
-    resolutionScale: 0.8,
   });
   assert.deepEqual(graphicsPreset({ quality: 'low', strength: 'medium' }), {
     shadows: 'off',
@@ -34,7 +32,6 @@ test('presets turn on the features each quality and strength used to imply', () 
     surfaceRelief: 'off',
     characterFinish: 'off',
     metals: 'plain',
-    resolutionScale: 0.6,
   });
   const plain = graphicsPreset({ quality: 'high', strength: 'off' });
   assert.equal(plain.shadows, 'near');

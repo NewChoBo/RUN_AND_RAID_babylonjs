@@ -45,3 +45,26 @@ test('renderer modules are imported only by their own adapter and the browser re
     }
   }
 });
+
+test('a driver lists its graphics without its SDK, so settings load without the engine', () => {
+  const packages = new URL('../../../packages/', import.meta.url);
+  const drivers = readdirSync(packages).filter((name) => name.startsWith('engine-driver-'));
+  assert.ok(drivers.length > 0);
+  for (const driver of drivers) {
+    const url = new URL(`${driver}/src/graphics.ts`, packages);
+    let source;
+    try {
+      source = readFileSync(url, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const [, specifier] of source.matchAll(
+      /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g,
+    )) {
+      assert.ok(
+        specifier.startsWith('@run-and-raid/engine-core/'),
+        `${driver}/src/graphics.ts imports ${specifier}`,
+      );
+    }
+  }
+});

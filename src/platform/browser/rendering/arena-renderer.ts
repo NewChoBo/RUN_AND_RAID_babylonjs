@@ -8,6 +8,7 @@ import { babylonLiteAvailable } from '../babylon-lite/battle-engine.ts';
 import { createFieldRenderHost } from './field-render-host.ts';
 import { fieldStageDriver } from './battle-renderer.ts';
 import { createStageOptions } from './stage-options.ts';
+import { showActiveStage } from './active-stage.ts';
 
 import type { FieldLook } from '#presentation/actors/field-look.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
@@ -40,6 +41,7 @@ export function arenaRenderHost(
       // The masks of every hero's lights bake before the match is shown.
       await stage.warm(combatWarmSpec(game.players.map(({ hero }) => ({ hero }))));
       lifetime.throwIfAborted();
+      showActiveStage(stage, lifetime);
       const scene = createArenaScene(game, slot, stage.report, defaultLook);
       let preview: CombatAim | null = null;
       return {

@@ -171,6 +171,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
 
       const stage: EngineStage = {
         ...runtime,
+        api: 'webgpu',
         dispose,
         async load(spec): Promise<AssetReport> {
           if (camera) throw new Error('The stage has already loaded');

@@ -85,12 +85,10 @@ export function createBattleLighting(
     const switches = debug.split(',');
     setProbe(post && switches.includes('trial-ibl') && !switches.includes('ibl'));
     const levels = tuning.levels[grading];
+    // Rim light, bloom and vignette follow the grade, but a feature the player turned on still
+    // shows without one.
+    const accents = tuning.levels[grading === 'off' ? 'weak' : grading];
     const postProcessing = post && supportsHdr;
-    if (!postProcessing && pipeline) {
-      pipeline.dispose();
-      pipeline = undefined;
-      processing.applyByPostProcess = false;
-    }
     curves.globalSaturation = levels.saturation;
     processing.contrast = levels.contrast;
     // Half a stop of exposure, independent of the tone curve, for the weak-preset comparison.
@@ -103,22 +101,34 @@ export function createBattleLighting(
       !switches.includes('aces') &&
       (levels.toneMapping || (grading === 'weak' && switches.includes('trial-aces')));
     processing.vignetteStretch = tuning.vignette.stretch;
-    processing.vignetteWeight = levels.vignetteWeight;
+    processing.vignetteWeight = accents.vignetteWeight;
     processing.vignetteColor = new Color4(...tuning.vignette.color);
     processing.vignetteEnabled = postProcessing;
     fill.intensity = levels.fillIntensity;
     sun.intensity = levels.sunIntensity;
-    rim.intensity = levels.rimIntensity;
+    rim.intensity = accents.rimIntensity;
     rim.setEnabled(rimLight);
-    if (!postProcessing) return;
-    const fxaa = switches.includes('trial-fxaa') && !switches.includes('fxaa');
-    // The pipeline draws the scene into its own buffer, which the canvas's antialiasing misses.
+    // The canvas has no antialiasing of its own: the pipeline draws the scene into a multisampled
+    // buffer, with post-processing or for antialiasing alone.
+    if (!postProcessing && !antialiasing) {
+      if (pipeline) {
+        pipeline.dispose();
+        pipeline = undefined;
+      }
+      processing.applyByPostProcess = false;
+      return;
+    }
+    const fxaa = postProcessing && switches.includes('trial-fxaa') && !switches.includes('fxaa');
     const samples = antialiasing ? Math.min(4, caps.maxMSAASamples) : 1;
-    const rebuild = !pipeline || pipeline.fxaaEnabled !== fxaa || pipeline.samples !== samples;
+    const rebuild =
+      !pipeline ||
+      pipeline.fxaaEnabled !== fxaa ||
+      pipeline.samples !== samples ||
+      pipeline.bloomEnabled !== postProcessing;
     if (!pipeline) {
       pipeline = new DefaultRenderingPipeline(
         'battle post-processing',
-        true,
+        supportsHdr,
         scene,
         [camera],
         false,
@@ -126,11 +136,12 @@ export function createBattleLighting(
       pipeline.bloomScale = tuning.bloom.scale;
       pipeline.bloomKernel = tuning.bloom.kernel;
       pipeline.bloomThreshold = tuning.bloom.threshold;
-      pipeline.bloomEnabled = true;
     }
-    pipeline.bloomWeight = levels.bloomWeight;
+    pipeline.bloomWeight = accents.bloomWeight;
     if (rebuild) {
-      // This pipeline builds manually. Apply both options before recreating its render targets.
+      // This pipeline builds manually. Apply every option before recreating its render targets.
+      // Its image processing stays on: switching it off switches off the scene's grading too.
+      pipeline.bloomEnabled = postProcessing;
       pipeline.fxaaEnabled = fxaa;
       pipeline.samples = samples;
       pipeline.prepare();

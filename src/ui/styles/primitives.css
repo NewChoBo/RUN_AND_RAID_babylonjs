@@ -108,6 +108,25 @@
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: -3px;
 }
+/* A checkbox and the text of a disabled control's label dim like a disabled field. */
+input[type='checkbox']:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+label:has(> :is(input, select):disabled) > span {
+  opacity: 0.5;
+}
+/* A section that folds open: its summary is a full-height control with the focus ring. */
+.ui-details > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-touch-target);
+  cursor: pointer;
+}
+.ui-details > summary:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: -2px;
+}
 
 .ui-button--menu {
   --ui-control-border: #78969c;

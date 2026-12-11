@@ -10,7 +10,7 @@ export async function babylonLiteAvailable() {
 }
 
 export const babylonLiteBattleEngine = {
-  graphics: liteGraphics,
+  graphics: { ...liteGraphics, onOpen: [] },
   fieldDriver: driver,
   practice: { driver, supports: () => babylonLiteAvailable() },
 } satisfies BattleEngine;

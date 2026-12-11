@@ -7,13 +7,12 @@ import {
   shadowModes,
   type GraphicsApi,
   type GraphicsFeature,
+  type GraphicsFeatures,
   type GraphicsLevel,
   type GraphicsStrength,
 } from '@run-and-raid/engine-core/contract/options.ts';
-import {
-  graphicsPreset,
-  type GraphicsDetail,
-} from '@run-and-raid/engine-core/runtime/graphics-preset.ts';
+import { graphicsPreset } from '@run-and-raid/engine-core/runtime/graphics-preset.ts';
+import type { RenderResolution } from '../rendering/battle-pixel-ratio.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
 
 export const defaultBattleRenderer = unityDesktop ? 'unity' : 'babylon';
@@ -23,7 +22,6 @@ export {
   graphicsStrengthScale,
   graphicsStrengths,
   type GraphicsApi,
-  type GraphicsDetail,
   type GraphicsLevel,
   type GraphicsStrength,
 };
@@ -92,6 +90,7 @@ const strengthKey = 'run-and-raid.graphics.strength';
 const detailKey = 'run-and-raid.graphics.detail';
 const fpsKey = 'run-and-raid.graphics.fps';
 const apiKey = 'run-and-raid.graphics.api';
+const resolutionKey = 'run-and-raid.graphics.resolution';
 const rendererKey = 'run-and-raid.graphics.survival-renderer';
 let renderer: BattleRenderer =
   battleRenderers.find((value) => value === read(rendererKey)) ?? defaultBattleRenderer;
@@ -118,7 +117,11 @@ let strength: GraphicsStrength =
   graphicsStrengths.find((level) => level === savedStrength) ??
   (legacyStyle === 'enhanced' ? 'strong' : legacyStyle === 'classic' ? 'off' : 'weak');
 
-/** The choices each detail item allows. A number item is a range. */
+/** What the player sets apart from the preset: one value for each look feature. */
+export type GraphicsDetail = GraphicsFeatures;
+export type GraphicsDetailKey = keyof GraphicsDetail;
+
+/** The choices each detail item allows. */
 const detailChoices = {
   shadows: shadowModes,
   postProcessing: [false, true],
@@ -130,35 +133,56 @@ const detailChoices = {
   metals: metalModes,
 } as const satisfies { [K in GraphicsFeature]: readonly GraphicsDetail[K][] };
 export const graphicsDetailChoices = detailChoices;
-export const resolutionScaleRange = { min: 0.5, max: 1 } as const;
-/** The render resolutions the settings offer, as scales of the screen's own resolution. */
-export const resolutionScales = [1, 0.9, 0.8, 0.75, 0.67, 0.6, 0.5] as const;
+/** The render resolutions the settings offer: `auto`, then scales of the screen's resolution. */
+export const renderResolutions = ['auto', 1, 0.9, 0.8, 0.75, 0.67, 0.6, 0.5] as const;
+/** The scales a saved resolution may take, including ones earlier versions offered. */
+const resolutionRange = { min: 0.5, max: 1 } as const;
 export const fpsLimits = [null, 30, 60, 120, 144] as const;
-export type GraphicsDetailKey = keyof GraphicsDetail;
 
 function validDetail(key: string, value: unknown): value is GraphicsDetail[GraphicsDetailKey] {
-  if (key === 'resolutionScale')
-    return (
-      typeof value === 'number' &&
-      value >= resolutionScaleRange.min &&
-      value <= resolutionScaleRange.max
-    );
-  const choices = (detailChoices as Record<string, readonly unknown[]>)[key];
-  return !!choices?.includes(value);
+  if (!Object.hasOwn(detailChoices, key)) return false;
+  const choices: readonly unknown[] = detailChoices[key as GraphicsDetailKey];
+  return choices.includes(value);
 }
-function readOverrides(): Partial<GraphicsDetail> {
+function validResolution(value: unknown): value is RenderResolution {
+  return (
+    value === 'auto' ||
+    (typeof value === 'number' && value >= resolutionRange.min && value <= resolutionRange.max)
+  );
+}
+function readSaved(): Record<string, unknown> {
   try {
     const saved: unknown = JSON.parse(read(detailKey) ?? '{}');
-    if (!saved || typeof saved !== 'object') return {};
-    return Object.fromEntries(
-      Object.entries(saved).filter(([key, value]) => validDetail(key, value)),
-    ) as Partial<GraphicsDetail>;
+    return saved && typeof saved === 'object' && !Array.isArray(saved)
+      ? (saved as Record<string, unknown>)
+      : {};
   } catch {
     return {};
   }
 }
+/** The saved items that are valid and differ from the preset. */
+function readOverrides(saved: Record<string, unknown>): Partial<GraphicsDetail> {
+  const preset: Record<string, unknown> = { ...graphicsPreset({ quality, strength }) };
+  return Object.fromEntries(
+    Object.entries(saved).filter(
+      ([key, value]) => validDetail(key, value) && preset[key] !== value,
+    ),
+  ) as Partial<GraphicsDetail>;
+}
+const savedDetail = readSaved();
 /** Items the player set apart from the preset. */
-let overrides = readOverrides();
+let overrides = readOverrides(savedDetail);
+const savedResolution = read(resolutionKey);
+const savedScale = savedResolution === null ? NaN : Number(savedResolution);
+let resolution: RenderResolution =
+  savedResolution === 'auto'
+    ? 'auto'
+    : validResolution(savedScale)
+      ? savedScale
+      : // Earlier versions kept the resolution with the detail items.
+        validResolution(savedDetail.resolutionScale)
+        ? (savedDetail.resolutionScale as number)
+        : 'auto';
 const savedFps = Number(read(fpsKey));
 let fpsLimit: number | null = fpsLimits.find((limit) => limit === savedFps) ?? null;
 const savedApi = read(apiKey);
@@ -166,24 +190,29 @@ let api: GraphicsApi | 'auto' = graphicsApis.find((value) => value === savedApi)
 
 export interface GraphicsSettings {
   /** The preset the details start from. */
-  quality: GraphicsLevel;
-  strength: GraphicsStrength;
+  readonly quality: GraphicsLevel;
+  readonly strength: GraphicsStrength;
   /** Whether the player changed an item the preset sets. */
-  custom: boolean;
+  readonly custom: boolean;
   /** The preset with the player's changes. */
-  detail: GraphicsDetail;
-  fpsLimit: number | null;
-  api: GraphicsApi | 'auto';
+  readonly detail: GraphicsDetail;
+  readonly resolution: RenderResolution;
+  readonly fpsLimit: number | null;
+  readonly api: GraphicsApi | 'auto';
 }
+let current: GraphicsSettings | undefined;
+/** The settings as they stand. The same object until a setting changes, so reading is cheap. */
 export function graphicsSettings(): GraphicsSettings {
-  return {
+  current ??= {
     quality,
     strength,
     custom: Object.keys(overrides).length > 0,
     detail: { ...graphicsPreset({ quality, strength }), ...overrides },
+    resolution,
     fpsLimit,
     api,
   };
+  return current;
 }
 export const graphicsQuality = () => quality;
 export const graphicsStrength = () => strength;
@@ -194,6 +223,7 @@ export function observeGraphicsSettings(apply: (settings: GraphicsSettings) => v
   return () => graphicsListeners.delete(apply);
 }
 function refreshGraphics() {
+  current = undefined;
   const settings = graphicsSettings();
   for (const apply of graphicsListeners) apply(settings);
 }
@@ -214,7 +244,7 @@ export function setGraphicsQuality(level: GraphicsLevel) {
   clearOverrides();
   refreshGraphics();
 }
-/** Change one item. The preset then shows as custom until an item differs from it. */
+/** Change one item. The preset shows as custom while an item differs from it. */
 export function setGraphicsDetail<K extends GraphicsDetailKey>(key: K, value: GraphicsDetail[K]) {
   if (!validDetail(key, value)) return;
   const next = { ...overrides };
@@ -222,6 +252,12 @@ export function setGraphicsDetail<K extends GraphicsDetailKey>(key: K, value: Gr
   else next[key] = value;
   overrides = next;
   write(detailKey, JSON.stringify(overrides));
+  refreshGraphics();
+}
+export function setRenderResolution(next: RenderResolution) {
+  if (!validResolution(next) || next === resolution) return;
+  resolution = next;
+  write(resolutionKey, String(next));
   refreshGraphics();
 }
 export function setFpsLimit(next: number | null) {

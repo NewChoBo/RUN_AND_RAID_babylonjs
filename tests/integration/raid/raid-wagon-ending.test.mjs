@@ -14,11 +14,15 @@ import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
 import { raidCameraPose } from '../../../src/game/raid/movement/raid-sight.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_ROAD_WIDTH } from '../../../src/game/raid/raid-rules.ts';
 
+/** The device settings as the look a scene is drawn with. */
+const watchLook = (apply) =>
+  observeGraphicsSettings(({ detail }) => apply({ ...detail, debug: '' }));
+
 test('wagon breakup carries its final wheel orientation into settled debris and restores the same carriage for a retry', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const wagon = createRaidWagonVisual(scene, observeGraphicsSettings);
+  const wagon = createRaidWagonVisual(scene, watchLook);
   const meshCount = scene.meshes.length;
   const anchor = scene.getTransformNodeByName('siege wagon');
   const bed = scene.getMeshByName('wagon bed');
@@ -91,7 +95,7 @@ test('the wagon, rider and wheels follow the tangent of the road path and freeze
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const wagon = createRaidWagonVisual(scene, observeGraphicsSettings);
+  const wagon = createRaidWagonVisual(scene, watchLook);
   const heading = scene.getTransformNodeByName('wagon heading');
   const chassis = scene.getTransformNodeByName('wagon chassis');
   const suspension = scene.getTransformNodeByName('wagon suspension');
@@ -145,7 +149,7 @@ test('the supplied witch doctor fragments form a two-sided rig that releases wit
   const scene = new Scene(engine);
   const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
   const shadows = createSunShadows(sun, raidSunShadowProfile());
-  const wagon = createRaidWagonVisual(scene, observeGraphicsSettings, shadows);
+  const wagon = createRaidWagonVisual(scene, watchLook, shadows);
   shadows.setEnabled(true);
   const source = await readFile(
     new URL(

@@ -6,6 +6,7 @@ import { createRaidScene, RAID_COMBAT_FX, raidStageSpec } from '#presentation/ra
 import { combatWarmSpec, type CombatFxSeat } from '#presentation/combat/effects/fx-preload.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createStageOptions, stageViewOptions } from '../stage-options.ts';
+import { showActiveStage } from '../active-stage.ts';
 
 /**
  * Open the raid course on a stage driver. The course and aim answers use the same shared frames,
@@ -32,6 +33,7 @@ export async function openRaidStage(
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const options = createStageOptions(canvas, stageViewOptions(), reducedMotion.matches);
   const session = await openStage(driver, canvas, raidStageSpec(), options.current, signal, rect);
+  showActiveStage(session, signal);
   const scene = createRaidScene({
     capabilities: session.capabilities,
     model: heroModelSource,

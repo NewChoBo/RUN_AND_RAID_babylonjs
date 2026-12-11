@@ -13,6 +13,7 @@ import type { PracticeView, PracticeViewSource } from '../rendering/practice-vie
 import type { StageViewOptions } from '../rendering/stage-options.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
 import { supportsUnityPractice, type UnityStageEvents } from './stage-transport.ts';
+import { showActiveStage } from '../rendering/active-stage.ts';
 
 /** Model bounds as Unity measures them, before the stage's scale. */
 interface Box {
@@ -72,7 +73,14 @@ export async function createPracticeView(
       ).startUnityWeb(
         canvas,
         events,
-        battlePixelRatio(devicePixelRatio || 1, options.graphics().detail.resolutionScale),
+        battlePixelRatio(
+          {
+            width: canvas.getBoundingClientRect().width,
+            height: canvas.getBoundingClientRect().height,
+            density: devicePixelRatio || 1,
+          },
+          options.graphics().resolution,
+        ),
         signal,
       );
   const abortOpen = () => failed(new Error('Unity stage cancelled'));
@@ -88,6 +96,7 @@ export async function createPracticeView(
     signal.throwIfAborted();
     await ready;
     signal.throwIfAborted();
+    showActiveStage({ driver: 'unity', api: undefined }, signal);
     // Unity grades the field by the same strength scale; tone mapping is part of the grade.
     const { grading } = options.graphics().detail;
     const stage = practiceEngineStage(
@@ -108,8 +117,14 @@ export async function createPracticeView(
     let request = 0;
     const runtime = bindRenderRuntime(
       (frame) => {
-        const tick = () => {
+        let last = -Infinity;
+        const tick = (now: number) => {
           request = requestAnimationFrame(tick);
+          // The frame limit is read on every frame: the settings menu can change it.
+          const limit = options.graphics().fpsLimit;
+          // A little slack keeps a 60 FPS limit from skipping frames of a 60 Hz screen.
+          if (limit && now - last < 1000 / limit - 2) return;
+          last = now;
           frame();
         };
         request = requestAnimationFrame(tick);
