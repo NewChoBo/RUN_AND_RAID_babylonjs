@@ -12,7 +12,8 @@ import '@babylonjs/loaders/glTF/index.js';
 import { createHammerThrow } from '../../../src/platform/browser/babylon/effects/heroes/hammer/hammer-throw.ts';
 import { ModelMotion } from '../../../src/platform/browser/babylon/actors/model-motion.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
-import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
+import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
+import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 
 test('heroes borrowing Hammer’s ultimate deal its damage without animating his thrown prop', () => {
   for (const hero of ['orc', 'general']) {
@@ -101,13 +102,8 @@ test('each Hammer skin launches its equipped weapon and restores it after contac
 });
 
 for (const targetMovesAway of [false, true]) {
-  test(`Hammer R keeps its burst on the contact tile ${targetMovesAway ? 'after a longer chase' : 'after a direct hit'}`, (t) => {
-    const engine = new NullEngine();
-    t.after(() => engine.dispose());
-    const scene = new Scene(engine);
-    const draw = createCombatEffects(scene, {
-      groundPointAfter: ({ x, z }, ticks) => ({ x, z: z - ticks / 4 }),
-    });
+  test(`Hammer R keeps its burst on the contact tile ${targetMovesAway ? 'after a longer chase' : 'after a direct hit'}`, () => {
+    const groundPointAfter = ({ x, z }, ticks) => ({ x, z: z - ticks / 4 });
     const match = new RaidMatch(['hammer', 'jade', 'flare', 'swift']);
     const [caster, ally, target, other] = match.combatants;
     for (const runner of match.combatants) runner.basic = 300;
@@ -117,34 +113,50 @@ for (const targetMovesAway of [false, true]) {
     Object.assign(other, { x: 5, z: -6 });
     assert.ok(match.cast(0, 3, target.slot));
     const cue = match.actions.at(-1);
+    const { shellColor, flashColor, ringColor } = hammerFx.skills.r.hammerImpact;
+    /** The burst's shell, flash and outer ground ring, as every renderer draws them. */
+    function burst(reducedMotion = false) {
+      const draws = combatSharedDraws({
+        view: match,
+        subtick: 0,
+        positions: match.combatants.map(({ x, z }) => ({ x, z })),
+        height: () => 0,
+        camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+        reducedMotion,
+        groundPointAfter,
+      });
+      const rings = draws.filter(({ kind, ink }) => kind === 'ring' && ink.color === ringColor);
+      return {
+        shell: draws.find(({ kind, ink }) => kind === 'shape' && ink.color === shellColor),
+        flash: draws.find(({ kind, ink }) => kind === 'sprite' && ink.color === flashColor),
+        ring: rings
+          .map((ring) => ({ ...ring, outer: ring.radius + ring.thickness / 2 }))
+          .sort((a, b) => b.outer - a.outer)[0],
+      };
+    }
 
     while (match.tick <= cue.releaseTick) match.step(3);
-    draw(match, 0);
-    assert.equal(scene.getMeshByName('Hammer impact shell'), null);
+    assert.equal(burst().shell, undefined);
     if (targetMovesAway) target.z = 5;
     for (let i = 0; i < 2 * match.tickRate && !cue.motionImpact; i++) match.step(3);
     const { tick, point, height } = cue.motionImpact;
     if (targetMovesAway) assert.ok(tick >= 40);
     assert.equal(match.tick, tick);
-    draw(match, 0);
-    const shell = scene.getMeshByName('Hammer impact shell');
-    const ring = scene.getMeshByName('Hammer impact outer ring');
-    const flash = scene.getMeshByName('Hammer impact flash');
-    assert.ok(shell.isEnabled() && ring.isEnabled() && flash.isEnabled());
-    assert.deepEqual(shell.position.asArray(), [point.x, height, point.z]);
-    const firstRadius = ring.scaling.x;
-    draw(match, 0, [], 0, true);
-    assert.ok(!shell.isEnabled() && ring.isEnabled());
-    assert.equal(ring.scaling.x, 3);
+    const { shell, ring, flash } = burst();
+    assert.ok(shell && ring && flash);
+    assert.deepEqual(shell.center, { x: point.x, y: height, z: point.z });
+    const firstRadius = ring.outer;
+    const still = burst(true);
+    assert.ok(!still.shell && still.ring);
+    assert.ok(Math.abs(still.ring.outer - 3) < 1e-9);
 
     const ringOnlyTick = Math.ceil(match.tickRate / 3);
     for (let i = 0; i < ringOnlyTick; i++) match.step(3);
-    draw(match, 0);
-    assert.ok(ring.isEnabled() && !shell.isEnabled() && !flash.isEnabled());
-    assert.ok(ring.scaling.x > firstRadius && ring.scaling.x <= 6);
-    assert.deepEqual(ring.position.asArray(), [point.x, 0.1, point.z - ringOnlyTick / 4]);
+    const later = burst();
+    assert.ok(later.ring && !later.shell && !later.flash);
+    assert.ok(later.ring.outer > firstRadius && later.ring.outer <= 6);
+    assert.deepEqual(later.ring.center, { x: point.x, y: 0.1, z: point.z - ringOnlyTick / 4 });
     while (match.tick < tick + Math.ceil(match.tickRate * 0.6)) match.step(3);
-    draw(match, 0);
-    assert.ok(!ring.isEnabled());
+    assert.equal(burst().ring, undefined);
   });
 }

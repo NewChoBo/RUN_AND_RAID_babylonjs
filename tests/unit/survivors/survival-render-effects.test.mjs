@@ -5,7 +5,7 @@ import { HeroPractice } from '#game/session/hero-practice.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';
-import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
+import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 import { aimFlight, aimGuideDraws, aimGuideStyle } from '#presentation/combat/aim/aim-guide.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
@@ -13,7 +13,7 @@ const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 test('the hammer slam footprint is drawn on the combat contact tick', () => {
   const practice = new HeroPractice('hammer');
   const circles = () =>
-    combatEffectDraws({
+    combatSharedDraws({
       view: practice.combatView,
       subtick: 0,
       positions: [practice.position],

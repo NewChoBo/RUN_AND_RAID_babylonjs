@@ -25,7 +25,6 @@ import {
   projectileReleaseLight,
   sampleBurstLight,
 } from '#presentation/combat/effects/burst-light.ts';
-import { sampleChargeWind } from '#presentation/combat/effects/status/charge-wind.ts';
 import { arrowColors, elementLook, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
 import { skillKeys } from '#game/combat/skills/skill-rule.ts';
@@ -41,7 +40,6 @@ import { createDrizzHand } from './heroes/drizz/drizz-hand.ts';
 import { createDrizzMist } from './heroes/drizz/drizz-mist.ts';
 import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { createChargeWind } from './charge-wind.ts';
 import { lightSpriteMaterial, prepareLightSprite } from './light-sprite.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
@@ -92,7 +90,6 @@ export function createFlyingShots(
   const basicWakes = createFlightLights(scene, 'basic flight wake');
   const arrowWake = createFlightLights(scene, 'Longshot arrow wake');
   const releaseLights = createFlightLights(scene, 'projectile release light');
-  const chargeWind = createChargeWind(scene);
   const down = Vector3.Down();
   const direction = new Vector3();
   const basicInks = new Map<string, StandardMaterial>();
@@ -274,7 +271,6 @@ export function createFlyingShots(
     }
     for (const cue of view.actions) {
       const trace = cue.flightTrace;
-      chargeWind.draw(sampleChargeWind(view, cue, subtick, reducedMotion, actorPosition, groundAt));
       const release = projectileReleaseLight(cue, now, reducedMotion);
       if (release)
         releaseLights.draw(
@@ -460,7 +456,6 @@ export function createFlyingShots(
     arrowWake.end();
     releaseLights.end();
     for (let i = homingCount; i < homingRounds.length; i++) homingRounds[i]!.setEnabled(false);
-    chargeWind.end();
     handMist.end();
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);

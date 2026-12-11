@@ -120,6 +120,23 @@ export interface ModelSpec {
 }
 
 /**
+ * An image an ink can name (`Ink.texture`) to shape a disc or a sprite, such as a particle an
+ * artist painted.
+ */
+export interface TextureSpec {
+  readonly id: string;
+  readonly url: string;
+  /** Name of the image in engines that import their assets ahead of time. */
+  readonly asset: string;
+  /**
+   * Where the image keeps how much of it shows. `luminance`: in its brightness on black, as
+   * painted particle sheets do; the ink's colour shows where the image is bright. `alpha`: in its
+   * alpha channel; its own colours are multiplied by the ink's.
+   */
+  readonly mask: 'luminance' | 'alpha';
+}
+
+/**
  * Ground centred on `center`, or on the origin: `size` along X and along Z, or `length` along Z.
  * Flat at `y`, or raised at each vertex by `heights`.
  */
@@ -175,4 +192,6 @@ export interface StageSpec {
   readonly environment: EnvironmentSpec;
   readonly models: readonly ModelSpec[];
   readonly statics: readonly StaticSpec[];
+  /** Images inks of the frames name. None when absent. */
+  readonly textures?: readonly TextureSpec[];
 }

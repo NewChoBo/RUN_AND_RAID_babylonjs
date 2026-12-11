@@ -27,8 +27,10 @@ const budgets = {
   // the blade trail became a trail draw of the frame. game went from 87 to 78, content from 35 to
   // 31 and presentation from 47 to 41 when the spin trail, the empowered blade, trap lights, link
   // lines, the ward orb, the vortex, the fire pillar, area flames and arrow rain became shared
-  // draws of the frame.
-  babylon: { game: 78, content: 31, presentation: 41 },
+  // draws of the frame. game went from 78 to 67, content from 30 to 27 and presentation from 39
+  // to 36 when the hammer throw's impact, the ground pulse, dash and charge wind, Kali's shadow
+  // blades and Swift's quarry mark became shared draws of the frame.
+  babylon: { game: 67, content: 27, presentation: 36 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

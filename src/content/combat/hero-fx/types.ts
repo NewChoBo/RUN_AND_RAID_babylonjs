@@ -656,6 +656,23 @@ export interface SwordStroke {
   readonly window?: Interval;
 }
 
+/**
+ * Crescents a dash cuts round its hero, one after another: each sweeps across in front of the hero
+ * on its own tilt, from `start` ticks into the dash for `ticks`, and fades out as it widens.
+ */
+export interface DashBladesStyle {
+  /** How high the blades cut above the feet, in metres. */
+  readonly height: number;
+  readonly arcs: readonly {
+    readonly start: number;
+    readonly ticks: number;
+    /** Radians the crescent leans about the hero's forward axis; its sign is the way it sweeps. */
+    readonly tilt: number;
+    readonly radius: number;
+    readonly color: string;
+  }[];
+}
+
 export interface DashRibbonStyle {
   readonly curve: number;
   readonly flare: number;
@@ -996,8 +1013,20 @@ export interface HeroFxProfile {
   readonly burn?: BurnFlameStyle;
   readonly tint?: string;
   readonly sprite?: string;
+  /**
+   * The mark over the head of the quarry the hero hunts: an upright light of its `sprite` in
+   * `color`, `width` by `height` metres, with a narrow bright line of `core` down its middle.
+   */
+  readonly quarryMark?: {
+    readonly color: string;
+    readonly core: string;
+    readonly width: number;
+    readonly height: number;
+    readonly coreWidth: number;
+  };
   readonly particles?: 'spiral' | 'vortex' | 'arrows' | 'heavy';
-  readonly dashTrail?: 'shadowBlades';
+  /** Blades of shadow a dash cuts round its hero in place of the usual wind. */
+  readonly dashTrail?: DashBladesStyle;
   readonly suppressDefaultDash?: true;
   readonly basic?: {
     readonly weaponImpact?: WeaponImpact;

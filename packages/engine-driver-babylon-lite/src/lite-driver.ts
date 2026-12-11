@@ -185,6 +185,8 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           placeStatics = await addStatics(engine, scene, spec.statics);
           signal.throwIfAborted();
           pools = createDrawPools(engine, scene, canvas.ownerDocument);
+          await pools.loadTextures(spec.textures ?? []);
+          signal.throwIfAborted();
           // Lite builds its pipelines here: everything above draws from the first frame.
           await registerScene(scene);
           signal.throwIfAborted();
@@ -195,6 +197,12 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
         async prepare(specs): Promise<AssetReport> {
           if (!camera) throw new Error('The stage has not loaded');
           return { models: await addModels(specs, true) };
+        },
+        /** Load the images a match's inks will name. Lite compiles as frames ask. */
+        async warm(spec) {
+          if (!pools) throw new Error('The stage has not loaded');
+          await pools.loadTextures(spec.textures ?? []);
+          signal.throwIfAborted();
         },
         present(frame) {
           if (!camera || disposed || !resize()) return;

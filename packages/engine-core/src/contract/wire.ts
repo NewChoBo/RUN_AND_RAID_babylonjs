@@ -30,8 +30,15 @@ export const wireSchema = {
     flashAmount: 'float',
     textureOffset: 'Uv',
   },
-  // pattern: '' is none. roughness: -1 is unset.
-  Ink: { color: 'string', opacity: 'float', pattern: 'string', roughness: 'float', add: 'bool' },
+  // pattern: '' is none. roughness: -1 is unset. texture: '' is none.
+  Ink: {
+    color: 'string',
+    opacity: 'float',
+    pattern: 'string',
+    roughness: 'float',
+    add: 'bool',
+    texture: 'string',
+  },
   // thickness: 0 is a hairline.
   Ring: { center: 'Vec3', radius: 'float', thickness: 'float', ink: 'Ink' },
   // yaw: 0 is unturned.
@@ -228,6 +235,7 @@ export const wireSchema = {
   },
   Instance: { position: 'Vec3', yaw: 'float', size: 'Vec3' },
   Instances: { id: 'string', mesh: 'string', color: 'string', items: 'Instance[]' },
+  Texture: { id: 'string', url: 'string', asset: 'string', mask: 'string' },
   /** The stage. Statics keep their order within a kind. */
   Stage: {
     version: 'string',
@@ -236,6 +244,7 @@ export const wireSchema = {
     models: 'Model[]',
     grounds: 'Ground[]',
     instances: 'Instances[]',
+    textures: 'Texture[]',
   },
 
   // fpsLimit: 0 is unlimited.

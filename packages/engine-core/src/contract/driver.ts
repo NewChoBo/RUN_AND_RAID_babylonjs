@@ -4,11 +4,11 @@ import type { Frame } from './frame.ts';
 import type { JsonValue } from './json.ts';
 import type { GraphicsApi, GraphicsFeature, RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
-import type { ModelSpec, StageSpec } from './stage.ts';
+import type { ModelSpec, StageSpec, TextureSpec } from './stage.ts';
 import type { Vec3 } from '../vec3.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
-export const ENGINE_CONTRACT_VERSION = '2.4';
+export const ENGINE_CONTRACT_VERSION = '2.5';
 
 export interface Capabilities {
   /** `CustomDraw.key` values this driver draws itself. */
@@ -55,6 +55,8 @@ export interface WarmSpec {
   readonly customs?: Readonly<Record<string, JsonValue>>;
   /** Light masks that inks of the frames will use. */
   readonly lights?: readonly { readonly pattern: LightPattern; readonly roughness?: number }[];
+  /** Images inks of the frames will name, loaded beside the stage's own `StageSpec.textures`. */
+  readonly textures?: readonly TextureSpec[];
 }
 
 export interface EngineStage extends RenderRuntime {

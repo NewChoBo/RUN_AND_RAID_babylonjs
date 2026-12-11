@@ -1,4 +1,3 @@
-import type { TransformNode } from '@babylonjs/core';
 import type {
   BabylonCustom,
   BabylonCustomEntry,
@@ -60,7 +59,6 @@ const training: BabylonCustom = ({ scene, shadows }) => {
 function createHeroWear(hero: HeroId) {
   let model: LoadedBabylonModel | undefined;
   let bladeTrail = false;
-  let shoulders: { left: TransformNode; right: TransformNode } | undefined;
   return {
     get rig() {
       return model?.parent;
@@ -69,18 +67,10 @@ function createHeroWear(hero: HeroId) {
     get hasBladeTrail() {
       return bladeTrail;
     },
-    get shoulders() {
-      return shoulders;
-    },
     wear(next: LoadedBabylonModel | undefined, animated: boolean) {
       if (model === next) return;
       model = next;
       bladeTrail = !!next && animated && hasWeaponTrail(hero, next.report.edges);
-      const left = next?.container.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
-      const right = next?.container.transformNodes.find(
-        (node) => node.name === 'Bip001 R UpperArm',
-      );
-      shoulders = left && right ? { left, right } : undefined;
     },
   };
 }
@@ -103,7 +93,6 @@ const combat: BabylonCustom = ({ scene, node, watchLook }) => {
   let shown: RaidSceneLocal | undefined;
   const effects = createCombatEffects(scene, {
     hasBladeTrail: (hero) => wears.get(hero)?.hasBladeTrail ?? false,
-    shoulders: (hero) => wears.get(hero)?.shoulders,
     ...raidEffectSpace,
     rigFor: (slot) => worn[slot]?.rig,
     barHeight: (slot) => shown!.barHeight(slot),

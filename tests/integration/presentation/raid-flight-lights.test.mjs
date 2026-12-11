@@ -3,9 +3,13 @@ import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { Mesh, NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
+import { flareFx } from '#content/combat/hero-fx/flare.ts';
 import { createFlyingShots } from '../../../src/platform/browser/babylon/effects/flying-shots.ts';
 import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { createHofShotEffects } from '../../../src/platform/browser/babylon/effects/heroes/hof/hof-shots.ts';
+
+const flareCharge = flareFx.skills.q.chargeWind;
 
 test('Vallet Q shows a dark round from a fixed muzzle flash and detonates only on contact', (t) => {
   const engine = new NullEngine();
@@ -129,19 +133,31 @@ test('orb and wake track a rearward flight, reuse geometry, and keep just the st
   assert.ok(match.cast(0, 0, { dx: 0, dz: -1 }));
   const release = match.actions.at(-1).releaseTick;
   const enabled = (name) => scene.meshes.filter((m) => m.isEnabled() && m.name === name);
+  const charge = () =>
+    combatSharedDraws({
+      view: match,
+      subtick: 0,
+      positions: match.combatants.map(({ x, z }) => ({ x, z })),
+      height: () => 0,
+      camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+      reducedMotion: false,
+    }).filter(({ kind, ink }) => kind === 'trail' || ink?.color === flareCharge.coreColor);
   draw(match, 0);
-  assert.equal(enabled('charge wind core').length, 0);
+  assert.equal(charge().length, 0);
   while (match.tick < release - 1) match.step();
   draw(match, 0);
-  assert.equal(enabled('charge wind core').length, 1);
-  assert.equal(enabled('charge wind arc').length, 0);
+  // Flare gathers a glint and no wind.
+  assert.deepEqual(
+    charge().map(({ kind }) => kind),
+    ['sprite'],
+  );
   assert.equal(enabled('projectile release light').length, 0);
   while (match.tick <= release) match.step();
   const glow = () => scene.meshes.filter((m) => m.isEnabled() && m.name === 'orb flight light');
   draw(match, 0.5);
   const [core, wake] = glow(),
     body = scene.getMeshByName('raid projectile');
-  assert.equal(enabled('charge wind core').length, 0);
+  assert.equal(charge().length, 0);
   assert.equal(enabled('projectile release light').length, 1);
   assert.equal(glow().length, 5);
   assert.ok(

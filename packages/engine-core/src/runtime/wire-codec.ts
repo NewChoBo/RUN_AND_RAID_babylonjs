@@ -23,20 +23,22 @@ import type { InstancesSpec, ModelSpec, Rgb, StageSpec, StaticSpec } from '../co
 import type { Wire } from '../contract/wire.ts';
 import type { LightPattern } from '../fx.ts';
 
-const inkOut = ({ color, opacity, pattern, roughness, blend }: Ink): Wire<'Ink'> => ({
+const inkOut = ({ color, opacity, pattern, roughness, blend, texture }: Ink): Wire<'Ink'> => ({
   color,
   opacity,
   pattern: pattern ?? '',
   roughness: roughness ?? -1,
   add: blend === 'add',
+  texture: texture ?? '',
 });
 
-const inkIn = ({ color, opacity, pattern, roughness, add }: Wire<'Ink'>): Ink => ({
+const inkIn = ({ color, opacity, pattern, roughness, add, texture }: Wire<'Ink'>): Ink => ({
   color,
   opacity,
   ...(pattern && { pattern: pattern as LightPattern }),
   ...(roughness >= 0 && { roughness }),
   ...(add && { blend: 'add' as const }),
+  ...(texture && { texture }),
 });
 
 function nodeOut(node: NodeFrame): Wire<'Node'> {
@@ -463,6 +465,7 @@ export function encodeStage(spec: StageSpec): Wire<'Stage'> {
     models: spec.models.map(modelOut),
     grounds,
     instances,
+    textures: spec.textures ?? [],
   };
 }
 
@@ -536,6 +539,12 @@ export function decodeStage(wire: Wire<'Stage'>): StageSpec {
     },
     models: wire.models.map(modelIn),
     statics,
+    ...(wire.textures.length && {
+      textures: wire.textures.map(({ mask, ...texture }) => ({
+        ...texture,
+        mask: mask === 'alpha' ? ('alpha' as const) : ('luminance' as const),
+      })),
+    }),
   };
 }
 

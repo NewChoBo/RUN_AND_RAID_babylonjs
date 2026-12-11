@@ -58,6 +58,12 @@ export interface Ink {
    */
   readonly roughness?: number;
   readonly blend?: 'normal' | 'add';
+  /**
+   * A `TextureSpec.id` the stage or its warm listed, whose image shapes a disc or a sprite in
+   * place of `pattern`, lit in the ink's colour. A driver that has not loaded it draws the
+   * `pattern`, or a plain shape without one. Other draws ignore it.
+   */
+  readonly texture?: string;
 }
 
 export type Shape = 'box' | 'sphere' | 'cylinder' | 'cone' | 'dome' | 'octahedron';

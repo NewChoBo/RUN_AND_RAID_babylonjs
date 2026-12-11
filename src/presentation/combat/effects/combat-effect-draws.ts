@@ -5,7 +5,6 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
 import { arrowColors, elementLook, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Skill, Team } from '#game/combat/combat-state.ts';
@@ -23,16 +22,19 @@ import {
 } from './action-effects.ts';
 import { airArrowPath, sampleAirVolleyArrow } from './motion/air-volley.ts';
 import { rangeLineMetres } from './area/area-impact-rim.ts';
-import { contactBurstLights, contactLight, sampleHammerImpact } from './burst-light.ts';
+import { contactBurstLights, contactLight } from './burst-light.ts';
+import { cameraPlane } from './draw-kit.ts';
 import {
   createFxHomingSampler,
   fixedGroundPoint,
   fxTraceHeight,
   flatFxGround,
+  type FxActorPosition,
   type FxGround,
   type FxHomingSampler,
 } from './effect-space.ts';
 import type { ShellBody } from './status/barrier-shell.ts';
+import type { FxObjectiveMark } from './status/quarry-mark.ts';
 import { firePillarFrame } from './area/fire-pillar.ts';
 import { impactBurstDuration, impactFragments } from './impact-shape.ts';
 import { projectileAdvance, shotElement, visibleProjectileTrace } from '../projectile-view.ts';
@@ -70,11 +72,23 @@ export interface CombatEffectScene {
   readonly groundPointAfter?: GroundPointAfter;
   /** The team of whoever watches. A concealed rival's marks are hidden from it. All shown when absent. */
   readonly viewerTeam?: Team;
+  /**
+   * Where a rushing combatant stands some ticks from now, which its wind trails from. Its own
+   * position when absent.
+   */
+  readonly dashPosition?: FxActorPosition;
+  /**
+   * Where the shoulders of a combatant's posed body stood in the last frame, left then right.
+   * A body that is not posed, or a stage that cannot say, gives none.
+   */
+  shoulders?(slot: number): readonly [Vec3, Vec3] | undefined;
+  /** How high a combatant's health bar stands above its feet. 2.2 m when absent. */
+  barHeight?(slot: number): number;
+  /** Where marks over a target that is not a combatant stand. None when absent. */
+  readonly objectiveMark?: FxObjectiveMark;
 }
 
 const volley = longshotFx.skills.e.airVolley;
-const hammerStyle = hammerFx.skills.r.hammerImpact;
-const hammerFlash = { color: hammerStyle.flashColor, pattern: 'haze' } as const;
 const defaultHoming = createFxHomingSampler();
 
 interface LightInk {
@@ -158,17 +172,6 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       ink: { color, opacity },
     });
   }
-  /** A ring whose outer edge is `radius` and whose band is `band` of that radius. */
-  function ring(center: Vec3, radius: number, band: number, color: string, opacity: number) {
-    if (opacity <= 0 || radius <= 0) return;
-    draws.push({
-      kind: 'ring',
-      center,
-      radius: radius * (1 - band / 2),
-      thickness: band * radius,
-      ink: { color, opacity: Math.min(1, opacity) },
-    });
-  }
   function sprite(
     center: Vec3,
     width: number,
@@ -212,104 +215,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const radius = action.footprint?.radius ?? 0;
     const fade = 1 - age / duration;
     const tickRate = view.combatants[action.slot]!.tickRate;
-    const pulse = groundPulseLight(effect, reducedMotion, tickRate);
-    if (pulse) {
-      const { x, z } = groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
-      const floor = groundAt(x, z);
-      glow({ x, y: floor + 0.065, z }, pulse.diameter, pulse.opacity, pulse);
-      const rimColor = pulse.impactColor ?? pulse.color;
-      for (const wave of pulse.rings ?? [])
-        ring(
-          { x, y: floor + wave.height, z },
-          wave.radius,
-          wave.thickness ?? 0.014,
-          wave.color ?? rimColor,
-          wave.opacity,
-        );
-      if (!pulse.rings) rim({ x, z }, radius, rimColor, 0.65 * fade);
-      // The cracks and the dome are accents.
-      if (pulse.flash)
-        sprite(
-          { x, y: floor + pulse.flash.height, z },
-          pulse.flash.width,
-          pulse.flash.width,
-          pulse.flash.opacity,
-          pulse.flash,
-          pulse.flash.rotation,
-        );
-      if (pulse.streakColor) {
-        const streakInk = {
-          color: pulse.streakColor,
-          pattern: pulse.streakPattern!,
-          roughness: pulse.streakRoughness,
-        };
-        for (const line of pulse.streaks)
-          sprite(
-            { x: x + line.x, y: floor + line.y, z: z + line.z },
-            line.width,
-            line.height,
-            line.opacity,
-            streakInk,
-          );
-      }
-      if (pulse.column)
-        sprite(
-          { x, y: floor + pulse.column.height / 2, z },
-          pulse.column.width,
-          pulse.column.height,
-          pulse.column.opacity,
-          pulse.column,
-        );
-      const particleInk = {
-        color: pulse.particleColor,
-        pattern: pulse.particlePattern,
-        roughness: pulse.particleRoughness,
-      };
-      for (const particle of pulse.particles)
-        sprite(
-          { x: x + particle.x, y: floor + particle.y, z: z + particle.z },
-          particle.width,
-          particle.width,
-          particle.opacity,
-          particleInk,
-        );
-      continue;
-    }
+    // A burst on the ground is drawn for every renderer (combatSharedDraws).
+    if (groundPulseLight(effect, reducedMotion, tickRate)) continue;
     // A pillar of fire is drawn for every renderer (combatSharedDraws).
     if (firePillarFrame(action, now, tickRate, reducedMotion)) continue;
-    if (action.fx === 'hammerThrow' && action.motionImpact && action.motionImpact !== 'pending') {
-      // Hammer R: shell, flash and ground rings on the splash.
-      const impact = sampleHammerImpact(age, tickRate, radius, reducedMotion);
-      if (impact) {
-        const { x, z } = groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
-        const floor = groundAt(x, z);
-        const y = floor + action.motionImpact.height;
-        ball({ x, y, z }, impact.shellRadius, hammerStyle.shellColor, impact.shellOpacity);
-        sprite(
-          { x, y, z },
-          impact.shellRadius * 2.45,
-          impact.shellRadius * 2.45,
-          impact.flashOpacity,
-          hammerFlash,
-        );
-        // The wave under the hammer is an effect, not a range line: it keeps its weight.
-        ring(
-          { x, y: floor + 0.1, z },
-          impact.radius,
-          0.05,
-          hammerStyle.ringColor,
-          impact.groundOpacity,
-        );
-        ring(
-          { x, y: floor + 0.13, z },
-          impact.innerRadius,
-          0.05,
-          hammerStyle.ringColor,
-          impact.innerOpacity,
-        );
-      }
+    // A thrown hammer's burst is drawn for every renderer (combatSharedDraws).
+    if (action.fx === 'hammerThrow' && action.motionImpact && action.motionImpact !== 'pending')
       continue;
-    }
     if (action.fx === 'hammerSlam' && action.impactOrigin) {
       rim(action.impactOrigin, radius, '#ffd17a', 0.9 * fade);
       rim(action.impactOrigin, radius * Math.min(1, 0.3 + age / 8), '#ffd17a', fade);
@@ -492,20 +404,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   }
 
   // Hit fragments spread across the plane that faces the camera.
-  const { eye, look } = scene.camera;
-  const reach = Math.hypot(look.x - eye.x, look.y - eye.y, look.z - eye.z) || 1;
-  const facing = {
-    x: (look.x - eye.x) / reach,
-    y: (look.y - eye.y) / reach,
-    z: (look.z - eye.z) / reach,
-  };
-  const level = Math.hypot(facing.x, facing.z) || 1;
-  const right = { x: facing.z / level, y: 0, z: -facing.x / level };
-  const rise = {
-    x: (-facing.x * facing.y) / level,
-    y: (facing.x * facing.x + facing.z * facing.z) / level,
-    z: (-facing.z * facing.y) / level,
-  };
+  const { right, rise } = cameraPlane(scene.camera);
   for (const hit of view.healthChanges) {
     const outcome = impactOutcome(hit);
     if (!outcome || hit.visual === 'heal' || hit.visual === 'support') continue;

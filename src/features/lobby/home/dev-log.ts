@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T21:00+09:00',
+    tag: 'arena',
+    title: 'Babylon Lite도 지면 충격파, 회복 문양, 해머 내려찍기를 그립니다',
+    body: '해머의 지면 충격파와 내려찍기, 앨리스의 회복 문양과 십자 빛, 칼리의 그림자 칼날, 스위프트의 사냥감 표식이 Babylon Lite에서도 보입니다. 질주와 돌진의 바람은 Babylon에서만 보입니다.',
+  },
+  {
     updatedAt: '2026-12-12T20:00+09:00',
     tag: 'arena',
     title: 'Babylon Lite도 불기둥, 화살비, 공허 소용돌이를 그립니다',

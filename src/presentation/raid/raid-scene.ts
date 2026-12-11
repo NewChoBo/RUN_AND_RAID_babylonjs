@@ -37,6 +37,7 @@ import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts'
 import {
   createWeaponTrails,
   hasWeaponTrail,
+  heroShoulders,
   type WeaponTrailHost,
   type WeaponTrailWearer,
 } from '../combat/effects/motion/weapon-trail.ts';
@@ -685,6 +686,15 @@ export function createRaidScene(host: RaidSceneHost) {
         homing: raidEffectSpace.homing,
         groundPointAfter: raidEffectSpace.groundPointAfter,
         viewerTeam: player.team,
+        dashPosition: raidEffectSpace.dashPosition,
+        barHeight: state.barHeight,
+        objectiveMark: raidEffectSpace.objectiveMark,
+        shoulders(slot: number) {
+          const node = marks[slot]?.node;
+          return host.trails && node !== undefined && models.get(marks[slot]!.hero)?.authored
+            ? heroShoulders(host.trails, node)
+            : undefined;
+        },
       };
       draws.push(custom(RAID_COMBAT_FX, ownEffects ? [] : combatEffectDraws(effects)));
       // Accents and shared effects are plain draws on the frame: every renderer draws them the same.

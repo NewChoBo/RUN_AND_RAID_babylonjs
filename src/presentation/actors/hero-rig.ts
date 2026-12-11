@@ -10,3 +10,6 @@ export const heroLegMask: BoneMask = {
   pattern: heroLegNode.source,
   ancestors: { of: '^Bip001 [LR] Thigh$', while: '^Bip001(?:[ .]|$)' },
 };
+
+/** The upper arms of a hero's skeleton, left then right: where its shoulders turn. */
+export const heroShoulderBones = ['Bip001 L UpperArm', 'Bip001 R UpperArm'] as const;

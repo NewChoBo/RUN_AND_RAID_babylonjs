@@ -3,6 +3,9 @@ import { heroEffectModels, heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { elementLooks } from '#content/combat/element-looks.ts';
 import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { WarmSpec } from '@run-and-raid/engine-core/contract/driver.ts';
+import type { TextureSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { combatParticle } from '#content/combat/asset-paths.ts';
+import { healingSpark } from './status/healing.ts';
 import { lightPatterns, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
 
 /** One player of a match: the hero and the outfit id it wears, such as `hof/western`. */
@@ -111,6 +114,33 @@ export function combatFxPreload(seats: readonly CombatFxSeat[]): CombatFxPreload
   };
 }
 
+/**
+ * The image at `url` as an ink names it: by its path. A painted particle keeps its light in its
+ * brightness; a picture with transparency, such as an icon, in its alpha.
+ */
+export function effectTexture(url: string): TextureSpec {
+  const name = url.slice(url.lastIndexOf('/') + 1);
+  return {
+    id: url,
+    url,
+    asset: name.slice(0, name.lastIndexOf('.')) || name,
+    mask: url.endsWith('.png') ? 'luminance' : 'alpha',
+  };
+}
+
+/**
+ * The images the effects of a preload draw: their lights' images, the kits' particle sheets and
+ * the spark every heal shows.
+ */
+export function preloadTextures(preload: Pick<CombatFxPreload, 'kits' | 'textures'>) {
+  const urls = new Set([...preload.textures, healingSpark]);
+  for (const { hero } of preload.kits) {
+    const sheet = heroFx(hero).sprite;
+    if (sheet) urls.add(combatParticle(sheet));
+  }
+  return [...urls].sort().map(effectTexture);
+}
+
 /** The masks the lights of a preload bake: one for each pattern and roughness. */
 export function preloadMasks(preload: Pick<CombatFxPreload, 'lights'>) {
   const masks = new Map<string, { pattern: LightPattern; roughness: number }>();
@@ -120,13 +150,15 @@ export function preloadMasks(preload: Pick<CombatFxPreload, 'lights'>) {
 }
 
 /**
- * What a stage makes ready before a match of these players: the masks of their lights for any
- * driver, and the whole preload for the custom draw that draws their effects, if it has one.
+ * What a stage makes ready before a match of these players: the masks of their lights and the
+ * images their inks name for any driver, and the whole preload for the custom draw that draws
+ * their effects, if it has one.
  */
 export function combatWarmSpec(seats: readonly CombatFxSeat[], customKey?: string): WarmSpec {
   const preload = combatFxPreload(seats);
   return {
     ...(customKey && { customs: { [customKey]: preload } }),
     lights: preloadMasks(preload),
+    textures: preloadTextures(preload),
   };
 }

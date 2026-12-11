@@ -4,7 +4,14 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import { groundPulseCenter, sampleVortexField, visibleActionEffect } from './action-effects.ts';
+import {
+  attackColor,
+  groundPulseCenter,
+  groundPulseLight,
+  sampleVortexField,
+  visibleActionEffect,
+} from './action-effects.ts';
+import { groundPulseDraws } from './area/ground-pulse-draws.ts';
 import { rangeLineMetres, ringBrushRoughness } from './area/area-impact-rim.ts';
 import { sampleAreaFlames } from './area/area-flames.ts';
 import { firePillarFrame, firePillarRibbonPath } from './area/fire-pillar.ts';
@@ -12,13 +19,19 @@ import { flameSprites } from './flame-sprites.ts';
 import { sampleFieldPulseWaves } from './area/field-pulse.ts';
 import { sampleArrowRain } from './motion/arrow-rain-pattern.ts';
 import { arrowDraws } from './arrow-draws.ts';
+import { dashWindDraws } from './motion/dash-wind.ts';
+import { shadowBladeDraws } from './motion/shadow-blades.ts';
+import { quarryMarkDraws } from './status/quarry-mark.ts';
+import { healingDraws } from './status/healing.ts';
+import { chargeWindDraws, sampleChargeWind } from './status/charge-wind.ts';
 import { fadeOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import { longshotEffectColors } from '#content/combat/effect-colors.ts';
 import { showsActionBody } from './action-body.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
 import { swordCutDraws, swordCutHeight, swordCutTicks } from './motion/sword-cut.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
-import { linkEndpointLight } from './burst-light.ts';
+import { linkEndpointLight, sampleHammerImpact } from './burst-light.ts';
+import { hammerImpactDraws } from './hammer-impact-draws.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint, flatFxGround } from './effect-space.ts';
 import { visiblePlacedTrapLights } from './area/placed-trap-light.ts';
@@ -45,6 +58,10 @@ const rainRingBand = 0.037;
 const linkColor = '#8ce6ff';
 /** How high a link runs above the ground, and how it sags and rises between its ends. */
 const linkHeight = 1.45;
+/** How high a health bar stands over its combatant's feet when the stage does not say. */
+const defaultBarHeight = 2.2;
+/** The reach of a thrown hammer's burst when its cast records none: that of an ultimate. */
+const hammerThrowRadius = 1.75;
 
 /**
  * Combat effects every driver draws the same: what a Babylon-only effect used to draw, now laid
@@ -86,6 +103,26 @@ export function combatSharedDraws(scene: CombatEffectScene): Draw[] {
       ink: { color, opacity },
     });
   }
+
+  // A rush trails wind off both shoulders.
+  draws.push(...dashWindDraws(view, subtick, scene.dashPosition, scene.shoulders));
+
+  // A charging skill gathers light and wind round its caster and blows the wind out on release.
+  const standing = (combatant: { slot: number; x: number; z: number }) =>
+    positions[combatant.slot] ?? combatant;
+  for (const cue of view.actions)
+    draws.push(
+      ...chargeWindDraws(sampleChargeWind(view, cue, subtick, reducedMotion, standing, groundAt)),
+    );
+
+  // A hunter marks its quarry over its head.
+  const barHeight = (slot: number) => scene.barHeight?.(slot) ?? defaultBarHeight;
+  draws.push(
+    ...quarryMarkDraws(view, positions, subtick, scene.height, barHeight, scene.objectiveMark),
+  );
+
+  // Healing flies, seals and lands.
+  draws.push(...healingDraws(scene));
 
   // A trap its own side has set lights the ground it covers.
   for (const { point, diameter, style } of visiblePlacedTrapLights(
@@ -175,6 +212,22 @@ export function combatSharedDraws(scene: CombatEffectScene): Draw[] {
     if (!effect) continue;
     const combatant = view.combatants[cue.slot]!;
     const tickRate = combatant.tickRate;
+    // A dash that cuts blades of its own cuts them round its hero, in place of any other effect.
+    const blades = cue.phase === 'dash' ? heroFx(heroKit(cue.hero))?.dashTrail : undefined;
+    if (blades) {
+      if (!combatant.respawn && !actionLocked(combatant)) {
+        const point = positions[cue.slot] ?? combatant;
+        draws.push(
+          ...shadowBladeDraws(
+            blades,
+            { x: point.x, y: scene.height(cue.slot), z: point.z },
+            Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z),
+            effect.age,
+          ),
+        );
+      }
+      continue;
+    }
     // A swing whose weapon leaves no trail of its own cuts the air with a blade of light, where it
     // lands when it carries the swinger.
     const lunge = cue.fx === 'swiftLunge' && cue.phase === 'dash';
@@ -198,6 +251,27 @@ export function combatSharedDraws(scene: CombatEffectScene): Draw[] {
           effect.age / swordCutTicks,
         ),
       );
+    }
+    // A thrown hammer bursts where it lands.
+    const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
+    if (cue.fx === 'hammerThrow' && arrival) {
+      const impact = sampleHammerImpact(
+        effect.age,
+        tickRate,
+        cue.footprint?.radius ?? hammerThrowRadius,
+        reducedMotion,
+      );
+      if (!impact) continue;
+      const point = groundPointAfter(
+        arrival.point,
+        Math.max(0, groundTick - arrival.tick),
+        tickRate,
+      );
+      const floor = groundAt(point.x, point.z);
+      draws.push(
+        ...hammerImpactDraws({ x: point.x, y: floor + arrival.height, z: point.z }, floor, impact),
+      );
+      continue;
     }
     if (cue.fx === 'arrowRain') {
       // A rain of arrows: each arrow falls with a light behind it and flashes where it lands. On
@@ -406,6 +480,21 @@ export function combatSharedDraws(scene: CombatEffectScene): Draw[] {
           wispInk,
         );
       continue;
+    }
+    // A burst on the ground: its light, shockwave, flash, streaks and sparks.
+    const pulse = groundPulseLight(effect, reducedMotion, tickRate);
+    if (pulse) {
+      const { x, z } = groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
+      const fade = heldFade(effect.age / effect.duration, 1, 0.75);
+      draws.push(
+        ...groundPulseDraws(pulse, x, groundAt(x, z), z, {
+          radius: cue.footprint?.radius ?? 0,
+          rimColor: pulse.impactColor ?? attackColor(heroKit(cue.hero), cue.visual),
+          rimOpacity:
+            ((cue.attackKind === 'field' && skillFx(cue.skillId)?.fieldLight?.rimOpacity) || 0.65) *
+            fade,
+        }),
+      );
     }
     // A skill that links its targets draws a bent line along each link and lights the ends.
     if (!cue.lines?.length || skillFx(cue.skillId)?.pillarLanes) continue;

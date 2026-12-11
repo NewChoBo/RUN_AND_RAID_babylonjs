@@ -4,7 +4,16 @@ export const kaliFx = {
   tint: '#be80f7',
   sprite: 'twirl_01',
   suppressDefaultDash: true,
-  dashTrail: 'shadowBlades',
+  // Tapered low double cuts followed by one broader, pale finishing sweep.
+  dashTrail: {
+    height: 0.74,
+    arcs: [
+      { start: 0, ticks: 11, tilt: -0.3, radius: 1.35, color: '#542b74' },
+      { start: 4, ticks: 12, tilt: 0.38, radius: 1.5, color: '#ad78cd' },
+      { start: 9, ticks: 12, tilt: -0.24, radius: 1.65, color: '#542b74' },
+      { start: 15, ticks: 13, tilt: 0.26, radius: 1.8, color: '#fff3ff' },
+    ],
+  },
   basic: { weaponImpact: 'slash' },
   weaponTrail: {
     bones: ['Lswordbone', 'Rswordbone'],

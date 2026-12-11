@@ -29,6 +29,7 @@ import type {
   ShapeDraw,
   SpriteDraw,
 } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { TextureSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import {
@@ -248,6 +249,53 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     return made;
   }
 
+  /**
+   * Images inks name shape a disc or a sprite through the opacity of their own pools, as masks
+   * do. Lite colours a quad by its ink alone, so a picture's own colours are left out: its alpha
+   * shapes it. A painted particle's brightness becomes its alpha.
+   */
+  const images = new Map<string, { ground: Pool; screen: Pool }>();
+  async function loadTextures(specs: readonly TextureSpec[]) {
+    await Promise.all(
+      specs.map(async ({ id, url, mask }) => {
+        if (images.has(id)) return;
+        try {
+          const response = await fetch(url);
+          if (!response.ok) return;
+          const bitmap = await createImageBitmap(await response.blob());
+          const canvas = document.createElement('canvas');
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const context = canvas.getContext('2d', { willReadFrequently: true })!;
+          // Row 0 of a texture is the bottom of the image.
+          context.translate(0, bitmap.height);
+          context.scale(1, -1);
+          context.drawImage(bitmap, 0, 0);
+          const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+          const pixels = new Uint8Array(data.length);
+          for (let index = 0; index < data.length; index += 4) {
+            const shown =
+              mask === 'luminance'
+                ? Math.max(data[index]!, data[index + 1]!, data[index + 2]!)
+                : data[index + 3]!;
+            pixels.set([255, 255, 255, shown], index);
+          }
+          const texture = createTexture2DFromPixels(engine, pixels, bitmap.width, bitmap.height);
+          images.set(id, {
+            ground: pool(groundSquare, false, texture),
+            screen: pool(screenSquare, false, texture),
+          });
+        } catch {
+          // An image that cannot be read leaves its inks on their pattern.
+        }
+      }),
+    );
+  }
+  /** The pools that shape a disc or a sprite of an ink: its image, its pattern or neither. */
+  const shaped = (ink: Ink) =>
+    (ink.texture && images.get(ink.texture)) ||
+    (ink.pattern ? maskPools(ink.pattern, ink.roughness) : undefined);
+
   const softCanvas = document.createElement('canvas');
   softCanvas.width = softCanvas.height = 32;
   const softPaint = softCanvas.getContext('2d')!;
@@ -427,7 +475,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
   }
 
   function sprite({ center, width, height, rotation, ink }: SpriteDraw) {
-    const item = (ink.pattern ? maskPools(ink.pattern, ink.roughness).screen : sprites).take();
+    const item = (shaped(ink)?.screen ?? sprites).take();
     faceCamera(item, center, width, height, rotation);
     paint(item, ink);
   }
@@ -444,6 +492,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
   }
 
   return {
+    loadTextures,
     /** The camera that sprites and bars of the next draws face. */
     begin(pose: CameraPose) {
       camera = pose;
@@ -451,13 +500,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     draw(item: Exclude<Draw, CustomDraw>) {
       if (item.kind === 'ring') ring(item);
       else if (item.kind === 'disc')
-        groundMark(
-          item.center,
-          item.radius,
-          item.ink,
-          item.ink.pattern ? maskPools(item.ink.pattern, item.ink.roughness).ground : discs,
-          item.yaw,
-        );
+        groundMark(item.center, item.radius, item.ink, shaped(item.ink)?.ground ?? discs, item.yaw);
       else if (item.kind === 'blob') groundMark(item.center, item.radius, item.ink, blobs);
       else if (item.kind === 'sector') sector(item);
       else if (item.kind === 'polyline') polyline(item);
@@ -486,7 +529,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
         used.finish();
       for (const group of [shapes, flatShapes])
         for (const used of Object.values(group)) used.finish();
-      for (const { ground, screen } of masked.values()) {
+      for (const { ground, screen } of [...masked.values(), ...images.values()]) {
         ground.finish();
         screen.finish();
       }

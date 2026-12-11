@@ -176,8 +176,6 @@ test('Hammer R splashes 3 m around the struck target and every renderer rings th
   view.draw(match);
   const age = match.tick - cue.motionImpact.tick;
   const sample = sampleHammerImpact(age, 30, cue.footprint.radius, false);
-  const outer = view.scene.getMeshByName('Hammer impact outer ring');
-  assert.ok(Math.abs(outer.scaling.x - sample.radius) < 1e-9);
   assert.ok(sample.radius <= 3);
   const ringColor = hammerFx.skills.r.hammerImpact.ringColor;
   const drawnRadii = view
@@ -188,6 +186,11 @@ test('Hammer R splashes 3 m around the struck target and every renderer rings th
   assert.equal(drawnRadii.length, 2);
   assert.ok(Math.abs(drawnRadii[0] - sample.innerRadius) < 1e-9);
   assert.ok(Math.abs(drawnRadii[1] - sample.radius) < 1e-9);
+  // The shell swells round the struck point with its bands of light tilted round it.
+  const shell = view.draws().find(({ kind, surface }) => kind === 'shape' && surface === 'shell');
+  assert.ok(Math.abs(shell.size.x - 2 * sample.shellRadius) < 1e-9);
+  const bands = view.draws().filter(({ kind, closed }) => kind === 'polyline' && closed);
+  assert.equal(bands.length, hammerFx.skills.r.hammerImpact.shellBands.length);
 });
 
 test('Longshot W rings each damage pulse at 3 m and every renderer shares the rain layout', (t) => {

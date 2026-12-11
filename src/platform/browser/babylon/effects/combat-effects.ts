@@ -14,30 +14,22 @@ import {
   rangeLineMetres,
   ringBrushRoughness,
 } from '#presentation/combat/effects/area/area-impact-rim.ts';
-import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
-import type { CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
+import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
 import { createAirArrows } from './heroes/longshot/air-arrows.ts';
 import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial, type IgnitionFxOptions } from './ignition.ts';
 import { firePillarFrame } from '#presentation/combat/effects/area/fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
-import { createFlightLights } from './flight-lights.ts';
-import { sampleHammerImpact } from '#presentation/combat/effects/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { brushMaskTexture } from './brush-mask.ts';
 import { setRangeLine } from './range-line.ts';
 import { lightSpriteMaterial, warmLightSprite } from './light-sprite.ts';
 import { warmEffectModel } from './effect-models.ts';
-import { createDashWind, type DashShoulders } from './dash-wind.ts';
-import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
-import { createQuarryMarks } from './heroes/swift/quarry-mark.ts';
-import { createHealingEffects } from './healing-effects.ts';
 import { createFrozeEffects } from './heroes/froze/froze-effects.ts';
 import { createHammerThrow } from './heroes/hammer/hammer-throw.ts';
-import { createHammerImpact } from './heroes/hammer/hammer-impact.ts';
 import { createStatusEffects } from './status-effects.ts';
 import { showsActionBody } from '#presentation/combat/effects/action-body.ts';
 import {
@@ -64,7 +56,6 @@ import {
   type FxObjectiveBodyOf,
   type FxHomingSampler,
 } from '#presentation/combat/effects/effect-space.ts';
-import { feetHeight } from '#game/combat/combat-floor.ts';
 import { heroEffectModels, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { createHitEffects } from './hit-effects.ts';
 import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
@@ -94,10 +85,8 @@ interface EffectsPreload {
 interface CombatEffectsOptions {
   groundAt?: FxGround;
   hasBladeTrail?: (hero: HeroId) => boolean;
-  shoulders?: (hero: HeroId) => DashShoulders | undefined;
   groundPointAfter?: (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
   actorPosition?: FxActorPosition;
-  dashPosition?: FxActorPosition;
   objectiveContact?: FxObjectiveContact;
   /** The body of a target that is not a combatant, which its burn grows around. */
   objectiveBody?: FxObjectiveBodyOf;
@@ -106,10 +95,6 @@ interface CombatEffectsOptions {
   barHeight?: (slot: number) => number;
   /** How much effects around the body in a slot grow, for a body bigger than a hero's. */
   bodyScale?: IgnitionFxOptions['bodyScale'];
-  objectiveMark?: (
-    target: CombatTarget,
-    tick: number,
-  ) => (CombatPoint & { height: number }) | undefined;
 }
 
 export function createCombatEffects(
@@ -117,20 +102,16 @@ export function createCombatEffects(
   {
     groundAt = flatFxGround,
     hasBladeTrail = () => false,
-    shoulders,
     groundPointAfter = fixedGroundPoint,
     actorPosition = currentActorPosition,
-    dashPosition = actorPosition,
     objectiveContact = () => undefined,
     objectiveBody,
     rigFor = () => undefined,
     barHeight = () => 2.2,
     bodyScale = () => undefined,
-    objectiveMark,
     homing = createFxHomingSampler(actorPosition, undefined, groundAt),
   }: CombatEffectsOptions = {},
 ) {
-  const drawDashWind = createDashWind(scene, shoulders, dashPosition);
   const drawDrizzGrasp = createDrizzGrasp(scene, actorPosition);
   const drawTurrets = createHofTurrets(
     scene,
@@ -157,18 +138,9 @@ export function createCombatEffects(
     objectiveBody,
   });
   const drawHits = createHitEffects(scene, fire, groundPointAfter);
-  const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);
-  const drawHealing = createHealingEffects(
-    scene,
-    groundPointAfter,
-    groundAt === flatFxGround ? undefined : groundAt,
-  );
   const drawFroze = createFrozeEffects(scene, homing);
   const drawHammer = createHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createStatusEffects(scene);
-  const burstParticles = createFlightLights(scene, 'ground pulse particle');
-  const pulseColumns = createFlightLights(scene, 'ground pulse column');
-  const pulseFlashes = createFlightLights(scene, 'ground pulse flash');
   const materials = new Map<
     string,
     { sigil: StandardMaterial; light: StandardMaterial; rim: StandardMaterial }
@@ -213,7 +185,6 @@ export function createCombatEffects(
       { diameter: 2, thickness: 0.037, tessellation: 40 },
       scene,
     );
-    const pulseRings = new Map<string, Mesh>();
     const shards = Array.from({ length: 6 }, () =>
       MeshBuilder.CreateCylinder(
         'raid tracer',
@@ -228,35 +199,26 @@ export function createCombatEffects(
     );
     let sector: LinesMesh | undefined;
     let sectorAngle: number | undefined;
-    let blades: ReturnType<typeof createShadowBlades> | undefined;
     let groundLight: Mesh | undefined;
-    let hammerImpact: ReturnType<typeof createHammerImpact> | undefined;
     let slamOrigin: CombatPoint | undefined;
     const parts = [stamp, flare, ring, ...shards];
     /**
-     * Make the parts this effect otherwise makes on the first cast that needs them, for the kits of
-     * a match, so they load and compile with the match.
+     * Make the parts this effect otherwise makes on the first cast that needs them, so they load
+     * and compile with the match.
      */
-    function warm(kits: EffectsPreload['kits']) {
+    function warm() {
       if (!groundLight) {
         groundLight = MeshBuilder.CreateGround('raid field light', { width: 1, height: 1 }, scene);
         groundLight.isPickable = false;
       }
       groundLight.material = lightSpriteMaterial(scene, '#ffffff', 'haze');
-      hammerImpact ??= createHammerImpact(scene, ringBrushRoughness);
-      for (const { hero } of kits) {
-        if (heroFx(hero).dashTrail === 'shadowBlades') blades ??= createShadowBlades(scene);
-      }
       hide();
     }
     function hide() {
       slamOrigin = undefined;
       for (const part of parts) part.setEnabled(false);
-      for (const layer of pulseRings.values()) layer.setEnabled(false);
       sector?.setEnabled(false);
       groundLight?.setEnabled(false);
-      hammerImpact?.hide();
-      blades?.hide();
     }
     for (const part of parts) part.isPickable = false;
     hide();
@@ -270,19 +232,8 @@ export function createCombatEffects(
       const { cue, age, duration, delay } = frame;
       const { hero, skill, fx } = cue;
       const art = heroFx(heroKit(hero));
-      if (cue.phase === 'dash' && art.dashTrail === 'shadowBlades') {
-        const combatant = view.combatants[cue.slot]!;
-        blades ??= createShadowBlades(scene);
-        if (combatant.respawn || actionLocked(combatant)) blades.hide();
-        else
-          blades.draw(
-            actorPosition(combatant, subtick, groundTick < view.tick + subtick),
-            Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z),
-            age,
-            feetHeight(combatant, subtick),
-          );
-        return;
-      }
+      // A dash's own blades are drawn by the frame (combatSharedDraws).
+      if (cue.phase === 'dash' && art.dashTrail) return;
       const lunge = fx === 'swiftLunge' && cue.phase === 'dash';
       const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
       const tickRate = view.combatants[cue.slot]!.tickRate;
@@ -354,29 +305,17 @@ export function createCombatEffects(
       const halfAngle = cue.footprint?.halfAngle;
       // A pillar of fire is drawn by the frame (combatSharedDraws).
       if (firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion)) return;
-      if (fx === 'hammerThrow' && arrival && impact) {
-        const samples = sampleHammerImpact(
-          age,
-          view.combatants[cue.slot]!.tickRate,
-          radius,
-          reducedMotion,
-        );
-        hammerImpact ??= createHammerImpact(scene, ringBrushRoughness);
-        hammerImpact.draw({ x: impact.x, y: floor + arrival.height, z: impact.z }, samples, floor);
-        return;
-      }
+      // A thrown hammer's burst is drawn by the frame (combatSharedDraws).
+      if (fx === 'hammerThrow' && arrival && impact) return;
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
       const fade = heldFade(t, 1, 0.75);
       const angle = tau * t;
       // Keep the feathered light inside the footprint and anchored to the same patch of road.
       if (
-        groundPulse ||
-        (!reducedMotion &&
-          cue.attackKind === 'field' &&
-          (fieldStyle ||
-            cue.visual === 'fire' ||
-            cue.visual === 'poison' ||
-            cue.visual === 'magic'))
+        !groundPulse &&
+        !reducedMotion &&
+        cue.attackKind === 'field' &&
+        (fieldStyle || cue.visual === 'fire' || cue.visual === 'poison' || cue.visual === 'magic')
       ) {
         if (!groundLight) {
           groundLight = MeshBuilder.CreateGround(
@@ -391,22 +330,20 @@ export function createCombatEffects(
         groundLight.material = lightSpriteMaterial(
           scene,
           areaEffectColors(hero, cue.skillId, cue.visual, cue.attackKind === 'field').body,
-          groundPulse?.pattern ?? fieldStyle?.pattern ?? (haze ? 'haze' : 'halo'),
-          groundPulse?.roughness ?? fieldStyle?.roughness,
+          fieldStyle?.pattern ?? (haze ? 'haze' : 'halo'),
+          fieldStyle?.roughness,
         );
         groundLight.position.set(to.x, floor + 0.065, to.z);
         // A void turns steadily, like something being drawn in. Smoke only sways.
         groundLight.rotation.y =
           fieldStyle?.pattern === 'void'
             ? age * 0.05
-            : haze && !groundPulse
+            : haze
               ? 0.28 * Math.sin(age * 0.12 + cue.slot)
               : 0;
-        const diameter =
-          groundPulse?.diameter ?? radius * (fieldStyle?.widthInRadii ?? 1.4 + 0.35 * swell);
+        const diameter = radius * (fieldStyle?.widthInRadii ?? 1.4 + 0.35 * swell);
         groundLight.scaling.set(diameter, 1, diameter);
-        groundLight.visibility =
-          groundPulse?.opacity ?? (fieldStyle?.opacity ?? 0.18 + 0.18 * swell) * fade;
+        groundLight.visibility = (fieldStyle?.opacity ?? 0.18 + 0.18 * swell) * fade;
         groundLight.setEnabled(groundLight.visibility > 0);
       } else groundLight?.setEnabled(false);
       stamp.setEnabled(halfAngle === undefined && (area || skill === 3));
@@ -467,91 +404,14 @@ export function createCombatEffects(
       flare.position.set(x, area ? floor + 0.4 : y, z);
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
       if (groundPulse) {
+        // Its light, rings, flash, streaks and sparks are drawn by the frame (combatSharedDraws).
+        // A pulse without a shockwave keeps its sigil and flash here.
         for (const shard of shards) shard.setEnabled(false);
+        ring.setEnabled(false);
         if (groundPulse.rings) {
           stamp.setEnabled(false);
           flare.setEnabled(false);
-          ring.setEnabled(false);
-          for (const [index, sample] of groundPulse.rings.entries()) {
-            const key = `${index}/${sample.thickness ?? 'default'}`;
-            let layer = pulseRings.get(key);
-            if (!layer) {
-              layer = MeshBuilder.CreateTorus(
-                'ground pulse ring',
-                {
-                  diameter: 2 - (sample.thickness ?? 0),
-                  thickness: sample.thickness ?? 0.014,
-                  tessellation: 64,
-                },
-                scene,
-              );
-              layer.isPickable = false;
-              pulseRings.set(key, layer);
-            }
-            layer.material = sample.color
-              ? paint(heroKit(hero), cue.visual, sample.color).rim
-              : rim;
-            layer.position.set(to.x, floor + sample.height, to.z);
-            layer.scaling.set(sample.radius, 1, sample.radius);
-            layer.visibility = sample.opacity;
-            layer.setEnabled(sample.opacity > 0);
-          }
         }
-        const pulseFlash = groundPulse.flash;
-        if (pulseFlash)
-          pulseFlashes.draw(
-            to.x,
-            floor + pulseFlash.height,
-            to.z,
-            pulseFlash.width,
-            pulseFlash.opacity,
-            lightSpriteMaterial(scene, pulseFlash.color, pulseFlash.pattern, pulseFlash.roughness),
-            { rotation: pulseFlash.rotation },
-          );
-        if (groundPulse.streaks.length) {
-          const streakInk = lightSpriteMaterial(
-            scene,
-            groundPulse.streakColor!,
-            groundPulse.streakPattern!,
-            groundPulse.streakRoughness,
-          );
-          for (const streak of groundPulse.streaks)
-            pulseColumns.draw(
-              to.x + streak.x,
-              floor + streak.y,
-              to.z + streak.z,
-              streak.width,
-              streak.opacity,
-              streakInk,
-              { height: streak.height },
-            );
-        }
-        const column = groundPulse.column;
-        if (column)
-          pulseColumns.draw(
-            to.x,
-            floor + column.height / 2,
-            to.z,
-            column.width,
-            column.opacity,
-            lightSpriteMaterial(scene, column.color, column.pattern, column.roughness),
-            { height: column.height },
-          );
-        const ink = lightSpriteMaterial(
-          scene,
-          groundPulse.particleColor,
-          groundPulse.particlePattern,
-          groundPulse.particleRoughness,
-        );
-        for (const particle of groundPulse.particles)
-          burstParticles.draw(
-            to.x + particle.x,
-            floor + particle.y,
-            to.z + particle.z,
-            particle.width,
-            particle.opacity,
-            ink,
-          );
         return;
       }
       for (const [i, shard] of shards.entries()) {
@@ -605,7 +465,7 @@ export function createCombatEffects(
     drawStatus.warm();
     // One effect ready in the pool, with every part a cast of these kits makes.
     const ready = allocate();
-    ready.warm(preload.kits);
+    ready.warm();
     pool.push(ready);
     await Promise.all([
       ...preload.textures.map((url) => warmLightSprite(scene, url)),
@@ -623,7 +483,6 @@ export function createCombatEffects(
       actorPosition(combatant, subtick, groundTick < view.tick + subtick),
     ),
   ) => {
-    drawDashWind(view, subtick);
     drawDrizzGrasp(view, subtick, localTeam, reducedMotion, groundTick);
     drawTurrets(view, subtick, outfits, groundTick, reducedMotion, localTeam);
     drawAirArrows(view, subtick, groundTick, reducedMotion);
@@ -653,11 +512,6 @@ export function createCombatEffects(
       active.set(id, fx);
       fx.draw(effect, view, subtick, groundTick, reducedMotion);
     }
-    burstParticles.end();
-    pulseColumns.end();
-    pulseFlashes.end();
-    drawQuarryMarks(view, positions, subtick, barHeight);
-    drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion, groundTick);
     drawFroze(view, positions, subtick, localTeam, reducedMotion);
     drawHammer(view, subtick, reducedMotion);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion, bodyScale);

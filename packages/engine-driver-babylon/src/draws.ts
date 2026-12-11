@@ -31,6 +31,7 @@ import type {
   SpriteDraw,
   TrailDraw,
 } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { TextureSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
@@ -312,12 +313,52 @@ export function createDrawPools(
     }
     return made;
   }
-  /** Light the shape of a mask: the ink's colour where the mask is opaque. */
+  /** The images inks can name, by `TextureSpec.id`. */
+  const images = new Map<string, { texture: Texture; luminance: boolean }>();
+  /** Load the images a stage or a match lists. One that fails leaves its inks on their pattern. */
+  async function loadTextures(specs: readonly TextureSpec[]) {
+    await Promise.all(
+      specs.map(async ({ id, url, mask: kept }) => {
+        if (images.has(id)) return;
+        const texture = new Texture(url, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE);
+        texture.hasAlpha = true;
+        texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+        // A painted particle keeps its light in its brightness, on an opaque black background.
+        texture.getAlphaFromRGB = kept === 'luminance';
+        images.set(id, { texture, luminance: kept === 'luminance' });
+        await new Promise<void>((resolve) => {
+          const started = Date.now();
+          const settled = () =>
+            texture.isReady() ||
+            texture.loadingError ||
+            scene.isDisposed ||
+            Date.now() - started > 10_000
+              ? resolve()
+              : setTimeout(settled, 50);
+          settled();
+        });
+      }),
+    );
+  }
+  /**
+   * Light the shape of a mask: the ink's colour where the mask is opaque. An image the ink names
+   * shapes it instead once loaded: through its brightness, or as a picture tinted by the ink.
+   */
   function shine(material: StandardMaterial, ink: Ink) {
     paint(material, ink);
     material.disableDepthWrite = true;
-    material.diffuseTexture = ink.pattern ? mask(ink.pattern, ink.roughness) : null;
-    material.useAlphaFromDiffuseTexture = !!ink.pattern;
+    const image = ink.texture ? images.get(ink.texture) : undefined;
+    const ready = image && image.texture.isReady() && !image.texture.loadingError;
+    const picture = ready && !image.luminance;
+    material.opacityTexture = ready && image.luminance ? image.texture : null;
+    material.linkEmissiveWithDiffuse = !!picture;
+    material.diffuseColor.setAll(picture ? 1 : 0);
+    material.diffuseTexture = picture
+      ? image.texture
+      : !ready && ink.pattern
+        ? mask(ink.pattern, ink.roughness)
+        : null;
+    material.useAlphaFromDiffuseTexture = !!material.diffuseTexture;
   }
   const shining = (source: Mesh, name: string) =>
     pooled((index) => {
@@ -580,7 +621,8 @@ export function createDrawPools(
 
   function disc(draw: DiscDraw | BlobDraw) {
     const { kind, center, radius, ink } = draw;
-    const patterned = kind === 'disc' && ink.pattern;
+    // A patterned or textured disc is the square around its radius, shaped by its mask.
+    const patterned = kind === 'disc' && (ink.pattern || ink.texture);
     const { mesh, material } = (patterned ? lights() : kind === 'disc' ? discs : blobs).take();
     mesh.position.set(center.x, center.y, center.z);
     // The plane lies flat by its X turn; the yaw turns it about the upright axis after that.
@@ -777,6 +819,7 @@ export function createDrawPools(
     finish() {
       for (const used of pools) used.finish();
     },
+    loadTextures,
     /**
      * Bake the light masks a match will use and make one of each primitive that is otherwise made
      * when a frame first draws it, inked the way frames ink it, so its shader can compile now.

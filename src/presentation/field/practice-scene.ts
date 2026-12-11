@@ -33,6 +33,7 @@ import { summonModelSpecs, summonPreviewFrame } from '../combat/aim/summon-previ
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatSharedDraws } from '../combat/effects/combat-shared-draws.ts';
+import type { CombatantView } from '#game/combat/combat-state.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
 import { fuelGaugeDraws } from '../combat/hud/fuel-gauge.ts';
 import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
@@ -43,6 +44,7 @@ import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts'
 import {
   createWeaponTrails,
   hasWeaponTrail,
+  heroShoulders,
   type WeaponTrailHost,
 } from '../combat/effects/motion/weapon-trail.ts';
 import { combatDecoyStyle, sampleCombatDecoy } from '../combat/effects/status/decoy.ts';
@@ -860,6 +862,14 @@ export function createPracticeScene(
       homing,
       groundAt: state.groundAt,
       viewerTeam: source.combatView.combatants[source.playerSlot]?.team,
+      dashPosition: (combatant: CombatantView, ticks: number) =>
+        source.positionAfter(combatant, ticks),
+      barHeight: (slot: number) => state.actors[slot]?.barHeight ?? 2.2,
+      // Only the player's hero is posed from its model.
+      shoulders: (slot: number) =>
+        trailHost && slot === source.playerSlot
+          ? heroShoulders(trailHost, source.playerSlot)
+          : undefined,
     };
     const fallback = ownEffects ? [] : combatEffectDraws(effects);
     draws.push({ kind: 'custom', key: PRACTICE_COMBAT_FX, params: null, fallback, local });

@@ -22,7 +22,16 @@ const combatant = (slot, hero, fields = {}) => ({
 /** The shared effects of a view with these combatants and events. */
 function frame(combatants, { tick = 0, areaImpacts = [], reducedMotion = false } = {}) {
   return combatSharedDraws({
-    view: { tick, combatants, actions: [], areaImpacts, projectiles: [], homingShots: [] },
+    view: {
+      tick,
+      combatants,
+      actions: [],
+      areaImpacts,
+      projectiles: [],
+      homingShots: [],
+      healthChanges: [],
+      healingFlights: [],
+    },
     subtick: 0,
     positions: combatants.map(({ x, z }) => ({ x, z })),
     height: (slot) => (slot === 1 ? 0.5 : 0),
@@ -79,4 +88,37 @@ test('a flame stands on the bottom of its sprite and narrows to a tip, with a co
     Math.abs(core.center.y - core.height / 2 - (tongue.center.y - tongue.height / 2)) < 1e-9,
   );
   assert.deepEqual(flameSprites({ x: 0, y: 0, z: 0 }, 1, 1, 0), []);
+});
+
+test("a hunter's quarry is marked over its health bar with the hunter's particle", () => {
+  const draws = combatSharedDraws({
+    view: {
+      tick: 0,
+      combatants: [
+        combatant(0, 'swift', { heroView: { quarry: 1 }, floor: 0 }),
+        combatant(1, 'hammer', { floor: 0.5 }),
+      ],
+      actions: [],
+      areaImpacts: [],
+      projectiles: [],
+      homingShots: [],
+      healthChanges: [],
+      healingFlights: [],
+    },
+    subtick: 0,
+    positions: [
+      { x: 0, z: 0 },
+      { x: 3, z: 1 },
+    ],
+    height: (slot) => slot * 0.5,
+    barHeight: (slot) => (slot === 1 ? 2.5 : 2),
+    camera,
+    reducedMotion: false,
+  });
+  const marks = draws.filter(({ ink }) => ink.texture?.endsWith('spark_05.png'));
+  assert.equal(marks.length, 2);
+  assert.deepEqual(marks[0].center, { x: 3, y: 3, z: 1 });
+  assert.ok(marks[1].width < marks[0].width);
+  // Without the image a driver draws the glint it falls back on.
+  assert.ok(marks.every(({ ink }) => ink.pattern === 'glint'));
 });

@@ -309,6 +309,8 @@ export function createBabylonDriver(
             shadows,
             fog: environment.fog,
           };
+          await loaded.pools.loadTextures(spec.textures ?? []);
+          signal.throwIfAborted();
           // What the stage and its custom draws made so far compiles before the first frame.
           await warmScene(scene);
           signal.throwIfAborted();
@@ -320,12 +322,13 @@ export function createBabylonDriver(
         },
         async warm(spec) {
           if (!loaded) throw new Error('The stage has not loaded');
-          const { customs: params = {}, lights = [] } = spec;
+          const { customs: params = {}, lights = [], textures = [] } = spec;
           await Promise.all(
             Object.entries(params).map(async ([key, value]) => {
               await painters.get(key)?.paint?.warm?.(value);
             }),
           );
+          await loaded.pools.loadTextures(textures);
           signal.throwIfAborted();
           loaded.pools.warm(lights);
           await warmScene(scene);

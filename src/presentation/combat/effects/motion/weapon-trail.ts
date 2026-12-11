@@ -11,6 +11,7 @@ import { swordStroke, trailBrushRoughness } from './sword-stroke.ts';
 import { swordStrokePixels } from './sword-stroke-mask.ts';
 import { createSpinTrail } from './spin-trail.ts';
 import { empoweredBladeDraws } from './empowered-blade.ts';
+import { heroShoulderBones } from '../../../actors/hero-rig.ts';
 
 type Spin = NonNullable<CombatantView['spin']>;
 /** What a hero's weapon is swinging: an action it plays, or a spin it keeps up. */
@@ -450,4 +451,18 @@ export function createWeaponTrails(host: WeaponTrailHost, look: TrailLook = play
     for (const node of worn.keys()) if (!seen.has(node)) worn.delete(node);
     return draws;
   };
+}
+
+/**
+ * Where the shoulders of the hero a node shows stood in the last presented frame, left then
+ * right, or none when the stage cannot reach them.
+ */
+export function heroShoulders(
+  host: Pick<WeaponTrailHost, 'bonePoints'>,
+  node: number,
+): readonly [Vec3, Vec3] | undefined {
+  const origin = [{ x: 0, y: 0, z: 0 }];
+  const [left] = host.bonePoints(node, heroShoulderBones[0], origin) ?? [];
+  const [right] = host.bonePoints(node, heroShoulderBones[1], origin) ?? [];
+  return left && right ? [left, right] : undefined;
 }

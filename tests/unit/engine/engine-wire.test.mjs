@@ -202,6 +202,32 @@ test('a turned patterned disc crosses with its yaw, and an unturned one without 
   assert.equal(back.yaw, undefined);
 });
 
+test('a stage lists the images inks name, and a textured sprite crosses with its image', () => {
+  const textures = [
+    { id: 'spark', url: './spark_05.png', asset: 'spark_05', mask: 'luminance' },
+    { id: 'icon', url: './silence.svg', asset: 'silence', mask: 'alpha' },
+  ];
+  const spec = { ...conformanceStage(), textures };
+  const wire = encodeStage(spec);
+  conforms(wire, 'Stage', 'Stage');
+  assert.deepEqual(decodeStage(carried(wire)).textures, textures);
+  assert.equal(decodeStage(carried(encodeStage(conformanceStage()))).textures, undefined);
+  const mark = {
+    kind: 'sprite',
+    center: { x: 1, y: 2.4, z: -3 },
+    width: 0.8,
+    height: 1.25,
+    rotation: 0,
+    ink: { color: '#ff49e7', opacity: 1, blend: 'add', texture: 'spark' },
+  };
+  const frame = encodeFrame({ ...conformanceFrame(), draws: [mark] });
+  assert.equal(frame.sprites[0].ink.texture, 'spark');
+  assert.deepEqual(decodeFrame(JSON.parse(JSON.stringify(frame))).draws, [mark]);
+  const plain = { ...mark, ink: { color: '#ff49e7', opacity: 1 } };
+  const [back] = decodeFrame(encodeFrame({ ...conformanceFrame(), draws: [plain] })).draws;
+  assert.equal(back.ink.texture, undefined);
+});
+
 test('a trail crosses with its rows, its live head on a bone and its colour ramp', () => {
   const row = (x, alpha) => ({
     inner: { x, y: 1, z: 0 },

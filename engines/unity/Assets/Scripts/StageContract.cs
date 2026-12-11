@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "2.4";
+        public const string Version = "2.5";
 
         [Serializable]
         public struct Vec3
@@ -65,6 +65,7 @@ namespace RunAndRaid.UnityHost
             public string pattern;
             public float roughness;
             public bool add;
+            public string texture;
         }
 
         [Serializable]
@@ -365,6 +366,12 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct Texture
+        {
+            public string id, url, asset, mask;
+        }
+
+        [Serializable]
         public sealed class Stage
         {
             public string version;
@@ -373,6 +380,7 @@ namespace RunAndRaid.UnityHost
             public Model[] models;
             public Ground[] grounds;
             public Instances[] instances;
+            public Texture[] textures;
         }
 
         [Serializable]

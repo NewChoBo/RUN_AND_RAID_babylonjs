@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
@@ -13,14 +12,16 @@ import {
   sampleAirVolleyArrow,
 } from '#presentation/combat/effects/motion/air-volley.ts';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
-import { sampleAreaImpactRim } from '#presentation/combat/effects/area/area-impact-rim.ts';
+import {
+  ringBrushRoughness,
+  sampleAreaImpactRim,
+} from '#presentation/combat/effects/area/area-impact-rim.ts';
+import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { flareFx } from '#content/combat/hero-fx/flare.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
-import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
-import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
@@ -257,11 +258,7 @@ test('Flare W damages the inner target but misses an opponent outside the 3 m fi
   );
 });
 
-test('Babylon and the shared draw list show the same hammer ground pulse layers', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const babylon = createCombatEffects(scene, raidEffectSpace);
+test('every renderer shows the same hammer ground pulse layers', () => {
   let draws = [];
   let accents = [];
   const { match, caster } = lineup('hammer');
@@ -270,7 +267,6 @@ test('Babylon and the shared draw list show the same hammer ground pulse layers'
   while (match.tick < cue.tick + attackTiming.hammer.slamContact) match.step();
   const origin = cue.impactOrigin;
   const drawBoth = () => {
-    babylon(match, 0);
     const frame = {
       view: match,
       subtick: 0,
@@ -282,22 +278,19 @@ test('Babylon and the shared draw list show the same hammer ground pulse layers'
       groundPointAfter: raidGroundPointAfter,
     };
     accents = combatAccentDraws(frame);
-    draws = combatEffectDraws(frame);
+    draws = combatSharedDraws(frame);
   };
   drawBoth();
-  const flash = scene.meshes.find((m) => m.name === 'ground pulse flash' && m.isEnabled());
+  const flash = draws.find(({ kind, ink }) => kind === 'sprite' && ink.color === '#eef7ff');
   assert.ok(flash);
-  assert.ok(Math.abs(flash.position.x - origin.x) < 1e-6);
-  const rings = scene.meshes.filter((m) => m.name === 'ground pulse ring' && m.isEnabled());
-  assert.deepEqual(rings.map((m) => m.material.emissiveColor.toHexString()).sort(), [
-    '#5E9FF2',
-    '#F3F9FF',
-  ]);
+  assert.ok(Math.abs(flash.center.x - origin.x) < 1e-6);
   const drawnRings = draws.filter(({ kind }) => kind === 'ring');
   assert.deepEqual(drawnRings.map(({ ink }) => ink.color.toLowerCase()).sort(), [
     '#5e9ff2',
     '#f3f9ff',
   ]);
+  // The shockwave is brushed on.
+  assert.ok(drawnRings.every(({ ink }) => ink.roughness === ringBrushRoughness));
   assert.ok(drawnRings.every(({ center }) => Math.abs(center.x - origin.x) < 1e-6));
   // After the delay both show cracks on the road patch the hammer hit.
   while (match.tick < cue.tick + attackTiming.hammer.slamContact + 6) match.step();
