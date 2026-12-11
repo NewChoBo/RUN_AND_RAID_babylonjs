@@ -1,0 +1,1345 @@
+#include "StageCore.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <set>
+#include <utility>
+
+#include "StageContractJson.h"
+
+namespace RaidStage
+{
+namespace
+{
+constexpr double HalfTurn = 3.14159265358979323846;
+constexpr double DegreesPerRadian = 180.0 / HalfTurn;
+/** The width of a line the contract asks to be as thin as the driver draws, in metres. */
+constexpr double Hairline = 0.035;
+
+/** A point or direction in the game's space, in metres. */
+struct GameVector
+{
+    double x = 0, y = 0, z = 0;
+};
+
+GameVector operator+(const GameVector& a, const GameVector& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+GameVector operator-(const GameVector& a, const GameVector& b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+GameVector operator*(const GameVector& a, double s) { return {a.x * s, a.y * s, a.z * s}; }
+double Dot(const GameVector& a, const GameVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+GameVector Cross(const GameVector& a, const GameVector& b)
+{
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+double Length(const GameVector& a) { return std::sqrt(Dot(a, a)); }
+GameVector Normalized(const GameVector& a)
+{
+    const double length = Length(a);
+    return length > 1e-12 ? a * (1 / length) : GameVector{};
+}
+GameVector Game(const Contract::Vec3& v) { return {v.x, v.y, v.z}; }
+UeVector Ue(const GameVector& v) { return {v.z * UnitsPerMetre, v.x * UnitsPerMetre, v.y * UnitsPerMetre}; }
+UeVector UeAxes(const GameVector& v) { return {v.z, v.x, v.y}; }
+
+UeVector Plus(const UeVector& a, const UeVector& b) { return {a.X + b.X, a.Y + b.Y, a.Z + b.Z}; }
+UeVector Times(const UeVector& a, double s) { return {a.X * s, a.Y * s, a.Z * s}; }
+
+float Clamp01(double value) { return static_cast<float>(std::min(1.0, std::max(0.0, value))); }
+
+/**
+ * A mesh in the game's space, wound as Unity winds it: the corners of a front face run clockwise
+ * as seen, so cross(b - a, c - a) points out of it. ToUe turns it into Unreal's.
+ */
+struct GameMesh
+{
+    std::vector<GameVector> Positions;
+    std::vector<GameVector> Normals;
+    std::vector<TexCoord> Coords;
+    std::vector<LinearColor> Colors;
+    std::vector<std::int32_t> Triangles;
+};
+
+MeshData ToUe(const GameMesh& mesh)
+{
+    MeshData out;
+    out.Positions.reserve(mesh.Positions.size());
+    for (const GameVector& position : mesh.Positions) out.Positions.push_back(Ue(position));
+    out.Normals.reserve(mesh.Normals.size());
+    for (const GameVector& normal : mesh.Normals) out.Normals.push_back(UeAxes(normal));
+    out.Coords = mesh.Coords;
+    out.Colors = mesh.Colors;
+    out.Triangles.reserve(mesh.Triangles.size());
+    // The axes turn without a mirror, so a face keeps its side; Unreal reads the other order.
+    for (std::size_t at = 0; at + 2 < mesh.Triangles.size(); at += 3)
+    {
+        out.Triangles.push_back(mesh.Triangles[at]);
+        out.Triangles.push_back(mesh.Triangles[at + 2]);
+        out.Triangles.push_back(mesh.Triangles[at + 1]);
+    }
+    return out;
+}
+
+std::int32_t Index(std::size_t value) { return static_cast<std::int32_t>(value); }
+
+/** Triangles with one normal per face. A triangle that faces the origin turns around. */
+GameMesh Flat(const std::vector<GameVector>& corners, const std::vector<int>& triangles)
+{
+    GameMesh mesh;
+    for (std::size_t at = 0; at + 2 < triangles.size(); at += 3)
+    {
+        GameVector a = corners[static_cast<std::size_t>(triangles[at])];
+        GameVector b = corners[static_cast<std::size_t>(triangles[at + 1])];
+        GameVector c = corners[static_cast<std::size_t>(triangles[at + 2])];
+        GameVector normal = Cross(b - a, c - a);
+        if (Dot(normal, a + b + c) < 0)
+        {
+            std::swap(b, c);
+            normal = normal * -1;
+        }
+        normal = Normalized(normal);
+        for (const GameVector& corner : {a, b, c})
+        {
+            mesh.Triangles.push_back(Index(mesh.Positions.size()));
+            mesh.Positions.push_back(corner);
+            mesh.Normals.push_back(normal);
+        }
+    }
+    return mesh;
+}
+
+/** Average the face normals of corners that share a place, so curved bodies shade smoothly. */
+GameMesh Smooth(GameMesh mesh)
+{
+    std::map<std::array<double, 3>, GameVector> sums;
+    for (std::size_t i = 0; i < mesh.Positions.size(); ++i)
+    {
+        const GameVector& p = mesh.Positions[i];
+        GameVector& sum = sums[{p.x, p.y, p.z}];
+        sum = sum + mesh.Normals[i];
+    }
+    for (std::size_t i = 0; i < mesh.Positions.size(); ++i)
+    {
+        const GameVector& p = mesh.Positions[i];
+        mesh.Normals[i] = Normalized(sums[{p.x, p.y, p.z}]);
+    }
+    return mesh;
+}
+
+/** A body of revolution about +Y through rings of (radius, height). */
+GameMesh Lathe(const std::vector<std::pair<double, double>>& profile, int sides, bool smooth)
+{
+    std::vector<GameVector> corners;
+    std::vector<int> triangles;
+    for (const auto& ring : profile)
+        for (int side = 0; side < sides; ++side)
+        {
+            const double angle = side * 2 * HalfTurn / sides;
+            corners.push_back({ring.first * std::sin(angle), ring.second, ring.first * std::cos(angle)});
+        }
+    for (int ring = 0; ring + 1 < static_cast<int>(profile.size()); ++ring)
+        for (int side = 0; side < sides; ++side)
+        {
+            const int a = ring * sides + side;
+            const int b = ring * sides + (side + 1) % sides;
+            const int c = a + sides;
+            const int d = b + sides;
+            triangles.insert(triangles.end(), {a, c, b, b, c, d});
+        }
+    GameMesh mesh = Flat(corners, triangles);
+    return smooth ? Smooth(std::move(mesh)) : mesh;
+}
+
+GameMesh ShapeMesh(const std::string& shape)
+{
+    if (shape == "box")
+    {
+        std::vector<GameVector> corners;
+        for (int corner = 0; corner < 8; ++corner)
+            corners.push_back({(corner & 1) ? 0.5 : -0.5, (corner & 2) ? 0.5 : -0.5, (corner & 4) ? 0.5 : -0.5});
+        const int faces[6][4] = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 4, 6, 2}, {1, 3, 7, 5}};
+        std::vector<int> triangles;
+        for (const auto& f : faces) triangles.insert(triangles.end(), {f[0], f[1], f[2], f[0], f[2], f[3]});
+        return Flat(corners, triangles);
+    }
+    if (shape == "octahedron")
+        return Flat({{0.5, 0, 0}, {-0.5, 0, 0}, {0, 0.5, 0}, {0, -0.5, 0}, {0, 0, 0.5}, {0, 0, -0.5}},
+                    {2, 4, 0, 2, 1, 4, 2, 5, 1, 2, 0, 5, 3, 0, 4, 3, 4, 1, 3, 1, 5, 3, 5, 0});
+    if (shape == "cylinder") return Lathe({{0, -0.5}, {0.5, -0.5}, {0.5, 0.5}, {0, 0.5}}, 24, false);
+    if (shape == "cone") return Lathe({{0, -0.5}, {0.5, -0.5}, {0, 0.5}}, 24, false);
+    if (shape == "dome")
+    {
+        // The upper half of a sphere, stretched to fill the box from its floor to its top.
+        std::vector<std::pair<double, double>> profile;
+        for (int ring = 0; ring <= 8; ++ring)
+        {
+            const double angle = HalfTurn / 2 * ring / 8;
+            profile.push_back({0.5 * std::sin(angle), std::cos(angle) - 0.5});
+        }
+        return Lathe(profile, 24, true);
+    }
+    std::vector<std::pair<double, double>> profile(13);
+    for (int ring = 0; ring <= 12; ++ring)
+    {
+        const double angle = HalfTurn * ring / 12;
+        profile[static_cast<std::size_t>(12 - ring)] = {0.5 * std::sin(angle), 0.5 * std::cos(angle)};
+    }
+    return Lathe(profile, 24, true);
+}
+
+GameMesh RockMesh()
+{
+    const double t = (1 + std::sqrt(5.0)) / 2;
+    std::vector<GameVector> corners = {
+        {-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t},
+        {0, -1, -t}, {0, 1, -t}, {t, 0, -1}, {t, 0, 1}, {-t, 0, -1}, {-t, 0, 1},
+    };
+    for (GameVector& corner : corners) corner = Normalized(corner);
+    return Flat(corners, {0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                          3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1});
+}
+
+/** Flat on the ground, facing up, with a white centre that fades to its rim when `soft`. */
+GameMesh DiscMesh(bool soft)
+{
+    constexpr int segments = 48;
+    GameMesh mesh;
+    mesh.Positions.push_back({});
+    for (int i = 0; i < segments; ++i)
+    {
+        const double angle = i * 2 * HalfTurn / segments;
+        mesh.Positions.push_back({std::sin(angle), 0, std::cos(angle)});
+        mesh.Triangles.insert(mesh.Triangles.end(), {0, i + 1, (i + 1) % segments + 1});
+    }
+    mesh.Normals.assign(mesh.Positions.size(), {0, 1, 0});
+    if (soft)
+    {
+        mesh.Colors.assign(mesh.Positions.size(), LinearColor{1, 1, 1, 0});
+        mesh.Colors[0].A = 1;
+    }
+    return mesh;
+}
+
+/** A square of side 1 facing -Z, as a quad turned with the camera faces it. */
+GameMesh ScreenSquare(bool soft)
+{
+    GameMesh mesh;
+    if (!soft)
+    {
+        mesh.Positions = {{-0.5, -0.5, 0}, {0.5, -0.5, 0}, {0.5, 0.5, 0}, {-0.5, 0.5, 0}};
+        mesh.Coords = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        mesh.Triangles = {0, 2, 1, 0, 3, 2};
+    }
+    else
+    {
+        // A fan round a bright middle, fading to the edges.
+        mesh.Positions = {{0, 0, 0}, {-0.5, -0.5, 0}, {0, -0.5, 0}, {0.5, -0.5, 0}, {0.5, 0, 0},
+                          {0.5, 0.5, 0}, {0, 0.5, 0}, {-0.5, 0.5, 0}, {-0.5, 0, 0}};
+        for (const GameVector& p : mesh.Positions) mesh.Coords.push_back({static_cast<float>(p.x + 0.5), static_cast<float>(p.y + 0.5)});
+        for (int i = 1; i <= 8; ++i) mesh.Triangles.insert(mesh.Triangles.end(), {0, i % 8 + 1, i});
+        mesh.Colors.assign(mesh.Positions.size(), LinearColor{1, 1, 1, 0});
+        mesh.Colors[0].A = 1;
+    }
+    mesh.Normals.assign(mesh.Positions.size(), {0, 0, -1});
+    return mesh;
+}
+
+GameMesh GroundSquare()
+{
+    GameMesh mesh;
+    mesh.Positions = {{-1, 0, -1}, {1, 0, -1}, {1, 0, 1}, {-1, 0, 1}};
+    mesh.Normals.assign(4, {0, 1, 0});
+    mesh.Coords = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+    mesh.Triangles = {0, 2, 1, 0, 3, 2};
+    return mesh;
+}
+
+/** Normals of a mesh whose corners are shared, averaged from its faces. */
+void SharedNormals(GameMesh& mesh)
+{
+    mesh.Normals.assign(mesh.Positions.size(), GameVector{});
+    for (std::size_t at = 0; at + 2 < mesh.Triangles.size(); at += 3)
+    {
+        const auto a = static_cast<std::size_t>(mesh.Triangles[at]);
+        const auto b = static_cast<std::size_t>(mesh.Triangles[at + 1]);
+        const auto c = static_cast<std::size_t>(mesh.Triangles[at + 2]);
+        const GameVector face = Cross(mesh.Positions[b] - mesh.Positions[a], mesh.Positions[c] - mesh.Positions[a]);
+        for (const std::size_t corner : {a, b, c}) mesh.Normals[corner] = mesh.Normals[corner] + face;
+    }
+    for (GameVector& normal : mesh.Normals) normal = Normalized(normal);
+}
+
+const std::map<std::string, MeshData>& UnitMeshes()
+{
+    static const std::map<std::string, MeshData> meshes = [] {
+        std::map<std::string, MeshData> made;
+        for (const char* shape : {"box", "sphere", "cylinder", "cone", "dome", "octahedron"})
+            made[std::string("shape ") + shape] = ToUe(ShapeMesh(shape));
+        made["disc"] = ToUe(DiscMesh(false));
+        made["soft disc"] = ToUe(DiscMesh(true));
+        made["ground square"] = ToUe(GroundSquare());
+        made["screen square"] = ToUe(ScreenSquare(false));
+        made["soft square"] = ToUe(ScreenSquare(true));
+        made["rock"] = ToUe(RockMesh());
+        GameMesh block = ShapeMesh("box");
+        for (GameVector& position : block.Positions) position = position * 2;
+        made["block"] = ToUe(block);
+        return made;
+    }();
+    return meshes;
+}
+
+std::string Number(double value)
+{
+    Json::Writer writer;
+    writer.Float(static_cast<float>(value));
+    return writer.Take();
+}
+
+const Contract::LightLevels& Levels(const Contract::LightLevelSet& set, const std::string& grading)
+{
+    if (grading == "off") return set.off;
+    if (grading == "weak") return set.weak;
+    if (grading == "strong") return set.strong;
+    return set.medium;
+}
+
+LinearColor Rgb(const std::vector<float>& value, double scale = 1)
+{
+    if (value.size() < 3) return {0, 0, 0, 1};
+    return {static_cast<float>(SrgbToLinear(value[0]) * scale), static_cast<float>(SrgbToLinear(value[1]) * scale),
+            static_cast<float>(SrgbToLinear(value[2]) * scale), 1};
+}
+
+UeVector Direction(const std::vector<float>& value, const GameVector& otherwise)
+{
+    const GameVector direction = value.size() < 3 ? otherwise : Normalized({value[0], value[1], value[2]});
+    return UeAxes(direction);
+}
+
+/** Mathf.Repeat. */
+double Repeat(double value, double length)
+{
+    return std::min(length, std::max(0.0, value - std::floor(value / length) * length));
+}
+
+bool Close(float a, float b)
+{
+    return std::fabs(a - b) <= std::max(1e-6f * std::max(std::fabs(a), std::fabs(b)), 1e-6f);
+}
+
+/** About how wide a run of text is, in lines: a CJK character is a square, others are narrower. */
+double TextWidth(const std::string& text)
+{
+    double width = 0;
+    for (std::size_t at = 0; at < text.size(); ++at)
+    {
+        const auto byte = static_cast<unsigned char>(text[at]);
+        if ((byte & 0xC0) == 0x80) continue;
+        width += byte < 0x80 ? 0.55 : 1.0;
+    }
+    return width;
+}
+} // namespace
+
+// Space and colour.
+
+UeVector ToUePoint(const Contract::Vec3& point) { return Ue(Game(point)); }
+UeVector ToUeAxes(double x, double y, double z) { return {z, x, y}; }
+UeVector ToUeScale(const Contract::Vec3& size) { return {size.z, size.x, size.y}; }
+
+Contract::Vec3 FromUePoint(const UeVector& point)
+{
+    return {static_cast<float>(point.Y / UnitsPerMetre), static_cast<float>(point.Z / UnitsPerMetre),
+            static_cast<float>(point.X / UnitsPerMetre)};
+}
+
+UeRotator ToUeRotator(double yaw, double pitch, double roll)
+{
+    return {-pitch * DegreesPerRadian, yaw * DegreesPerRadian, -roll * DegreesPerRadian};
+}
+
+UeRotator LookRotator(const UeVector& d)
+{
+    return {std::atan2(d.Z, std::hypot(d.X, d.Y)) * DegreesPerRadian, std::atan2(d.Y, d.X) * DegreesPerRadian, 0};
+}
+
+UeRotator UpRotator(const UeVector& direction)
+{
+    const double length = std::sqrt(direction.X * direction.X + direction.Y * direction.Y + direction.Z * direction.Z);
+    if (length < 1e-12) return {};
+    const double z = std::min(1.0, std::max(-1.0, direction.Z / length));
+    const double flat = std::hypot(direction.X, direction.Y);
+    return {-std::acos(z) * DegreesPerRadian, flat < 1e-12 ? 0 : std::atan2(direction.Y, direction.X) * DegreesPerRadian, 0};
+}
+
+UeVector RotateUe(const UeRotator& rotator, const UeVector& v)
+{
+    const double p = rotator.Pitch / DegreesPerRadian, y = rotator.Yaw / DegreesPerRadian, r = rotator.Roll / DegreesPerRadian;
+    const double sp = std::sin(p), cp = std::cos(p), sy = std::sin(y), cy = std::cos(y), sr = std::sin(r), cr = std::cos(r);
+    // The rows of FRotationMatrix: where +X, +Y and +Z go.
+    const UeVector x{cp * cy, cp * sy, sp};
+    const UeVector yAxis{sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp};
+    const UeVector z{-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp};
+    return Plus(Plus(Times(x, v.X), Times(yAxis, v.Y)), Times(z, v.Z));
+}
+
+Contract::Vec3 RotateGame(double yaw, double pitch, double roll, const Contract::Vec3& vector)
+{
+    double x = vector.x, y = vector.y, z = vector.z;
+    // Roll about +Z takes +X toward +Y, pitch about +X takes +Y toward +Z, yaw about +Y takes +Z toward +X.
+    double c = std::cos(roll), s = std::sin(roll);
+    double nx = x * c - y * s, ny = x * s + y * c;
+    x = nx;
+    y = ny;
+    c = std::cos(pitch);
+    s = std::sin(pitch);
+    ny = y * c - z * s;
+    double nz = y * s + z * c;
+    y = ny;
+    z = nz;
+    c = std::cos(yaw);
+    s = std::sin(yaw);
+    nx = x * c + z * s;
+    nz = -x * s + z * c;
+    return {static_cast<float>(nx), static_cast<float>(y), static_cast<float>(nz)};
+}
+
+double HorizontalFov(double verticalRadians, double aspect)
+{
+    return 2 * std::atan(std::tan(verticalRadians / 2) * aspect) * DegreesPerRadian;
+}
+
+float SrgbToLinear(float value)
+{
+    return value <= 0.04045f ? value / 12.92f : static_cast<float>(std::pow((value + 0.055) / 1.055, 2.4));
+}
+
+LinearColor HexColor(const std::string& hex, float alpha)
+{
+    const auto Digit = [](char c) {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    };
+    const std::size_t count = hex.size() > 0 ? hex.size() - 1 : 0;
+    if (hex.empty() || hex[0] != '#' || (count != 3 && count != 4 && count != 6 && count != 8)) return {1, 1, 1, alpha};
+    int channels[4] = {255, 255, 255, 255};
+    const bool shortForm = count <= 4;
+    for (std::size_t channel = 0; channel < (shortForm ? count : count / 2); ++channel)
+    {
+        int value = 0;
+        if (shortForm)
+        {
+            const int digit = Digit(hex[1 + channel]);
+            if (digit < 0) return {1, 1, 1, alpha};
+            value = digit * 17;
+        }
+        else
+        {
+            const int high = Digit(hex[1 + 2 * channel]), low = Digit(hex[2 + 2 * channel]);
+            if (high < 0 || low < 0) return {1, 1, 1, alpha};
+            value = high * 16 + low;
+        }
+        channels[channel] = value;
+    }
+    return {SrgbToLinear(channels[0] / 255.0f), SrgbToLinear(channels[1] / 255.0f), SrgbToLinear(channels[2] / 255.0f),
+            alpha * channels[3] / 255.0f};
+}
+
+const MeshData& UnitMesh(const std::string& key)
+{
+    static const MeshData none;
+    const auto& meshes = UnitMeshes();
+    const auto found = meshes.find(key);
+    return found == meshes.end() ? none : found->second;
+}
+
+const std::vector<std::string>& UnitMeshKeys()
+{
+    static const std::vector<std::string> keys = [] {
+        std::vector<std::string> names;
+        for (const auto& entry : UnitMeshes()) names.push_back(entry.first);
+        return names;
+    }();
+    return keys;
+}
+
+// Pose.
+
+std::vector<PoseSample> PoseSamples(const ModelState& model, const std::vector<Contract::PoseLayer>& layers)
+{
+    std::vector<PoseSample> samples;
+    const auto& regions = model.Regions;
+    const bool masked = regions.size() > 1;
+    std::vector<std::vector<float>> shares(layers.size(), std::vector<float>(regions.size(), 0.0f));
+    for (std::size_t r = 0; r < regions.size(); ++r)
+    {
+        float showing = 1;
+        for (std::size_t index = layers.size(); index-- > 0 && showing > 0.001f;)
+        {
+            const auto& layer = layers[index];
+            if (layer.weight <= 0 || !model.TakeOf.count(layer.clip)) continue;
+            // A masked layer covers its region only.
+            if (!layer.mask.empty() && (layer.mask != regions[r] || !masked)) continue;
+            shares[index][r] = layer.weight * showing;
+            showing *= 1 - std::min(1.0f, layer.weight);
+        }
+    }
+    for (std::size_t index = 0; index < layers.size(); ++index)
+    {
+        const auto& layer = layers[index];
+        const auto take = model.TakeOf.find(layer.clip);
+        if (take == model.TakeOf.end()) continue;
+        const auto length = model.Seconds.find(take->second);
+        const double duration = length == model.Seconds.end() ? 0 : length->second;
+        const double seconds = layer.loop ? Repeat(std::max(0.0f, layer.seconds), duration > 0 ? duration : 1)
+                                          : std::min(duration, std::max(0.0, static_cast<double>(layer.seconds)));
+        bool uniform = true;
+        for (std::size_t r = 1; r < regions.size(); ++r) uniform = uniform && Close(shares[index][r], shares[index][0]);
+        if (!masked || uniform)
+        {
+            if (shares[index][0] > 0) samples.push_back({take->second, "", static_cast<float>(seconds), shares[index][0]});
+            continue;
+        }
+        for (std::size_t r = 0; r < regions.size(); ++r)
+            if (shares[index][r] > 0) samples.push_back({take->second, regions[r], static_cast<float>(seconds), shares[index][r]});
+    }
+    return samples;
+}
+
+// Stage.
+
+Stage::Stage(const IModelSource& models) : Assets(models) {}
+
+Contract::Hello Stage::Hello(const IModelSource& models)
+{
+    Contract::Hello hello;
+    hello.version = Contract::Version;
+    hello.assets = models.Assets();
+    hello.poseLayers = true;
+    return hello;
+}
+
+bool Stage::Load(const Contract::Stage& stage, Contract::Report& report, std::string& error)
+{
+    if (stage.version != Contract::Version)
+    {
+        error = "Stage contract " + stage.version + " is not " + Contract::Version + ".";
+        return false;
+    }
+    Spec = stage;
+    Ready = true;
+    ModelStates.clear();
+    NodeModels.clear();
+    Shown = Scene();
+    Light();
+    BuildStatics();
+    Contract::Models models;
+    models.models = stage.models;
+    return Prepare(models, report, error);
+}
+
+bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std::string& error)
+{
+    if (!Ready)
+    {
+        error = "Load a stage before its models.";
+        return false;
+    }
+    report.models.clear();
+    for (const Contract::Model& spec : asked.models)
+    {
+        Json::Writer writer;
+        Contract::WriteValue(writer, spec);
+        std::string key = writer.Take();
+        const auto kept = ModelStates.find(spec.id);
+        if (kept != ModelStates.end() && kept->second.Key == key)
+        {
+            report.models.push_back(kept->second.Report);
+            continue;
+        }
+        if (kept != ModelStates.end())
+        {
+            // The copies of a replaced model leave with it.
+            for (auto node = NodeModels.begin(); node != NodeModels.end();)
+                node = node->second == spec.id ? NodeModels.erase(node) : std::next(node);
+            ModelStates.erase(kept);
+        }
+        ModelState model;
+        model.Spec = spec;
+        model.Key = std::move(key);
+        ModelAsset asset;
+        model.StandIn = spec.asset.empty() || !Assets.Describe(spec.asset, asset);
+        UeVector min, max;
+        if (model.StandIn)
+        {
+            // A grey cylinder 0.8 m across and 1.8 m tall stands on the origin at any scale.
+            min = {-40, -40, 0};
+            max = {40, 40, 180};
+        }
+        else
+        {
+            min = Times(asset.Min, spec.scale);
+            max = Times(asset.Max, spec.scale);
+        }
+        model.Lift = spec.keepOrigin ? 0 : -min.Z;
+        model.Regions.push_back("");
+        for (const auto& mask : spec.masks) model.Regions.push_back(mask.name);
+        model.Report.id = spec.id;
+        for (const auto& clip : model.StandIn ? std::vector<Contract::Clip>() : asset.Clips)
+        {
+            if (!spec.everyTake && std::find(spec.takes.begin(), spec.takes.end(), clip.name) == spec.takes.end()) continue;
+            if (model.TakeOf.count(clip.name)) continue;
+            model.TakeOf[clip.name] = clip.name;
+            model.Seconds[clip.name] = clip.seconds;
+            model.Report.clips.push_back(clip);
+        }
+        for (const auto& alias : spec.aliases)
+        {
+            if (!model.TakeOf.count(alias.take) || model.TakeOf.count(alias.name)) continue;
+            model.TakeOf[alias.name] = alias.take;
+            model.Report.clips.push_back({alias.name, model.Seconds[alias.take]});
+        }
+        model.Report.box.foot = 0;
+        model.Report.box.head = static_cast<float>((max.Z - min.Z) / UnitsPerMetre);
+        model.Report.box.halfWidth = static_cast<float>((max.Y - min.Y) / 2 / UnitsPerMetre);
+        model.Report.box.halfDepth = static_cast<float>((max.X - min.X) / 2 / UnitsPerMetre);
+        // Copies for every node that can show the model at once, made before the match.
+        model.Made = std::max(1, spec.instances);
+        for (std::int32_t copy = model.Made; copy-- > 0;) model.Free.push_back(copy);
+        report.models.push_back(model.Report);
+        ModelStates[spec.id] = std::move(model);
+    }
+    error.clear();
+    return true;
+}
+
+void Stage::SetOptions(const Contract::Options& options)
+{
+    const bool relight = Ready && (options.grading != Settings.grading || options.shadows != Settings.shadows);
+    Settings = options;
+    if (relight) Light();
+}
+
+void Stage::Light()
+{
+    const auto& environment = Spec.environment;
+    const auto& lighting = environment.lighting;
+    const auto& levels = Levels(lighting.levels, Settings.grading);
+    Lights.Background = HexColor(environment.background);
+    Lights.Sun.Direction = Direction(lighting.sun.direction, {0, -1, 0});
+    Lights.Sun.Color = Rgb(lighting.sun.color);
+    Lights.Sun.Intensity = levels.sunIntensity;
+    Lights.Sun.Enabled = true;
+    Lights.Rim.Direction = Direction(lighting.rim.direction, {0, 0, 1});
+    Lights.Rim.Color = Rgb(lighting.rim.color);
+    Lights.Rim.Intensity = levels.rimIntensity;
+    Lights.Rim.Enabled = levels.rimIntensity > 0;
+    Lights.FillSky = Rgb(lighting.fill.color, levels.fillIntensity);
+    Lights.FillGround = Rgb(lighting.fill.ground, levels.fillIntensity);
+    Lights.Shadows = environment.shadow.enabled && Settings.shadows != "off";
+    Lights.ShadowDarkness = environment.shadow.enabled ? environment.shadow.darkness : 1;
+    Lights.Fog = environment.fog.enabled;
+    Lights.FogColor = Rgb(environment.fog.color);
+    Lights.FogStart = environment.fog.start * UnitsPerMetre;
+    Lights.FogEnd = environment.fog.end * UnitsPerMetre;
+}
+
+void Stage::BuildStatics()
+{
+    StaticViews.clear();
+    for (const auto& ground : Spec.grounds)
+    {
+        StaticView view;
+        view.Id = ground.id;
+        const double length = ground.length > 0 ? ground.length : ground.size;
+        const int tiles = std::max(1, ground.subdivisions);
+        const int side = tiles + 1;
+        const bool textured = !ground.textureUrl.empty();
+        const double repeatU = textured ? ground.textureRepeat : 1;
+        const double repeatV = textured && ground.size > 0 ? ground.textureRepeat * length / ground.size : 1;
+        GameMesh mesh;
+        // Rows from -Z to +Z and columns from -X to +X, as the contract lists vertices.
+        for (int z = 0; z < side; ++z)
+            for (int x = 0; x < side; ++x)
+            {
+                const auto index = static_cast<std::size_t>(z * side + x);
+                const double u = static_cast<double>(x) / tiles, v = static_cast<double>(z) / tiles;
+                const double height = index < ground.heights.size() ? ground.heights[index] : 0;
+                mesh.Positions.push_back({ground.centerX + (u - 0.5) * ground.size, ground.y + height, ground.centerZ + (v - 0.5) * length});
+                mesh.Coords.push_back({static_cast<float>(u * repeatU), static_cast<float>(v * repeatV)});
+                if (!ground.vertexColors.empty())
+                    mesh.Colors.push_back(3 * index + 2 < ground.vertexColors.size()
+                                              ? LinearColor{SrgbToLinear(ground.vertexColors[3 * index]),
+                                                            SrgbToLinear(ground.vertexColors[3 * index + 1]),
+                                                            SrgbToLinear(ground.vertexColors[3 * index + 2]), 1}
+                                              : LinearColor{});
+                if (x == tiles || z == tiles) continue;
+                const int at = z * side + x;
+                mesh.Triangles.insert(mesh.Triangles.end(), {at, at + side, at + 1, at + 1, at + side, at + side + 1});
+            }
+        SharedNormals(mesh);
+        StaticPart part;
+        part.Own = ToUe(mesh);
+        part.Color = ground.color.empty() ? LinearColor{} : HexColor(ground.color);
+        part.VertexColors = !ground.vertexColors.empty();
+        part.ReceiveShadows = ground.receiveShadows;
+        part.TextureAsset = textured ? ground.textureAsset : "";
+        view.Parts.push_back(std::move(part));
+        StaticViews.push_back(std::move(view));
+    }
+    for (const auto& group : Spec.instances)
+    {
+        StaticView view;
+        view.Id = group.id;
+        for (const auto& item : group.items)
+        {
+            StaticPart part;
+            part.Mesh = group.mesh == "box" ? "block" : "rock";
+            part.Location = ToUePoint(item.position);
+            part.Rotation = ToUeRotator(item.yaw);
+            part.Scale = ToUeScale(item.size);
+            part.Color = HexColor(group.color);
+            part.CastShadows = part.ReceiveShadows = true;
+            view.Parts.push_back(std::move(part));
+        }
+        StaticViews.push_back(std::move(view));
+    }
+}
+
+std::int32_t Stage::TakeCopy(ModelState& model, std::int32_t node)
+{
+    const auto held = model.CopyOf.find(node);
+    if (held != model.CopyOf.end()) return held->second;
+    std::int32_t copy;
+    if (model.Free.empty()) copy = model.Made++;
+    else
+    {
+        copy = model.Free.back();
+        model.Free.pop_back();
+    }
+    model.CopyOf[node] = copy;
+    return copy;
+}
+
+void Stage::GiveCopy(ModelState& model, std::int32_t node)
+{
+    const auto held = model.CopyOf.find(node);
+    if (held == model.CopyOf.end()) return;
+    model.Free.push_back(held->second);
+    model.CopyOf.erase(held);
+}
+
+void Stage::PoseNode(const ModelState& model, const Contract::Node& node, NodeView& view) const
+{
+    view.Location = ToUePoint(node.position);
+    view.Rotation = ToUeRotator(node.yaw, node.pitch, node.roll);
+    view.Scale = model.Spec.scale;
+    view.Lift = model.Lift;
+    view.Posed = node.posed;
+    if (node.posed) view.Pose = PoseSamples(model, node.pose);
+    view.Tinted = !node.tint.empty();
+    if (view.Tinted) view.Tint = HexColor(node.tint);
+    view.Hidden = node.opacity < 0.35f;
+    view.FlashAmount = Clamp01(node.flashAmount);
+    if (view.FlashAmount > 0) view.Flash = HexColor(node.flashColor);
+}
+
+void Stage::Present(const Contract::Frame& frame)
+{
+    if (!Ready) return;
+    Last = frame;
+    const int number = Shown.Frame + 1;
+    Shown = Scene();
+    Shown.Frame = number;
+
+    Eye = frame.camera.eye;
+    auto& camera = Shown.Camera;
+    camera.Location = ToUePoint(frame.camera.eye);
+    const UeVector look = ToUePoint(frame.camera.look);
+    camera.Rotation = LookRotator({look.X - camera.Location.X, look.Y - camera.Location.Y, look.Z - camera.Location.Z});
+    camera.VerticalFov = Spec.lens.fov;
+    camera.Near = Spec.lens.near_ * UnitsPerMetre;
+    camera.Far = Spec.lens.far_ * UnitsPerMetre;
+    Right = RotateUe(camera.Rotation, {0, 1, 0});
+    Up = RotateUe(camera.Rotation, {0, 0, 1});
+
+    Shown.FogStart = frame.fogged ? frame.fogStart * UnitsPerMetre : Lights.FogStart;
+    Shown.FogEnd = frame.fogged ? frame.fogEnd * UnitsPerMetre : Lights.FogEnd;
+
+    // A static the frame leaves out is back where the stage put it.
+    for (StaticView& view : StaticViews)
+    {
+        view.Offset = {};
+        for (const auto& place : frame.statics)
+            if (place.id == view.Id) view.Offset = ToUePoint(place.offset);
+    }
+
+    std::set<std::int32_t> seen;
+    for (const Contract::Node& node : frame.nodes)
+    {
+        const auto found = ModelStates.find(node.model);
+        if (found == ModelStates.end()) continue;
+        ModelState& model = found->second;
+        const auto before = NodeModels.find(node.id);
+        if (before != NodeModels.end() && before->second != node.model)
+        {
+            const auto old = ModelStates.find(before->second);
+            if (old != ModelStates.end()) GiveCopy(old->second, node.id);
+        }
+        NodeModels[node.id] = node.model;
+        seen.insert(node.id);
+        NodeView view;
+        view.Id = node.id;
+        view.Model = node.model;
+        view.Asset = model.StandIn ? "" : model.Spec.asset;
+        view.Visible = node.visible;
+        view.Copy = TakeCopy(model, node.id);
+        if (node.visible) PoseNode(model, node, view);
+        Shown.Nodes.push_back(std::move(view));
+    }
+    for (auto node = NodeModels.begin(); node != NodeModels.end();)
+    {
+        if (seen.count(node->first))
+        {
+            ++node;
+            continue;
+        }
+        const auto model = ModelStates.find(node->second);
+        if (model != ModelStates.end()) GiveCopy(model->second, node->first);
+        node = NodeModels.erase(node);
+    }
+}
+
+void Stage::Draw(const IPoseSource* pose)
+{
+    if (!Ready) return;
+    Shown.Draws.clear();
+    Shown.Counts.clear();
+    for (const auto& draw : Last.veils) Veil(draw);
+    for (const auto& draw : Last.rings) Ring(draw);
+    for (const auto& draw : Last.discs) GroundMark(draw.center, draw.radius, draw.yaw, draw.ink, "discs", 1);
+    for (const auto& draw : Last.blobs) Blob(draw);
+    for (const auto& draw : Last.sectors) Sector(draw);
+    for (const auto& draw : Last.polylines) Polyline(draw);
+    for (const auto& draw : Last.shapes) Shape(draw, pose);
+    for (const auto& draw : Last.sprites) Sprite(draw);
+    for (const auto& draw : Last.beams) Beam(draw);
+    for (const auto& draw : Last.bars) Bar(draw);
+    for (const auto& draw : Last.trails) Trail(draw, pose);
+    for (const auto& draw : Last.labels) Label(draw);
+}
+
+DrawItem& Stage::Add(const char* kind)
+{
+    Shown.Draws.emplace_back();
+    Shown.Draws.back().Kind = kind;
+    ++Shown.Counts[kind];
+    return Shown.Draws.back();
+}
+
+UeRotator Stage::Facing(double roll) const
+{
+    return {Shown.Camera.Rotation.Pitch, Shown.Camera.Rotation.Yaw, -roll * DegreesPerRadian};
+}
+
+namespace
+{
+void Paint(DrawItem& item, const Contract::Ink& ink, double scale = 1)
+{
+    item.Color = HexColor(ink.color, Clamp01(ink.opacity * scale));
+    item.Blend = ink.add ? BlendMode::Additive : BlendMode::Translucent;
+    item.Pattern = ink.pattern;
+}
+
+/** Corners `a b c d` of a quad, wound as Unity winds the triangles (a, b, c) and (b, d, c). */
+void Strip(GameMesh& mesh, std::int32_t at)
+{
+    mesh.Triangles.insert(mesh.Triangles.end(), {at, at + 1, at + 2, at + 1, at + 3, at + 2});
+}
+} // namespace
+
+void Stage::Ring(const Contract::Ring& draw)
+{
+    DrawItem& item = Add("rings");
+    const double width = draw.thickness > 0 ? draw.thickness : Hairline;
+    const double inner = std::max(0.0, draw.radius - width / 2);
+    const double outer = draw.radius + width / 2;
+    constexpr int segments = 64;
+    GameMesh band;
+    for (int i = 0; i <= segments; ++i)
+    {
+        const double angle = i * 2 * HalfTurn / segments;
+        const GameVector direction{std::sin(angle), 0, std::cos(angle)};
+        band.Positions.push_back(direction * inner);
+        band.Positions.push_back(direction * outer);
+        band.Coords.push_back({static_cast<float>(i) / segments, 0});
+        band.Coords.push_back({static_cast<float>(i) / segments, 1});
+        if (i < segments) Strip(band, 2 * i);
+    }
+    band.Normals.assign(band.Positions.size(), {0, 1, 0});
+    item.Own = ToUe(band);
+    item.Built = "ring " + Number(inner) + "/" + Number(outer);
+    item.Location = ToUePoint(draw.center);
+    Paint(item, draw.ink);
+    // A brushed band's stroke needs the brush mask; a plain band stands in.
+    if (draw.thickness > 0 && draw.ink.roughness >= 0) item.Pattern = "brush";
+}
+
+void Stage::GroundMark(const Contract::Vec3& center, double radius, double yaw, const Contract::Ink& ink, const char* kind, float scale)
+{
+    DrawItem& item = Add(kind);
+    item.Mesh = ink.pattern.empty() && std::string(kind) != "blobs" ? "disc" : "soft disc";
+    item.Location = ToUePoint(center);
+    item.Rotation = ToUeRotator(yaw);
+    item.Scale = ToUeScale({static_cast<float>(radius), 1, static_cast<float>(radius)});
+    Paint(item, ink, scale);
+}
+
+void Stage::Blob(const Contract::Blob& draw)
+{
+    // With sun shadows a blob only darkens close contact.
+    if (Lights.Shadows)
+    {
+        if (draw.contact <= 0 || draw.ink.opacity <= 0) return;
+        GroundMark(draw.center, draw.radius, 0, draw.ink, "blobs", draw.contact);
+        return;
+    }
+    GroundMark(draw.center, draw.radius, 0, draw.ink, "blobs", 1);
+}
+
+void Stage::Sector(const Contract::Sector& draw)
+{
+    DrawItem& item = Add("sectors");
+    constexpr int segments = 32;
+    GameMesh wedge;
+    wedge.Positions.push_back({});
+    for (int i = 0; i <= segments; ++i)
+    {
+        const double angle = -draw.halfAngle + 2.0 * draw.halfAngle * i / segments;
+        wedge.Positions.push_back({std::sin(angle), 0, std::cos(angle)});
+        if (i < segments) wedge.Triangles.insert(wedge.Triangles.end(), {0, i + 1, i + 2});
+    }
+    wedge.Normals.assign(wedge.Positions.size(), {0, 1, 0});
+    item.Own = ToUe(wedge);
+    item.Built = "sector " + Number(draw.halfAngle);
+    item.Location = ToUePoint(draw.center);
+    item.Rotation = ToUeRotator(draw.yaw);
+    item.Scale = ToUeScale({draw.radius, 1, draw.radius});
+    Paint(item, draw.ink);
+}
+
+void Stage::Polyline(const Contract::Polyline& draw)
+{
+    const auto& points = draw.points;
+    if (points.size() < 2) return;
+    const auto& offsets = draw.offsets;
+    const bool hairline = draw.width <= 0 && offsets.empty();
+    const int length = static_cast<int>(points.size());
+    const int count = length + (draw.closed ? 1 : 0);
+    const auto Point = [&](int index) { return Game(points[static_cast<std::size_t>(index % length)]); };
+    const auto Neighbour = [&](int index) {
+        return draw.closed ? Point((index + length) % length) : Point(std::min(length - 1, std::max(0, index)));
+    };
+    const GameVector eye = Game(Eye);
+    GameMesh ribbon;
+    for (int index = 0; index < count; ++index)
+    {
+        const GameVector at = Point(index);
+        GameVector offset;
+        if (!offsets.empty()) offset = Game(offsets[static_cast<std::size_t>(index % length)]);
+        else
+        {
+            const GameVector along = Neighbour(index + 1) - Neighbour(index - 1);
+            if (hairline)
+            {
+                // A hairline turns its width toward the camera, so it shows from any side.
+                const GameVector across = Cross(along, eye - at);
+                offset = Dot(across, across) > 1e-12 ? Normalized(across) * (Hairline / 2) : GameVector{};
+            }
+            else
+            {
+                // A wide line lies flat: each point spreads sideways along the ground.
+                const double reach = draw.width / 2 / std::max(1e-6, std::hypot(along.x, along.z));
+                offset = {along.z * reach, 0, -along.x * reach};
+            }
+        }
+        ribbon.Positions.push_back(at + offset);
+        ribbon.Positions.push_back(at - offset);
+        if (index + 1 < count) Strip(ribbon, 2 * index);
+    }
+    DrawItem& item = Add("polylines");
+    item.Own = ToUe(ribbon);
+    Paint(item, draw.ink);
+}
+
+void Stage::Shape(const Contract::Shape& draw, const IPoseSource* pose)
+{
+    if (!draw.socketBone.empty())
+    {
+        // A shape hung on a bone moves with the pose: its place is in the bone's own space.
+        UeVector origin;
+        if (!pose || !pose->BonePoint(draw.socketNode, draw.socketBone, {}, origin)) return;
+    }
+    static const std::set<std::string> shapes = {"box", "sphere", "cylinder", "cone", "dome", "octahedron"};
+    const std::string kind = shapes.count(draw.shape) ? draw.shape : "sphere";
+    const std::string surface = draw.surface.empty() ? "lit" : draw.surface;
+    DrawItem& item = Add("shapes");
+    item.Mesh = "shape " + kind;
+    Paint(item, draw.ink);
+    if (surface == "flat") item.TwoSided = false;
+    else if (surface == "shell") item.Surface = SurfaceKind::Shell;
+    else if (surface == "facets" || surface == "ripple" || surface == "crackle")
+    {
+        // A patterned skin wraps a sphere; every shape wears it as one.
+        item.Mesh = "shape sphere";
+        item.Pattern = surface;
+    }
+    else
+    {
+        const bool opaque = draw.ink.opacity >= 0.999f;
+        item.Surface = SurfaceKind::Lit;
+        item.Blend = opaque ? BlendMode::Opaque : BlendMode::Translucent;
+        item.TwoSided = false;
+        item.CastShadows = opaque && Lights.Shadows;
+    }
+    item.SocketNode = draw.socketBone.empty() ? -1 : draw.socketNode;
+    item.SocketBone = draw.socketBone;
+    item.Location = ToUePoint(draw.center);
+    item.Rotation = ToUeRotator(draw.yaw, draw.pitch, draw.roll);
+    item.Scale = ToUeScale(draw.size);
+}
+
+void Stage::Sprite(const Contract::Sprite& draw)
+{
+    DrawItem& item = Add("sprites");
+    item.Mesh = draw.ink.pattern.empty() ? "screen square" : "soft square";
+    item.Location = ToUePoint(draw.center);
+    item.Rotation = Facing(draw.rotation);
+    item.Scale = ToUeScale({draw.width, draw.height, 1});
+    Paint(item, draw.ink);
+}
+
+void Stage::Beam(const Contract::Beam& draw)
+{
+    const GameVector from = Game(draw.from), to = Game(draw.to);
+    const double length = Length(to - from);
+    if (length < 0.001) return;
+    DrawItem& item = Add("beams");
+    item.Mesh = "shape cylinder";
+    item.TwoSided = false;
+    item.Location = Ue((from + to) * 0.5);
+    item.Rotation = UpRotator(UeAxes(to - from));
+    item.Scale = ToUeScale({draw.width, static_cast<float>(length), draw.width});
+    Paint(item, draw.ink);
+}
+
+void Stage::Bar(const Contract::Bar& draw)
+{
+    // The meter Unity and Babylon Lite paint on a 256 x 32 canvas, as quads of vertex colour.
+    constexpr double width = 256, height = 32, pad = 2;
+    GameMesh meter;
+    int layer = 0;
+    const auto Fill = [&](double x, double y, double w, double h, const std::string& color, float alpha) {
+        const double left = x / width - 0.5, right = (x + w) / width - 0.5;
+        const double top = 0.5 - y / height, bottom = 0.5 - (y + h) / height;
+        // Later layers stand a little nearer the camera.
+        const double depth = -0.001 * layer++;
+        const auto at = Index(meter.Positions.size());
+        meter.Positions.insert(meter.Positions.end(), {{left, bottom, depth}, {right, bottom, depth}, {left, top, depth}, {right, top, depth}});
+        meter.Colors.insert(meter.Colors.end(), 4, HexColor(color, alpha));
+        meter.Triangles.insert(meter.Triangles.end(), {at, at + 2, at + 1, at + 1, at + 2, at + 3});
+    };
+    const double max = draw.max > 0 ? draw.max : 1;
+    const double inner = width - 2 * pad, fillHeight = height - 2 * pad;
+    const double hpWidth = std::round(inner * draw.hp / max);
+    Fill(0, 0, width, height, "#191c22", 1);
+    Fill(pad, pad, inner, fillHeight, "#363e46", 1);
+    Fill(pad, pad, hpWidth, fillHeight, draw.ally ? "#8fd34d" : "#ed644d", 1);
+    if (draw.barrier > 0)
+    {
+        const double filled = std::round(inner * (draw.hp + draw.barrier) / max);
+        Fill(pad + hpWidth, pad, std::max(1.0, filled - hpWidth), fillHeight, "#77ecf3", 1);
+    }
+    if (draw.trail > draw.hp)
+    {
+        const double from = std::round(inner * std::min(max, static_cast<double>(draw.hp + draw.barrier)) / max);
+        const double to = std::round(inner * std::min(max, static_cast<double>(draw.trail + draw.barrier)) / max);
+        if (to > from) Fill(pad + from, pad, to - from, fillHeight, "#f4f7f8", 1);
+    }
+    if (draw.segment > 0)
+        for (double hp = draw.segment; hp < max; hp += draw.segment)
+            Fill(pad + std::round(inner * hp / max), pad, 2, fillHeight, "#12171b", 0.78f);
+    for (std::size_t row = 0; row < draw.bottom.size(); ++row)
+        Fill(0, height - (static_cast<double>(row) + 1) * pad, width, pad, draw.bottom[row], 1);
+    if (!draw.top.empty()) Fill(0, 0, width, pad, draw.top, 1);
+    meter.Normals.assign(meter.Positions.size(), {0, 0, -1});
+
+    DrawItem& item = Add("bars");
+    item.Own = ToUe(meter);
+    item.Built = "bar " + std::string(draw.ally ? "ally/" : "foe/") + Number(draw.hp) + "/" + Number(draw.max) + "/" +
+                 Number(draw.barrier) + "/" + Number(draw.segment) + "/" + Number(draw.trail) + "/" + draw.top;
+    for (const auto& color : draw.bottom) item.Built += "/" + color;
+    item.Location = ToUePoint(draw.anchor);
+    item.Rotation = Facing();
+    item.Scale = ToUeScale({draw.width, draw.thickness, 1});
+}
+
+void Stage::Veil(const Contract::Veil& draw)
+{
+    const int columns = draw.columns, rows = draw.rows;
+    if (columns <= 0 || rows <= 0) return;
+    constexpr double lift = 0.1;
+    GameMesh sheet;
+    for (int id = 0; id < columns * rows; ++id)
+    {
+        const auto at = static_cast<std::size_t>(id);
+        sheet.Positions.push_back({draw.minX + (id % columns + 0.5) * draw.cell, (at < draw.heights.size() ? draw.heights[at] : 0) + lift,
+                                   draw.minZ + (id / columns + 0.5) * draw.cell});
+        sheet.Colors.push_back({1, 1, 1, at < draw.shade.size() ? draw.shade[at] : 0});
+    }
+    for (int r = 0; r + 1 < rows; ++r)
+        for (int c = 0; c + 1 < columns; ++c)
+        {
+            const int a = r * columns + c;
+            sheet.Triangles.insert(sheet.Triangles.end(), {a, a + columns, a + 1, a + 1, a + columns, a + columns + 1});
+        }
+    DrawItem& item = Add("veils");
+    item.Own = ToUe(sheet);
+    item.Built = "veil " + std::to_string(draw.version);
+    item.Color = HexColor(draw.color);
+}
+
+void Stage::Trail(const Contract::Trail& draw, const IPoseSource* pose)
+{
+    MeshData strip;
+    const LinearColor inner = HexColor(draw.innerColor), outer = HexColor(draw.outerColor);
+    const auto Lay = [&](const UeVector& from, const UeVector& to, float alpha, float along) {
+        strip.Positions.push_back(from);
+        strip.Positions.push_back(to);
+        strip.Colors.push_back({inner.R, inner.G, inner.B, Clamp01(draw.innerOpacity * alpha)});
+        strip.Colors.push_back({outer.R, outer.G, outer.B, Clamp01(draw.outerOpacity * alpha)});
+        strip.Coords.push_back({along, 0});
+        strip.Coords.push_back({along, 1});
+    };
+    // The live edge of the posed bone, so the strip touches what leaves it.
+    UeVector headInner, headOuter;
+    if (!draw.headBone.empty() && pose && pose->BonePoint(draw.headNode, draw.headBone, ToUePoint(draw.headInner), headInner) &&
+        pose->BonePoint(draw.headNode, draw.headBone, ToUePoint(draw.headOuter), headOuter))
+        Lay(headInner, headOuter, draw.headAlpha, draw.headAlong);
+    for (const auto& row : draw.rows) Lay(ToUePoint(row.inner), ToUePoint(row.outer), row.alpha, row.along);
+    const auto count = static_cast<std::int32_t>(strip.Positions.size() / 2);
+    if (count < 2) return;
+    // Unity's (a, b, c) (c, b, d) of each step, in Unreal's order.
+    for (std::int32_t step = 0; step + 1 < count; ++step)
+    {
+        const std::int32_t at = 2 * step;
+        strip.Triangles.insert(strip.Triangles.end(), {at, at + 2, at + 1, at + 2, at + 3, at + 1});
+    }
+    DrawItem& item = Add("trails");
+    item.Own = std::move(strip);
+    item.Blend = !draw.rampKey.empty() && draw.ramp.size() >= 4 ? BlendMode::Additive : BlendMode::Translucent;
+    item.Color = {1, 1, 1, 1};
+}
+
+void Stage::Label(const Contract::Label& draw)
+{
+    DrawItem& item = Add("labels");
+    item.Location = ToUePoint(draw.anchor);
+    item.Rotation = Facing();
+    item.Outlined = !draw.outline.empty();
+    if (item.Outlined) item.Outline = HexColor(draw.outline);
+    const double size = std::max(0.01f, draw.size);
+    int lines = 0;
+    for (const auto& span : draw.spans) lines = std::max(lines, span.line + 1);
+    for (int line = 0; line < lines; ++line)
+    {
+        // Runs of a line are two spaces apart and the line is centred on the anchor.
+        constexpr double gap = 2 * 0.55;
+        double width = 0;
+        int runs = 0;
+        for (const auto& span : draw.spans)
+            if (span.line == line) width += (runs++ ? gap : 0) + TextWidth(span.text);
+        double left = -width / 2;
+        // Line 0 is the bottom one; its middle stands half a line above the anchor.
+        const double lift = (line + 0.5) * size * UnitsPerMetre;
+        for (const auto& span : draw.spans)
+        {
+            if (span.line != line) continue;
+            LabelWords words;
+            words.Text = span.text;
+            words.Color = HexColor(span.color);
+            words.Height = size * UnitsPerMetre;
+            words.Location = Plus(Plus(item.Location, Times(Up, lift)), Times(Right, left * size * UnitsPerMetre));
+            item.Words.push_back(std::move(words));
+            left += TextWidth(span.text) + gap;
+        }
+    }
+}
+
+// Session.
+
+Session::Session(const IModelSource& models) : Assets(models) {}
+
+void Session::Receive(const std::string& envelope) { Queue.push_back(envelope); }
+
+std::vector<std::string> Session::TakeReplies()
+{
+    std::vector<std::string> replies;
+    replies.swap(Replies);
+    return replies;
+}
+
+void Session::Answer(const char* kind, const std::string& data)
+{
+    Json::Writer writer;
+    writer.BeginObject();
+    writer.Key("session");
+    writer.Integer(Active);
+    writer.Key("kind");
+    writer.String(kind);
+    writer.Key("data");
+    writer.String(data);
+    writer.EndObject();
+    Replies.push_back(writer.Take());
+}
+
+void Session::Fail(const std::string& reason)
+{
+    Failed = reason;
+    Answer("failed", reason);
+}
+
+void Session::CloseStage()
+{
+    Open.reset();
+    Failed.clear();
+}
+
+bool Session::PresentFrame(const std::string& json)
+{
+    if (!Failed.empty() || !Open || !Open->Loaded()) return false;
+    Contract::Frame frame;
+    std::string error;
+    if (!Contract::Decode(json, frame, error))
+    {
+        Fail("Frame: " + error);
+        return false;
+    }
+    Open->Present(frame);
+    return true;
+}
+
+bool Session::Pump()
+{
+    std::vector<std::string> queued;
+    queued.swap(Queue);
+    std::string latest;
+    bool waiting = false, presented = false;
+    for (const std::string& text : queued)
+    {
+        Json::Value envelope;
+        std::string error;
+        if (!Json::Parse(text, envelope, error) || !envelope.IsObject())
+        {
+            Fail("An envelope is not a JSON object: " + error);
+            continue;
+        }
+        std::int32_t session = 0;
+        std::string kind, data;
+        Json::ReadField(envelope, "session", session);
+        Json::ReadField(envelope, "kind", kind);
+        Json::ReadField(envelope, "data", data);
+        if (session <= 0) continue;
+        if (kind == "open")
+        {
+            waiting = false;
+            Active = session;
+            CloseStage();
+            Answer("hello", Contract::Encode(Stage::Hello(Assets)));
+            continue;
+        }
+        if (session != Active) continue;
+        if (kind == "options")
+        {
+            Contract::Options options;
+            if (!Contract::Decode(data, options, error))
+            {
+                Fail("Options: " + error);
+                continue;
+            }
+            Settings = options;
+            HasSettings = true;
+            if (Open) Open->SetOptions(options);
+        }
+        else if (kind == "stage")
+        {
+            // Frames sent for the last stage do not belong to this one.
+            waiting = false;
+            CloseStage();
+            Open = std::make_unique<Stage>(Assets);
+            if (HasSettings) Open->SetOptions(Settings);
+            Contract::Stage stage;
+            Contract::Report report;
+            if (!Contract::Decode(data, stage, error) || !Open->Load(stage, report, error)) Fail("Stage: " + error);
+            else Answer("report", Contract::Encode(report));
+        }
+        else if (kind == "models")
+        {
+            // Frames before the models were made for nodes that may not exist yet.
+            if (waiting) presented = PresentFrame(latest) || presented;
+            waiting = false;
+            Contract::Models models;
+            Contract::Report report;
+            if (!Open) Fail("Models arrived before their stage.");
+            else if (!Contract::Decode(data, models, error) || !Open->Prepare(models, report, error)) Fail("Models: " + error);
+            else Answer("report", Contract::Encode(report));
+        }
+        else if (kind == "frame")
+        {
+            // Only the newest frame of a pump is drawn.
+            latest = data;
+            waiting = true;
+        }
+        else if (kind == "close")
+        {
+            waiting = false;
+            Active = 0;
+            CloseStage();
+        }
+    }
+    if (waiting) presented = PresentFrame(latest) || presented;
+    return presented;
+}
+
+// Lines.
+
+void LineReader::Append(const char* bytes, std::size_t count)
+{
+    if (From > 0 && From == Pending.size())
+    {
+        Pending.clear();
+        From = 0;
+    }
+    Pending.append(bytes, count);
+}
+
+bool LineReader::Next(std::string& line)
+{
+    for (;;)
+    {
+        const std::size_t end = Pending.find('\n', From);
+        if (end == std::string::npos)
+        {
+            Pending.erase(0, From);
+            From = 0;
+            return false;
+        }
+        line.assign(Pending, From, end - From);
+        From = end + 1;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!line.empty()) return true;
+    }
+}
+} // namespace RaidStage

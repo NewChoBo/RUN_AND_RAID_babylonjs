@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "Raid Stage",
+	"Description": "Draws the Run and Raid engine contract: the Stage, Models and Frame wire messages of packages/engine-core.",
+	"Category": "Rendering",
+	"CanContainContent": true,
+	"Modules": [
+		{
+			"Name": "RaidStage",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "ProceduralMeshComponent",
+			"Enabled": true
+		}
+	]
+}

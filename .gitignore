@@ -15,3 +15,8 @@ asset-sources/baked-fbx/
 src/content/characters/local/ready-heroes/
 src/content/characters/local/outfits.json
 .claude/worktrees/
+engines/unreal/Harness/Build/
+engines/unreal/**/Binaries/
+engines/unreal/**/Intermediate/
+engines/unreal/**/Saved/
+engines/unreal/**/DerivedDataCache/

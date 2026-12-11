@@ -22,6 +22,10 @@ import {
 } from '@run-and-raid/engine-core/testing/conformance.ts';
 import { practiceStageSpec } from '../../../src/presentation/field/practice-scene.ts';
 import { currentUnityContract, unityContractFile } from '../../../tools/engine/unity-contract.mjs';
+import {
+  staleUnrealContract,
+  unrealContractFiles,
+} from '../../../tools/engine/unreal-contract.mjs';
 
 const primitives = {
   float: (value) => typeof value === 'number' && Number.isFinite(value),
@@ -449,6 +453,28 @@ test('the C# contract in the Unity project is the one the schema generates', asy
   );
   for (const name of Object.keys(wireSchema))
     assert.match(written, new RegExp(`public (sealed class|struct) ${name}\\b`));
+});
+
+test('the C++ contract in the Unreal plugin is the one the schema generates', async () => {
+  assert.deepEqual(
+    await staleUnrealContract(),
+    [],
+    'Run: node --experimental-strip-types tools/engine/unreal-contract.mjs',
+  );
+  const structs = readFileSync(unrealContractFiles['StageContract.h'], 'utf8');
+  const json = readFileSync(unrealContractFiles['StageContractJson.h'], 'utf8');
+  for (const name of Object.keys(wireSchema)) {
+    assert.match(structs, new RegExp(`^struct ${name}\\r?$`, 'm'));
+    assert.match(
+      json,
+      new RegExp(`^inline void ReadValue\\(const Json::Value& value, ${name}& out\\)`, 'm'),
+    );
+  }
+  for (const message of wireMessages)
+    assert.match(
+      json,
+      new RegExp(`^inline bool Decode\\(const std::string& text, ${message}& out`, 'm'),
+    );
 });
 
 test('a label crosses with its lines of coloured words and its outline', () => {

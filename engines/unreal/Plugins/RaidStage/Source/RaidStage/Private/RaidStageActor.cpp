@@ -1,0 +1,503 @@
+#include "RaidStageActor.h"
+
+#include "Animation/AnimSequence.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "Camera/CameraComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "ProceduralMeshComponent.h"
+#include "RaidStageLink.h"
+#include "StageCore.h"
+
+namespace
+{
+FVector ToVector(const RaidStage::UeVector& Value) { return FVector(Value.X, Value.Y, Value.Z); }
+FRotator ToRotator(const RaidStage::UeRotator& Value) { return FRotator(Value.Pitch, Value.Yaw, Value.Roll); }
+FLinearColor ToColor(const RaidStage::LinearColor& Value) { return FLinearColor(Value.R, Value.G, Value.B, Value.A); }
+FString ToText(const std::string& Value) { return FString(UTF8_TO_TCHAR(Value.c_str())); }
+std::string ToUtf8(const FString& Value) { return std::string(TCHAR_TO_UTF8(*Value)); }
+
+const FName ColorParameter(TEXT("Color"));
+const FName TextureParameter(TEXT("Texture"));
+
+/** Copy a core mesh into section 0 of a procedural mesh. */
+void FillMesh(UProceduralMeshComponent* Mesh, const RaidStage::MeshData& Data)
+{
+    TArray<FVector> Vertices;
+    TArray<FVector> Normals;
+    TArray<FVector2D> Coords;
+    TArray<FLinearColor> Colors;
+    TArray<int32> Triangles;
+    Vertices.Reserve(Data.Positions.size());
+    for (const RaidStage::UeVector& Position : Data.Positions) Vertices.Add(ToVector(Position));
+    for (const RaidStage::UeVector& Normal : Data.Normals) Normals.Add(ToVector(Normal));
+    for (const RaidStage::TexCoord& Coord : Data.Coords) Coords.Add(FVector2D(Coord.U, Coord.V));
+    for (const RaidStage::LinearColor& Color : Data.Colors) Colors.Add(ToColor(Color));
+    Triangles.Append(Data.Triangles.data(), static_cast<int32>(Data.Triangles.size()));
+    Mesh->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, Coords, Colors, TArray<FProcMeshTangent>(), false);
+}
+
+/** The project's models: a skeletal or static mesh per asset name, and the clips in its folder. */
+class FProjectModels final : public RaidStage::IModelSource
+{
+public:
+    explicit FProjectModels(const FString& InFolder) : Folder(InFolder) {}
+
+    std::vector<std::string> Assets() const override
+    {
+        std::vector<std::string> Names;
+        TArray<FAssetData> Found;
+        IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+        Registry.GetAssetsByPath(FName(*Folder), Found, false);
+        for (const FAssetData& Asset : Found)
+        {
+            const FTopLevelAssetPath Class = Asset.AssetClassPath;
+            if (Class == USkeletalMesh::StaticClass()->GetClassPathName() || Class == UStaticMesh::StaticClass()->GetClassPathName())
+                Names.push_back(ToUtf8(Asset.AssetName.ToString()));
+        }
+        return Names;
+    }
+
+    bool Describe(const std::string& Asset, RaidStage::ModelAsset& Out) const override
+    {
+        const FString Name = ToText(Asset);
+        FBox Box(ForceInit);
+        if (USkeletalMesh* Skeletal = LoadObject<USkeletalMesh>(nullptr, *Path(Name)))
+            Box = Skeletal->GetImportedBounds().GetBox();
+        else if (UStaticMesh* Static = LoadObject<UStaticMesh>(nullptr, *Path(Name)))
+            Box = Static->GetBoundingBox();
+        else
+            return false;
+        Out.Min = {Box.Min.X, Box.Min.Y, Box.Min.Z};
+        Out.Max = {Box.Max.X, Box.Max.Y, Box.Max.Z};
+        TArray<FAssetData> Found;
+        IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+        Registry.GetAssetsByPath(FName(*(Folder / Name)), Found, false);
+        for (const FAssetData& Data : Found)
+            if (const UAnimSequence* Clip = Cast<UAnimSequence>(Data.GetAsset()))
+                Out.Clips.push_back({ToUtf8(Data.AssetName.ToString()), Clip->GetPlayLength()});
+        return true;
+    }
+
+    FString Path(const FString& Name) const { return Folder / Name + TEXT(".") + Name; }
+
+private:
+    FString Folder;
+};
+} // namespace
+
+/** Bones of the posed copies, for shapes and trails that hang on them. */
+class FRaidStagePoses final : public RaidStage::IPoseSource
+{
+public:
+    explicit FRaidStagePoses(const ARaidStageActor& InActor) : Actor(InActor) {}
+
+    bool BonePoint(std::int32_t Node, const std::string& Bone, const RaidStage::UeVector& Local, RaidStage::UeVector& Out) const override
+    {
+        const USkeletalMeshComponent* Skeletal = Actor.FindSkeletal(Node);
+        if (!Skeletal) return false;
+        // Unity matches a bone with spaces for underscores; importers write either.
+        FString Name = ToText(Bone);
+        int32 Index = Skeletal->GetBoneIndex(FName(*Name));
+        if (Index == INDEX_NONE) Index = Skeletal->GetBoneIndex(FName(*Name.Replace(TEXT(" "), TEXT("_"))));
+        if (Index == INDEX_NONE) return false;
+        const FVector Point = Skeletal->GetBoneTransform(Index).TransformPosition(ToVector(Local));
+        Out = {Point.X, Point.Y, Point.Z};
+        return true;
+    }
+
+private:
+    const ARaidStageActor& Actor;
+};
+
+ARaidStageActor::ARaidStageActor()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    Origin = CreateDefaultSubobject<USceneComponent>(TEXT("Origin"));
+    RootComponent = Origin;
+    View = CreateDefaultSubobject<UCameraComponent>(TEXT("View"));
+    View->SetupAttachment(Origin);
+    View->bConstrainAspectRatio = false;
+    Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
+    Sun->SetupAttachment(Origin);
+    Rim = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Rim"));
+    Rim->SetupAttachment(Origin);
+    Rim->SetCastShadows(false);
+    Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+    Fog->SetupAttachment(Origin);
+}
+
+ARaidStageActor::~ARaidStageActor() = default;
+
+void ARaidStageActor::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!LitMaterial) LitMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!InkMaterial) InkMaterial = LitMaterial;
+    if (!AdditiveMaterial) AdditiveMaterial = InkMaterial;
+    if (!ShellMaterial) ShellMaterial = InkMaterial;
+    Models = MakeUnique<FProjectModels>(ModelFolder);
+    Poses = MakeUnique<FRaidStagePoses>(*this);
+    Bridge = MakeUnique<RaidStage::Session>(*Models);
+    Lines = MakeUnique<RaidStage::LineReader>();
+    if (!ReplayFile.IsEmpty())
+    {
+        TArray<uint8> Bytes;
+        bReplaying = FFileHelper::LoadFileToArray(Bytes, *ReplayFile);
+        if (bReplaying) Lines->Append(reinterpret_cast<const char*>(Bytes.GetData()), static_cast<std::size_t>(Bytes.Num()));
+        else UE_LOG(LogTemp, Error, TEXT("Raid stage cannot read %s"), *ReplayFile);
+    }
+    else
+    {
+        Link = MakeUnique<FRaidStageLink>();
+        if (!Link->Listen(Port)) UE_LOG(LogTemp, Error, TEXT("Raid stage cannot listen on 127.0.0.1:%d"), Port);
+    }
+    Sky = NewMesh(Origin);
+    FillMesh(Sky, RaidStage::UnitMesh("shape sphere"));
+    SkyMaterial = UMaterialInstanceDynamic::Create(InkMaterial, this);
+    Sky->SetMaterial(0, SkyMaterial);
+    Sky->SetVisibility(false);
+    if (APlayerController* Player = GetWorld()->GetFirstPlayerController()) Player->SetViewTarget(this);
+}
+
+void ARaidStageActor::EndPlay(const EEndPlayReason::Type Reason)
+{
+    Link.Reset();
+    Clear();
+    Super::EndPlay(Reason);
+}
+
+UProceduralMeshComponent* ARaidStageActor::NewMesh(USceneComponent* Parent)
+{
+    UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(this);
+    Mesh->SetupAttachment(Parent);
+    Mesh->SetCastShadow(false);
+    Mesh->RegisterComponent();
+    Made.Add(Mesh);
+    return Mesh;
+}
+
+void ARaidStageActor::Feed()
+{
+    std::string Line;
+    if (!bReplaying)
+    {
+        if (Link) Link->Poll(*Lines);
+        while (Lines->Next(Line)) Bridge->Receive(Line);
+        return;
+    }
+    // A recording draws one frame a tick: its pump markers end each batch.
+    while (Lines->Next(Line))
+    {
+        if (Line.find("\"kind\":\"pump\"") != std::string::npos) return;
+        Bridge->Receive(Line);
+    }
+}
+
+void ARaidStageActor::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (!Bridge) return;
+    Feed();
+    const bool bPresented = Bridge->Pump();
+    for (const std::string& Reply : Bridge->TakeReplies())
+    {
+        if (Link) Link->Send(Reply);
+        if (Reply.find("\"kind\":\"failed\"") != std::string::npos) UE_LOG(LogTemp, Warning, TEXT("Raid stage: %s"), *ToText(Reply));
+    }
+    RaidStage::Stage* Stage = Bridge->Current();
+    if (!Stage || !Stage->Loaded())
+    {
+        if (Applied) Clear();
+        return;
+    }
+    if (Stage != Applied) Rebuild(*Stage);
+    if (!bPresented) return;
+    ApplyEnvironment(*Stage);
+    ApplyCamera(*Stage);
+    ApplyNodes(*Stage);
+    Stage->Draw(Poses.Get());
+    ApplyDraws(*Stage);
+}
+
+void ARaidStageActor::Clear()
+{
+    for (const TObjectPtr<UObject>& Item : Made)
+        if (USceneComponent* Component = Cast<USceneComponent>(Item.Get()); Component && Component != Sky.Get()) Component->DestroyComponent();
+    Made.Reset();
+    if (Sky) Made.Add(Sky);
+    Copies.Reset();
+    ModelKeys.Reset();
+    StaticRoots.Reset();
+    Pools.Reset();
+    Applied = nullptr;
+}
+
+void ARaidStageActor::Rebuild(const RaidStage::Stage& Stage)
+{
+    Clear();
+    Applied = &Stage;
+    for (const RaidStage::StaticView& Static : Stage.Statics())
+    {
+        USceneComponent* Root = NewObject<USceneComponent>(this);
+        Root->SetupAttachment(Origin);
+        Root->RegisterComponent();
+        Made.Add(Root);
+        StaticRoots.Add(Root);
+        for (const RaidStage::StaticPart& Part : Static.Parts)
+        {
+            UProceduralMeshComponent* Mesh = NewMesh(Root);
+            FillMesh(Mesh, Part.Mesh.empty() ? Part.Own : RaidStage::UnitMesh(Part.Mesh));
+            Mesh->SetRelativeTransform(FTransform(ToRotator(Part.Rotation), ToVector(Part.Location), ToVector(Part.Scale)));
+            Mesh->SetCastShadow(Part.CastShadows);
+            Mesh->bReceivesDecals = false;
+            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(LitMaterial, this);
+            Material->SetVectorParameterValue(ColorParameter, ToColor(Part.Color));
+            if (!Part.TextureAsset.empty())
+            {
+                const FString Name = ToText(Part.TextureAsset);
+                if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *(TextureFolder / Name + TEXT(".") + Name)))
+                    Material->SetTextureParameterValue(TextureParameter, Texture);
+            }
+            Mesh->SetMaterial(0, Material);
+        }
+    }
+}
+
+void ARaidStageActor::ApplyEnvironment(const RaidStage::Stage& Stage)
+{
+    const RaidStage::EnvironmentView& Environment = Stage.Environment();
+    const auto Light = [this](UDirectionalLightComponent* Component, const RaidStage::LightView& Source, bool bShadows) {
+        Component->SetVisibility(Source.Enabled);
+        Component->SetWorldRotation(ToRotator(RaidStage::LookRotator(Source.Direction)));
+        Component->SetLightColor(ToColor(Source.Color));
+        Component->SetIntensity(Source.Intensity * LuxPerIntensity);
+        Component->SetCastShadows(bShadows);
+    };
+    Light(Sun, Environment.Sun, Environment.Shadows);
+    Light(Rim, Environment.Rim, false);
+    const RaidStage::Scene& Scene = Stage.Current();
+    Fog->SetVisibility(Environment.Fog);
+    Fog->SetFogInscatteringColor(ToColor(Environment.FogColor));
+    Fog->SetStartDistance(static_cast<float>(Scene.FogStart));
+    Fog->SetFogCutoffDistance(static_cast<float>(Scene.FogEnd));
+    SkyMaterial->SetVectorParameterValue(ColorParameter, ToColor(Environment.Background));
+}
+
+void ARaidStageActor::ApplyCamera(const RaidStage::Stage& Stage)
+{
+    const RaidStage::CameraView& Camera = Stage.Current().Camera;
+    View->SetWorldLocationAndRotation(ToVector(Camera.Location), ToRotator(Camera.Rotation));
+    FVector2D Size(16, 9);
+    if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+    View->SetFieldOfView(static_cast<float>(RaidStage::HorizontalFov(Camera.VerticalFov, Size.Y > 0 ? Size.X / Size.Y : 16.0 / 9.0)));
+    // The sky is a sphere round the eye, just inside the far plane.
+    Sky->SetVisibility(true);
+    Sky->SetWorldLocation(ToVector(Camera.Location));
+    Sky->SetWorldScale3D(FVector(Camera.Far * 0.9 / 50));
+}
+
+ARaidStageActor::FModelCopy& ARaidStageActor::CopyOf(const RaidStage::Stage& Stage, const FString& Model, int32 Index)
+{
+    const auto Found = Stage.Models().find(ToUtf8(Model));
+    const FString Key = Found == Stage.Models().end() ? FString() : ToText(Found->second.Key);
+    TArray<FModelCopy>& List = Copies.FindOrAdd(Model);
+    // A model loaded again with another spec makes new copies.
+    if (const FString* Known = ModelKeys.Find(Model); !Known || *Known != Key)
+    {
+        for (FModelCopy& Copy : List)
+            if (Copy.Root) Copy.Root->DestroyComponent();
+        List.Reset();
+        ModelKeys.Add(Model, Key);
+    }
+    while (List.Num() <= Index)
+    {
+        FModelCopy Copy;
+        Copy.Root = NewObject<USceneComponent>(this);
+        Copy.Root->SetupAttachment(Origin);
+        Copy.Root->RegisterComponent();
+        Made.Add(Copy.Root);
+        Copy.Rig = NewObject<USceneComponent>(this);
+        Copy.Rig->SetupAttachment(Copy.Root);
+        Copy.Rig->RegisterComponent();
+        Made.Add(Copy.Rig);
+        const FString Asset = Found == Stage.Models().end() ? FString() : ToText(Found->second.Spec.asset);
+        const FProjectModels& Project = static_cast<const FProjectModels&>(*Models);
+        USkeletalMesh* Skeletal = Found == Stage.Models().end() || Found->second.StandIn ? nullptr : LoadObject<USkeletalMesh>(nullptr, *Project.Path(Asset));
+        UStaticMesh* Static = Skeletal || Found == Stage.Models().end() || Found->second.StandIn ? nullptr : LoadObject<UStaticMesh>(nullptr, *Project.Path(Asset));
+        if (Skeletal)
+        {
+            Copy.Skeletal = NewObject<USkeletalMeshComponent>(this);
+            Copy.Skeletal->SetupAttachment(Copy.Rig);
+            Copy.Skeletal->SetSkeletalMesh(Skeletal);
+            Copy.Skeletal->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+            Copy.Skeletal->RegisterComponent();
+            Made.Add(Copy.Skeletal);
+        }
+        else if (Static)
+        {
+            UStaticMeshComponent* Body = NewObject<UStaticMeshComponent>(this);
+            Body->SetupAttachment(Copy.Rig);
+            Body->SetStaticMesh(Static);
+            Body->RegisterComponent();
+            Made.Add(Body);
+        }
+        else
+        {
+            // A grey cylinder 0.8 m across and 1.8 m tall, at any scale of the model.
+            UProceduralMeshComponent* Body = NewMesh(Copy.Root);
+            FillMesh(Body, RaidStage::UnitMesh("shape cylinder"));
+            Body->SetRelativeTransform(FTransform(FRotator::ZeroRotator, FVector(0, 0, 90), FVector(0.8, 0.8, 1.8)));
+            UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(LitMaterial, this);
+            Material->SetVectorParameterValue(ColorParameter, FLinearColor(0.32f, 0.37f, 0.42f));
+            Body->SetMaterial(0, Material);
+        }
+        Copy.Root->SetVisibility(false, true);
+        List.Add(Copy);
+    }
+    return List[Index];
+}
+
+void ARaidStageActor::ApplyNodes(const RaidStage::Stage& Stage)
+{
+    TSet<USceneComponent*> Shown;
+    for (const RaidStage::NodeView& Node : Stage.Current().Nodes)
+    {
+        FModelCopy& Copy = CopyOf(Stage, ToText(Node.Model), Node.Copy);
+        const bool bVisible = Node.Visible && !Node.Hidden;
+        Copy.Root->SetVisibility(bVisible, true);
+        if (bVisible) Shown.Add(Copy.Root);
+        if (!Node.Visible) continue;
+        Copy.Root->SetWorldLocationAndRotation(ToVector(Node.Location), ToRotator(Node.Rotation));
+        Copy.Rig->SetRelativeLocation(FVector(0, 0, Node.Lift));
+        Copy.Rig->SetRelativeScale3D(FVector(Node.Scale));
+        if (!Copy.Skeletal || Node.Pose.empty()) continue;
+        // One clip at a time: the full-body sample with the most weight. Layered regions need an
+        // animation blueprint that the plugin does not have yet.
+        const RaidStage::PoseSample* Best = nullptr;
+        for (const RaidStage::PoseSample& Sample : Node.Pose)
+            if (!Best || (Sample.Region.empty() && !Best->Region.empty()) ||
+                (Sample.Region.empty() == Best->Region.empty() && Sample.Weight > Best->Weight))
+                Best = &Sample;
+        const FString Take = ToText(Best->Take);
+        if (Copy.Take != Take)
+        {
+            const FString Clip = ModelFolder / ToText(Node.Asset) / Take + TEXT(".") + Take;
+            if (UAnimSequence* Sequence = LoadObject<UAnimSequence>(nullptr, *Clip))
+            {
+                Copy.Skeletal->PlayAnimation(Sequence, false);
+                Copy.Skeletal->SetPlayRate(0.f);
+            }
+            Copy.Take = Take;
+        }
+        Copy.Skeletal->SetPosition(Best->Seconds, false);
+        Copy.Skeletal->RefreshBoneTransforms();
+    }
+    for (TPair<FString, TArray<FModelCopy>>& Entry : Copies)
+        for (FModelCopy& Copy : Entry.Value)
+            if (Copy.Root && !Shown.Contains(Copy.Root)) Copy.Root->SetVisibility(false, true);
+}
+
+USkeletalMeshComponent* ARaidStageActor::FindSkeletal(int32 Node) const
+{
+    if (!Applied) return nullptr;
+    for (const RaidStage::NodeView& View : Applied->Current().Nodes)
+    {
+        if (View.Id != Node || !View.Visible) continue;
+        const TArray<FModelCopy>* List = Copies.Find(ToText(View.Model));
+        return List && List->IsValidIndex(View.Copy) ? (*List)[View.Copy].Skeletal : nullptr;
+    }
+    return nullptr;
+}
+
+UMaterialInterface* ARaidStageActor::MaterialFor(const RaidStage::DrawItem& Item) const
+{
+    if (Item.Surface == RaidStage::SurfaceKind::Lit) return LitMaterial;
+    if (Item.Surface == RaidStage::SurfaceKind::Shell) return ShellMaterial;
+    return Item.Blend == RaidStage::BlendMode::Additive ? AdditiveMaterial : InkMaterial;
+}
+
+ARaidStageActor::FSlot& ARaidStageActor::Take(const RaidStage::DrawItem& Item)
+{
+    // Items share a pool when they share a mesh and a material.
+    const FString Key = ToText(Item.Kind + "|" + Item.Mesh) + FString::Printf(TEXT("|%d|%d"), static_cast<int32>(Item.Surface), static_cast<int32>(Item.Blend));
+    FPool& Pool = Pools.FindOrAdd(Key);
+    if (Pool.Used == Pool.Slots.Num())
+    {
+        FSlot Slot;
+        Slot.Mesh = NewMesh(Origin);
+        if (!Item.Mesh.empty()) FillMesh(Slot.Mesh, RaidStage::UnitMesh(Item.Mesh));
+        Slot.Material = UMaterialInstanceDynamic::Create(MaterialFor(Item), this);
+        Slot.Mesh->SetMaterial(0, Slot.Material);
+        Pool.Slots.Add(Slot);
+    }
+    return Pool.Slots[Pool.Used++];
+}
+
+void ARaidStageActor::ApplyDraws(const RaidStage::Stage& Stage)
+{
+    for (TPair<FString, FPool>& Entry : Pools) Entry.Value.Used = 0;
+    for (const RaidStage::DrawItem& Item : Stage.Current().Draws)
+    {
+        FSlot& Slot = Take(Item);
+        if (Item.Mesh.empty() && (Item.Built.empty() || Slot.Built != ToText(Item.Built)))
+        {
+            FillMesh(Slot.Mesh, Item.Own);
+            Slot.Built = ToText(Item.Built);
+        }
+        // A shape on a bone takes the bone's space for its place.
+        USkeletalMeshComponent* Bone = Item.SocketNode >= 0 ? FindSkeletal(Item.SocketNode) : nullptr;
+        USceneComponent* Parent = Bone ? static_cast<USceneComponent*>(Bone) : Origin.Get();
+        const FName Socket = Bone ? FName(*ToText(Item.SocketBone)) : NAME_None;
+        if (Slot.Mesh->GetAttachParent() != Parent || Slot.Mesh->GetAttachSocketName() != Socket)
+            Slot.Mesh->AttachToComponent(Parent, FAttachmentTransformRules::KeepRelativeTransform, Socket);
+        Slot.Mesh->SetRelativeTransform(FTransform(ToRotator(Item.Rotation), ToVector(Item.Location), ToVector(Item.Scale)));
+        Slot.Mesh->SetCastShadow(Item.CastShadows);
+        Slot.Mesh->SetVisibility(Item.Words.empty());
+        Slot.Material->SetVectorParameterValue(ColorParameter, ToColor(Item.Color));
+        // Text faces +X; turn it round to face the camera.
+        const FRotator Facing(-Item.Rotation.Pitch, Item.Rotation.Yaw + 180, 0);
+        for (int32 Index = 0; Index < static_cast<int32>(Item.Words.size()); ++Index)
+        {
+            const RaidStage::LabelWords& Words = Item.Words[static_cast<std::size_t>(Index)];
+            if (!Slot.Words.IsValidIndex(Index))
+            {
+                UTextRenderComponent* Text = NewObject<UTextRenderComponent>(this);
+                Text->SetupAttachment(Origin);
+                Text->SetHorizontalAlignment(EHTA_Left);
+                Text->SetVerticalAlignment(EVRTA_TextCenter);
+                Text->RegisterComponent();
+                Made.Add(Text);
+                Slot.Words.Add(Text);
+            }
+            UTextRenderComponent* Text = Slot.Words[Index];
+            Text->SetVisibility(true);
+            Text->SetText(FText::FromString(ToText(Words.Text)));
+            Text->SetTextRenderColor(ToColor(Words.Color).ToFColor(true));
+            Text->SetWorldSize(static_cast<float>(Words.Height * 0.8));
+            Text->SetWorldLocationAndRotation(ToVector(Words.Location), Facing);
+        }
+        for (int32 Index = static_cast<int32>(Item.Words.size()); Index < Slot.Words.Num(); ++Index) Slot.Words[Index]->SetVisibility(false);
+    }
+    // Hide what this frame did not draw.
+    for (TPair<FString, FPool>& Entry : Pools)
+        for (int32 Index = Entry.Value.Used; Index < Entry.Value.Slots.Num(); ++Index)
+        {
+            FSlot& Slot = Entry.Value.Slots[Index];
+            Slot.Mesh->SetVisibility(false);
+            for (UTextRenderComponent* Text : Slot.Words) Text->SetVisibility(false);
+        }
+    for (int32 Index = 0; Index < StaticRoots.Num() && Index < static_cast<int32>(Stage.Statics().size()); ++Index)
+        StaticRoots[Index]->SetRelativeLocation(ToVector(Stage.Statics()[static_cast<std::size_t>(Index)].Offset));
+}
