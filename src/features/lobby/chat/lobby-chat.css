@@ -14,7 +14,7 @@
   height: 100dvh;
 }
 .lobby-chat-sheet::backdrop {
-  background: #100e0b38;
+  background: var(--ui-dim);
 }
 .lobby-chat-sheet .ui-dialog-header > h2 {
   color: inherit;

@@ -153,7 +153,7 @@
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at center, #3b3127, #201a15 80%);
+  background: var(--ui-stage);
 }
 .gallery-stage:has(img:not([hidden]))::before {
   position: absolute;
@@ -198,7 +198,7 @@
   max-width: calc(100% - 8px);
   padding: 2px 6px;
   border-radius: 3px;
-  background: #201a15eb;
+  background: var(--ui-stage-label);
   color: var(--ui-panel-muted);
   font-size: clamp(0.67rem, 1.45vw, 0.86rem);
   pointer-events: none;
@@ -265,7 +265,7 @@
   inset: auto 1px 1px auto;
   padding: 0 3px;
   border-radius: 2px;
-  background: #201a15;
+  background: var(--ui-stage-label);
   font-size: 0.7rem;
 }
 .shop-skill-detail {

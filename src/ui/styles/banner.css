@@ -13,10 +13,10 @@
   justify-items: center;
   gap: clamp(6px, 1.2cqw, 13px);
   text-align: center;
-  color: #f7f4eb;
+  color: var(--ui-splash-text);
   text-shadow:
-    0 0.24cqw 0.35cqw #171410,
-    0 0 0.45cqw #181814;
+    0 0.24cqw 0.35cqw var(--ui-art-shade),
+    0 0 0.45cqw var(--ui-art-shade);
 }
 .ui-banner-art {
   position: absolute;
@@ -51,10 +51,10 @@
   max-width: 24%;
   min-height: var(--ui-touch-target);
   padding: 0.25em 0.75em;
-  border: 1px solid #ae9874;
-  border-radius: 4px;
-  background: #28251f;
-  color: #fff2df;
+  border: 1px solid var(--ui-chip-line);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-chip);
+  color: var(--ui-chip-text);
   font-size: clamp(12px, 1.55cqw, 16px);
   line-height: 1.2;
   text-decoration: none;
@@ -69,7 +69,7 @@
   justify-items: start;
   gap: clamp(5px, 0.9cqw, 10px);
   text-align: start;
-  background: linear-gradient(100deg, #1c1a17, #2b2621);
+  background: var(--ui-banner-panel);
 }
 .ui-banner--feature .ui-banner-art {
   left: auto;
@@ -99,7 +99,7 @@
   max-width: 60%;
   padding: 0.3em 0.8em;
   border-radius: 4px;
-  background: #1c1a17cc;
+  background: var(--ui-caption);
   font-size: clamp(12px, 1.55cqw, 16px);
   letter-spacing: 0;
   line-height: 1.2;
@@ -113,7 +113,7 @@
 /* A wide centre banner shows its art whole instead of cropping it to the box. */
 @container (min-width: 1000px) {
   .ui-banner--center {
-    background: linear-gradient(#363d37, #192e2e 65%, #17201d);
+    background: var(--ui-banner-art-back);
   }
   .ui-banner--center .ui-banner-art {
     top: 50%;

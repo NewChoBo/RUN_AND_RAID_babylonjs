@@ -10,8 +10,8 @@
   padding: 0;
   border: 0;
   overflow: hidden;
-  background: #100d10;
-  color: #fff7e7;
+  background: var(--ui-splash);
+  color: var(--ui-splash-text);
   isolation: isolate;
   container-type: size;
 }
@@ -24,7 +24,7 @@
   width: min(100cqw, 180cqh);
   aspect-ratio: 1.8;
   container-type: inline-size;
-  background: linear-gradient(#18141c 62%, #211419 86%, #100d10);
+  background: var(--ui-splash-frame);
 }
 .title-art {
   position: relative;
@@ -43,7 +43,7 @@
   display: grid;
   place-content: center;
   font: 700 clamp(32px, 9cqw, 110px)/1 var(--font-display);
-  color: #edc986;
+  color: var(--ui-title-accent);
 }
 .title-actions,
 .title-credits {
@@ -53,8 +53,8 @@
 }
 .title-actions {
   bottom: 7.5%;
-  color: #fff9f3;
-  text-shadow: 0 2px 4px #070507;
+  color: var(--ui-splash-text);
+  text-shadow: 0 2px 4px var(--ui-art-shade);
 }
 #launch-status {
   margin: 0;
@@ -70,20 +70,20 @@
   margin: 0.35em auto 0;
   border: 0;
   border-radius: 4px;
-  background: #534333;
-  color: #edc781;
+  background: var(--ui-splash-track);
+  color: var(--ui-title-accent);
 }
 #launch-progress::-webkit-progress-bar {
   border-radius: inherit;
-  background: #534333;
+  background: var(--ui-splash-track);
 }
 #launch-progress::-webkit-progress-value {
   border-radius: inherit;
-  background: #edc781;
+  background: var(--ui-title-accent);
 }
 #launch-progress::-moz-progress-bar {
   border-radius: inherit;
-  background: #edc781;
+  background: var(--ui-title-accent);
 }
 #title-start {
   position: absolute;
@@ -97,8 +97,8 @@
   border-radius: 0;
   cursor: pointer;
   background: transparent;
-  color: #fff9ec;
-  text-shadow: 0 2px 4px #100a0b;
+  color: var(--ui-splash-text);
+  text-shadow: 0 2px 4px var(--ui-art-shade);
   -webkit-tap-highlight-color: transparent;
 }
 #title-start .title-prompt {
@@ -110,7 +110,7 @@
   text-decoration: none;
 }
 #title-start[data-keyboard-focus]:focus-visible .title-prompt {
-  text-decoration: underline solid #edc781 2px;
+  text-decoration: underline solid var(--ui-title-accent) 2px;
   text-underline-offset: 0.2em;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -129,7 +129,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 0 1.5em;
-  color: #d9d2cf;
+  color: var(--ui-panel-muted);
   font-size: clamp(9px, 1.38cqw, 17px);
 }
 html[lang='ko'] #launch-splash [lang='en']:not(.title-credits),
@@ -150,10 +150,10 @@ html[lang='en'] #launch-splash [lang='ko'],
 }
 .loading-recovery button {
   min-height: 44px;
-  border: 1px solid #b2986e;
-  border-radius: 3px;
-  background: #29251f;
-  color: #fff2df;
+  border: 1px solid var(--ui-chip-line);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-chip);
+  color: var(--ui-chip-text);
 }
 @media (orientation: portrait) {
   html[data-mobile] body > #launch-splash {

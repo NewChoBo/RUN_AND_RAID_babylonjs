@@ -163,7 +163,7 @@
   height: 38px;
   border: 1px solid var(--ui-panel-line);
   border-radius: 3px;
-  background: #1b1814;
+  background: var(--ui-inset-dark);
   overflow: hidden;
 }
 .hero-skill-icon img {
@@ -176,7 +176,7 @@
   inset: auto 1px 1px auto;
   padding: 0 3px;
   border-radius: 2px;
-  background: #1a1612e0;
+  background: var(--ui-inset-label);
   color: var(--ui-panel-accent);
   font-size: 0.68rem;
   font-weight: 800;
@@ -222,7 +222,7 @@
   gap: 0.35rem;
   padding: 0.35rem 0.45rem;
   border-radius: 3px;
-  background: #201c17;
+  background: var(--ui-inset);
 }
 .hero-skill-damage > div {
   display: grid;
@@ -233,7 +233,7 @@
   font-size: 0.78em;
 }
 .hero-skill-damage strong {
-  color: #ffe2a4;
+  color: var(--ui-value-text);
   font-size: 0.94em;
   overflow-wrap: anywhere;
 }
@@ -268,7 +268,7 @@
   padding: 0.14em 0.45em;
   border: 1px solid color-mix(in srgb, var(--ui-panel-line) 75%, transparent);
   border-radius: 3px;
-  background: #221e19;
+  background: var(--ui-inset);
   color: var(--ui-panel-text);
 }
 .hero-skill-effects li[data-tone='control'] {

@@ -51,13 +51,13 @@
   content: '';
   width: 14px;
   height: 14px;
-  border: 2px solid #1d1b17;
+  border: 2px solid var(--ui-dot-line);
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px #000a;
+  background: var(--ui-dot);
+  box-shadow: 0 1px 3px var(--ui-art-shade-soft);
 }
 .ui-carousel-dots button[aria-current]::before {
-  background: #1bd700;
+  background: var(--ui-dot-current);
 }
 .ui-carousel-dots button:focus-visible {
   outline: 3px solid var(--ui-focus-ring);

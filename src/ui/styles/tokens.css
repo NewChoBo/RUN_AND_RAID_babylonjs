@@ -146,6 +146,35 @@
   --ui-card-button-text: #fff;
   --ui-card-button-bevel: inset 0 1px #fffa, inset 0 -2px #0003;
 
+  /* The title screen: its page, the frame behind the art, the gold of its accents. */
+  --ui-splash: #100d10;
+  --ui-splash-frame: linear-gradient(#18141c 62%, #211419 86%, #100d10);
+  --ui-splash-text: #fff7e7;
+  --ui-splash-track: #534333;
+  --ui-title-accent: #edc781;
+  /* A small dark button laid over art, as a banner's corner link. */
+  --ui-chip: #28251f;
+  --ui-chip-line: #ae9874;
+  --ui-chip-text: #fff2df;
+  /* Banners and the shop stage behind a hero's art. */
+  --ui-banner-panel: linear-gradient(100deg, #1c1a17, #2b2621);
+  --ui-banner-art-back: linear-gradient(#363d37, #192e2e 65%, #17201d);
+  --ui-caption: #1c1a17cc;
+  --ui-stage: radial-gradient(ellipse at center, #3b3127, #201a15 80%);
+  --ui-stage-label: #201a15eb;
+  --ui-dot: #fff;
+  --ui-dot-line: #1d1b17;
+  --ui-dot-current: #1bd700;
+  /* The shade under text and small marks laid over art. */
+  --ui-art-shade: #100a0b;
+  --ui-art-shade-soft: #000a;
+  /* Inset wells inside a panel (skill icons, damage rows, effect chips) and a light dimmer. */
+  --ui-inset: #201c17;
+  --ui-inset-dark: #1b1814;
+  --ui-inset-label: #1a1612e0;
+  --ui-value-text: #ffe2a4;
+  --ui-dim: #100e0b38;
+
   /* Menu buttons of the match menu. */
   --ui-menu: linear-gradient(#3c5b64, #29434b);
   --ui-menu-border: #78969c;
@@ -285,6 +314,30 @@
   --ui-card-button-line: #2f394b;
   --ui-card-button-text: #eef2f8;
   --ui-card-button-bevel: none;
+
+  --ui-splash: #0b0e14;
+  --ui-splash-frame: linear-gradient(#111622 62%, #0e1320 86%, #0b0e14);
+  --ui-splash-text: #f4f6fb;
+  --ui-splash-track: #ffffff1f;
+  --ui-title-accent: #ffd27a;
+  --ui-chip: #0b0e14d9;
+  --ui-chip-line: #ffffff33;
+  --ui-chip-text: #eef2f8;
+  --ui-banner-panel: linear-gradient(100deg, #0d121a, #1a2130);
+  --ui-banner-art-back: linear-gradient(#1a2130, #10151e 65%, #0b0e14);
+  --ui-caption: #0b0e14cc;
+  --ui-stage: radial-gradient(ellipse at center, #1e2738, #0b0e14 80%);
+  --ui-stage-label: #0b0e14eb;
+  --ui-dot: #ffffff8c;
+  --ui-dot-line: #0b0e14;
+  --ui-dot-current: #ffc45c;
+  --ui-art-shade: #000;
+  --ui-art-shade-soft: #000a;
+  --ui-inset: #0d121a;
+  --ui-inset-dark: #0b0e14;
+  --ui-inset-label: #0b0e14e0;
+  --ui-value-text: #ffd27a;
+  --ui-dim: #05070b59;
 
   --ui-menu: #1a2130;
   --ui-menu-border: #2f394b;
