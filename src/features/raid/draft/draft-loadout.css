@@ -80,7 +80,7 @@
   overflow: hidden;
   aspect-ratio: 1;
   border: 1px solid var(--ui-panel-line);
-  background: var(--ui-panel-recessed);
+  background: var(--ui-portrait-well);
 }
 #runner-picker .raid-pick-grid img {
   position: absolute;
@@ -149,7 +149,7 @@
   object-fit: cover;
   border: 1px solid var(--ui-panel-line);
   border-radius: 50%;
-  background: var(--ui-panel-recessed);
+  background: var(--ui-portrait-well);
 }
 .rank-icon b {
   position: absolute;

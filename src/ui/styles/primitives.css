@@ -109,6 +109,9 @@
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: -3px;
 }
+:is(.ui-button--primary, .ui-button--go, .ui-button--raised):focus-visible {
+  outline-color: var(--ui-focus-ring-on-fill);
+}
 /* A checkbox and the text of a disabled control's label dim like a disabled field. */
 input[type='checkbox']:disabled {
   cursor: default;

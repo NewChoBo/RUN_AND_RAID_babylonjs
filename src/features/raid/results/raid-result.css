@@ -184,6 +184,9 @@ body:has(.raid-ending[open]) .raid-respawn {
   background: var(--ui-control-primary);
   color: var(--ui-control-primary-text);
 }
+.raid-result footer .raid-result-lobby:focus-visible {
+  outline-color: var(--ui-focus-ring-on-fill);
+}
 .raid-result button:focus-visible {
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: -3px;

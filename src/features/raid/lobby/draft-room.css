@@ -160,7 +160,7 @@
   color: #ff6d5e;
 }
 .team-versus output {
-  color: var(--ui-room-label);
+  color: var(--ui-panel-text);
 }
 .draft-room-code {
   display: inline-block;

@@ -76,14 +76,17 @@ a:focus-visible {
   background: var(--ui-tile-solid);
   color: var(--ui-tile-solid-text);
 }
-.lobby-toolbar button:not(:disabled, .current):hover {
+.lobby-toolbar button:not(:disabled, .current, .alerts, .wallet, [aria-expanded='true']):hover {
   background: var(--ui-tile-hover);
   color: var(--ui-tile-hover-text);
 }
 #details:hover,
 #message button:hover,
 .play:hover {
-  filter: brightness(1.1);
+  filter: var(--ui-hover-lift);
+}
+.play:focus-visible {
+  outline-color: var(--ui-focus-ring-on-fill);
 }
 .lobby-toolbar button {
   min-width: 0;

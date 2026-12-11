@@ -12,6 +12,9 @@
   --ui-dialog-radius: 6px;
   --ui-action-gap: 0.35em;
   --ui-focus-ring: #ffe4a3;
+  /* The ring on a filled control (play, confirm, raised), and the lift a hovered one gets. */
+  --ui-focus-ring-on-fill: var(--ui-focus-ring);
+  --ui-hover-lift: none;
   --ui-link: #f3d292;
 
   /* The page behind every screen, and the frame and shadow of a dialog. */
@@ -125,6 +128,11 @@
   --ui-room-label: #eccc86;
   --ui-control-raised-border: #a08e73;
   --ui-portrait-glow: #665643;
+  --ui-portrait-well: #262b31;
+  --ui-portrait-frame-bright: #b9aa8c;
+  --ui-pick-selected: #68482e;
+  --ui-pick-selected-line: #e8bf70;
+  --ui-pick-selected-text: #fff;
   --ui-seat-frame: 2px ridge #a79e89;
 
   /* A card shown over the match, as the result: its frame, title strip and footer buttons. */
@@ -157,6 +165,8 @@
   --ui-control-radius: 8px;
   --ui-dialog-radius: 14px;
   --ui-focus-ring: #ffd27a;
+  --ui-focus-ring-on-fill: #0b0e14;
+  --ui-hover-lift: brightness(1.1);
   --ui-link: #ffd27a;
 
   --ui-page: radial-gradient(120% 90% at 50% 0%, #1a2130, #0b0e14 70%);
@@ -259,6 +269,11 @@
   --ui-room-label: #ffc45c;
   --ui-control-raised-border: transparent;
   --ui-portrait-glow: #ffc45c2e;
+  --ui-portrait-well: #0d121a;
+  --ui-portrait-frame-bright: #ffffff33;
+  --ui-pick-selected: #2a2414;
+  --ui-pick-selected-line: #ffc45c;
+  --ui-pick-selected-text: #fff;
   --ui-seat-frame: 2px solid #ffffff1f;
 
   --ui-card: #131924f2;

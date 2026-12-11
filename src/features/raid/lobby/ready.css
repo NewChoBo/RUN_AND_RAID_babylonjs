@@ -218,13 +218,16 @@ body.raid-mode :is(#game, .raid-render-surface) {
   background: var(--ui-control-raised);
   font-weight: 700;
 }
+#overlay button:not(.ui-button):focus-visible {
+  outline-color: var(--ui-focus-ring-on-fill);
+}
 :where(#overlay) button:where(:not(.ui-button)):disabled {
   opacity: 0.55;
 }
 #overlay .raid-pick-grid button[aria-pressed='true'] {
-  background: var(--ui-panel-selected);
-  color: var(--ui-panel-text);
-  border: 2px solid var(--ui-panel-accent);
+  background: var(--ui-pick-selected);
+  color: var(--ui-pick-selected-text);
+  border: 2px solid var(--ui-pick-selected-line);
 }
 #overlay .raid-lobby output:empty {
   display: none;

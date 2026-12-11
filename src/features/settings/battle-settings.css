@@ -186,7 +186,7 @@
 }
 .settings-footer {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   column-gap: 12px;
