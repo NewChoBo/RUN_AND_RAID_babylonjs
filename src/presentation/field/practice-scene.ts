@@ -34,7 +34,8 @@ import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
 import { fuelGaugeDraws } from '../combat/hud/fuel-gauge.ts';
-import { healthBarLook } from '../combat/hud/health-display.ts';
+import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
+import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
 import { VEIL } from '@run-and-raid/engine-core/contract/veil.ts';
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
@@ -645,12 +646,21 @@ export function createPracticeScene(
       if (actor.bar && visible && actor.vitals.hp > 0) {
         const anchor = { x: position.x, y: position.y + actor.barHeight, z: position.z };
         const { width, thickness } = actor.bar;
+        const { combatView } = source;
+        const trail = damageTrail(
+          combatView.healthChanges,
+          slot,
+          actor.vitals.hp,
+          actor.vitals.max,
+          combatView.tick + state.subtick,
+          combatView.combatants[slot]?.tickRate ?? 30,
+        );
         draws.push({
           kind: 'bar',
           anchor,
           width,
           thickness,
-          ...healthBarLook(actor.vitals, actor.bar.ally),
+          ...healthBarLook(actor.vitals, actor.bar.ally, trail),
         });
         if (actor.fuel !== undefined)
           draws.push(...fuelGaugeDraws(anchor, width, thickness, actor.fuel, state.camera));
@@ -694,8 +704,18 @@ export function createPracticeScene(
       const caster = source.combatView.combatants.find(
         ({ x, z }) => x === origin.x && z === origin.z,
       );
-      const target =
-        typeof state.aim.target === 'number' ? state.actors[state.aim.target]?.position : undefined;
+      const marked = state.actors[aimedCombatant(state.aim) ?? -1];
+      const target = marked?.position;
+      if (marked?.visible)
+        draws.push(
+          ...aimTargetMarkDraws(
+            state.aim,
+            { position: marked.position, top: marked.barHeight },
+            state.camera,
+            state.seconds,
+            state.reducedMotion,
+          ),
+        );
       draws.push(
         ...aimGuideDraws(
           state.aim,

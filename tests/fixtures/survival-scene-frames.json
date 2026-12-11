@@ -116,7 +116,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 4000
    },
    {
     "kind": "custom",
@@ -730,7 +731,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3912
    },
    {
     "kind": "custom",
@@ -1596,7 +1598,8 @@
     "barrier": 0,
     "max": 1220,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1220
    },
    {
     "kind": "blob",
@@ -1625,7 +1628,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3853
    },
    {
     "kind": "ring",
@@ -2096,7 +2100,8 @@
     "barrier": 0,
     "max": 1220,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1220
    },
    {
     "kind": "blob",
@@ -2125,7 +2130,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3847
    },
    {
     "kind": "custom",
@@ -2322,7 +2328,8 @@
     "barrier": 0,
     "max": 1220,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1188
    },
    {
     "kind": "blob",
@@ -2351,7 +2358,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3777
    },
    {
     "kind": "custom",
@@ -2478,7 +2486,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3650
    },
    {
     "kind": "ring",
@@ -3326,7 +3335,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3620
    },
    {
     "kind": "custom",
@@ -3625,7 +3635,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3566
    },
    {
     "kind": "ring",
@@ -3852,7 +3863,8 @@
     "barrier": 0,
     "max": 1220,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1161
    },
    {
     "kind": "blob",
@@ -3881,7 +3893,58 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3544
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.30342,
+     "y": 0.07,
+     "z": 3.61166
+    },
+    "radius": 0.58605,
+    "thickness": 0.1,
+    "ink": {
+     "color": "#ff727b",
+     "opacity": 1
+    }
+   },
+   {
+    "kind": "beam",
+    "from": {
+     "x": 4.08407,
+     "y": 2.01839,
+     "z": 3.75124
+    },
+    "to": {
+     "x": 4.30342,
+     "y": 1.77839,
+     "z": 3.61166
+    },
+    "width": 0.085,
+    "ink": {
+     "color": "#ff727b",
+     "opacity": 1
+    }
+   },
+   {
+    "kind": "beam",
+    "from": {
+     "x": 4.52277,
+     "y": 2.01839,
+     "z": 3.47207
+    },
+    "to": {
+     "x": 4.30342,
+     "y": 1.77839,
+     "z": 3.61166
+    },
+    "width": 0.085,
+    "ink": {
+     "color": "#ff727b",
+     "opacity": 1
+    }
    },
    {
     "kind": "ring",
@@ -4312,7 +4375,8 @@
     "barrier": 0,
     "max": 1220,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1145
    },
    {
     "kind": "blob",
@@ -4341,7 +4405,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3536
    },
    {
     "kind": "custom",
@@ -4569,7 +4634,8 @@
     "barrier": 0,
     "max": 4000,
     "ally": false,
-    "segment": 200
+    "segment": 200,
+    "trail": 3526
    },
    {
     "kind": "custom",

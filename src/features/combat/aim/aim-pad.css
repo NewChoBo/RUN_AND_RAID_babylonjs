@@ -103,23 +103,41 @@
   transform: translate(-50%, -50%);
   width: var(--aim-diameter);
   height: var(--aim-diameter);
-  border: 2px dashed #ffe9bc;
+  color: #ffe9bc;
+  border: 3px dashed currentColor;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px #17232d;
+  box-shadow:
+    0 0 0 1px #17232d,
+    inset 0 0 0 1px #17232d;
   pointer-events: none;
 }
 .combat-aim-cursor.valid {
+  color: #86ffea;
   border-style: solid;
-  border-color: #86ffea;
 }
 .combat-aim.empty .combat-aim-cursor {
-  border-color: #ffe099;
+  color: #ffe099;
+}
+/* Four ticks reach in from the ring, so its middle reads at a glance. */
+.combat-aim-cursor::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  background:
+    linear-gradient(currentColor, currentColor) top center / 3px 11px,
+    linear-gradient(currentColor, currentColor) bottom center / 3px 11px,
+    linear-gradient(currentColor, currentColor) center left / 11px 3px,
+    linear-gradient(currentColor, currentColor) center right / 11px 3px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px #17232d);
 }
 .combat-aim-cursor::after {
   content: '';
   position: absolute;
-  inset: calc(50% - 1px);
+  inset: calc(50% - 3px);
+  border-radius: 50%;
   background: white;
+  box-shadow: 0 0 0 1px #17232d;
 }
 .combat-aim[data-kind='direction'][data-state='ready'] .combat-aim-pad strong {
   color: #d9e6ff;

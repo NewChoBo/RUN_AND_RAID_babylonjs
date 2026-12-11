@@ -11,9 +11,10 @@ import { terrainStatics } from '../terrain/terrain-statics.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 import { aimGuideDraws } from './aim/aim-guide.ts';
 import { summonPreviewDraws } from './aim/summon-preview.ts';
+import { aimedCombatant, aimTargetMarkDraws } from './aim/target-mark.ts';
 import { combatEffectDraws } from './effects/combat-effect-draws.ts';
 import { combatAccentDraws } from './effects/combat-accent-draws.ts';
-import { healthBarLook, healthMeter } from './hud/health-display.ts';
+import { damageTrail, healthBarLook, healthMeter } from './hud/health-display.ts';
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
@@ -122,15 +123,15 @@ export function createArenaScene(
       });
       if (visible) {
         const box = report.models[p.hero]?.box;
+        const vitals = healthMeter(p.combatant, view.tick);
+        const { hp, max } = vitals;
+        const trail = damageTrail(view.healthChanges, i, hp, max, view.tick, p.combatant.tickRate);
         draws.push({
           kind: 'bar',
           anchor: { ...position, y: position.y + (box?.head ?? 1.8) + 0.25 },
           width: 1.25,
           thickness: 0.09,
-          ...healthBarLook(
-            healthMeter(p.combatant, view.tick),
-            p.combatant.team === local.combatant.team,
-          ),
+          ...healthBarLook(vitals, p.combatant.team === local.combatant.team, trail),
         });
       }
     }
@@ -166,6 +167,15 @@ export function createArenaScene(
         ink: { color: fx?.projectileColor ?? '#ffbf62', opacity: 1 },
       });
     }
+    const markedTarget = (picked: CombatAim): Draw[] => {
+      const i = aimedCombatant(picked);
+      const p = i === undefined ? undefined : game.players[i];
+      if (i === undefined || !p || p.combatant.respawn) return [];
+      // The bar stands 0.25 m over the head; the arrow points down at it from above.
+      const top = (report.models[p.hero]?.box.head ?? 1.8) + 0.25;
+      const body = { position: actors[i]!.position, top };
+      return aimTargetMarkDraws(picked, body, camera, seconds, reducedMotion);
+    };
     if (aim)
       draws.push(
         ...aimGuideDraws(
@@ -174,6 +184,7 @@ export function createArenaScene(
           typeof aim.target === 'number' ? actors[aim.target]?.position : undefined,
           game.terrain.groundAt,
         ),
+        ...markedTarget(aim),
         ...summonPreviewDraws({
           aim,
           hero: local.hero,

@@ -1,7 +1,10 @@
 import type { BarDraw } from '../contract/frame.ts';
 
 /** What the painter reads from a bar; the anchor and size belong to the engine object. */
-export type BarLook = Pick<BarDraw, 'hp' | 'barrier' | 'max' | 'ally' | 'segment' | 'accents'>;
+export type BarLook = Pick<
+  BarDraw,
+  'hp' | 'barrier' | 'max' | 'ally' | 'segment' | 'trail' | 'accents'
+>;
 
 interface MeterContext {
   fillStyle: unknown;
@@ -30,6 +33,7 @@ export function barPainter(ctx: MeterContext, width: number, height: number) {
       previous.max === bar.max &&
       previous.barrier === bar.barrier &&
       previous.segment === bar.segment &&
+      previous.trail === bar.trail &&
       sameAccents(previous.accents, bar.accents)
     )
       return false;
@@ -49,6 +53,15 @@ export function barPainter(ctx: MeterContext, width: number, height: number) {
       const filledWidth = Math.round((inner * (bar.hp + bar.barrier)) / bar.max);
       ctx.fillStyle = '#77ecf3';
       ctx.fillRect(pad + hpWidth, pad, Math.max(1, filledWidth - hpWidth), fillHeight);
+    }
+    // What was just lost stays white past the health and the barrier while it drains.
+    if (bar.trail !== undefined && bar.trail > bar.hp) {
+      const from = Math.round((inner * Math.min(bar.max, bar.hp + bar.barrier)) / bar.max);
+      const to = Math.round((inner * Math.min(bar.max, bar.trail + bar.barrier)) / bar.max);
+      if (to > from) {
+        ctx.fillStyle = '#f4f7f8';
+        ctx.fillRect(pad + from, pad, to - from, fillHeight);
+      }
     }
     if (bar.segment) {
       ctx.fillStyle = 'rgba(18,23,27,0.78)';

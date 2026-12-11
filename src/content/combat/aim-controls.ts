@@ -1,6 +1,7 @@
 // Cursor and gesture distances use CSS pixels. Direction travel is relative to the stick width.
 export const AIM_CONTROLS = {
-  targetRadiusPx: 22,
+  /** How far from the cursor a body is still picked: the radius of the aim circle drawn there. */
+  targetRadiusPx: 32,
   skillDragThresholdPx: 12,
   directionDeadZone: 0.07,
   directionThumbTravel: 0.33,

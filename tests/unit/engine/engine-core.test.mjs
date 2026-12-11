@@ -235,4 +235,14 @@ test('the bar painter repaints only when the bar changes', () => {
     }),
     false,
   );
+  // Health just lost stays white past the health and the barrier, and repaints as it drains.
+  calls.length = 0;
+  assert.equal(paint({ ...bar, segment: undefined, trail: 65 }), true);
+  assert.deepEqual(calls.slice(3), [
+    ['#8fd34d', 2, 2, 50, 8],
+    ['#77ecf3', 52, 2, 25, 8],
+    ['#f4f7f8', 77, 2, 15, 8],
+  ]);
+  assert.equal(paint({ ...bar, segment: undefined, trail: 60 }), true);
+  assert.equal(paint({ ...bar, segment: undefined, trail: 60 }), false);
 });

@@ -28,7 +28,12 @@ import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
 import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/hud/fuel-gauge.ts';
-import { healthBarLook, healthMeter, type CombatVitals } from '../combat/hud/health-display.ts';
+import {
+  damageTrail,
+  healthBarLook,
+  healthMeter,
+  type CombatVitals,
+} from '../combat/hud/health-display.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import {
   composeRotations,
@@ -49,6 +54,7 @@ import { raidArenaModels, raidArenaNodes } from './raid-arena-scenery.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
 import { raidAimGuideDraws } from './raid-aim.ts';
 import { summonPreviewDraws } from '../combat/aim/summon-preview.ts';
+import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
 import type { RaidFrameSample, RaidPresentationFrame } from './raid-presentation.ts';
 import {
   createRaidRunnerMotion,
@@ -500,17 +506,31 @@ export function createRaidScene(host: RaidSceneHost) {
         draws.push(actorShadow(position, 0, 0.032, shadowRadius, shadowInk, opacity));
         if (vitals.hp > 0) {
           const anchor = { x: position.x, y: position.y + heights.bar, z: position.z };
+          const { hp, max } = vitals;
+          const now = view.tick + subtick;
+          const trail = damageTrail(view.healthChanges, slot, hp, max, now, runner.tickRate);
           draws.push({
             kind: 'bar',
             anchor,
             width: barSize.width,
             thickness: barSize.thickness,
-            ...healthBarLook(vitals, ally),
+            ...healthBarLook(vitals, ally, trail),
           });
           const fuel = jetFuelShare(runner);
           if (fuel !== undefined)
             draws.push(...fuelGaugeDraws(anchor, barSize.width, barSize.thickness, fuel, camera));
         }
+        // The body the aim is on is marked at its feet and over its head.
+        if (aim && aimedCombatant(aim) === slot && !runner.respawn)
+          draws.push(
+            ...aimTargetMarkDraws(
+              aim,
+              { position, top: heights.top },
+              camera,
+              (view.tick + subtick) / runner.tickRate,
+              input.reducedMotion,
+            ),
+          );
         marks[slot] = {
           slot,
           hero,

@@ -9,10 +9,10 @@ export interface MeterPart {
 
 /**
  * The pieces of a health bar from back to front, matching the canvas meter of the other
- * drivers: frame, track, health, barrier, division marks and accent edges.
+ * drivers: frame, track, health, barrier, the health just lost, division marks and accent edges.
  */
 export function meterParts(
-  bar: Pick<BarDraw, 'hp' | 'barrier' | 'max' | 'ally' | 'segment' | 'accents'>,
+  bar: Pick<BarDraw, 'hp' | 'barrier' | 'max' | 'ally' | 'segment' | 'trail' | 'accents'>,
 ) {
   // The canvas meter is 256 by 32 pixels with a 2 pixel pad.
   const padX = 2 / 256;
@@ -41,6 +41,16 @@ export function meterParts(
       color: '#77ecf3',
       opacity: 1,
     });
+  }
+  if (bar.trail !== undefined && bar.trail > bar.hp) {
+    const from = Math.min(1, (bar.hp + bar.barrier) / bar.max);
+    const to = Math.min(1, (bar.trail + bar.barrier) / bar.max);
+    if (to > from)
+      parts.push({
+        rect: [padX + inner * from, padY, padX + inner * to, 1 - padY],
+        color: '#f4f7f8',
+        opacity: 1,
+      });
   }
   if (bar.segment)
     for (let hp = bar.segment; hp < bar.max; hp += bar.segment) {

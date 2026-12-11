@@ -2,6 +2,7 @@ import type { BarLook } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 import {
   respawnProtected,
   type CombatantView,
+  type CombatTarget,
   type HealthChange,
 } from '#game/combat/combat-state.ts';
 
@@ -30,8 +31,39 @@ export type CombatVitals = ReturnType<typeof healthMeter>;
 
 const accentColors = { invulnerable: '#fff1b9', reducedDamage: '#f9cb73', guarding: '#d3aeff' };
 
-/** How a health bar shows these vitals: fill, division marks and coloured edges. */
-export function healthBarLook(vitals: CombatVitals, ally: boolean): BarLook {
+/** Health just lost stays on the bar this long, then drains away over `drainSeconds`. */
+export const damageTrailTiming = { holdSeconds: 0.25, drainSeconds: 0.45 } as const;
+
+/**
+ * The health a bar still shows white above `hp`, `now` ticks into the match (with the part of a
+ * tick drawn), from the recent health changes of `target`. Undefined when nothing is draining.
+ * The changes are kept a second, longer than a trail lasts.
+ */
+export function damageTrail(
+  changes: readonly HealthChange[],
+  target: CombatTarget,
+  hp: number,
+  max: number,
+  now: number,
+  tickRate: number,
+): number | undefined {
+  const { holdSeconds, drainSeconds } = damageTrailTiming;
+  let lost = 0;
+  for (const change of changes) {
+    if (change.target !== target || change.amount >= 0) continue;
+    const age = (now - change.tick) / tickRate;
+    if (age < 0 || age >= holdSeconds + drainSeconds) continue;
+    const left = age <= holdSeconds ? 1 : 1 - (age - holdSeconds) / drainSeconds;
+    // Quick at first, then settling onto the health, as a drained bar does.
+    lost += -change.amount * left * left;
+  }
+  // Whole points: the bar is repainted only when what it shows changes.
+  const trail = Math.min(max, Math.round(hp + lost));
+  return trail > hp ? trail : undefined;
+}
+
+/** How a health bar shows these vitals: fill, the health just lost, division marks and edges. */
+export function healthBarLook(vitals: CombatVitals, ally: boolean, trail?: number): BarLook {
   const bottom = [
     ...(vitals.reducedDamage ? [accentColors.reducedDamage] : []),
     ...(vitals.guarding ? [accentColors.guarding] : []),
@@ -42,6 +74,7 @@ export function healthBarLook(vitals: CombatVitals, ally: boolean): BarLook {
     max: vitals.max,
     ally,
     segment: HP_PER_SEGMENT,
+    ...(trail !== undefined && trail > vitals.hp && { trail }),
     ...((vitals.invulnerable || bottom.length > 0) && {
       accents: {
         ...(vitals.invulnerable && { top: accentColors.invulnerable }),

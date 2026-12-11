@@ -161,6 +161,11 @@ export interface BarDraw {
   readonly ally: boolean;
   /** Health per division mark. No marks when absent. */
   readonly segment?: number;
+  /**
+   * Health the bar showed a moment ago, above `hp`. The part it has just lost is drawn white,
+   * after the barrier, until it drains away.
+   */
+  readonly trail?: number;
   readonly accents?: BarAccents;
 }
 

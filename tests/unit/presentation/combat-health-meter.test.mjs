@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
-import { healthMeter } from '#presentation/combat/hud/health-display.ts';
+import {
+  damageTrail,
+  damageTrailTiming,
+  healthBarLook,
+  healthMeter,
+} from '#presentation/combat/hud/health-display.ts';
 import { healthMeterPainter } from '../../../src/presentation/combat/hud/health-meter.ts';
 
 test('HUD and overhead bars track remaining absorption, expiry, guard and respawn independently of HP', () => {
@@ -127,4 +132,27 @@ test('a new shield replaces the capacity used by the shared HP scale', () => {
   assert.equal(meter.total, target.hp + 140);
   assert.equal(meter.max, baseMax + 140);
   assert.equal(healthMeter(target, target.barrier.until).max, baseMax);
+});
+
+test('health just lost stays white on the bar, then drains onto what is left', () => {
+  const hz = 30;
+  const { holdSeconds, drainSeconds } = damageTrailTiming;
+  const hit = (tick, amount, target = 1) => ({ tick, target, amount });
+  const changes = [hit(10, -120), hit(10, -50, 2), hit(10, 40)];
+  const trail = (now) => damageTrail(changes, 1, 500, 1000, now, hz);
+  // Only damage to this body counts; healing and other bodies do not.
+  assert.equal(trail(10), 620);
+  assert.equal(trail(10 + holdSeconds * hz), 620);
+  const draining = [0.25, 0.5, 0.75].map((share) =>
+    trail(10 + (holdSeconds + share * drainSeconds) * hz),
+  );
+  assert.ok(draining.every((value, i) => value > 500 && value < (draining[i - 1] ?? 620)));
+  assert.equal(trail(10 + (holdSeconds + drainSeconds) * hz), undefined);
+  assert.equal(trail(9), undefined);
+  // It never shows more than the bar holds, and hits close together add up.
+  assert.equal(damageTrail([hit(10, -300), hit(12, -300)], 1, 900, 1000, 12, hz), 1000);
+  // The bar carries it only while it is above the health.
+  const vitals = healthMeter({ ...new RaidMatch(['jade', 'hammer']).combatants[0] }, 0);
+  assert.equal(healthBarLook(vitals, true, vitals.hp + 30).trail, vitals.hp + 30);
+  assert.equal('trail' in healthBarLook(vitals, true, undefined), false);
 });

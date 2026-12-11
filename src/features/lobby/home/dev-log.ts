@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T04:30+09:00',
+    tag: 'controls',
+    title: '조준된 적 표시와 체력바의 흰 잔상',
+    body: '대상 스킬로 적을 조준하면 그 적의 발밑에 굵은 고리가 생기고, 체력바 위에서 아래를 가리키는 화살표가 위아래로 움직입니다. 색은 조준선과 같아서 시전할 수 있으면 민트색, 사거리 밖이면 빨간색입니다. 터치 조준 원은 지름 64픽셀로 커지고 굵은 점선에 십자 눈금과 가운데 점이 생겼습니다. 대상을 고르는 범위도 원 크기만큼 넓어졌습니다. 피해를 입으면 체력바에서 깎인 부분이 0.25초 동안 흰색으로 남았다가 0.45초에 걸쳐 줄어듭니다.',
+  },
+  {
     updatedAt: '2026-12-12T03:30+09:00',
     tag: 'runner',
     title: '번개 부름이 묵직하게 퍼집니다',
