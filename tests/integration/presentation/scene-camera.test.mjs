@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Axis, NullEngine, Scene } from '@babylonjs/core';
-import { Vector3 } from 'three';
 import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
 import { practiceCameraLens, practiceCameraPose } from '#presentation/field/practice-camera.ts';
 import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
-import { createSceneCamera as threeCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
 import { createSceneViewport } from '../../fixtures/babylon-scene-viewport.ts';
-import { createGameViewport } from '../../fixtures/three-game-viewport.ts';
 import {
   perspectiveViewport,
   visibleProjectedPoint,
@@ -18,7 +15,7 @@ function close(actual, expected, tolerance = 1e-6) {
   assert.ok(Math.abs(actual - expected) < tolerance, `${actual} differs from ${expected}`);
 }
 
-test('raid and survival camera poses map to the same lens, eye and forward direction in both engines', (t) => {
+test('raid and survival camera poses map to the lens, eye and forward direction of the pose', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -32,21 +29,23 @@ test('raid and survival camera poses map to the same lens, eye and forward direc
     [practiceCameraLens, survivalPose],
   ]) {
     const babylon = babylonCamera(scene, 'test', lens, { x: 0, y: 0, z: 0 });
-    const three = threeCamera(lens);
     babylon.setPose(pose);
-    three.setPose(pose);
     babylon.camera.getViewMatrix();
 
     assert.deepEqual(babylon.camera.position.asArray(), [pose.eye.x, pose.eye.y, pose.eye.z]);
-    assert.deepEqual(three.camera.position.toArray(), [-pose.eye.x, pose.eye.y, pose.eye.z]);
-    close(babylon.camera.fov, (three.camera.fov * Math.PI) / 180);
-    assert.equal(babylon.camera.minZ, three.camera.near);
-    assert.equal(babylon.camera.maxZ, three.camera.far);
+    close(babylon.camera.fov, lens.fov);
+    assert.equal(babylon.camera.minZ, lens.near);
+    assert.equal(babylon.camera.maxZ, lens.far);
     const forward = babylon.camera.getDirection(Axis.Z);
-    const reflected = three.camera.getWorldDirection(new Vector3());
-    close(forward.x, -reflected.x);
-    close(forward.y, reflected.y);
-    close(forward.z, reflected.z);
+    const toLook = {
+      x: pose.look.x - pose.eye.x,
+      y: pose.look.y - pose.eye.y,
+      z: pose.look.z - pose.eye.z,
+    };
+    const length = Math.hypot(toLook.x, toLook.y, toLook.z);
+    close(forward.x, toLook.x / length);
+    close(forward.y, toLook.y / length);
+    close(forward.z, toLook.z / length);
   }
 });
 
@@ -57,16 +56,17 @@ test('viewport adapters agree on ground aim and the displayed cursor at cast ran
   const caster = { x: 2, z: 20 };
   const pose = raidCameraPose(caster);
   const babylon = babylonCamera(scene, 'test', RAID_CAMERA, pose.eye);
-  const three = threeCamera(RAID_CAMERA);
   const bounds = { left: 20, top: 30, width: 800, height: 400 };
   const surface = { getBoundingClientRect: () => bounds };
   babylon.setPose(pose);
   scene.render();
-  three.camera.aspect = bounds.width / bounds.height;
-  three.camera.updateProjectionMatrix();
-  three.setPose(pose);
   const left = createSceneViewport(babylon.camera, surface);
-  const right = createGameViewport(three.camera, surface);
+  // The native hosts project with the engine core's math.
+  const right = perspectiveViewport(
+    () => pose,
+    RAID_CAMERA,
+    () => bounds,
+  );
   const ground = { x: 7, y: 0, z: 32 };
   const cursor = left.projectToScreen(ground);
   // Babylon unprojects through a float matrix; compare in sub-pixel and sub-millimetre units.
@@ -89,18 +89,14 @@ test('viewport adapters agree on ground aim and the displayed cursor at cast ran
     assert.equal(pickGroundAim(viewport, cursor, caster, 6), undefined);
 });
 
-test('normalized game-space projection agrees across browser cameras and the native-host math', (t) => {
+test('normalized game-space projection agrees between Babylon cameras and the native-host math', (t) => {
   const lens = { fov: Math.PI / 3, near: 1, far: 20 };
   const pose = { eye: { x: 1, y: 2, z: 3 }, look: { x: 1, y: 2, z: 4 } };
   const bounds = { left: 37, top: 53, width: 300, height: 600 };
   const rect = () => bounds;
   const surface = { getBoundingClientRect: rect };
-  const three = threeCamera(lens);
-  three.camera.aspect = bounds.width / bounds.height;
-  three.camera.updateProjectionMatrix();
-  three.setPose(pose);
   const pure = perspectiveViewport(() => pose, lens, rect);
-  const viewports = [pure, createGameViewport(three.camera, surface)];
+  const viewports = [pure];
   for (const halfZ of [false, true]) {
     for (const reverse of [false, true]) {
       const engine = new NullEngine({ renderWidth: 600, renderHeight: 1200 });

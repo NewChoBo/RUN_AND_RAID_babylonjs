@@ -23,8 +23,7 @@ export function arenaRenderHost(
     surface,
     signal,
     label,
-    async () =>
-      (await babylonLiteAvailable()) ? ['babylon', 'babylon-lite', 'three'] : ['babylon', 'three'],
+    async () => ((await babylonLiteAvailable()) ? ['babylon', 'babylon-lite'] : ['babylon']),
     async (renderer, canvas, lifetime, view, reduced) => {
       const driver = fieldStageDriver(renderer);
       if (!driver) throw new Error('Field stage unavailable');

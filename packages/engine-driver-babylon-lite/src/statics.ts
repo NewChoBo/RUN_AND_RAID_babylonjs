@@ -24,7 +24,7 @@ import { rockArrays, shapeArrays } from './geometry.ts';
 
 /**
  * Background, lights and fog. Lite draws no grading or shadow pass here, so it lights with the
- * levels of the `off` strength at every setting, as the Three driver does.
+ * levels of the `off` strength at every setting.
  */
 export function addEnvironment(
   scene: SceneContext,

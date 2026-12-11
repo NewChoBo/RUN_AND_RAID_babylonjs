@@ -81,6 +81,6 @@ UE 5.9에서 빈 C++ 게임 프로젝트를 만들고 저장소의 `engines/unre
 
 ## 웹 렌더러 비교
 
-`npm run dev`로 서버를 실행하고, 로비에서 **설정 → 그래픽 → 렌더러**를 연다. 기본값은 Babylon.js다. Babylon.js와 Three.js는 엔진 계약 `EngineStage`로 같은 장면을 그린다. 구조는 [엔진 구조](../../docs/architecture/ENGINE.md)에 있다.
+`npm run dev`로 서버를 실행하고, 로비에서 **설정 → 그래픽 → 렌더러**를 연다. 기본값은 Babylon.js다. Babylon.js와 Babylon Lite는 엔진 계약 `EngineStage`로 같은 장면을 그린다. 구조는 [엔진 구조](../../docs/architecture/ENGINE.md)에 있다.
 
 Unity Web 빌드가 있으면 해머·슬라임 생존전의 **설정 → 그래픽 → 렌더러**에서 Unity를 선택할 수 있다. Unity는 아직 이전 계약인 [PracticeView](../../src/platform/browser/rendering/practice-view.ts)를 쓴다. Unreal 웹 어댑터는 아직 구현되지 않았다. UE 5.9의 Wasm 툴체인은 Emscripten 6.0.10을 요구한다. 설치 뒤 `RunUAT.bat Turnkey -command=VerifySdk -platform=Wasm`로 확인할 수 있다. [Unity 웹 빌드](../../engines/unity/README.md) · [UE 5.9 WebAssembly 패키징](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly)

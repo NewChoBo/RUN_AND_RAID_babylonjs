@@ -130,11 +130,6 @@ try {
   await built.getByRole('tab', { name: '그래픽' }).click();
   const renderer = built.locator('#settings-renderer');
   assert.equal(await renderer.inputValue(), 'babylon');
-  await renderer.selectOption('three');
-  await built.waitForFunction(() => {
-    const select = globalThis.document.querySelector('#settings-renderer');
-    return select?.value === 'three' && !select.disabled;
-  });
   await built.locator('#game-settings .ui-dialog-header button').click();
   await built.locator('.tps-enter').click();
   const hud = built.locator('.map-trial-status output');
@@ -170,7 +165,7 @@ try {
     gate,
     triggeredAt,
     status,
-    renderers: ['babylon', 'three'],
+    renderers: ['babylon'],
   };
   await writeFile(join(out, 'starter-result.json'), JSON.stringify(report, null, 2));
   console.log(report);

@@ -15,7 +15,7 @@ const browser = await launch();
 const results = [];
 try {
   for (const view of ['quarter', 'third']) {
-    for (const renderer of ['babylon', 'three']) {
+    for (const renderer of ['babylon']) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
       try {
         const sample = globalThis.structuredClone(library);
@@ -74,7 +74,7 @@ try {
             assert.ok(Math.abs(other.projection[axis] - result.projection[axis]) < 0.001);
         }
         await page.screenshot({ path: join(out, renderer + '-' + view + '-won.png') });
-        if (renderer === 'three' && view === 'quarter') {
+        if (view === 'quarter') {
           await writeFile(
             join(out, 'wire.json'),
             JSON.stringify(await page.evaluate(() => globalThis.gateProbe.wire())),

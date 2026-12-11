@@ -36,7 +36,7 @@ declare module '@run-and-raid/engine-core/contract/driver.ts' {
 
 /**
  * Draws the engine-core contract with Babylon Lite on WebGPU. It draws no custom draws of its own:
- * every `CustomDraw` shows its fallback, as on the Three driver.
+ * every `CustomDraw` shows its fallback.
  */
 export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
   const capabilities: Capabilities = {

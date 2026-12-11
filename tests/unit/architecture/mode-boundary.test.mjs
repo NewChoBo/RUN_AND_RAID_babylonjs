@@ -48,7 +48,6 @@ const sharedFolders = {
     'performance',
     'rendering',
     'storage',
-    'three',
     'unity',
   ],
   'platform/photon': ['arena'],

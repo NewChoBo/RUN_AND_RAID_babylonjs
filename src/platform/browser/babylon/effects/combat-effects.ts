@@ -511,7 +511,7 @@ export function createCombatEffects(
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
-      // Every pulse layer stands on the same shared road anchor as in the Three renderer.
+      // Every pulse layer stands on the same shared road anchor.
       if (groundPulse) to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
       const floor = groundAt(to.x, to.z);
       if (groundPulse?.cracks) {

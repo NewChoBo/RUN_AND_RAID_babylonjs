@@ -37,7 +37,7 @@ export function createFieldRenderHost(
   );
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const options = stageViewOptions();
-  let offered: readonly BattleRenderer[] = ['babylon', 'three'];
+  let offered: readonly BattleRenderer[] = ['babylon'];
 
   type Draw = (stage: FieldStage) => void;
   async function switchTo(renderer: BattleRenderer, prepare: Draw, frame: Draw) {

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { NullEngine, Scene } from '@babylonjs/core';
+import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
+import { createSceneViewport } from '../../fixtures/babylon-scene-viewport.ts';
 import { HeroPractice } from '#game/session/hero-practice.ts';
 import { groundPointAt } from '#presentation/combat/aim/ground-aim.ts';
 import {
@@ -36,33 +38,31 @@ test('overlay projection includes the viewport edges and rejects clipped points'
   assert.equal(visibleProjectedPoint({ ...corner, depth: NaN }), null);
 });
 
-test('the shared perspective viewport projects like a Three camera with the same pose', () => {
+test('the shared perspective viewport projects like a Babylon camera with the same pose', (t) => {
   const pose = practiceCameraPose({ x: 3, z: -2 }, 2.28);
   const viewport = perspectiveViewport(
     () => pose,
     practiceCameraLens,
     () => rect,
   );
-  // Three is right-handed, so the browser adapter mirrors X; game space stays left-handed.
-  const camera = new PerspectiveCamera(
-    (practiceCameraLens.fov * 180) / Math.PI,
-    rect.width / rect.height,
-    practiceCameraLens.near,
-    practiceCameraLens.far,
-  );
-  camera.position.set(-pose.eye.x, pose.eye.y, pose.eye.z);
-  camera.lookAt(-pose.look.x, pose.look.y, pose.look.z);
-  camera.updateMatrixWorld();
+  const engine = new NullEngine({ renderWidth: rect.width, renderHeight: rect.height });
+  t.after(() => engine.dispose());
+  const camera = babylonCamera(new Scene(engine), 'shared', practiceCameraLens, pose.eye);
+  camera.setPose(pose);
+  const babylon = createSceneViewport(camera.camera, { getBoundingClientRect: () => rect });
+  // Babylon keeps its matrices in 32-bit floats.
+  const near = (actual, expected, message) =>
+    assert.ok(Math.abs(actual - expected) < 1e-5, `${message}: ${actual} != ${expected}`);
   for (const point of [
     { x: 3, y: 0, z: -2 },
     { x: 7, y: 1.5, z: 4 },
     { x: -2, y: 0, z: 1 },
   ]) {
-    const three = new Vector3(-point.x, point.y, point.z).project(camera);
+    const drawn = babylon.project(point);
     const shared = viewport.project(point);
-    close(shared.x, (1 + three.x) / 2, 'x');
-    close(shared.y, (1 - three.y) / 2, 'y');
-    close(shared.depth, three.z, 'depth');
+    near(shared.x, drawn.x, 'x');
+    near(shared.y, drawn.y, 'y');
+    near(shared.depth, drawn.depth, 'depth');
   }
   // Aiming at a projected ground point returns the same world point.
   const ground = { x: 5.5, y: 0, z: 1.25 };

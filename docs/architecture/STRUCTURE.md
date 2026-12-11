@@ -49,7 +49,7 @@
 
 ```text
 packages/
-  engine-core/  engine-driver-babylon/  engine-driver-three/
+  engine-core/  engine-driver-babylon/  engine-driver-babylon-lite/
 src/
   shared/
   game/

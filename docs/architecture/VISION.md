@@ -18,7 +18,7 @@
 - 보이지 않는 땅에서 난 피해 숫자와 그 땅을 지나는 몬스터 탄도 그리지 않는다.
 - 땅은 장막으로 덮는다. 장막은 엔진 코어의 사용자 그리기 계약 [`veil`](../../packages/engine-core/src/contract/veil.ts)이고, 칸의 어둠은 [`vision/veil.ts`](../../src/presentation/vision/veil.ts)가 정한다. 칸 중심마다 꼭짓점을 둔 시트를 땅 높이보다 0.1m 위에 깔아 단상·벽을 따라 오르내린다. 본 적 없는 땅은 0.92, 본 적 있는 땅은 0.62만큼 어둡고, 보이는 땅은 시야 끝 2.5m에서 그 어둠으로 이어진다. 칸 경계가 계단처럼 보이지 않게 이웃 칸과 1-2-1로 섞고, 바뀐 칸은 0.08초 반감으로 서서히 밝아지거나 어두워진다. 장막은 깊이에서 카메라 쪽으로 당겨 먼 땅과 다투지 않는다.
 - 지형 맵의 격자는 맵 둘레의 평지 필드까지 덮어 맵 밖도 어둡다.
-- Babylon과 Three는 장막을 그린다(`src/platform/browser/{babylon,three}/customs/veil.ts`). 장막을 그리지 못하는 렌더러(Unity)는 예전처럼 시야 원을 화면에 투영한 CSS 방사형 그라데이션(`fogOnScreen`)을 필드 위, HUD 아래에 깐다.
+- Babylon은 장막을 그린다(`src/platform/browser/babylon/customs/veil.ts`). 장막을 그리지 못하는 렌더러(Unity 등)는 예전처럼 시야 원을 화면에 투영한 CSS 방사형 그라데이션(`fogOnScreen`)을 필드 위, HUD 아래에 깐다.
 
 ## 모드
 

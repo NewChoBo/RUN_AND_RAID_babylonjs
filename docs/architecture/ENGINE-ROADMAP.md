@@ -4,7 +4,7 @@
 
 ## 진행 상황
 
-Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. 2026-12-04에는 Unity 드라이버 전환과 Unreal 드라이버를 차기 작업으로 정했으나, 2026-12-09에 순서를 바꿨다. Babylon 화질 측정과 웹 샘플이 먼저이고, Unity는 작은 호스트 실험의 결과로 전환 범위를 정한다([제작 프레임워크 F5](FRAMEWORK.md#결정)). Unity 쪽은 [준비 스크립트](../../engines/unity/setup.ps1)가 Unity 6000.6.0f1 에디터에서 돌리는 검사로 확인하며, 2026-12-04의 코드에서 통과했다. 드라이버 전환은 아직 시작하지 않았다.
+Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Three 드라이버는 2026-12-11에 지웠다(태그 `three-driver-final`). 아래의 Three 항목은 그때까지의 기록이다. 2026-12-04에는 Unity 드라이버 전환과 Unreal 드라이버를 차기 작업으로 정했으나, 2026-12-09에 순서를 바꿨다. Babylon 화질 측정과 웹 샘플이 먼저이고, Unity는 작은 호스트 실험의 결과로 전환 범위를 정한다([제작 프레임워크 F5](FRAMEWORK.md#결정)). Unity 쪽은 [준비 스크립트](../../engines/unity/setup.ps1)가 Unity 6000.6.0f1 에디터에서 돌리는 검사로 확인하며, 2026-12-04의 코드에서 통과했다. 드라이버 전환은 아직 시작하지 않았다.
 
 | 단계 | 내용                          | Babylon·Three                         | Unity                                       |
 | ---- | ----------------------------- | ------------------------------------- | ------------------------------------------- |
@@ -36,7 +36,7 @@ import 수의 기준값은 [어댑터 상한 검사](../../tests/unit/engine/eng
 
 이후 단계의 변화를 재는 도구 네 가지를 만들었다. 지금도 회귀 확인에 쓴다.
 
-**어댑터 import 상한.** [검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 `src/platform/browser/{babylon,three,unity}/`의 `src/game`·`src/content`·`src/presentation` import 수를 상한과 비교한다. 수가 늘면 실패하고, 줄었는데 상한을 낮추지 않아도 실패한다. 드라이버 패키지는 자기 파일·코어·자기 SDK만 가져오는지 검사한다. 파일과 줄 수는 진단 출력으로 남긴다.
+**어댑터 import 상한.** [검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 `src/platform/browser/{babylon,babylon-lite,unity}/`의 `src/game`·`src/content`·`src/presentation` import 수를 상한과 비교한다. 수가 늘면 실패하고, 줄었는데 상한을 낮추지 않아도 실패한다. 드라이버 패키지는 자기 파일·코어·자기 SDK만 가져오는지 검사한다. 파일과 줄 수는 진단 출력으로 남긴다.
 
 **조준 일치.** [검사](../../tests/integration/engine/engine-aim-parity.test.mjs)가 생존전·레이드 카메라와 두 화면 크기에서 커서 격자를 훑어 지면 조준점, 사거리 제한, 선택 대상을 공용 뷰포트, Three 카메라, Babylon 카메라에서 비교한다. 두 엔진의 카메라 투영 코드는 [테스트 보조 파일](../../tests/fixtures/)에만 있다.
 
@@ -129,7 +129,7 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 3단계 뒤로 앞당겼다(D5). 코어와 두 드라이버가 이미 게임 계층을 import하지 않아 폴더를 옮기는 것으로 끝났다.
 
-- [`packages/engine-core`](../../packages/engine-core/package.json), [`packages/engine-driver-three`](../../packages/engine-driver-three/package.json), [`packages/engine-driver-babylon`](../../packages/engine-driver-babylon/package.json)을 npm 워크스페이스로 묶고 `@run-and-raid/<이름>/<파일>.ts`로 가져온다.
+- [`packages/engine-core`](../../packages/engine-core/package.json), `packages/engine-driver-three`(지움), [`packages/engine-driver-babylon`](../../packages/engine-driver-babylon/package.json)을 npm 워크스페이스로 묶고 `@run-and-raid/<이름>/<파일>.ts`로 가져온다.
 - 패키지는 자기 `package.json`을 따르므로 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다. [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)와 [경계 테스트](../../tests/unit/architecture/engine-boundary.test.mjs), lint가 경계를 지킨다.
 - 패키지는 빌드 산출물 없이 TypeScript 원본을 그대로 내보내고, 공개 진입점을 따로 추리지 않았다.
 

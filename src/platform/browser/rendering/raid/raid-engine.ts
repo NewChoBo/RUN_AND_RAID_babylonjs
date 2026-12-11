@@ -13,9 +13,7 @@ type OpenRaidStage = (
 /** The stage driver the raid opens on each renderer. A renderer without one cannot draw it. */
 const raidDrivers: Partial<Record<BattleRenderer, LoadStageDriver>> = {
   babylon: async () => (await import('../../babylon/raid/raid-driver.ts')).babylonRaidDriver,
-  // Three draws the course from the scene's fallback draws on its plain stage.
-  three: fieldStageDriver('three'),
-  // Lite draws the course from the fallback draws too, on WebGPU only.
+  // Lite draws the course from the scene's fallback draws on its plain stage, on WebGPU only.
   'babylon-lite': fieldStageDriver('babylon-lite'),
 };
 

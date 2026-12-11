@@ -15,7 +15,7 @@ export {
   type GraphicsLevel,
   type GraphicsStrength,
 };
-export const battleRenderers = ['babylon', 'babylon-lite', 'three', 'unity'] as const;
+export const battleRenderers = ['babylon', 'babylon-lite', 'unity'] as const;
 export type BattleRenderer = (typeof battleRenderers)[number];
 export interface GraphicsSettings {
   quality: GraphicsLevel;

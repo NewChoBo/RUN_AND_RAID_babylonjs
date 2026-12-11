@@ -3,10 +3,10 @@
 // docs/architecture/ENGINE-ROADMAP.md
 
 export const stages = {
-  survival: ['babylon', 'three', 'unity'],
-  raid: ['babylon', 'three'],
+  survival: ['babylon', 'unity'],
+  raid: ['babylon'],
   // The contract's own scene, on engines with a stage driver.
-  conformance: ['babylon', 'three', 'unity'],
+  conformance: ['babylon', 'unity'],
 };
 
 const skillKeys = ['q', 'w', 'e', 'r'];

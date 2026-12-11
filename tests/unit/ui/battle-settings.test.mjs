@@ -86,11 +86,11 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(settings.audioVolume(), 0);
   assert.equal(settings.graphicsStrength(), 'weak');
   assert.equal(settings.battleRenderer(), 'babylon');
-  assert.equal(settings.setBattleRenderer('three'), 'three');
+  assert.equal(settings.setBattleRenderer('babylon-lite'), 'babylon-lite');
   // Unity is a stored preference; each mode decides whether it can use it.
   assert.equal(settings.setBattleRenderer('unity'), 'unity');
   assert.equal(settings.setBattleRenderer('unreal'), 'unity');
-  assert.equal(settings.setBattleRenderer('three'), 'three');
+  assert.equal(settings.setBattleRenderer('babylon-lite'), 'babylon-lite');
   const musicChanges = [];
   const stop = settings.observeMusicVolume((value) => musicChanges.push(value));
   const effectsChanges = [];
@@ -121,7 +121,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(reloaded.musicVolume(), 0);
   assert.equal(reloaded.graphicsQuality(), 'medium');
   assert.equal(reloaded.graphicsStrength(), 'off');
-  assert.equal(reloaded.battleRenderer(), 'three');
+  assert.equal(reloaded.battleRenderer(), 'babylon-lite');
   reloaded.setAudioEnabled(true);
   assert.equal(reloaded.audioVolume(), 37);
   assert.equal(reloaded.musicVolume(), 0);

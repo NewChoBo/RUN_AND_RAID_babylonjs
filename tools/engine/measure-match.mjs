@@ -134,8 +134,7 @@ try {
     log(mode, 'full replay and heap measurements complete');
     for (const [renderer, wire] of [
       ['babylon', false],
-      ['three', false],
-      ['three', true],
+      ['babylon', true],
     ]) {
       const view = await openPage();
       const sample = await view.evaluate(

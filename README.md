@@ -75,7 +75,7 @@ npm run build
 | 해머 전투   | `src/game/heroes/hammer/`                                                                   | 스킬 슬롯, 패시브, 전투 수치               |
 | 프로즈 전투 | `src/game/heroes/froze/`                                                                    | Q/W/E/R, 동상 패시브, 전투 수치            |
 
-영웅별 스킬과 패시브는 `src/game/heroes/<id>/`에 두며, 레이드는 참가 영웅의 구현을 지연 로드합니다. 외형과 스킨 대응 데이터는 `src/content/characters/`에 있습니다. 모션 선택은 `src/presentation/actors/`에서 관리합니다. 화면은 `src/presentation/`의 장면 빌더가 만든 프레임을 엔진 드라이버가 그립니다. 엔진 계약과 Babylon·Three.js 드라이버는 `packages/`에, 렌더러 선택과 모드별 호스트는 `src/platform/browser/rendering/`에, Babylon 전용 효과는 `src/platform/browser/babylon/`에 있습니다. [엔진 구조](docs/architecture/ENGINE.md) 공개 캐릭터 에셋은 `public/assets/raid/characters/<id>/`, 레이드 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/assets/ASSETS.md)
+영웅별 스킬과 패시브는 `src/game/heroes/<id>/`에 두며, 레이드는 참가 영웅의 구현을 지연 로드합니다. 외형과 스킨 대응 데이터는 `src/content/characters/`에 있습니다. 모션 선택은 `src/presentation/actors/`에서 관리합니다. 화면은 `src/presentation/`의 장면 빌더가 만든 프레임을 엔진 드라이버가 그립니다. 엔진 계약과 Babylon·Babylon Lite 드라이버는 `packages/`에, 렌더러 선택과 모드별 호스트는 `src/platform/browser/rendering/`에, Babylon 전용 효과는 `src/platform/browser/babylon/`에 있습니다. [엔진 구조](docs/architecture/ENGINE.md) 공개 캐릭터 에셋은 `public/assets/raid/characters/<id>/`, 레이드 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/assets/ASSETS.md)
 
 `src/game/pawn/`은 위치·체력·상태 이상을 포함한 개체 상태와 점프·제트 물리를 제공합니다. 레이드에서는 주자별 점프 구현을 등록하고, 마차를 기준으로 한 이동 경계와 팀·슬롯을 적용합니다.
 

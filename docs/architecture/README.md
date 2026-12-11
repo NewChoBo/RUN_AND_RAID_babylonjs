@@ -4,7 +4,7 @@
 src/game          시뮬레이션. 고정 틱, 시드, 명령과 이벤트
 src/content       데이터. 스탯, 스킬, FX 스타일, 지형, 문구
 src/presentation  게임 상태 → 장면. 카메라, 조준, 모션 선택, FX 시점
-packages/         엔진 계약(engine-core)과 장면을 그리는 드라이버(Babylon, Three)
+packages/         엔진 계약(engine-core)과 장면을 그리는 드라이버(Babylon, Babylon Lite)
 src/platform      브라우저 호스트와 렌더러 선택, 오디오, 저장, Photon, 서버
 src/features      모드 화면. 입력, HUD, 세션 루프
 src/ui            공용 UI 컴포넌트

@@ -15,9 +15,7 @@ import { createPracticeAim } from '#presentation/field/practice-aim.ts';
 import { practiceCameraLens, practiceCameraPose } from '#presentation/field/practice-camera.ts';
 import { createPracticeFrames } from '#presentation/field/practice-frame.ts';
 import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
-import { createSceneCamera as threeCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
 import { createSceneViewport } from '../../fixtures/babylon-scene-viewport.ts';
-import { createGameViewport } from '../../fixtures/three-game-viewport.ts';
 
 /**
  * The same camera, cursor and actors must give the same aim point and the same picked target in
@@ -100,11 +98,6 @@ function open(t, { lens, pose }, surface) {
   babylon.setPose(pose);
   scene.render();
 
-  const three = threeCamera(lens);
-  three.camera.aspect = surface.width / surface.height;
-  three.camera.updateProjectionMatrix();
-  three.setPose(pose);
-
   return {
     bounds,
     viewports: {
@@ -113,7 +106,6 @@ function open(t, { lens, pose }, surface) {
         lens,
         () => bounds,
       ),
-      three: createGameViewport(three.camera, canvas),
       babylon: createSceneViewport(babylon.camera, canvas),
     },
   };
@@ -188,7 +180,7 @@ for (const view of views) {
         for (const cursor of cursorsOver(surface)) {
           const at = `${rule} at ${cursor.clientX.toFixed(1)},${cursor.clientY.toFixed(1)}`;
           const expected = pickBoxes(viewports.shared, bounds, view.actors, cursor, eligible);
-          for (const name of ['three', 'babylon'])
+          for (const name of ['babylon'])
             assert.equal(
               pickBoxes(viewports[name], bounds, view.actors, cursor, eligible),
               expected,

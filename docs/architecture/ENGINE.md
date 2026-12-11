@@ -1,6 +1,6 @@
 # 엔진 구조
 
-Babylon과 Three는 생존전, 레이드, TPS 경기와 맵 에디터의 테스트 플레이를 엔진 계약 `1.0`으로 그린다. 맵 에디터의 편집 화면은 [Babylon 전용 뷰](../../src/platform/browser/rendering/map-editor-view.ts)다. Unity는 해머·슬라임 생존전을 이전 계약으로 그린다. 끝난 단계와 남은 일은 [엔진 로드맵](ENGINE-ROADMAP.md)에, 엔진 작업의 우선순위는 [제작 프레임워크](FRAMEWORK.md#계획)에 있다.
+Babylon과 Babylon Lite는 생존전, 레이드, TPS 경기와 맵 에디터의 테스트 플레이를 엔진 계약 `1.0`으로 그린다. Three.js 드라이버는 2026-12-11에 지웠고, 지우기 직전 코드는 git 태그 `three-driver-final`에 있다. 맵 에디터의 편집 화면은 [Babylon 전용 뷰](../../src/platform/browser/rendering/map-editor-view.ts)다. Unity는 해머·슬라임 생존전을 이전 계약으로 그린다. 끝난 단계와 남은 일은 [엔진 로드맵](ENGINE-ROADMAP.md)에, 엔진 작업의 우선순위는 [제작 프레임워크](FRAMEWORK.md#계획)에 있다.
 
 ## 원칙
 
@@ -23,28 +23,26 @@ packages/engine-core         게임을 모르는 라이브러리
   src/runtime/               StageSession, 투영·피킹, 코덱, 체력바 그림, 광원 마스크
   src/testing/               드라이버 적합성 장면, 기록용 드라이버
 packages/engine-driver-babylon   core + @babylonjs
-packages/engine-driver-three     core + three
 packages/engine-driver-babylon-lite  core + @babylonjs/lite (WebGPU 실험)
 engine-driver-unity (계획)   core. 전송 3종(Web SendMessage, WebView2, PuerTS)
 engines/unity                C# 드라이버. 계약 타입은 TS에서 생성
 src/platform/browser/
   rendering/                 렌더러 선택, 모드별 호스트, 기기 설정 → RenderOptions
   babylon/                   게임 전용 엔진 코드(custom 구현, 영웅 FX, FX 실험실)
-  three/                     드라이버 등록
   babylon-lite/              드라이버 등록과 WebGPU 확인
   unity/                     패키지로 옮기기 전의 Unity 연결
 src/features                 모드 화면: 입력, HUD, 세션 루프
 ```
 
-`packages/`의 네 폴더는 npm 워크스페이스 패키지다. 이름은 `@run-and-raid/engine-core`, `@run-and-raid/engine-driver-babylon`, `@run-and-raid/engine-driver-three`, `@run-and-raid/engine-driver-babylon-lite`이고, 빌드 없이 TypeScript 원본을 `@run-and-raid/engine-core/contract/frame.ts`처럼 파일 단위로 내보낸다. 드라이버 패키지는 SDK를 `peerDependencies`로 받으므로 앱과 드라이버가 SDK 사본 하나를 쓴다. 패키지 안에서는 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다.
+`packages/`의 세 폴더는 npm 워크스페이스 패키지다. 이름은 `@run-and-raid/engine-core`, `@run-and-raid/engine-driver-babylon`, `@run-and-raid/engine-driver-babylon-lite`이고, 빌드 없이 TypeScript 원본을 `@run-and-raid/engine-core/contract/frame.ts`처럼 파일 단위로 내보낸다. 드라이버 패키지는 SDK를 `peerDependencies`로 받으므로 앱과 드라이버가 SDK 사본 하나를 쓴다. 패키지 안에서는 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다.
 
-| 계층                                                | import할 수 있는 것                         | 현재 검사                                                                                                                                   |
-| --------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `engine-core`                                       | 자기 자신                                   | [경계 테스트](../../tests/unit/architecture/engine-boundary.test.mjs)가 패키지 밖 import를 막는다                                           |
-| 드라이버 패키지                                     | 자기 파일, core, 자기 SDK                   | [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 그 밖의 import를 막고, lint가 SDK와 드라이버의 교차 import를 막는다 |
-| `src/presentation`                                  | `#game`, `#content`, core                   | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                                                                |
-| `src/features`                                      | 표현 계층, core의 `StageSession`, 공용 UI   | lint가 어댑터와 드라이버 패키지의 직접 import를 막는다                                                                                      |
-| `src/platform/browser/{babylon,babylon-lite,three}` | 자기 드라이버 패키지와 SDK, core, 게임 계층 | [상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 게임 계층 import 수를 묶는다. Three와 Babylon Lite의 상한은 0이다     |
+| 계층                                          | import할 수 있는 것                         | 현재 검사                                                                                                                                   |
+| --------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine-core`                                 | 자기 자신                                   | [경계 테스트](../../tests/unit/architecture/engine-boundary.test.mjs)가 패키지 밖 import를 막는다                                           |
+| 드라이버 패키지                               | 자기 파일, core, 자기 SDK                   | [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 그 밖의 import를 막고, lint가 SDK와 드라이버의 교차 import를 막는다 |
+| `src/presentation`                            | `#game`, `#content`, core                   | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                                                                |
+| `src/features`                                | 표현 계층, core의 `StageSession`, 공용 UI   | lint가 어댑터와 드라이버 패키지의 직접 import를 막는다                                                                                      |
+| `src/platform/browser/{babylon,babylon-lite}` | 자기 드라이버 패키지와 SDK, core, 게임 계층 | [상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 게임 계층 import 수를 묶는다. Babylon Lite의 상한은 0이다             |
 
 Unity 연결은 아직 패키지가 아니고 `src/platform/browser/unity/`에 있다.
 
@@ -52,11 +50,11 @@ Unity 연결은 아직 패키지가 아니고 `src/platform/browser/unity/`에 �
 
 로비, 상점, 설정, HUD, 결과 화면은 하나의 TypeScript/Svelte UI다. 엔진마다 복제하지 않는다.
 
-| 배포 대상              | 기본 렌더러 | 함께 제공           | UI와 세션이 도는 곳                 |
-| ---------------------- | ----------- | ------------------- | ----------------------------------- |
-| 웹                     | Babylon     | Three, Unity Web    | 브라우저 페이지                     |
-| Unity Windows          | Unity       | Babylon, Three      | 앱에 포함한 UI 번들을 여는 WebView2 |
-| Unreal 네이티브 (계획) | Unreal      | 호스트 검증 후 결정 | Web Browser 위젯                    |
+| 배포 대상              | 기본 렌더러 | 함께 제공               | UI와 세션이 도는 곳                 |
+| ---------------------- | ----------- | ----------------------- | ----------------------------------- |
+| 웹                     | Babylon     | Babylon Lite, Unity Web | 브라우저 페이지                     |
+| Unity Windows          | Unity       | Babylon, Babylon Lite   | 앱에 포함한 UI 번들을 여는 WebView2 |
+| Unreal 네이티브 (계획) | Unreal      | 호스트 검증 후 결정     | Web Browser 위젯                    |
 
 - 세션은 한 곳에서만 진행한다. 페이지가 30Hz 세션을 돌리고 프레임을 만들어 엔진에 보낸다. Unity 에디터 연습장과 캡처 모드는 같은 TypeScript를 PuerTS에서 실행한다.
 - 렌더러 선택은 설정 → 그래픽에 있다. 저장한 선택을 우선하고, 현재 모드나 기기가 지원하지 않으면 Babylon으로 실행한다. 로드에 실패하면 이전 렌더러를 유지한다.
@@ -185,7 +183,7 @@ interface Ink {
 }
 ```
 
-좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 화면 좌표는 왼쪽 위 원점의 정규화 값이다. SDK 좌표로의 변환은 드라이버가 한다(Three는 X 반전, Unreal은 cm·Z 위).
+좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 화면 좌표는 왼쪽 위 원점의 정규화 값이다. SDK 좌표로의 변환은 드라이버가 한다(Unreal은 cm·Z 위).
 
 ### 공용 런타임
 
@@ -203,7 +201,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ### 전송
 
-같은 프로세스의 드라이버(Babylon, Three)는 `Frame` 객체를 그대로 받는다. 브리지를 건너는 드라이버는 코덱을 거친다.
+같은 프로세스의 드라이버(Babylon, Babylon Lite)는 `Frame` 객체를 그대로 받는다. 브리지를 건너는 드라이버는 코덱을 거친다.
 
 - Unity `JsonUtility`는 유니온, 선택 필드, 사전을 읽지 못한다. 전송 형식은 종류별 배열(`rings[]`, `sprites[]`, …)에 모든 필드를 채운 평면 JSON이다. 작성 형식과 전송 형식의 변환은 코덱이 맡는다.
 - C# 계약 클래스는 TS 전송 타입에서 생성한다. Unreal 구조체도 같은 생성기로 만든다. 시작 이벤트에 프로토콜 버전을 담고 다르면 실패로 보고한다.
@@ -241,7 +239,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 - 클립 선택은 공용이다. [`combat-motion`](../../src/presentation/actors/combat-motion.ts)이 전투 상태에서 클립을 고르고 [캐릭터별 모션 설정](../../src/content/combat/hero-motion.ts)이 연계기·자세 전환·스킬 상태의 클립을 정한다.
 - 레이어 합성도 공용이다. [`LayeredPoseResolver`](../../src/presentation/actors/layered-pose.ts)가 상체·하체 레이어, 보폭 위상, 발 고정, 0.1초 전환을 정해 `PoseLayer` 목록으로 낸다. 전환은 그때 화면에 나가던 레이어를 멈춰 아래에 두고 새 클립을 위에 섞는다. [`createActorPoses`](../../src/presentation/actors/actor-poses.ts)가 대기·사망·전투 재생을 같은 목록으로 바꿔 모든 렌더러에 준다. 생존전은 합성 가능한 지상 공격에서 `Bip001` 하체 트랙으로 이동 중 보행을 유지한다. 도약·돌진·회전기와 레이드의 평타·스킬은 전신 클립을 쓴다.
-- 드라이버는 `PoseLayer`를 뼈에 적용한다. Three는 AnimationMixer, Babylon은 테이크의 키를 직접 읽는 [샘플러](../../packages/engine-driver-babylon/src/pose.ts)를 쓴다. Unity는 아직 `PoseLayer` 목록 대신 같은 합성 결과의 `body`·`legs`·`fade`를 받아 Legacy Animation 레이어와 Mixing Transform으로 적용한다. Unreal은 Slot과 Layered Blend per Bone을 쓸 계획이다.
+- 드라이버는 `PoseLayer`를 뼈에 적용한다. Babylon은 테이크의 키를 직접 읽는 [샘플러](../../packages/engine-driver-babylon/src/pose.ts)를 쓴다. Unity는 아직 `PoseLayer` 목록 대신 같은 합성 결과의 `body`·`legs`·`fade`를 받아 Legacy Animation 레이어와 Mixing Transform으로 적용한다. Unreal은 Slot과 Layered Blend per Bone을 쓸 계획이다.
 - 점프와 도약의 지속시간은 [공용 전투](../../src/game/combat/movement/air-timing.ts)가 정하고 높이 계산과 모션 재생이 같은 값을 쓴다.
 
 ## 전투 FX
@@ -253,7 +251,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ## 현재 구현
 
-| 항목             | Babylon                 | Three                                 | Unity                         |
+| 항목             | Babylon                 | Babylon Lite                          | Unity                         |
 | ---------------- | ----------------------- | ------------------------------------- | ----------------------------- |
 | 모드             | 레이드, 생존전          | 레이드, 생존전                        | 해머·슬라임 생존전            |
 | 생존전 계약      | `EngineStage`           | `EngineStage`                         | `PracticeView`와 평면 JSON    |
@@ -267,7 +265,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ### Babylon Lite
 
-[Babylon Lite](https://www.npmjs.com/package/@babylonjs/lite) 1.44는 WebGPU 전용의 함수형 Babylon이다. [Lite 드라이버](../../packages/engine-driver-babylon-lite/src/lite-driver.ts)는 Three처럼 `custom`을 등록하지 않고 대체 표현으로 생존전과 레이드를 그린다. 설정 → 그래픽에서 고른다. WebGPU 어댑터가 없는 브라우저에서는 경기 중 설정의 선택지가 꺼지고, 로비에서 고른 선택은 경기를 시작할 때 Babylon으로 실행한다.
+[Babylon Lite](https://www.npmjs.com/package/@babylonjs/lite) 1.44는 WebGPU 전용의 함수형 Babylon이다. [Lite 드라이버](../../packages/engine-driver-babylon-lite/src/lite-driver.ts)는 `custom`을 등록하지 않고 대체 표현으로 생존전과 레이드를 그린다. 설정 → 그래픽에서 고른다. WebGPU 어댑터가 없는 브라우저에서는 경기 중 설정의 선택지가 꺼지고, 로비에서 고른 선택은 경기를 시작할 때 Babylon으로 실행한다.
 
 - `registerScene`이 그때 장면에 있는 머티리얼의 파이프라인을 만든다. 드로 풀은 종류마다 숨긴 메시 하나를 등록 전에 만든다.
 - 조명 없는 Standard 머티리얼의 색은 `emissive × diffuse`다. 드로의 잉크는 emissive에 칠하고 diffuse는 흰색으로 둔다. 실행 중에 바꾼 머티리얼 값은 `markMaterialUboDirty`를 불러야 반영된다.
@@ -314,9 +312,9 @@ JS 힙은 생존전에서 Babylon 143MB, Three 115~135MB, Lite 67~71MB였다. �
 | 드라이버에 게임 지식이 없다              | 드라이버 패키지의 게임 계층 import는 0이고 검사가 강제한다                                                                                                                                                                                                                       | 달성                                                                                          |
 | 엔진 전용 표현은 `custom` 뒤에 있다      | Babylon의 `custom` 여덟 개(`survival.combat`, `aim.lane`, `raid.*` 여섯 개)가 등록돼 있다. `aim.lane`을 뺀 일곱 개는 같은 프로세스 전용 인자로 경기 상태를 직접 읽는다                                                                                                           | 유지. 다른 엔진이 같은 표현을 필요로 할 때 직렬화할 수 있는 인자로 바꾼다                     |
 | 게임 전용 엔진 코드가 게임을 덜 읽는다   | `src/platform/browser/babylon/`이 게임 계층을 import하는 수는 [상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)에 있다(0단계 238회). 영웅 폴더의 모듈은 자기 영웅의 주자와 투사체를 키트로 고른다                                                              | 상한 검사가 늘어나는 것을 막는다. 줄이는 작업은 따로 잡지 않았다                              |
-| 엔진을 바꿔도 장면 구성이 같다           | Three는 레이드 전장과 전투 FX를 대체 표현으로 그려 Babylon과 아트가 다르다. 효과 강도별 조명 값과 그림자도 적용하지 않는다                                                                                                                                                       | 엔진별 룩으로 둔다(로드맵 D4)                                                                 |
+| 엔진을 바꿔도 장면 구성이 같다           | Babylon Lite는 레이드 전장과 전투 FX를 대체 표현으로 그려 Babylon과 아트가 다르다. 효과 강도별 조명 값과 그림자도 적용하지 않는다                                                                                                                                                | 엔진별 룩으로 둔다(로드맵 D4)                                                                 |
 | 모드를 추가해도 드라이버를 고치지 않는다 | 레이드를 옮기며 계약에 일곱 항목을 더했다. 세 번째 모드로는 검증하지 않았다                                                                                                                                                                                                      | 새 모드는 `src/presentation/<모드>/`의 장면 빌더·조준 도우미와 `rendering/`의 호스트만 더한다 |
-| 드라이버가 독립 패키지다                 | 코어와 Babylon·Three 드라이버는 워크스페이스 패키지다. Unity 연결은 `src/platform/browser/unity/`에 있다                                                                                                                                                                         | Unity 전환과 함께 `engine-driver-unity`로 옮긴다                                              |
+| 드라이버가 독립 패키지다                 | 코어와 Babylon·Babylon Lite 드라이버는 워크스페이스 패키지다. Unity 연결은 `src/platform/browser/unity/`에 있다                                                                                                                                                                  | Unity 전환과 함께 `engine-driver-unity`로 옮긴다                                              |
 | 저장소 밖에서 패키지를 설치해 쓴다       | 세 패키지 모두 `private`이고 빌드 산출물·타입 선언 없이 원본 TypeScript 경로 전체(`./*`)를 내보낸다                                                                                                                                                                              | [제작 프레임워크 계획 6](FRAMEWORK.md#계획)에서 스타터가 쓴 진입점만 공개한다                 |
 
 ## Unity와 Unreal

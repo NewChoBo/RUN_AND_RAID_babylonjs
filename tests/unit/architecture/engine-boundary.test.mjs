@@ -22,7 +22,7 @@ test('renderer modules are imported only by their own adapter and the browser re
   const source = new URL('../../../src/', import.meta.url);
   // An adapter is its folder here and its stage driver package.
   const adapterPath =
-    /(?:^|\/)platform\/browser\/(babylon-lite|babylon|three|unity|unreal)\/|^@run-and-raid\/engine-driver-(babylon-lite|babylon|three|unity|unreal)(?:\/|$)/;
+    /(?:^|\/)platform\/browser\/(babylon-lite|babylon|unity|unreal)\/|^@run-and-raid\/engine-driver-(babylon-lite|babylon|unity|unreal)(?:\/|$)/;
   const adapterOf = (path) => path.match(adapterPath)?.slice(1).find(Boolean);
   for (const file of readdirSync(source, { recursive: true })) {
     if (!/\.(?:[cm]?[jt]sx?|svelte)$/.test(file)) continue;
@@ -37,9 +37,7 @@ test('renderer modules are imported only by their own adapter and the browser re
         ? 'babylon-lite'
         : path.startsWith('@babylonjs/')
           ? 'babylon'
-          : /^(?:@types\/)?three(?:\/|$)/.test(path)
-            ? 'three'
-            : undefined;
+          : undefined;
       if (sdk) assert.equal(adapter, sdk, `${relative} imports ${specifier}`);
       const target = adapterOf(path);
       if (target && !relative.startsWith('platform/browser/rendering/'))

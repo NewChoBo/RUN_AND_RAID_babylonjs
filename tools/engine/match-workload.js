@@ -67,8 +67,8 @@ async function openView(player, mode, renderer, wire) {
   const canvas = globalThis.document.querySelector('canvas');
   const { babylonBattleEngine } =
     await import('../../src/platform/browser/babylon/battle-engine.ts');
-  const { threeBattleEngine } = await import('../../src/platform/browser/three/battle-engine.ts');
-  const engine = renderer === 'babylon' ? babylonBattleEngine : threeBattleEngine;
+  if (renderer !== 'babylon') throw new Error(`No ${renderer} engine to measure`);
+  const engine = babylonBattleEngine;
   const driver = await (mode === 'raid' ? engine.raid.driver() : engine.fieldDriver());
   let frame, drawMs;
   const now = () => globalThis.performance.now();
