@@ -284,6 +284,8 @@ export function createBabylonDriver(
           });
           const placeStatics = addStatics(scene, spec.statics);
           const [report] = await Promise.all([addModels(spec.models, shadows, false), look.ready]);
+          // The light probe settles when the scene is disposed: stop before building on it.
+          signal.throwIfAborted();
           const stageHandles: BabylonStageHandles = handles(camera, shadows);
           const context: BabylonCustomContext = {
             ...stageHandles,

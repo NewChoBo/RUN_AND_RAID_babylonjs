@@ -36,3 +36,24 @@ test('Unity probes its build only for the supported survival encounter', async (
     { method: 'HEAD' },
   ]);
 });
+
+test('a network error while probing the Unity build is asked again, a missing build is not', async (t) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { baseURI: 'https://example.invalid/game/' },
+  });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'document', previous);
+    else delete globalThis.document;
+  });
+  const answers = [() => Promise.reject(new TypeError('offline')), async () => ({ ok: false })];
+  const fetch = t.mock.method(globalThis, 'fetch', () => answers.shift()());
+  const { unityWebAvailable } =
+    await import('../../../src/platform/browser/unity/unity-web.ts?probe');
+  assert.equal(await unityWebAvailable(), false);
+  assert.equal(await unityWebAvailable(), false);
+  assert.equal(await unityWebAvailable(), false);
+  // The offline answer was asked again; the missing build was kept.
+  assert.equal(fetch.mock.callCount(), 2);
+});

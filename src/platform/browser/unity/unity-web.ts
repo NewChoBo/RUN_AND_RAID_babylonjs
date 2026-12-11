@@ -18,11 +18,15 @@ type CreateUnityInstance = (
 let available: Promise<boolean> | undefined;
 /** The web app offers Unity only when the engine build has been produced and deployed. */
 export function unityWebAvailable() {
-  available ??= fetch(loaderUrl(), { method: 'HEAD' }).then(
+  const probe = (available ??= fetch(loaderUrl(), { method: 'HEAD' }).then(
     (response) => response.ok,
-    () => false,
-  );
-  return available;
+    () => {
+      // A network error says nothing about the build: ask again next time.
+      if (available === probe) available = undefined;
+      return false;
+    },
+  ));
+  return probe;
 }
 
 let loader: Promise<CreateUnityInstance> | undefined;

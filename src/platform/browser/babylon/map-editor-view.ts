@@ -144,8 +144,13 @@ export function createMapEditorView(
       box.material = placeholder;
       let loading = containers.get(appearance.url);
       if (!loading) {
-        loading = LoadAssetContainerAsync(appearance.url, scene);
-        containers.set(appearance.url, loading);
+        const load = LoadAssetContainerAsync(appearance.url, scene);
+        containers.set(appearance.url, load);
+        // A failed load is forgotten, so the next piece with this model tries again.
+        void load.catch(() => {
+          if (containers.get(appearance.url) === load) containers.delete(appearance.url);
+        });
+        loading = load;
       }
       void loading
         .then((container) => {
