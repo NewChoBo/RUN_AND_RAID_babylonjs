@@ -847,8 +847,8 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         ] as const)
           draws.push({
             kind: 'beam',
-            from: { x, y: ground + bottom * style.height, z },
-            to: { x, y: ground + top * style.height, z },
+            from: { x, y: ground + bottom * lanes.height, z },
+            to: { x, y: ground + top * lanes.height, z },
             width: share * style.width,
             ink: { color: style.glowColor, opacity: lanes.halo * strength * fade, blend: 'add' },
           });
@@ -885,7 +885,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
           });
       };
       for (const strand of pillar.strands)
-        run(strand.points, 0.05, style.strandColor, strand.opacity);
+        run(strand.points, 0.07, style.strandColor, strand.opacity);
       run(pillar.spine, 0.14, style.coreColor, lanes.core);
     }
   }

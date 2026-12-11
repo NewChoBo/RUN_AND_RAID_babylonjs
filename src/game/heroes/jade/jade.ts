@@ -240,6 +240,7 @@ export const jade = defineHero('jade', {
             from: origin,
             to: { x: origin.x + dx * length, z: origin.z + dz * length },
           })),
+          lineTicks: authoredTicksAtRate(ultimateGatherTicks + ultimateSpreadTicks, c.tickRate),
         });
       },
     },

@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T03:30+09:00',
+    tag: 'runner',
+    title: '번개 부름이 묵직하게 퍼집니다',
+    body: '번개 부름(R)의 기둥이 제이드 자리에서 0.5초 동안 솟아오른 뒤 갈라집니다. 이전에는 0.2초였습니다. 갈라진 기둥은 1초에 걸쳐 고르게 밀려 나갑니다. 이전에는 0.5초였습니다. 보라 가닥은 굵고 촘촘해졌고, 빛이 더 자주 떨려 지나가는 동안 지잉 하고 울리는 느낌을 줍니다. 원작 제이드 영상에서도 기둥이 한자리에 약 0.8초 서 있다가 갈라졌습니다. 기둥이 늦게 퍼지는 만큼 피해도 기둥이 지나가는 순서대로 늦게 들어갑니다.',
+  },
+  {
     updatedAt: '2026-12-12T02:30+09:00',
     tag: 'runner',
     title: '번개 부름의 길 예고와 방향',

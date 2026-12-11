@@ -12,6 +12,8 @@ export interface PillarPoint {
 export interface PillarLanes {
   /** How far along its line each pillar has moved, from 0 to 1. */
   readonly reach: number;
+  /** How tall the pillars stand now, in metres. */
+  readonly height: number;
   /** The strength of the glow, as wide as the hit, and of the spine. */
   readonly halo: number;
   /** The strength of the way ahead on the ground, before the pillars reach it. */
@@ -30,8 +32,8 @@ export interface PillarLanes {
 const spineSegments = 8;
 
 /**
- * Pillar lanes `age` ticks after the strike, for `lanes` lines. The pillars stand together at
- * the start, then leave it along their lines at an even pace, upright the whole way, and hold full
+ * Pillar lanes `age` ticks after the strike, for `lanes` lines. The pillars rise together at the
+ * start, then leave it along their lines at an even pace, upright the whole way, and hold full
  * strength until they reach their ends. Each is electricity like a column the boss calls down: a
  * nearly straight bright spine, a glow and frayed strands, all redrawn every few ticks.
  */
@@ -53,6 +55,9 @@ export function samplePillarLanes(
   );
   const frame = Math.floor(age / style.flickerTicks);
   const half = style.width / 2;
+  // While they stand together they climb to full height, quickly at first, then hold there.
+  const rise = hold > 0 ? 1 - (1 - Math.min(1, (age + 1) / (0.6 * hold))) ** 2 : 1;
+  const height = style.height * Math.max(0.25, rise);
   // Two scales of wander, as the boss's columns have; none at the foot, where it touches down.
   const wander = (key: number, index: number, amount: number) => {
     const share = index / spineSegments;
@@ -66,13 +71,14 @@ export function samplePillarLanes(
   };
   const path = (key: number, offset: number, amount: number) =>
     Array.from({ length: spineSegments + 1 }, (_, index) => ({
-      up: (style.height * index) / spineSegments,
+      up: (height * index) / spineSegments,
       side: offset + wander(key, index, amount),
       forward: wander(key + 17, index, amount / 2),
     }));
   const flicker = 0.85 + 0.15 * chance(seed + 5, frame);
   return {
     reach,
+    height,
     halo: style.opacity * fade * flicker,
     path: style.path ? style.path.opacity * Math.min(1, (age + 1) / style.path.fadeInTicks) : 0,
     core: fade,

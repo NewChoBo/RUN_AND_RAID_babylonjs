@@ -169,6 +169,8 @@ export interface CombatAction {
     'pending' | { tick: number; point: Readonly<CombatPoint>; height: number };
   readonly comboStep?: number;
   readonly lines?: readonly { from: CombatPoint; to: CombatPoint }[];
+  /** How many ticks after the action its lines still act, for readers that draw them. */
+  readonly lineTicks?: number;
   /** A later part of an earlier cast, such as the next hop of a chain: seen and heard, not posed. */
   readonly followUp?: true;
   readonly id: number;

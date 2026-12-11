@@ -31,9 +31,10 @@ export const jadeFx = {
         extendTicks: ultimateSpreadTicks,
         lifeTicks: ultimateGatherTicks + ultimateSpreadTicks + 24,
         opacity: 0.9,
-        flickerTicks: 3,
+        // A dense bundle redrawn every other tick: it buzzes as it grinds out.
+        flickerTicks: 2,
         jag: 0.3,
-        strands: 4,
+        strands: 7,
         // The ways the pillars will go show on the ground as the cast lands.
         path: { color: '#5f9dff', opacity: 0.4, fadeInTicks: 3 },
       },

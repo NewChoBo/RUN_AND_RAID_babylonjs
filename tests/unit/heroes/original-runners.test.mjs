@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { withoutRegeneration } from '../../support/regeneration.mjs';
 import test from 'node:test';
 import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
-import { lightningAffinity } from '../../../src/game/heroes/jade/tuning.ts';
+import {
+  lightningAffinity,
+  ultimateGatherTicks,
+  ultimateSpreadTicks,
+} from '../../../src/game/heroes/jade/tuning.ts';
 import { raidSkillCooldown } from '../../../src/game/raid/heroes/hero-catalog.ts';
 import { originalCooldownSeconds } from '../../../src/content/combat/hero-cooldowns.ts';
 import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
@@ -527,10 +531,11 @@ test('a Jade R pillar hits what it passes, not what steps onto its line behind i
   });
   const hp = [behind.hp, ahead.hp];
   // Halfway out, one rival steps onto the line the pillar has passed and one waits further on.
-  for (let tick = 0; tick < 6 + 8; tick++) match.step();
+  const halfway = ultimateGatherTicks + ultimateSpreadTicks / 2;
+  for (let tick = 0; tick < halfway; tick++) match.step();
   Object.assign(behind, along(1.5 / length));
   Object.assign(ahead, along(0.9));
-  for (let tick = 0; tick < 12; tick++) match.step();
+  for (let tick = 0; tick < ultimateSpreadTicks / 2 + 4; tick++) match.step();
   assert.equal(behind.hp, hp[0]);
   assert.ok(ahead.hp < hp[1]);
 });

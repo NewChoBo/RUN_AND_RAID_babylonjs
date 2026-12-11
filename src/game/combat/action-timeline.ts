@@ -138,6 +138,7 @@ export class CombatActionTimeline {
             40,
             (first.fieldTicks ?? 0) + 4,
             fieldDelay + 28,
+            (first.lineTicks ?? 0) + 28,
             traceEnd,
             recovery,
             contactEnd,
@@ -163,6 +164,7 @@ export class CombatActionTimeline {
     detail?: Pick<
       CombatAction,
       | 'lines'
+      | 'lineTicks'
       | 'followUp'
       | 'comboStep'
       | 'basicSpeed'
