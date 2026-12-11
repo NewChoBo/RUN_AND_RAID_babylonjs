@@ -162,6 +162,7 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
           max: draw.max,
           ally: draw.ally,
           segment: draw.segment ?? 0,
+          trail: draw.trail ?? 0,
           top: draw.accents?.top ?? '',
           bottom: draw.accents?.bottom ?? [],
         });
@@ -175,9 +176,15 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
 }
 
 function barIn(bar: Wire<'Bar'>): BarDraw {
-  const { segment, top, bottom, ...rest } = bar;
+  const { segment, trail, top, bottom, ...rest } = bar;
   const accents = top || bottom.length ? { ...(top && { top }), bottom } : undefined;
-  return { kind: 'bar', ...rest, ...(segment > 0 && { segment }), ...(accents && { accents }) };
+  return {
+    kind: 'bar',
+    ...rest,
+    ...(segment > 0 && { segment }),
+    ...(trail > 0 && { trail }),
+    ...(accents && { accents }),
+  };
 }
 
 /** The frame a bridge carried, with its draws grouped by kind. */

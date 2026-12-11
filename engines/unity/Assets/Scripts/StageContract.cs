@@ -130,7 +130,7 @@ namespace RunAndRaid.UnityHost
             public Vec3 anchor;
             public float width, thickness, hp, barrier, max;
             public bool ally;
-            public float segment;
+            public float segment, trail;
             public string top;
             public string[] bottom;
         }

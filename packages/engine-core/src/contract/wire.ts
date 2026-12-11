@@ -47,7 +47,7 @@ export const wireSchema = {
   },
   Sprite: { center: 'Vec3', width: 'float', height: 'float', rotation: 'float', ink: 'Ink' },
   Beam: { from: 'Vec3', to: 'Vec3', width: 'float', ink: 'Ink' },
-  // segment: 0 is no division marks. top: '' is none.
+  // segment: 0 is no division marks. trail: 0 is no health just lost. top: '' is none.
   Bar: {
     anchor: 'Vec3',
     width: 'float',
@@ -57,6 +57,7 @@ export const wireSchema = {
     max: 'float',
     ally: 'bool',
     segment: 'float',
+    trail: 'float',
     top: 'string',
     bottom: 'string[]',
   },
