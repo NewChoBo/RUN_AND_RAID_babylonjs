@@ -130,7 +130,9 @@ const detailChoices = {
   metals: metalModes,
 } as const satisfies { [K in GraphicsFeature]: readonly GraphicsDetail[K][] };
 export const graphicsDetailChoices = detailChoices;
-export const resolutionScaleRange = { min: 0.5, max: 1, step: 0.05 } as const;
+export const resolutionScaleRange = { min: 0.5, max: 1 } as const;
+/** The render resolutions the settings offer, as scales of the screen's own resolution. */
+export const resolutionScales = [1, 0.9, 0.8, 0.75, 0.67, 0.6, 0.5] as const;
 export const fpsLimits = [null, 30, 60, 120, 144] as const;
 export type GraphicsDetailKey = keyof GraphicsDetail;
 

@@ -22,7 +22,7 @@
     observeAudioVolume,
     observeGraphicsSettings,
     observeMusicVolume,
-    resolutionScaleRange,
+    resolutionScales,
     setAudioEnabled,
     setAudioVolume,
     setFpsLimit,
@@ -36,6 +36,7 @@
     type GraphicsApi,
   } from '../../platform/browser/device/battle-settings.ts';
   import { rendererGraphics } from '../../platform/browser/rendering/battle-renderer.ts';
+  import { battlePixelRatio } from '../../platform/browser/rendering/battle-pixel-ratio.ts';
   import UiButton from '../../ui/UiButton.svelte';
   import UiIcon from '../../ui/UiIcon.svelte';
   import UiTabs from '../../ui/UiTabs.svelte';
@@ -120,7 +121,23 @@
   let effects = $state(audioVolume());
   const qualityIndex = $derived(graphicsLevels.indexOf(quality));
   const qualityName = $derived(graphics.custom ? 'graphicsCustom' : qualityLabels[quality]);
-  let resolutionDraft = $state<number>();
+  /** The window in CSS pixels and its density, to show what each resolution draws. */
+  let display = $state(readScreen());
+  function readScreen() {
+    return { width: innerWidth, height: innerHeight, density: devicePixelRatio || 1 };
+  }
+  const resolutionChoices = $derived.by(() => {
+    const current = graphics.detail.resolutionScale;
+    // A scale saved by an earlier version stays listed while it is chosen.
+    const scales = resolutionScales.some((scale) => scale === current)
+      ? resolutionScales
+      : [...resolutionScales, current].sort((a, b) => b - a);
+    return scales.map((scale) => {
+      const ratio = battlePixelRatio(display.density, scale);
+      const size = `${Math.round(display.width * ratio)}×${Math.round(display.height * ratio)}`;
+      return { scale, label: `${Math.round(scale * 100)}% · ${size}` };
+    });
+  });
 
   function receivePreferences(next: InputSettings) {
     preferences = next;
@@ -133,10 +150,13 @@
     const stopPreferences = devicePreferences.subscribe(receivePreferences);
     receivePreferences(devicePreferences.get());
     const stopGraphics = observeGraphicsSettings((next) => (graphics = next));
+    const resize = () => (display = readScreen());
+    addEventListener('resize', resize);
     const stopMusic = observeMusicVolume((volume) => (music = volume));
     const stopEffects = observeAudioVolume((volume) => (effects = volume));
     return () => {
       stopPreferences();
+      removeEventListener('resize', resize);
       stopGraphics();
       stopMusic();
       stopEffects();
@@ -277,23 +297,19 @@
         </UiButton>
         <small id={`${prefix}-graphics-effects`}>{t('ui', 'graphicsPresetNote')}</small>
       </div>
-      {@const resolution = resolutionDraft ?? graphics.detail.resolutionScale}
-      <label class="raid-hud-range">
+      <label class="settings-row">
         <span>{t('ui', 'graphicsResolution')}</span>
-        <input
-          type="range"
-          min={resolutionScaleRange.min}
-          max={resolutionScaleRange.max}
-          step={resolutionScaleRange.step}
-          value={resolution}
-          aria-valuetext={`${Math.round(resolution * 100)}%`}
-          oninput={(event) => (resolutionDraft = event.currentTarget.valueAsNumber)}
-          onchange={(event) => {
-            resolutionDraft = undefined;
-            setGraphicsDetail('resolutionScale', event.currentTarget.valueAsNumber);
-          }}
-        />
-        <span aria-hidden="true">{Math.round(resolution * 100)}%</span>
+        <select
+          class="ui-field"
+          id={`${prefix}-graphics-resolution`}
+          value={String(graphics.detail.resolutionScale)}
+          onchange={(event) =>
+            setGraphicsDetail('resolutionScale', Number(event.currentTarget.value))}
+        >
+          {#each resolutionChoices as { scale, label } (scale)}
+            <option value={String(scale)}>{label}</option>
+          {/each}
+        </select>
       </label>
       <label class="settings-row">
         <span>{t('ui', 'graphicsFpsLimit')}</span>

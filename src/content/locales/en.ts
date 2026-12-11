@@ -894,7 +894,7 @@ export const en = {
     graphicsStrengthMedium: 'Medium',
     graphicsStrengthStrong: 'High',
     graphicsCustom: 'Custom',
-    graphicsResolution: 'Resolution scale',
+    graphicsResolution: 'Render resolution',
     graphicsFpsLimit: 'Frame limit',
     graphicsFpsUnlimited: 'Unlimited',
     graphicsApi: 'Graphics API',

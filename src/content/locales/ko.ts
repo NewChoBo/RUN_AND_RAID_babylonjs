@@ -893,7 +893,7 @@ export const ko = {
     graphicsStrengthMedium: '중',
     graphicsStrengthStrong: '강',
     graphicsCustom: '사용자 지정',
-    graphicsResolution: '해상도 배율',
+    graphicsResolution: '렌더링 해상도',
     graphicsFpsLimit: '프레임 제한',
     graphicsFpsUnlimited: '제한 없음',
     graphicsApi: '그래픽 API',
