@@ -48,7 +48,7 @@ import { sampleGuardMark } from './status/guard-mark.ts';
 import { clockwise } from './grain.ts';
 import { healthMeter } from '../hud/health-display.ts';
 import { sampleHitBurst, type HitBurst } from './hit-burst.ts';
-import { sampleLightLanes } from './light-lanes.ts';
+import { samplePillarLanes } from './pillar-lanes.ts';
 import { projectileAdvance, projectileTravel } from '../projectile-view.ts';
 import { sampleShockwave } from './area/shockwave.ts';
 import { spinFieldOf } from './area/spin-field.ts';
@@ -100,6 +100,14 @@ const hitFlash = { color: '#ffffff', pattern: 'glint' } as const;
  * the wake of a dash, the burst of a skill's hit, and the ribbons of a cast aura. They are plain beams on the frame, so every
  * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
  */
+/** The share of a pillar's width and the strength of each layer of its glow. */
+const pillarGlowLayers = [
+  [1, 0.2],
+  [0.72, 0.24],
+  [0.48, 0.32],
+  [0.28, 0.5],
+] as const;
+
 export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   const draws: Draw[] = [];
   const { view, subtick, positions } = scene;
@@ -798,77 +806,71 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     }
   }
 
-  // A skill that strikes along lines lights each of them: a band on the ground as wide as the
-  // hit, a column where they start, and bolts down their length.
+  // A skill that strikes along lines sends an upright pillar of electricity out along each of
+  // them, as wide as the hit. The pillars stand together where the lines start, then part.
   for (const action of view.actions) {
     const combatant = view.combatants[action.slot];
-    const style = skillFx(action.skillId)?.lightLanes;
+    const style = skillFx(action.skillId)?.pillarLanes;
     const lines = action.lines;
     if (!style || !combatant || !lines?.length) continue;
     const age = ((now - action.tick) * authoredCombatHz) / combatant.tickRate;
-    const lanes = sampleLightLanes(style, action.id + 23, age, lines.length);
+    const lanes = samplePillarLanes(style, action.id + 23, age, lines.length);
     if (!lanes) continue;
-    const [{ from: origin }] = lines as [(typeof lines)[number]];
     for (const [index, { from, to }] of lines.entries()) {
-      if (lanes.reach <= 0) break;
-      const end = {
-        x: from.x + (to.x - from.x) * lanes.reach,
-        z: from.z + (to.z - from.z) * lanes.reach,
-      };
-      for (const [width, color, opacity, y] of [
-        [style.width, style.color, lanes.band, 0.06],
-        [0.22 * style.width, style.coreColor, lanes.core, 0.08],
-      ] as const)
-        draws.push({
-          kind: 'polyline',
-          points: [
-            { x: from.x, y: groundAt(from.x, from.z) + y, z: from.z },
-            { x: end.x, y: groundAt(end.x, end.z) + y, z: end.z },
-          ],
-          closed: false,
-          width,
-          ink: { color, opacity, blend: 'add' },
-        });
-      const bolt = lanes.bolts[index];
-      if (!bolt || !style.bolts) continue;
+      // Together they are one pillar, drawn once.
+      if (lanes.reach <= 0 && index > 0) break;
+      const x = from.x + (to.x - from.x) * lanes.reach;
+      const z = from.z + (to.z - from.z) * lanes.reach;
+      const ground = groundAt(x, z);
+      // Narrower layers add up to a glow that is brightest down the middle and soft at its
+      // sides and top, as a column the boss calls down is.
+      for (const [share, strength] of pillarGlowLayers)
+        for (const [bottom, top, fade] of [
+          [0, 0.82, 1],
+          [0.82, 1, 0.4],
+        ] as const)
+          draws.push({
+            kind: 'beam',
+            from: { x, y: ground + bottom * style.height, z },
+            to: { x, y: ground + top * style.height, z },
+            width: share * style.width,
+            ink: { color: style.glowColor, opacity: lanes.halo * strength * fade, blend: 'add' },
+          });
+      draws.push({
+        kind: 'sprite',
+        center: { x, y: ground + 0.25, z },
+        width: 2 * style.width,
+        height: 2 * style.width,
+        rotation: 0,
+        ink: { color: style.coreColor, opacity: lanes.core, pattern: 'halo', blend: 'add' },
+      });
+      const pillar = lanes.pillars[index]!;
       const length = Math.hypot(to.x - from.x, to.z - from.z) || 1;
       const ux = (to.x - from.x) / length;
       const uz = (to.z - from.z) / length;
-      const place = ({ along, side, up }: (typeof bolt.points)[number]) => {
-        const x = from.x + ux * along * length + uz * side;
-        const z = from.z + uz * along * length - ux * side;
-        return { x, y: groundAt(x, z) + up, z };
-      };
-      for (let kink = 1; kink < bolt.points.length; kink++)
-        draws.push({
-          kind: 'beam',
-          from: place(bolt.points[kink - 1]!),
-          to: place(bolt.points[kink]!),
-          width: style.bolts.width,
-          ink: { color: style.bolts.color, opacity: bolt.opacity, blend: 'add' },
-        });
-    }
-    if (style.column && lanes.column > 0.01) {
-      const { height, width, color } = style.column;
-      for (const [share, strength] of [
-        [1, 0.45],
-        [0.4, 1],
-      ] as const)
-        draws.push({
-          kind: 'beam',
-          from: { x: origin.x, y: groundAt(origin.x, origin.z), z: origin.z },
-          to: { x: origin.x, y: groundAt(origin.x, origin.z) + height, z: origin.z },
-          width: width * share,
-          ink: { color, opacity: Math.min(1, lanes.column * strength), blend: 'add' },
-        });
-      draws.push({
-        kind: 'sprite',
-        center: { x: origin.x, y: groundAt(origin.x, origin.z) + 1, z: origin.z },
-        width: 3.2 * width,
-        height: 3.2 * width,
-        rotation: 0,
-        ink: { color, opacity: lanes.column, pattern: 'halo', blend: 'add' },
+      const place = ({ up, side, forward }: (typeof pillar.spine)[number]) => ({
+        x: x + ux * forward + uz * side,
+        y: ground + up,
+        z: z + uz * forward - ux * side,
       });
+      const run = (
+        points: readonly (typeof pillar.spine)[number][],
+        width: number,
+        color: string,
+        opacity: number,
+      ) => {
+        for (let kink = 1; kink < points.length; kink++)
+          draws.push({
+            kind: 'beam',
+            from: place(points[kink - 1]!),
+            to: place(points[kink]!),
+            width,
+            ink: { color, opacity, blend: 'add' },
+          });
+      };
+      for (const strand of pillar.strands)
+        run(strand.points, 0.05, style.strandColor, strand.opacity);
+      run(pillar.spine, 0.14, style.coreColor, lanes.core);
     }
   }
 

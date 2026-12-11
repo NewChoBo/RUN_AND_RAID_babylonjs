@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T01:30+09:00',
+    tag: 'runner',
+    title: '번개 부름의 번개 기둥이 서서 퍼져 나갑니다',
+    body: '제이드의 번개 부름(R)이 바닥에 빛줄기를 깔지 않습니다. 번개 기둥 다섯 개가 한자리에 겹쳐 섰다가 갈라져, 똑바로 선 채 제이드에게서 점점 멀어집니다. 기둥은 보스가 내리치는 번개 기둥처럼 흰 줄기, 보라 가닥, 푸른 빛으로 이루어지며 그보다 밝고 높습니다. 끝에 닿은 뒤 잠시 서 있다가 사라집니다. 기둥은 지나가는 자리만 맞혀서, 기둥이 지나간 뒤에 그 길로 들어선 적은 맞지 않습니다.',
+  },
+  {
     updatedAt: '2026-12-12T00:30+09:00',
     tag: 'runner',
     title: '장비 예시의 능력치',

@@ -1,5 +1,5 @@
 import { electricBarrier } from '../barrier-styles.ts';
-import { ultimateColumnTicks, ultimateSpreadTicks } from '#game/heroes/jade/tuning.ts';
+import { ultimateGatherTicks, ultimateSpreadTicks } from '#game/heroes/jade/tuning.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const jadeFx = {
@@ -14,31 +14,27 @@ export const jadeFx = {
   skills: {
     // Jade's ward is lightning held around an ally.
     q: { barrier: electricBarrier },
-    // Original R: a column of light comes down at the centre, then broad bands of pale light
-    // spread slowly along the ground in five directions, with lightning down each. They stand for
-    // 0.8 s once they reach their ends. A lane's front is where the beam hits.
+    // Original R: five upright pillars of electricity stand together on the orb, then part and
+    // move slowly away from it in five directions, standing straight the whole way. They look
+    // like the columns the boss calls down, about twice as strong: brighter, taller, with more
+    // strands. They stand for 0.8 s once they reach their ends. A pillar stands where it hits.
     r: {
-      lightLanes: {
-        color: '#9fc8ff',
-        coreColor: '#f2f8ff',
-        // The lanes hit 0.6 m to either side.
+      pillarLanes: {
+        glowColor: '#1f7aff',
+        strandColor: '#a340ff',
+        coreColor: '#effcff',
+        // The beams hit 0.6 m to either side.
         width: 1.2,
-        holdTicks: ultimateColumnTicks,
+        height: 10,
+        holdTicks: ultimateGatherTicks,
         extendTicks: ultimateSpreadTicks,
-        lifeTicks: ultimateColumnTicks + ultimateSpreadTicks + 24,
-        opacity: 0.5,
-        column: { color: '#cfe4ff', height: 11, width: 1.1, opacity: 0.85 },
-        bolts: {
-          color: '#f0f6ff',
-          everyTicks: 2,
-          kinks: 5,
-          stray: 0.4,
-          height: 0.9,
-          width: 0.035,
-          opacity: 1,
-        },
+        lifeTicks: ultimateGatherTicks + ultimateSpreadTicks + 24,
+        opacity: 0.9,
+        flickerTicks: 3,
+        jag: 0.3,
+        strands: 4,
       },
-      // The lanes are the hit: no ring around Jade, no stray strokes.
+      // The pillars are the hit: no ring around Jade, no stray strokes.
       shockwave: false,
       strays: false,
     },

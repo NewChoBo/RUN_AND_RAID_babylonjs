@@ -9,7 +9,7 @@ import {
   stats,
   ultimateReach,
   chainHopTicks,
-  ultimateColumnTicks,
+  ultimateGatherTicks,
   ultimateSpreadTicks,
 } from './tuning.ts';
 import {
@@ -49,7 +49,12 @@ interface Beams {
   readonly struck: readonly Set<DamageTarget>[];
   readonly hit: Set<DamageTarget>;
   readonly startTick: number;
+  /** How far the pillars had moved by the last tick, in metres. */
+  reached: number;
 }
+
+/** Half the width of a beam's pillar: what it hits to either side of its line. */
+const pillarHalfWidth = 0.6;
 
 class Jade implements HeroEvents {
   readonly releaseSounds = {
@@ -113,15 +118,23 @@ class Jade implements HeroEvents {
   }
   /** Hit what each beam's front has passed over since the last tick. */
   #grow(c: HeroCombat, beams: Beams) {
-    const hold = authoredTicksAtRate(ultimateColumnTicks, c.tickRate);
+    const hold = authoredTicksAtRate(ultimateGatherTicks, c.tickRate);
     const spread = Math.max(1, authoredTicksAtRate(ultimateSpreadTicks, c.tickRate));
     const grown = c.tick() - beams.startTick - hold;
     if (grown <= 0) return;
     const reach = (beams.length * Math.min(grown, spread)) / spread;
+    // A beam is a pillar moving out along its line: it hits what it passes, not what steps onto
+    // the line behind it.
+    const behind = beams.reached - pillarHalfWidth;
+    const { origin } = beams;
     for (const [index, direction] of beams.directions.entries()) {
       const struck = beams.struck[index]!;
-      for (const id of c.damageTargetsAlong(beams.origin, direction, reach, 0.6)) {
+      const pillar = { x: origin.x + direction.dx * reach, z: origin.z + direction.dz * reach };
+      for (const id of c.damageTargetsAlong(origin, direction, reach, pillarHalfWidth)) {
         if (struck.has(id)) continue;
+        const at = c.position(id, pillar);
+        if (at && (at.x - origin.x) * direction.dx + (at.z - origin.z) * direction.dz < behind)
+          continue;
         c.strike(
           id,
           { ...beamHit, powerScale: beams.power * (beams.hit.has(id) ? 0.35 : 1) },
@@ -131,6 +144,7 @@ class Jade implements HeroEvents {
         beams.hit.add(id);
       }
     }
+    beams.reached = reach;
     if (grown >= spread) this.beams = null;
   }
 }
@@ -218,6 +232,7 @@ export const jade = defineHero('jade', {
           struck: directions.map(() => new Set<DamageTarget>()),
           hit: new Set<DamageTarget>(),
           startTick: c.tick(),
+          reached: 0,
         };
         c.record(cast.skill, origin, 'ground', {
           lines: directions.map(({ dx, dz }) => ({

@@ -187,39 +187,31 @@ export interface GatheringStyle {
  * along, as wide as what they hit. A column of light can stand where they start, and bolts can
  * run down each lane. The lanes are the area of the hit, drawn.
  */
-export interface LightLaneStyle {
-  /** The band on the ground, and the brighter line down its middle. */
-  readonly color: string;
+export interface PillarLaneStyle {
+  /** The glow of each pillar, its frayed strands, and its bright spine. */
+  readonly glowColor: string;
+  readonly strandColor: string;
   readonly coreColor: string;
-  /** The width of a lane in metres: the width of what it hits. */
+  /** The width of a pillar's glow in metres: the width of what it hits. */
   readonly width: number;
+  /** How tall a pillar stands, in metres. */
+  readonly height: number;
   /**
-   * Ticks at 30 Hz the column stands alone before the lanes leave it, then the ticks a lane takes
-   * to reach its end at an even pace, and how long it all lasts. The front of a lane is where it
-   * hits, so a skill that hits as its lanes grow takes these from its own timing.
+   * Ticks at 30 Hz the pillars stand together at the start before they leave it, then the ticks
+   * a pillar takes to reach the end of its line at an even pace, and how long it all lasts. A
+   * pillar stands where it hits, so a skill that hits as its pillars move takes these from its own
+   * timing.
    */
   readonly holdTicks?: number;
   readonly extendTicks: number;
   readonly lifeTicks: number;
   readonly opacity: number;
-  /** A column of light from the sky onto the point the lanes leave from. */
-  readonly column?: {
-    readonly color: string;
-    readonly height: number;
-    readonly width: number;
-    readonly opacity: number;
-  };
-  /** Bolts that run down each lane and jump every few ticks. */
-  readonly bolts?: {
-    readonly color: string;
-    readonly everyTicks: number;
-    readonly kinks: number;
-    /** How far a kink strays to the side and up and down, in metres. */
-    readonly stray: number;
-    readonly height: number;
-    readonly width: number;
-    readonly opacity: number;
-  };
+  /** The electricity is redrawn every this many ticks. */
+  readonly flickerTicks: number;
+  /** How far the spine wanders from the middle, as a share of the pillar's half width. */
+  readonly jag: number;
+  /** Frayed strands beside the spine. */
+  readonly strands: number;
 }
 
 export interface CastAuraStyle {
@@ -810,8 +802,8 @@ export interface SkillFxProfile {
   readonly dashWake?: DashWakeStyle | false;
   /** Replaces the default burst on whoever this skill hits. `false` draws none. */
   readonly hitBurst?: HitBurstStyle | false;
-  /** Bands of light down the lines this skill strikes along. */
-  readonly lightLanes?: LightLaneStyle;
+  /** Upright pillars that move out from the caster along the lines it strikes. */
+  readonly pillarLanes?: PillarLaneStyle;
   /** What gathers on the caster while this skill winds up. */
   readonly gathering?: GatheringStyle;
   /** Ribbons that wind around the caster while this skill is cast. */

@@ -508,6 +508,33 @@ test('Jade releases five beams and a local burst from the ally carrying the orb'
   assert.equal(jade.rage, 0);
 });
 
+test('a Jade R pillar hits what it passes, not what steps onto its line behind it', () => {
+  const match = new RaidMatch(['jade', 'hammer', 'rend', 'bastion']);
+  const [jade, ally, behind, ahead] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { basic: 90, brake: 0.4, appliedBrake: 0.4 });
+  Object.assign(jade, { x: -3, z: -9 });
+  Object.assign(ally, { x: 0, z: 0 });
+  Object.assign(behind, { x: 9, z: 9 });
+  Object.assign(ahead, { x: -9, z: 9 });
+  assert.ok(match.cast(0, 0, 1));
+  jade.rage = 100;
+  assert.ok(match.cast(0, 3));
+  const [{ from, to }] = match.actions.at(-1).lines;
+  const length = Math.hypot(to.x - from.x, to.z - from.z);
+  const along = (share) => ({
+    x: from.x + ((to.x - from.x) * share) / 1,
+    z: from.z + ((to.z - from.z) * share) / 1,
+  });
+  const hp = [behind.hp, ahead.hp];
+  // Halfway out, one rival steps onto the line the pillar has passed and one waits further on.
+  for (let tick = 0; tick < 6 + 8; tick++) match.step();
+  Object.assign(behind, along(1.5 / length));
+  Object.assign(ahead, along(0.9));
+  for (let tick = 0; tick < 12; tick++) match.step();
+  assert.equal(behind.hp, hp[0]);
+  assert.ok(ahead.hp < hp[1]);
+});
+
 test('matched slots use rank-one timing, patched values and the actual borrowed kit', () => {
   for (const [hero, expected] of [
     ['hammer', [8, 16, 14]],

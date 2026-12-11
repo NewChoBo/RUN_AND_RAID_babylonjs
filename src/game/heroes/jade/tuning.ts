@@ -16,7 +16,7 @@ export const novaRadius = 0.6;
 export const ultimateReach = 8;
 // Chain Lightning moves on a beat: one hop now, then one every this many ticks at 30 Hz.
 export const chainHopTicks = 6;
-// Call Lightning: the column lands on the nova first, then the five beams grow out from it at an
-// even pace and hit where their front passes. Ticks at 30 Hz.
-export const ultimateColumnTicks = 6;
+// Call Lightning: five pillars stand together on the nova first, then part and move out at an
+// even pace, hitting what they pass. Ticks at 30 Hz.
+export const ultimateGatherTicks = 6;
 export const ultimateSpreadTicks = 15;

@@ -1057,72 +1057,94 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
   }
 });
 
-test('Jade R lights the five lanes it strikes along, as wide as they hit, with a column where they start', async () => {
-  const { sampleLightLanes } = await import('#presentation/combat/effects/light-lanes.ts');
+test('Jade R pillars stand together, then part and move out upright, as wide as they hit', async () => {
+  const { samplePillarLanes } = await import('#presentation/combat/effects/pillar-lanes.ts');
   const { jadeFx } = await import('#content/combat/hero-fx/jade.ts');
   const { ultimateReach } = await import('../../../src/game/heroes/jade/tuning.ts');
-  const style = jadeFx.skills.r.lightLanes;
-  // The column comes down alone, then the lanes grow at an even pace, stand, then fade.
-  const at = (age) => sampleLightLanes(style, 3, age, 5);
+  const style = jadeFx.skills.r.pillarLanes;
+  // They stand together, then move out at an even pace, stand at their ends, then fade.
+  const at = (age) => samplePillarLanes(style, 3, age, 5);
   const grown = style.holdTicks + style.extendTicks;
   assert.equal(at(style.holdTicks).reach, 0);
   assert.equal(at(style.holdTicks + style.extendTicks / 2).reach, 0.5);
   assert.equal(at(grown).reach, 1);
-  assert.equal(at(grown).band, style.opacity);
-  assert.ok(at(style.lifeTicks - 2).band < 0.3 * style.opacity);
-  assert.ok(at(0).column > at(10).column);
+  assert.equal(at(grown).core, 1);
+  assert.ok(at(style.lifeTicks - 2).halo < 0.3 * style.opacity);
   assert.equal(at(style.lifeTicks), undefined);
-  // A bolt runs as far as its lane has reached, kinked, and jumps on its own tick.
-  const bolts = at(grown).bolts;
-  assert.equal(bolts.length, 5);
-  for (const { points } of bolts) {
-    assert.equal(points.length, style.bolts.kinks + 2);
-    assert.deepEqual([points[0].along, points.at(-1).along], [0, 1]);
-    assert.ok(points.some(({ side }) => Math.abs(side) > 0.02));
-    assert.ok(points.every(({ side }) => Math.abs(side) <= style.width / 2));
+  // Each spine runs from the ground to the top, touches down in the middle and wanders inside
+  // the pillar; the strands fray beside it. The electricity is redrawn every few ticks.
+  const { pillars } = at(grown);
+  assert.equal(pillars.length, 5);
+  for (const { spine, strands } of pillars) {
+    assert.deepEqual([spine[0].up, spine.at(-1).up], [0, style.height]);
+    assert.equal(Math.hypot(spine[0].side, spine[0].forward), 0);
+    assert.ok(spine.some(({ side }) => Math.abs(side) > 0.02));
+    assert.ok(spine.every(({ side }) => Math.abs(side) <= style.width / 2));
+    assert.equal(strands.length, style.strands);
   }
-  const paths = (age) =>
-    sampleLightLanes(style, 3, age, 5).bolts.map(({ points }) => points[2].side);
-  const jumped = paths(grown + 1).filter((side, lane) => side !== paths(grown)[lane]).length;
-  assert.ok(jumped > 0 && jumped < 5);
+  const spines = (age) => at(age).pillars.map(({ spine }) => spine[4].side);
+  assert.deepEqual(spines(grown), spines(grown + 1 - (grown % style.flickerTicks)));
+  assert.notDeepEqual(spines(grown), spines(grown + style.flickerTicks));
 
   const match = new RaidMatch(['jade', 'hammer', 'longshot', 'flare']);
   for (let i = 0; i < 30; i++) match.step();
   const [jade] = match.combatants;
   jade.rage = 100;
   assert.ok(match.cast(0, 3));
-  for (let i = 0; i < style.holdTicks + style.extendTicks; i++) match.step();
   const cue = match.actions.find((action) => action.slot === 0 && action.skill === 3);
   assert.equal(cue.lines.length, 5);
-  const draws = combatAccentDraws({
-    view: match,
-    subtick: 0,
-    positions: match.combatants,
-    height: () => 0,
-    camera,
-    reducedMotion: false,
-    groundTick: match.tick,
-    groundPointAfter: raidEffectSpace.groundPointAfter,
-  });
-  // Five bands on the ground, each as wide as the lane hits and as long as it reaches.
-  const bands = draws.filter(({ kind, width }) => kind === 'polyline' && width === style.width);
-  assert.equal(bands.length, 5);
+  const origin = cue.lines[0].from;
+  const drawn = () =>
+    combatAccentDraws({
+      view: match,
+      subtick: 0,
+      positions: match.combatants,
+      height: () => 0,
+      camera,
+      reducedMotion: false,
+      groundTick: match.tick,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    });
+  // The widest layer of each pillar's glow, from the ground.
+  const pillarsNow = () =>
+    drawn().filter(
+      ({ kind, width, from }) => kind === 'beam' && width === style.width && from.y < 0.1,
+    );
+  // Together on the start, they are one pillar: nothing else stands there.
+  match.step();
+  const together = pillarsNow();
+  assert.equal(together.length, 1);
+  assert.deepEqual([together[0].from.x, together[0].from.z], [origin.x, origin.z]);
+  // Halfway out, each stands upright halfway along its line.
+  for (let i = 1; i < style.holdTicks + style.extendTicks / 2; i++) match.step();
+  const halfway = pillarsNow();
+  assert.equal(halfway.length, 5);
+  for (const { from, to } of halfway) {
+    assert.deepEqual([from.x, from.z], [to.x, to.z]);
+    assert.ok(to.y - from.y > 0.8 * style.height);
+    const out = Math.hypot(from.x - origin.x, from.z - origin.z);
+    assert.ok(Math.abs(out - ultimateReach / 2) < 0.05 * ultimateReach, `${out}`);
+  }
+  // At the end they stand at the ends of the lines, evenly around the start.
+  for (let i = 0; i < style.extendTicks / 2; i++) match.step();
   const headings = [];
-  for (const { points } of bands) {
-    const [from, to] = points;
-    assert.deepEqual([from.x, from.z], [cue.lines[0].from.x, cue.lines[0].from.z]);
-    assert.ok(Math.abs(Math.hypot(to.x - from.x, to.z - from.z) - ultimateReach) < 1e-6);
-    headings.push(Math.atan2(to.x - from.x, to.z - from.z));
+  for (const { from } of pillarsNow()) {
+    assert.ok(Math.abs(Math.hypot(from.x - origin.x, from.z - origin.z) - ultimateReach) < 1e-6);
+    headings.push(Math.atan2(from.x - origin.x, from.z - origin.z));
   }
   headings.sort((a, b) => a - b);
   for (let i = 1; i < 5; i++)
     assert.ok(Math.abs(headings[i] - headings[i - 1] - (2 * Math.PI) / 5) < 1e-6);
-  // A column of light stands where they start, and nothing circles Jade.
-  const columns = draws.filter(
-    ({ kind, from, to }) => kind === 'beam' && to.y - from.y === style.column.height,
+  // No column stays behind at the start, nothing circles Jade, nothing lies on the ground.
+  const draws = drawn();
+  const upright = draws.filter(({ kind, from, to }) => kind === 'beam' && to.y - from.y > 2);
+  assert.ok(
+    upright.every(
+      ({ from }) => Math.hypot(from.x - origin.x, from.z - origin.z) > 0.9 * ultimateReach,
+    ),
   );
-  assert.equal(columns.length, 2);
   assert.equal(draws.filter(({ kind }) => kind === 'ring').length, 0);
+  assert.equal(draws.filter(({ kind }) => kind === 'polyline').length, 0);
 });
 
 test('a guard held with a blade is strokes in front of the body, never a shell around it', async () => {
