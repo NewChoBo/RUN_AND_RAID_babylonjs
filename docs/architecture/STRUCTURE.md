@@ -70,7 +70,7 @@ src/
       audio/            효과음 재생기.        audio/<모드>/      모드별 음악과 연결
       storage/                                storage/<모드>/    모드별 저장 기록
       babylon/          actors/ effects/ customs/ 공용.  babylon/<모드>/  모드 전용 표현
-      three/  unity/
+      babylon-lite/  unity/
       device/  assets/  navigation/  performance/
     photon/                                   photon/<모드>/     모드별 방
     server/                                   server/<모드>/
