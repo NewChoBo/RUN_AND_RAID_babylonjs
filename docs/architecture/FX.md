@@ -81,7 +81,7 @@
 | 줄기, 흩날리는 획, 불티 | 0.5~0.9       |                                                      |
 | 안개                    | 0.5 이하      | 주자를 덮지 않는다                                   |
 
-보호막 재질은 `crackle`(전기), `facets`(단단한 것), `ripple`(물과 빛)이고 모양은 `sphere`(기본, 원작 보호막이 구였다)와 `egg`다. 모양은 영웅 FX 설정에서만 정한다. 빛 무늬와 붓결은 흑백 마스크([`light-mask.ts`](../../packages/engine-core/src/runtime/light-mask.ts), [`brush-mask.ts`](../../packages/engine-core/src/runtime/brush-mask.ts))로 굽고 재질에서 색을 입힌다.
+보호막 재질은 `crackle`(전기), `facets`(단단한 것), `ripple`(물과 빛)이고 모양은 `sphere`(기본, 원작 보호막이 구였다)와 `egg`다. 모양은 영웅 FX 설정에서만 정한다. 껍질·반짝임·표면은 [`barrier-shell-draws.ts`](../../src/presentation/combat/effects/status/barrier-shell-draws.ts)가 공용 드로로 그리고, 표면 무늬는 `shape` 드로의 `surface`로 넘겨 모양을 `yaw`로 돌려 흐르게 한다. 빛 무늬와 붓결은 흑백 마스크([`light-mask.ts`](../../packages/engine-core/src/runtime/light-mask.ts), [`brush-mask.ts`](../../packages/engine-core/src/runtime/brush-mask.ts))로 굽고 재질에서 색을 입힌다.
 
 ## 코드에서의 자리
 
@@ -111,6 +111,5 @@
 ## 남은 일
 
 - 스타일 타입이 스킬별로 묶여 있고 요소별로 나뉘어 있지 않다.
-- 보호막 표면 무늬와 붓결 무늬는 Babylon에만 있다.
 - 장판의 기본 바닥광(0.18~0.36)이 본체 기준에 못 미친다.
 - 질주 자취에 몸의 잔상이 없고, 무기 궤적에 흩날리는 획이 없다.

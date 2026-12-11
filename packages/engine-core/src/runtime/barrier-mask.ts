@@ -3,7 +3,8 @@
  * something hard. `ripple` is soft bands that drift, for water or light. `crackle` is thin
  * branching veins, for something charged. A shell with no surface is clear glass.
  */
-export type BarrierSurface = 'facets' | 'ripple' | 'crackle';
+export const barrierSurfaces = ['facets', 'ripple', 'crackle'] as const;
+export type BarrierSurface = (typeof barrierSurfaces)[number];
 
 function grain(a: number, b: number) {
   const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;

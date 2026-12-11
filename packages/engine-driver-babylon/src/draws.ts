@@ -32,6 +32,10 @@ import type {
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
+import {
+  createBarrierMaskPixels,
+  type BarrierSurface,
+} from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
 import { createBrushMaskPixels } from '@run-and-raid/engine-core/runtime/brush-mask.ts';
 import {
   createLightMaskPixels,
@@ -255,6 +259,28 @@ export function createDrawPools(
     }
     return made;
   }
+  const skinMasks = new Map<BarrierSurface, RawTexture>();
+  /** The pattern of a shell's skin, repeating around U and clamped from its foot to its crown. */
+  function skinMask(surface: BarrierSurface) {
+    let made = skinMasks.get(surface);
+    if (!made) {
+      const { width, height, pixels } = createBarrierMaskPixels(surface);
+      made = RawTexture.CreateRGBATexture(
+        pixels,
+        width,
+        height,
+        scene,
+        true,
+        false,
+        Texture.TRILINEAR_SAMPLINGMODE,
+      );
+      made.hasAlpha = true;
+      made.wrapU = Texture.WRAP_ADDRESSMODE;
+      made.wrapV = Texture.CLAMP_ADDRESSMODE;
+      skinMasks.set(surface, made);
+    }
+    return made;
+  }
   /** Light the shape of a mask: the ink's colour where the mask is opaque. */
   function shine(material: StandardMaterial, ink: Ink) {
     paint(material, ink);
@@ -372,14 +398,25 @@ export function createDrawPools(
       mesh.material = material;
       return { mesh, material, fresnel };
     });
+  /** A skin of patterned light, seen from inside and out. */
+  const skinPool = (shape: Shape) =>
+    pooled((index) => {
+      const mesh = hidden(shapeSources[shape].clone(`${shape} skin ${index}`));
+      const material = glow(`${shape} skin ink ${index}`);
+      material.disableDepthWrite = true;
+      mesh.material = material;
+      return { mesh, material };
+    });
   const shapes = {} as Record<Shape, ReturnType<typeof shapePool>>;
   const flatShapes = {} as Record<Shape, ReturnType<typeof flatPool>>;
   const shells = {} as Record<Shape, ReturnType<typeof shellPool>>;
+  const skins = {} as Record<Shape, ReturnType<typeof skinPool>>;
   for (const shape of Object.keys(shapeSources) as Shape[]) {
     hidden(shapeSources[shape]);
     shapes[shape] = shapePool(shape);
     flatShapes[shape] = flatPool(shape);
     shells[shape] = shellPool(shape);
+    skins[shape] = skinPool(shape);
   }
   const bars = pooled((index) => {
     const quad = createBarQuad(scene, 'bar ' + index, { width: 1, height: 1 });
@@ -547,6 +584,12 @@ export function createDrawPools(
       place(mesh);
       paint(material, ink);
       material.disableDepthWrite = true;
+    } else if (surface && surface !== 'lit') {
+      const { mesh, material } = skins[kind].take();
+      place(mesh);
+      paint(material, ink);
+      material.disableDepthWrite = true;
+      material.opacityTexture = skinMask(surface);
     } else {
       const { mesh, material } = shapes[kind].take();
       place(mesh);
@@ -628,7 +671,7 @@ export function createDrawPools(
         polyline({ kind: 'polyline', points, closed: false, width: 0.2, ink });
         polyline({ kind: 'polyline', points, offsets: across, closed: false, width: 0, ink });
         for (const kind of Object.keys(shapeSources) as Shape[])
-          for (const surface of ['lit', 'flat', 'shell'] as const)
+          for (const surface of ['lit', 'flat', 'shell', 'ripple'] as const)
             shape({ kind: 'shape', shape: kind, center: at, size, yaw: 0, surface, ink });
       }
       bar({

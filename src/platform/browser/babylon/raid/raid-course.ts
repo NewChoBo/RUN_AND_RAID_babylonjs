@@ -17,8 +17,6 @@ import {
   type RaidSceneLocal,
 } from '#presentation/raid/raid-scene.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
-import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
-import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 import { setRaidSurfaceMetals } from './arena/raid-surface-light.ts';
@@ -66,12 +64,9 @@ function createHeroWear(scene: Scene, hero: HeroId) {
   // Attachments follow the runner without turning with it.
   const anchor = new TransformNode(hero + ' runner', scene);
   const attachments = createHeroAttachments(scene, hero, anchor);
-  const protection = createCombatProtection(scene, hero);
-  const ward = protection.mesh;
   let model: LoadedBabylonModel | undefined;
   let trail: ReturnType<typeof createSwordAfterimage>;
   let shoulders: { left: TransformNode; right: TransformNode } | undefined;
-  /** The ward wraps the model that carries its own size, or the stand-in body. */
   function wear(next: LoadedBabylonModel | undefined, animated: boolean) {
     if (model === next) return;
     model = next;
@@ -83,15 +78,12 @@ function createHeroWear(scene: Scene, hero: HeroId) {
     const left = next?.container.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
     const right = next?.container.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
     shoulders = left && right ? { left, right } : undefined;
-    const { authored, outfit } = (next?.spec.finish?.params ?? {}) as Partial<HeroModelFinish>;
+    const { outfit } = (next?.spec.finish?.params ?? {}) as Partial<HeroModelFinish>;
     attachments?.wear?.(next?.container.transformNodes, outfit ?? null);
-    if (next && authored) protection.wear(next.parent, next.report.box);
-    else protection.wear(anchor, undefined, HERO_BODY_SCALE);
   }
   wear(undefined, false);
   function hide() {
     anchor.setEnabled(false);
-    ward.setEnabled(false);
     attachments?.hide();
     trail?.hide();
   }
@@ -115,7 +107,6 @@ function createHeroWear(scene: Scene, hero: HeroId) {
       anchor.setEnabled(true);
       anchor.position.set(x, y, z);
       const now = view.tick + subtick;
-      protection.draw(mark.vitals, mark.corpseSeconds === undefined, now / runner.tickRate);
       attachments?.draw(runner, now, { x, z }, mark.ringed);
       if (mark.motion)
         trail?.draw(
@@ -135,7 +126,7 @@ type CombatWarm = Parameters<ReturnType<typeof createCombatEffects>['warm']>[0] 
 };
 
 /**
- * Every combat effect, and what a hero wears in a fight: attachments, ward and blade trail.
+ * Every combat effect, and what a hero wears in a fight: attachments and blade trail.
  * It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE.md#검증).
  */

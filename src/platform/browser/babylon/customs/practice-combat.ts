@@ -15,13 +15,12 @@ import type {
   BabylonCustomEntry,
 } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
-import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 
 /**
- * What Babylon still draws from the match itself: the hero's attachments, ward, decoy and blade
- * trail, and every combat effect. The models are posed by the frame's nodes before this runs.
+ * What Babylon still draws from the match itself: the hero's attachments, decoy and blade trail,
+ * and every combat effect. The models are posed by the frame's nodes before this runs.
  * It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE.md#검증).
  */
@@ -35,10 +34,6 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const bladeTrail = createSwordAfterimage(hero, container.meshes, playTrailLook);
   const attachments = createHeroAttachments(scene, hero, anchor);
   attachments?.wear?.(container.transformNodes, outfit);
-  const protection = createCombatProtection(scene, hero);
-  // The ward wraps the model, which carries its own size.
-  protection.wear(rig, heroModel.report.box);
-  protection.mesh.setEnabled(false);
   const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero, watchLook);
   const setBodyOpacity = decoy && bodyOpacity(container.meshes);
   await decoy?.prepare(undefined, () => !scene.isDisposed);
@@ -60,7 +55,6 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     if (!local) {
       // A frame without the draw shows none of this. Effects already playing are not cleared.
       anchor.setEnabled(false);
-      protection.mesh.setEnabled(false);
       decoy?.draw(undefined, 0);
       return;
     }
@@ -80,7 +74,6 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     }
     anchor.setEnabled(player.visible);
     attachments?.draw(combatant, now, position, player.visible);
-    protection.draw(player.vitals, true, now / combatant.tickRate);
     bladeTrail?.draw(
       state.swing,
       now,

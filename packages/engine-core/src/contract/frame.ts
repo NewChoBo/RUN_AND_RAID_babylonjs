@@ -1,5 +1,6 @@
 import type { CameraPose } from '../camera.ts';
 import type { LightPattern } from '../fx.ts';
+import type { BarrierSurface } from '../runtime/barrier-mask.ts';
 import type { Vec3 } from '../vec3.ts';
 import type { JsonValue } from './json.ts';
 
@@ -64,9 +65,11 @@ export type Shape = 'box' | 'sphere' | 'cylinder' | 'cone' | 'dome' | 'octahedro
 /**
  * How a shape takes light. `lit` is shaded by the stage lights. `flat` shows its ink as it is and
  * never hides what is behind it. `shell` is a flat surface that is brightest at its outline and
- * nearly clear where it faces the viewer.
+ * nearly clear where it faces the viewer. A `BarrierSurface` (`facets`, `ripple`, `crackle`) is a
+ * skin of light patterned by `runtime/barrier-mask.ts`: its U runs once around the shape's upright
+ * axis, so turning the shape by `yaw` drifts the pattern around it.
  */
-export type ShapeSurface = 'lit' | 'flat' | 'shell';
+export type ShapeSurface = 'lit' | 'flat' | 'shell' | BarrierSurface;
 
 /** Coloured edges of a bar, such as a protection or a damage reduction. sRGB hex. */
 export interface BarAccents {

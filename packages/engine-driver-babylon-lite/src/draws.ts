@@ -31,6 +31,11 @@ import type {
 } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import {
+  barrierSurfaces,
+  createBarrierMaskPixels,
+  type BarrierSurface,
+} from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
 import { createBrushMaskPixels } from '@run-and-raid/engine-core/runtime/brush-mask.ts';
 import {
   createLightMaskPixels,
@@ -43,6 +48,7 @@ import {
   groundTriangles,
   screenSquare,
   shapeArrays,
+  uvSphereArrays,
   type MeshArrays,
 } from './geometry.ts';
 import { setUpTo, setYawPitchRoll } from './rotation.ts';
@@ -216,6 +222,14 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     ) as Record<Shape, Pool>;
   const shapes = perShape(true);
   const flatShapes = perShape(false);
+  // A patterned skin wraps a sphere whose U runs around it; every shape wears it as one.
+  const skins = Object.fromEntries(
+    barrierSurfaces.map((surface) => {
+      const { width, height, pixels } = createBarrierMaskPixels(surface);
+      const texture = createTexture2DFromPixels(engine, pixels, width, height);
+      return [surface, pool(() => uvSphereArrays(), false, texture)];
+    }),
+  ) as Record<BarrierSurface, Pool>;
 
   // Light masks shape a disc or a sprite through the opacity of their own pool.
   const masked = new Map<string, { ground: Pool; screen: Pool }>();
@@ -396,7 +410,12 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
   }
 
   function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink }: ShapeDraw) {
-    const item = (surface === 'flat' || surface === 'shell' ? flatShapes : shapes)[kind].take();
+    const item =
+      surface === 'flat' || surface === 'shell'
+        ? flatShapes[kind].take()
+        : surface && surface !== 'lit'
+          ? skins[surface].take()
+          : shapes[kind].take();
     item.mesh.position.set(center.x, center.y, center.z);
     setYawPitchRoll(item.mesh.rotationQuaternion, yaw, pitch, roll);
     item.mesh.scaling.set(size.x, size.y, size.z);

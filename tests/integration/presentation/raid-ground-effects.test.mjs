@@ -13,7 +13,6 @@ import {
   NullEngine,
   Scene,
   StandardMaterial,
-  TransformNode,
   Vector3,
 } from '@babylonjs/core';
 import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
@@ -32,7 +31,8 @@ import { activeSlow } from '#game/combat/crowd-control.ts';
 import { statEffectTotals } from '#game/combat/stat-effects.ts';
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import { healthMeter } from '#presentation/combat/hud/health-display.ts';
-import { createCombatProtection } from '../../../src/platform/browser/babylon/effects/barrier.ts';
+import { barrierShellDraws } from '../../../src/presentation/combat/effects/status/barrier-shell-draws.ts';
+import { fitBarrierShell } from '../../../src/presentation/combat/effects/status/barrier-shell.ts';
 import { sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
@@ -643,79 +643,65 @@ test('Jade basic uses pale blue flight on the existing basic shot timetable', (t
   assert.ok(practice.damage > 0);
 });
 
-test('Alice E gold ward follows the active barrier on herself or an ally', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
+/** The draws of a protection around one body standing at the origin, facing ahead. */
+const wardAround = (vitals, wearer = {}) =>
+  barrierShellDraws([{ at: { x: 0, y: 0, z: 0 }, facing: 0, vitals, ...wearer }], 0);
+const glassOf = (draws) =>
+  draws.find((draw) => draw.kind === 'shape' && ['shell', 'flat'].includes(draw.surface));
+const skinOf = (draws) =>
+  draws.find((draw) => draw.kind === 'shape' && !['shell', 'flat'].includes(draw.surface));
+const glintsOf = (draws) => draws.filter((draw) => draw.kind === 'sprite');
+
+test('Alice E gold ward follows the active barrier on herself or an ally', () => {
   const match = new RaidMatch(['alice', 'jade', 'flare', 'swift']);
   const [alice, ally, enemy] = match.combatants;
   Object.assign(alice, { x: 0, z: -8 });
   Object.assign(ally, { x: 2, z: -7 });
   Object.assign(enemy, { x: 0, z: -4 });
-  const protection = createCombatProtection(scene, 'recipient');
-  const draw = (recipient, tick = match.tick) => protection.draw(healthMeter(recipient, tick));
+  const draw = (recipient, tick = match.tick) => wardAround(healthMeter(recipient, tick));
   assert.ok(match.cast(0, 2, 0));
-  draw(alice);
-  assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#FFF1CB');
-  assert.ok(scene.getMeshByName('recipient ward glint').isEnabled());
+  assert.equal(glassOf(draw(alice)).ink.color, '#fff1cb');
+  assert.ok(glintsOf(draw(alice)).length > 0);
 
   alice.cooldowns[2] = 0;
   assert.ok(match.cast(0, 2, 1));
-  draw(ally);
   assert.equal(ally.barrier.source, 'alice:e');
-  assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#FFF1CB');
-  const until = ally.barrier.until;
-  draw(ally, until);
-  assert.ok(!protection.mesh.isEnabled());
-  assert.ok(!scene.getMeshByName('recipient ward glint').isEnabled());
+  assert.equal(glassOf(draw(ally)).ink.color, '#fff1cb');
+  assert.deepEqual(draw(ally, ally.barrier.until), []);
 
   assert.ok(match.cast(1, 0, 1));
-  draw(ally);
   assert.equal(ally.barrier.source, 'jade:q');
   // Jade's ward is its own shell: lightning blue, with a veined skin over the glass.
-  assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#9FD4FF');
-  assert.ok(scene.getMeshByName('recipient ward surface').isEnabled());
-  assert.ok(!scene.getMeshByName('recipient ward glint').isEnabled());
+  const jade = draw(ally);
+  assert.equal(glassOf(jade).ink.color, '#9fd4ff');
+  assert.equal(skinOf(jade).surface, 'crackle');
+  assert.equal(glintsOf(jade).length, 0);
 
   alice.cooldowns[2] = 0;
   assert.ok(match.cast(0, 2, 2));
-  draw(enemy);
-  assert.ok(!protection.mesh.isEnabled());
+  assert.deepEqual(draw(enemy), []);
 
   // A guard held by the body and a damage ward are not energy: no shell stands around them.
   const bare = { hp: 100, barrier: 0, invulnerable: false };
-  protection.draw({ ...bare, guarding: true, reducedDamage: true });
-  assert.ok(!protection.mesh.isEnabled());
-  protection.draw({ ...bare, invulnerable: true });
-  assert.ok(protection.mesh.isEnabled());
+  assert.deepEqual(wardAround({ ...bare, guarding: true, reducedDamage: true }), []);
+  assert.ok(glassOf(wardAround({ ...bare, invulnerable: true })));
 });
 
-test("the ward is fitted to the body it wraps: Magnus's and a respawn's are spheres", async (t) => {
-  const { fitBarrierShell } = await import('#presentation/combat/effects/status/barrier-shell.ts');
+test("the ward is fitted to the body it wraps: Magnus's and a respawn's are spheres", async () => {
   const { magneticBarrier } = await import('#content/combat/barrier-styles.ts');
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
   const match = new RaidMatch(['magnus', 'jade', 'flare', 'swift']);
   const [magnus] = match.combatants;
-  // A rig that carries a scale of its own, as a model's does.
-  const rig = new TransformNode('rig', scene);
-  rig.scaling.set(0.5, 0.4, 0.25);
-  rig.position.set(3, 1, -2);
+  const at = { x: 3, y: 1, z: -2 };
   const body = { foot: 0, head: 2.6, halfWidth: 1.5, halfDepth: 0.7 };
-  const protection = createCombatProtection(scene, 'recipient');
-  protection.wear(rig, body);
-  const shown = () => {
-    rig.computeWorldMatrix(true);
-    protection.mesh.computeWorldMatrix(true);
-    const { x, y, z } = protection.mesh.absoluteScaling;
-    const at = protection.mesh.getAbsolutePosition();
-    // The mesh is a ball of this radius before it is fitted.
+  const shown = (vitals, wearer = { body }) => {
+    const { center, size } = glassOf(
+      barrierShellDraws([{ at, facing: 0.4, vitals, ...wearer }], 0),
+    );
     return {
-      centre: at.y - rig.position.y,
-      halfWidth: 0.75 * x,
-      halfHeight: 0.75 * y,
-      halfDepth: 0.75 * z,
+      centre: center.y - at.y,
+      halfWidth: size.x / 2,
+      halfHeight: size.y / 2,
+      halfDepth: size.z / 2,
     };
   };
   const same = (actual, expected) => {
@@ -725,47 +711,37 @@ test("the ward is fitted to the body it wraps: Magnus's and a respawn's are sphe
   for (const skill of [1, 3]) {
     magnus.cooldowns[skill] = 0;
     assert.ok(match.cast(0, skill));
-    protection.draw(healthMeter(magnus, match.tick));
-    assert.ok(protection.mesh.isEnabled());
-    const sphere = shown();
+    const sphere = shown(healthMeter(magnus, match.tick));
     same(sphere, fitBarrierShell(body, magneticBarrier));
     assert.ok(Math.abs(sphere.halfWidth - sphere.halfHeight) < 1e-5);
     // The whole box is inside, whichever way the body turns.
     assert.ok(sphere.halfHeight > Math.hypot(body.head / 2, body.halfWidth, body.halfDepth));
   }
   // The protection after a respawn has no style: it is the default ball around the same body.
-  protection.draw({ hp: 100, barrier: 0, invulnerable: true });
-  const respawn = shown();
+  const respawn = shown({ hp: 100, barrier: 0, invulnerable: true });
   same(respawn, fitBarrierShell(body));
   assert.ok(Math.abs(respawn.halfWidth - respawn.halfHeight) < 1e-5);
   // A body no model has measured gets a ball around the stand-in body, at the size asked.
-  const anchor = new TransformNode('anchor', scene);
-  protection.wear(anchor, undefined, 0.75);
-  protection.draw({ hp: 100, barrier: 0, invulnerable: true });
-  rig.position.setAll(0);
-  same(shown(), fitBarrierShell(undefined, undefined, 0.75));
+  same(
+    shown({ hp: 100, barrier: 0, invulnerable: true }, { scale: 0.75 }),
+    fitBarrierShell(undefined, undefined, 0.75),
+  );
 });
 
-test('Freesia W uses the cyan ward for both receivers and removes it at expiry', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
+test('Freesia W uses the cyan ward for both receivers and removes it at expiry', () => {
   const match = new RaidMatch(['freesia', 'jade', 'flare', 'swift']);
   const [caster, ally] = match.combatants;
   Object.assign(caster, { x: 0, z: -8 });
   Object.assign(ally, { x: 2, z: -7 });
-  const protection = createCombatProtection(scene, 'recipient');
   for (const recipient of [caster, ally]) {
     caster.cooldowns[1] = 0;
     assert.ok(match.cast(0, 1, recipient.slot));
     assert.equal(recipient.barrier.source, 'freesia:w');
     assert.equal(recipient.barrier.until - match.tick, 75);
     assert.equal(recipient.controlGuardUntil, recipient.barrier.until);
-    protection.draw(healthMeter(recipient, recipient.barrier.until - 1));
-    assert.ok(protection.mesh.isEnabled());
-    assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#A6E9FF');
-    protection.draw(healthMeter(recipient, recipient.barrier.until));
-    assert.ok(!protection.mesh.isEnabled());
+    const ward = wardAround(healthMeter(recipient, recipient.barrier.until - 1));
+    assert.equal(glassOf(ward).ink.color, '#a6e9ff');
+    assert.deepEqual(wardAround(healthMeter(recipient, recipient.barrier.until)), []);
   }
 });
 

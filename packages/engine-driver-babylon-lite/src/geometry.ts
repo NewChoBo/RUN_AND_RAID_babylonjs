@@ -166,6 +166,47 @@ export function shapeArrays(shape: Shape): MeshArrays {
   }
 }
 
+/**
+ * A smooth sphere of diameter 1 whose U runs once around its upright axis, from +Z towards +X,
+ * and whose V runs from its foot to its crown, for a skin patterned around a shell.
+ */
+export function uvSphereArrays(rings = 16, sides = 32): MeshArrays {
+  const count = (rings + 1) * (sides + 1);
+  const positions = new Float32Array(3 * count);
+  const normals = new Float32Array(3 * count);
+  const uvs = new Float32Array(2 * count);
+  for (let ring = 0; ring <= rings; ring++) {
+    const v = ring / rings;
+    const polar = Math.PI * (1 - v);
+    for (let side = 0; side <= sides; side++) {
+      const u = side / sides;
+      const angle = 2 * Math.PI * u;
+      const at = ring * (sides + 1) + side;
+      const normal = [
+        Math.sin(polar) * Math.sin(angle),
+        Math.cos(polar),
+        Math.sin(polar) * Math.cos(angle),
+      ];
+      normals.set(normal, 3 * at);
+      positions.set(
+        normal.map((value) => value / 2),
+        3 * at,
+      );
+      uvs.set([u, v], 2 * at);
+    }
+  }
+  const indices: number[] = [];
+  for (let ring = 0; ring < rings; ring++)
+    for (let side = 0; side < sides; side++) {
+      const a = ring * (sides + 1) + side;
+      const b = a + 1;
+      const c = a + sides + 1;
+      const d = c + 1;
+      indices.push(a, b, c, b, d, c);
+    }
+  return { positions, normals, indices: Uint32Array.from(indices), uvs };
+}
+
 /** A faceted rock: an icosahedron of radius 0.5 with one normal per face. */
 export function rockArrays(): MeshArrays {
   const t = (1 + Math.sqrt(5)) / 2;

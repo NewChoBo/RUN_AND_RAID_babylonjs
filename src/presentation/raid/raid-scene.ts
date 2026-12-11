@@ -27,6 +27,7 @@ import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
+import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
 import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/hud/fuel-gauge.ts';
 import {
   damageTrail,
@@ -527,6 +528,26 @@ export function createRaidScene(host: RaidSceneHost) {
           motion,
         };
       }
+
+      // Protections stand around the runners that are shown. A corpse has none.
+      draws.push(
+        ...barrierShellDraws(
+          marks.flatMap((mark) => {
+            if (!mark || mark.slot === dummySlot || mark.corpseSeconds !== undefined) return [];
+            const model = models.get(mark.hero);
+            return [
+              {
+                at: mark.position,
+                facing: mark.yaw,
+                vitals: mark.vitals,
+                body: model?.authored ? model.loaded?.box : undefined,
+                scale: heroBodyScale,
+              },
+            ];
+          }),
+          (view.tick + subtick) / player.tickRate,
+        ),
+      );
 
       if (!aim && !player.respawn && !match.result) {
         const reach = heroBasicReach(player, view.tick);

@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T17:00+09:00',
+    tag: 'arena',
+    title: 'Babylon Lite도 보호막을 그립니다',
+    body: '앨리스·프리지아·제이드·매그너스의 보호막과 부활 직후 무적의 빛이 Babylon Lite에서도 보입니다. 껍질, 반짝임, 표면 무늬가 Babylon과 같은 모양과 크기로 몸을 감쌉니다.',
+  },
+  {
     updatedAt: '2026-12-12T16:30+09:00',
     tag: 'arena',
     title: 'Babylon Lite도 땅에 깔리는 안개를 그립니다',

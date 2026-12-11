@@ -37,6 +37,7 @@ import { fuelGaugeDraws } from '../combat/hud/fuel-gauge.ts';
 import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
 import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
 import { createVeil, type SightGrid } from '../vision/veil.ts';
+import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import { practiceCameraLens } from './practice-camera.ts';
 import {
@@ -664,6 +665,22 @@ export function createPracticeScene(
           draws.push(...fuelGaugeDraws(anchor, width, thickness, actor.fuel, state.camera));
       }
     }
+    // Protections stand around the bodies that are shown, turned as they face.
+    const { combatView } = source;
+    draws.push(
+      ...barrierShellDraws(
+        state.actors
+          .filter(({ kind, visible }) => kind !== 'target' && visible)
+          .map((actor) => ({
+            at: actor.position,
+            facing: yaws[actor.slot] ?? 0,
+            vitals: actor.vitals,
+            body: actor.slot === source.playerSlot ? models.boxes.hero : undefined,
+          })),
+        (combatView.tick + state.subtick) /
+          (combatView.combatants[source.playerSlot]?.tickRate ?? 30),
+      ),
+    );
     for (const tell of [...(state.tell ? [state.tell] : []), ...(state.tells ?? [])])
       draws.push({
         kind: 'ring',
