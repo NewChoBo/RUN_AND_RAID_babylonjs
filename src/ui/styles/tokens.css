@@ -1,3 +1,8 @@
+/*
+ * Design tokens. The root holds the classic theme, the original game's lobby of parchment tiles and
+ * bevelled buttons. `data-ui-theme='modern'` swaps in the flat, translucent theme
+ * (platform/browser/device/ui-theme.ts). Screens read these tokens instead of their own colours.
+ */
 :root {
   --font-ui: 'Malgun Gothic', system-ui, sans-serif;
   --font-display: Georgia, var(--font-ui);
@@ -7,6 +12,15 @@
   --ui-dialog-radius: 6px;
   --ui-action-gap: 0.35em;
   --ui-focus-ring: #ffe4a3;
+  --ui-link: #f3d292;
+
+  /* The page behind every screen, and the frame and shadow of a dialog. */
+  --ui-page: #221f1b;
+  --ui-backdrop: #100e0bb8;
+  --ui-backdrop-blur: none;
+  --ui-dialog-border: 2px ridge #b6a589;
+  --ui-dialog-shadow: 0 12px 40px #0008;
+
   --ui-panel: #302c29;
   --ui-panel-recessed: #28241e;
   --ui-panel-line: #817057;
@@ -14,15 +28,192 @@
   --ui-panel-muted: #ded5c1;
   --ui-panel-accent: #e5c581;
   --ui-panel-selected: #4d4231;
+  /* A frame around a large panel and a translucent one's blur. */
+  --ui-frame: clamp(2px, 0.45cqw, 4px) solid #8e8067;
+  --ui-panel-blur: none;
+
   --ui-control: #39332b;
   --ui-control-raised: linear-gradient(#e8ddc6, #c2b296);
   --ui-control-raised-text: #332919;
   --ui-control-primary: linear-gradient(#ec482b, #a52011);
   --ui-control-primary-border: #bb5943;
+  --ui-control-primary-text: #fff;
   --ui-control-go: linear-gradient(#89a607, #496700);
   --ui-control-go-border: #94ad3a;
+  --ui-control-go-text: #fff;
+  --ui-control-emboss: 0 1px 1px #0006;
   --ui-heading-raised: linear-gradient(#fff5df, #c7b99e);
   --ui-heading-raised-text: #352d23;
   --ui-scrollbar-thumb: #9b886d;
   --ui-scrollbar-track: transparent;
+
+  /* The lobby's top bar: its tiles, the current one, and the play button. */
+  --ui-bar: linear-gradient(#100f11, #292827);
+  --ui-bar-line: transparent;
+  --ui-tile: linear-gradient(125deg, #fff9e9, #d9cdb5 64%, #b2a58d);
+  --ui-tile-border: #504638;
+  --ui-tile-text: #292620;
+  --ui-tile-radius: 0.7cqw;
+  --ui-tile-hover: var(--ui-tile);
+  --ui-tile-hover-text: var(--ui-tile-text);
+  --ui-tile-current: linear-gradient(140deg, #1bd700, #128a00);
+  --ui-tile-current-text: #064600;
+  --ui-tile-current-mark: none;
+  --ui-tile-dim: linear-gradient(#71654c, #56472c);
+  --ui-tile-dim-text: #fff4dc;
+  --ui-tile-disabled: #c4b9a3;
+  --ui-tile-disabled-text: #625d52;
+  /* A tile standing alone on a panel, which keeps its fill when the bar's tiles drop theirs. */
+  --ui-tile-solid: var(--ui-tile);
+  --ui-tile-solid-border: var(--ui-tile-border);
+  --ui-tile-solid-text: var(--ui-tile-text);
+  --ui-cta: linear-gradient(#ff3300, #c51b00 56%, #9d1600);
+  --ui-cta-border: #7c260b;
+  --ui-cta-text: #fff;
+  --ui-cta-emboss: 0 2px 2px #681900;
+  --ui-cta-radius: 0.4cqw;
+  --ui-cta-glow: none;
+  --ui-wallet: #d3c5a5;
+  --ui-wallet-row: linear-gradient(#544c3d, #302a22);
+  --ui-wallet-add: #e7d8bd;
+  --ui-wallet-add-text: #392e21;
+  --ui-queue: linear-gradient(#6d4a26, #432e1b);
+  --ui-queue-line: #a67b42;
+
+  /* A list of entries beside an article, as the lobby's development log. */
+  --ui-board: linear-gradient(110deg, #302f2c, #24211f);
+  --ui-board-radius: clamp(5px, 1cqw, 12px);
+  --ui-board-rule: #6f6758;
+  --ui-entry-selected: #49443c;
+  --ui-entry-selected-line: #af9f87;
+
+  /* The title strip across the top of a screen or a detail pane. */
+  --ui-header: linear-gradient(#49423a, #342f2a);
+  --ui-header-line: #796b57;
+  --ui-header-muted: #d6cbb5;
+  /* A table of records: its sticky head, striped rows and a portrait frame. */
+  --ui-table-head: #292520;
+  --ui-table-head-line: #655b4e;
+  --ui-table-head-text: #d8c8ac;
+  --ui-table-row: #34302b;
+  --ui-table-row-alt: #2e2b27;
+  --ui-table-line: #534a3c;
+  --ui-table-icon: #bcaa89;
+  --ui-portrait-frame: #8f806b;
+  --ui-portrait-back: #201e1a;
+  --ui-win-text: #b9e99f;
+  --ui-loss-text: #ffaca0;
+
+  /* Menu buttons of the match menu. */
+  --ui-menu: linear-gradient(#3c5b64, #29434b);
+  --ui-menu-border: #78969c;
+  --ui-menu-text: #fff5df;
+  --ui-menu-practice: linear-gradient(#474f3e, #333e31);
+  --ui-menu-practice-border: #829776;
+  --ui-menu-disabled: #272522;
+  --ui-menu-disabled-border: #625b53;
+  --ui-menu-disabled-text: #b9b1a3;
+  --ui-menu-radius: 4px;
+}
+
+:root[data-ui-theme='modern'] {
+  --font-ui:
+    'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --ui-control-radius: 8px;
+  --ui-dialog-radius: 14px;
+  --ui-focus-ring: #ffd27a;
+  --ui-link: #ffd27a;
+
+  --ui-page: radial-gradient(120% 90% at 50% 0%, #1a2130, #0b0e14 70%);
+  --ui-backdrop: #05070bc7;
+  --ui-backdrop-blur: blur(6px);
+  --ui-dialog-border: 1px solid #ffffff1f;
+  --ui-dialog-shadow: 0 24px 64px #000a, 0 0 0 1px #0006;
+
+  --ui-panel: #131924f2;
+  --ui-panel-recessed: #0d121a;
+  --ui-panel-line: #2a3343;
+  --ui-panel-text: #eef2f8;
+  --ui-panel-muted: #98a3b5;
+  --ui-panel-accent: #ffc45c;
+  --ui-panel-selected: #1e2a3c;
+  --ui-frame: 1px solid #ffffff17;
+  --ui-panel-blur: blur(14px) saturate(1.2);
+
+  --ui-control: #1a2130;
+  --ui-control-raised: #eef2f8;
+  --ui-control-raised-text: #0f141d;
+  --ui-control-primary: linear-gradient(135deg, #ffd27a, #f4a63c);
+  --ui-control-primary-border: transparent;
+  --ui-control-primary-text: #1b1306;
+  --ui-control-go: linear-gradient(135deg, #3fd68b, #1fa565);
+  --ui-control-go-border: transparent;
+  --ui-control-go-text: #04170d;
+  --ui-control-emboss: none;
+  --ui-heading-raised: linear-gradient(90deg, #ffffff12, #ffffff03);
+  --ui-heading-raised-text: #eef2f8;
+  --ui-scrollbar-thumb: #3a4558;
+
+  --ui-bar: linear-gradient(#0b0e14f5, #0b0e14d9);
+  --ui-bar-line: #ffffff14;
+  --ui-tile: transparent;
+  --ui-tile-border: transparent;
+  --ui-tile-text: #a9b3c4;
+  --ui-tile-radius: 10px;
+  --ui-tile-hover: #ffffff0d;
+  --ui-tile-hover-text: #fff;
+  --ui-tile-current: linear-gradient(#ffc45c00 40%, #ffc45c1f);
+  --ui-tile-current-text: #fff;
+  --ui-tile-current-mark: inset 0 -3px 0 #ffc45c;
+  --ui-tile-dim: transparent;
+  --ui-tile-dim-text: #a9b3c4;
+  --ui-tile-disabled: transparent;
+  --ui-tile-disabled-text: #4d5666;
+  --ui-tile-solid: #ffffff12;
+  --ui-tile-solid-border: #ffffff26;
+  --ui-tile-solid-text: #eef2f8;
+  --ui-cta: linear-gradient(135deg, #ffd27a, #f4a63c 55%, #e7832a);
+  --ui-cta-border: #ffe2a6;
+  --ui-cta-text: #1b1306;
+  --ui-cta-emboss: none;
+  --ui-cta-radius: 12px;
+  --ui-cta-glow: 0 8px 28px #f4a63c4d, inset 0 1px 0 #fff6;
+  --ui-wallet: #ffffff08;
+  --ui-wallet-row: #00000059;
+  --ui-wallet-add: #ffc45c;
+  --ui-wallet-add-text: #1b1306;
+  --ui-queue: #1e2a3c;
+  --ui-queue-line: #ffc45c80;
+
+  --ui-board: #10151ee0;
+  --ui-board-radius: 14px;
+  --ui-board-rule: #ffffff12;
+  --ui-entry-selected: #ffffff0f;
+  --ui-entry-selected-line: #ffc45c66;
+
+  --ui-header: linear-gradient(#161d2a, #10151e);
+  --ui-header-line: #ffffff14;
+  --ui-header-muted: #98a3b5;
+  --ui-table-head: #0d121a;
+  --ui-table-head-line: #ffffff14;
+  --ui-table-head-text: #98a3b5;
+  --ui-table-row: #131924;
+  --ui-table-row-alt: #111620;
+  --ui-table-line: #ffffff0d;
+  --ui-table-icon: #6c7789;
+  --ui-portrait-frame: #ffffff26;
+  --ui-portrait-back: #0d121a;
+  --ui-win-text: #5fe0a0;
+  --ui-loss-text: #ff8a7a;
+
+  --ui-menu: #1a2130;
+  --ui-menu-border: #2f394b;
+  --ui-menu-text: #eef2f8;
+  --ui-menu-practice: #182320;
+  --ui-menu-practice-border: #2c4a3e;
+  --ui-menu-disabled: #11151d;
+  --ui-menu-disabled-border: #1f2632;
+  --ui-menu-disabled-text: #5b6577;
+  --ui-menu-radius: 10px;
 }

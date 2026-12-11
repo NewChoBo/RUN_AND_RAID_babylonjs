@@ -19,6 +19,13 @@
 | 뽑기 카드      | [draw-cards](../../src/ui/draw-cards.ts). 생존전의 증강·파워 선택                                                                                                                                                                                                                                                        |
 | 안전영역       | [shell.css](../../src/ui/styles/shell.css)의 공통 여백. 사용자 HUD 여백은 그 안쪽에 더한다                                                                                                                                                                                                                               |
 
+## 테마
+
+[tokens.css](../../src/ui/styles/tokens.css)의 `:root`가 클래식 테마(원작 로비의 양피지 타일과 입체 버튼)이고, `:root[data-ui-theme='modern']`이 모던 테마(어두운 남색 바탕, 반투명 패널, 호박색 강조)로 같은 토큰을 덮어쓴다. 설정 대화상자에서 고르고 [ui-theme.ts](../../src/platform/browser/device/ui-theme.ts)가 `localStorage`에 남기며, `index.html`이 첫 그리기 전에 적용한다.
+
+- 화면 CSS는 색을 직접 쓰지 않고 토큰을 읽는다. 새 색이 필요하면 두 테마에 같은 이름의 토큰을 함께 더한다.
+- 상단 바(`--ui-bar`, `--ui-tile-*`), 게임시작 버튼(`--ui-cta-*`), 화면 제목 줄(`--ui-header-*`), 기록 표(`--ui-table-*`), 경기 메뉴(`--ui-menu-*`), 대화상자 틀(`--ui-dialog-*`, `--ui-backdrop*`)이 토큰을 쓴다. 인게임 HUD는 아직 테마를 따르지 않는다.
+
 ## 확인
 
 - 지원하는 가장 좁은 화면은 740×360이다. 844×390에 노치를 넣고, 1280×720과 함께 한국어·영어로 확인한다.

@@ -5,9 +5,10 @@
   overflow: hidden;
   color: var(--ui-panel-text);
   background: var(--ui-panel);
-  border: 2px ridge #b6a589;
+  border: var(--ui-dialog-border);
   border-radius: var(--ui-dialog-radius);
-  box-shadow: 0 12px 40px #0008;
+  box-shadow: var(--ui-dialog-shadow);
+  backdrop-filter: var(--ui-panel-blur);
 }
 .ui-dialog[open] {
   display: flex;
@@ -27,7 +28,8 @@
   overscroll-behavior: contain;
 }
 .ui-dialog::backdrop {
-  background: #100e0bb8;
+  background: var(--ui-backdrop);
+  backdrop-filter: var(--ui-backdrop-blur);
 }
 .ui-dialog-header {
   display: grid;

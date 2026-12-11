@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T13:00+09:00',
+    tag: 'lobby',
+    title: '모던 화면 테마',
+    body: '설정의 "화면 테마"에서 모던을 고르면 로비와 메뉴가 어두운 남색 바탕에 반투명 패널, 호박색 강조로 바뀝니다. 상단 메뉴는 테두리 없는 아이콘 줄이 되고 지금 화면에는 밑줄이 그어지며, 게임시작 버튼만 색을 띱니다. 지금까지의 화면은 클래식 테마로 남아 기본값입니다. 고른 테마는 다음 접속에도 유지됩니다. 인게임 HUD는 두 테마가 같습니다.',
+  },
+  {
     updatedAt: '2026-12-12T12:00+09:00',
     tag: 'lobby',
     title: 'Babylon Lite도 공성 마차를 그립니다',

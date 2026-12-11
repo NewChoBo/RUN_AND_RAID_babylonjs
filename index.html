@@ -25,6 +25,13 @@
       } catch {
         // Korean is the default when storage or the language tag is unavailable.
       }
+      // The look is chosen before the first paint (platform/browser/device/ui-theme.ts).
+      try {
+        const theme = localStorage.getItem('run-and-raid.ui-theme');
+        document.documentElement.dataset.uiTheme = theme === 'modern' ? theme : 'classic';
+      } catch {
+        document.documentElement.dataset.uiTheme = 'classic';
+      }
       window.addEventListener(
         'error',
         (event) => {

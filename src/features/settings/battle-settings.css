@@ -199,6 +199,11 @@
 .settings-footer .settings-row {
   grid-template-columns: auto auto;
 }
+.settings-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
 .settings-play-stats {
   display: flex;
   flex-wrap: wrap;

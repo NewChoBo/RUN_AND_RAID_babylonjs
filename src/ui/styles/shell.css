@@ -75,7 +75,7 @@ button:focus-visible {
   border-color: #ffdf9c;
 }
 a {
-  color: #f3d292;
+  color: var(--ui-link);
 }
 button:disabled {
   cursor: default;

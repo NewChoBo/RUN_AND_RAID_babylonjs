@@ -2,6 +2,7 @@
   import { flushSync, onMount } from 'svelte';
   import { t } from '#content/locales/locale.ts';
   import { installLanguagePicker } from '../../platform/browser/device/ui-language.ts';
+  import { setUiTheme, uiTheme, uiThemes } from '../../platform/browser/device/ui-theme.ts';
   import {
     defaultBattleRenderer,
     setBattleRenderer,
@@ -37,6 +38,7 @@
   let languageDeferred = $state(false);
   let status = $state('');
   let renderer = $state(battleRenderer());
+  let theme = $state(uiTheme());
   let rendererPending = $state(false);
   let rendererError = $state(false);
   let session = $state.raw<SettingsSession>();
@@ -148,6 +150,7 @@
       rendererError = false;
       status = '';
       languageDeferred = sessionActive();
+      theme = uiTheme();
       statsOn = stats?.enabled() ?? false;
       updateDisplay();
     });
@@ -227,17 +230,34 @@
 </BattleSettings>
 
 <footer class="settings-footer">
-  <div class="settings-row">
-    <label for="settings-language">{t('ui', 'language')}</label>
-    <select
-      class="ui-field"
-      id="settings-language"
-      bind:this={language}
-      aria-describedby={languageDeferred ? 'settings-language-note' : undefined}
-    >
-      <option value="ko" lang="ko">한국어</option>
-      <option value="en" lang="en">English</option>
-    </select>
+  <div class="settings-pickers">
+    <div class="settings-row">
+      <label for="settings-language">{t('ui', 'language')}</label>
+      <select
+        class="ui-field"
+        id="settings-language"
+        bind:this={language}
+        aria-describedby={languageDeferred ? 'settings-language-note' : undefined}
+      >
+        <option value="ko" lang="ko">한국어</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </div>
+    <div class="settings-row">
+      <label for="settings-theme">{t('ui', 'uiTheme')}</label>
+      <select
+        class="ui-field"
+        id="settings-theme"
+        value={theme}
+        onchange={(event) => (theme = setUiTheme(event.currentTarget.value))}
+      >
+        {#each uiThemes as value (value)}
+          <option {value}>
+            {t('ui', value === 'modern' ? 'uiThemeModern' : 'uiThemeClassic')}
+          </option>
+        {/each}
+      </select>
+    </div>
   </div>
   {#if stats}
     <div class="settings-play-stats">

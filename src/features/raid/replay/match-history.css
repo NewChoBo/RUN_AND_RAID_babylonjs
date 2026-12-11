@@ -10,14 +10,14 @@
   align-items: center;
   gap: 0.4em 1em;
   padding: 0.5em max(2.4%, calc((100% - 1080px) / 2));
-  border-block: 1px solid #796b57;
-  background: linear-gradient(#49423a, #342f2a);
+  border-block: 1px solid var(--ui-header-line);
+  background: var(--ui-header);
 }
 #match-history h1 {
   font-size: clamp(1rem, 2.3vw, 1.4rem);
 }
 #match-history small {
-  color: #d6cbb5;
+  color: var(--ui-header-muted);
   font-size: 0.84em;
   font-weight: 400;
 }
@@ -72,20 +72,20 @@
   z-index: 1;
   top: 0;
   padding: 0.55em var(--history-column-inset);
-  border-bottom: 1px solid #655b4e;
-  background: #292520;
-  color: #d8c8ac;
+  border-bottom: 1px solid var(--ui-table-head-line);
+  background: var(--ui-table-head);
+  color: var(--ui-table-head-text);
   font-size: 0.86em;
   font-weight: 600;
   white-space: nowrap;
 }
 .history-list tbody :is(td, th) {
   padding: 0.52em var(--history-column-inset);
-  border-bottom: 1px solid #534a3c;
-  background: #34302b;
+  border-bottom: 1px solid var(--ui-table-line);
+  background: var(--ui-table-row);
 }
 .history-list tbody tr:nth-child(even) > * {
-  background: #2e2b27;
+  background: var(--ui-table-row-alt);
 }
 .history-list tr > :first-child {
   padding-inline-start: var(--history-edge-inset);
@@ -94,10 +94,10 @@
   padding-inline-end: var(--history-edge-inset);
 }
 .history-list tr[data-outcome='win'] td:first-child {
-  color: #b9e99f;
+  color: var(--ui-win-text);
 }
 .history-list tr[data-outcome='lose'] td:first-child {
-  color: #ffaca0;
+  color: var(--ui-loss-text);
 }
 .history-runner {
   --ui-icon-size: 0.68em;
@@ -125,7 +125,7 @@
   cursor: pointer;
 }
 .history-runner > .ui-icon {
-  color: #bcaa89;
+  color: var(--ui-table-icon);
 }
 .history-runner small,
 .history-list time small {
@@ -137,8 +137,8 @@
   width: clamp(28px, 4.8vw, 46px);
   aspect-ratio: 1;
   overflow: hidden;
-  border: 1px solid #8f806b;
-  background: #201e1a;
+  border: 1px solid var(--ui-portrait-frame);
+  background: var(--ui-portrait-back);
 }
 .history-face img {
   position: absolute;
@@ -223,14 +223,14 @@
   justify-content: space-between;
   gap: 0.8em;
   padding: 0.5em 0.8em;
-  border-bottom: 1px solid #716452;
-  background: linear-gradient(#48423a, #36302a);
+  border-bottom: 1px solid var(--ui-header-line);
+  background: var(--ui-header);
 }
 #history-details h2 {
   font-size: 1.25em;
 }
 #history-details p {
-  color: #dbceb9;
+  color: var(--ui-header-muted);
   font-size: 0.9em;
 }
 .history-detail-table {
