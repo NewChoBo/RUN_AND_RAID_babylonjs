@@ -25,28 +25,46 @@ export interface TakePlayer {
  */
 export function createCombatAudio(play: Play, tickRate: number, takes?: TakePlayer) {
   const sounds = createCombatSounds(tickRate, Math.random);
-  const prepared = new Set<HeroId>();
+  /**
+   * Each hero's loading, shared by everyone who asks for it, so a second caller waits for the
+   * same takes rather than resolving before they have loaded. A failed load is forgotten, to be
+   * asked for again.
+   */
+  const loading = new Map<HeroId, Promise<void>>();
 
-  /** Load the takes of these heroes. A match calls it while it loads, before the first cast. */
+  function prepareHero(player: TakePlayer, hero: HeroId) {
+    let load = loading.get(hero);
+    if (!load) {
+      load = player.prepare(heroSoundIds(hero)).catch((error: unknown) => {
+        loading.delete(hero);
+        throw error;
+      });
+      loading.set(hero, load);
+    }
+    return load;
+  }
+
+  /**
+   * Load the takes of these heroes. A match calls it while it loads, before the first cast; it
+   * resolves once every one of them has loaded, whoever started the loading.
+   */
   async function prepareHeroes(heroes: readonly HeroId[]) {
     if (!takes) return;
-    const fresh = heroes.filter((hero) => !prepared.has(hero));
-    for (const hero of fresh) prepared.add(hero);
-    await Promise.all(fresh.map((hero) => takes.prepare(heroSoundIds(hero))));
+    await Promise.all(heroes.map((hero) => prepareHero(takes, hero)));
   }
 
   /** A hero that joins without being prepared starts loading when first seen. */
   function prepare(view: CombatSoundView) {
-    for (const { hero } of view.combatants) if (!prepared.has(hero)) void prepareHeroes([hero]);
+    if (!takes) return;
+    for (const { hero } of view.combatants)
+      if (!loading.has(hero)) void prepareHero(takes, hero).catch(() => undefined);
   }
 
   function perform(request: SoundRequest) {
     if (request.sound !== undefined && takes?.play({ ...request, sound: request.sound })) return;
     if (!request.clip || request.voice || request.delay) return;
-    const args: [number, number?, number?] = [request.volume];
-    if (request.speed !== undefined) args.push(request.speed);
-    if (request.voiceLimit !== undefined) args.push(request.voiceLimit);
-    play(request.clip, ...args);
+    // Each argument keeps its place: a request may set a voice limit without a speed.
+    play(request.clip, request.volume, request.speed, request.voiceLimit);
   }
 
   return {

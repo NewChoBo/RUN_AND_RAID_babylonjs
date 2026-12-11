@@ -26,10 +26,10 @@ test('shared audio plays releases and displayed contacts once, at their own tick
     audio.update(view, 0);
   }
   assert.deepEqual(played, [
-    ['bow', 0.55, 1],
-    ['shot', 0.28],
+    ['bow', 0.55, 1, undefined],
+    ['shot', 0.28, undefined, undefined],
     ['impact', 0.58, 0.83, 10],
-    ['ward', 0.32, 1.24],
+    ['ward', 0.32, 1.24, undefined],
   ]);
 });
 
@@ -52,4 +52,43 @@ test('a replay seek discards historical sounds and retains pending release and h
   view.tick = 14;
   audio.update(view, 0);
   assert.deepEqual(played, ['blade', 'ward']);
+});
+
+test('every caller of a hero waits for its takes, and a failed load is asked for again', async () => {
+  const pending = [];
+  let fail = false;
+  const takes = {
+    play: () => false,
+    prepare: () =>
+      new Promise((resolve, reject) =>
+        pending.push(() => (fail ? reject(new Error('x')) : resolve())),
+      ),
+  };
+  const audio = createCombatAudio(() => {}, 30, takes);
+  let first = false;
+  let second = false;
+  const a = audio.prepareHeroes(['hammer']).then(() => (first = true));
+  const b = audio.prepareHeroes(['hammer']).then(() => (second = true));
+  await Promise.resolve();
+  // One load serves both callers, and neither resolves before it does.
+  assert.equal(pending.length, 1);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(first, false);
+  assert.equal(second, false);
+  pending.shift()();
+  await Promise.all([a, b]);
+  assert.equal(first && second, true);
+  // A loaded hero is not loaded again.
+  await audio.prepareHeroes(['hammer']);
+  assert.equal(pending.length, 0);
+
+  fail = true;
+  const failed = audio.prepareHeroes(['longshot']);
+  pending.shift()();
+  await assert.rejects(failed);
+  fail = false;
+  const retried = audio.prepareHeroes(['longshot']);
+  assert.equal(pending.length, 1);
+  pending.shift()();
+  await retried;
 });
