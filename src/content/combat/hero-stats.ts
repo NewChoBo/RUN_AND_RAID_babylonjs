@@ -42,7 +42,7 @@ const chartGrades = {
 
 const basicAttackOverrides: Partial<Record<ChartHero, number>> = {
   hammer: basicDamage[4] + 2,
-  longshot: 48,
+  longshot: basicDamage[3],
   flare: 48,
   drizz: basicDamage[4] - 2,
 };

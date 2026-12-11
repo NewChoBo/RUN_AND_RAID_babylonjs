@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T23:00+09:00',
+    tag: 'runner',
+    title: '롱샷 평타 피해',
+    body: '롱샷 평타가 48로 낮아져 있어서, 방어를 거치면 적 주자에게 30 안팎밖에 들어가지 않았습니다. 같은 공격 등급의 다른 주자와 같은 104로 되돌렸습니다. 이제 적 주자에게 60~70 정도 들어가서 원작 영상의 표시값과 비슷합니다.',
+  },
+  {
     updatedAt: '2026-12-11T22:00+09:00',
     tag: 'arena',
     title: '마차전 추격 카메라 거리',

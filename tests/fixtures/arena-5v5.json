@@ -1,7 +1,7 @@
 {
   "room": {
     "mode": "team-deathmatch",
-    "version": 3,
+    "version": 4,
     "tickRate": 30
   },
   "heroes": [
@@ -304,7 +304,7 @@
     [935, [6, 2, 1, 5, 1, 1, 1, 1, 1, 1]],
     [936, [6, 2, 1, 3, 1, 1, 1, 1, 1, 1]]
   ],
-  "durationTicks": 1756,
+  "durationTicks": 939,
   "result": {
     "reason": "score",
     "winner": 1
@@ -322,9 +322,9 @@
       "slot": 1,
       "team": 1,
       "hero": "longshot",
-      "kills": 3,
+      "kills": 0,
       "deaths": 0,
-      "assists": 0
+      "assists": 3
     },
     {
       "slot": 2,
@@ -338,9 +338,9 @@
       "slot": 3,
       "team": 1,
       "hero": "longshot",
-      "kills": 0,
+      "kills": 3,
       "deaths": 0,
-      "assists": 3
+      "assists": 0
     },
     {
       "slot": 4,
