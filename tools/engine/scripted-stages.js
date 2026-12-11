@@ -1,6 +1,6 @@
 // Runs in a page served by the Vite dev server. Opens a renderer on one scripted session, so the
 // capture tool and the live comparison page drive the same scenes with the same input.
-// docs/architecture/ENGINE-ROADMAP.md
+// docs/architecture/ENGINE.md#검증
 
 export const stages = {
   survival: ['babylon', 'unity'],

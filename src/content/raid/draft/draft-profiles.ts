@@ -1,6 +1,6 @@
 import type { HeroId } from '#game/heroes/hero-id.ts';
 
-// Slots with newly authored names or rules. Historical evidence and open questions are in docs/original/ORIGINAL-ROSTER.md.
+// Slots with newly authored names or rules. Historical evidence and open questions are in docs/ORIGINAL.md.
 export const adaptedSkills: Partial<Record<HeroId, readonly number[]>> = {
   abyss: [0, 1, 2, 3],
   longshot: [0, 1, 2, 3],

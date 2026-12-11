@@ -4,12 +4,10 @@ import { element, uiButton } from '../../../ui/elements.ts';
 import { assetRoot, scenes, slots, type Hero } from './fx-evidence.ts';
 import { fxCriteria, fxStatusCases, fxWeaponCases } from './fx-review-criteria.ts';
 
-const restorationDocs =
-  'https://github.com/NewChoBo/RUN_AND_RAID_babylonjs/blob/main/docs/restoration/';
+const docs = 'https://github.com/NewChoBo/RUN_AND_RAID_babylonjs/blob/main/docs/';
 const documents = [
-  ['스킬 대조 및 증적 현황', 'SKILL-FIDELITY-STATUS.md'],
-  ['영웅별 스킬 구현도', 'SKILL-COMPLETENESS.md'],
-  ['타격 연출·촬영 기록', 'ATTACK-EFFECTS.md'],
+  ['FX 표준', 'architecture/FX.md'],
+  ['원작 자료와 영상', 'ORIGINAL.md'],
 ] as const;
 
 type ReviewCase = readonly [label: string, hero: Hero, skill?: Skill, shield?: true];
@@ -62,7 +60,7 @@ export function mountFxReviewDocuments(
   const links = element('ul', reference);
   for (const [title, file] of documents) {
     const link = element('a', element('li', links), title);
-    link.href = restorationDocs + file;
+    link.href = docs + file;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
   }

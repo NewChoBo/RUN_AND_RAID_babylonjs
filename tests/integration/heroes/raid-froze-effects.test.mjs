@@ -50,7 +50,7 @@ test('Froze shows exactly the remaining reserve and keeps its orbit on the airbo
   draw();
   assert.equal(crystals().length, 3);
   assert.ok(match.cast(0, 2));
-  // Ice Blink's brief recovery holds the shield (docs/architecture/SKILL-INPUT.md).
+  // Ice Blink's brief recovery holds the shield (docs/architecture/COMBAT.md#스킬-입력).
   while (match.bufferedCast(0)) match.step();
   draw();
   assert.equal(crystals().length, 2);

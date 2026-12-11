@@ -201,7 +201,7 @@ export class CombatHitResolution {
     const combatants = this.contexts.map((c) => c.self);
     this.#rules.objective?.beginHits(combatants);
     // Every combatant's numbers for this batch: gear, its own passives, the strongest ally aura
-    // and the buffs and debuffs on it (docs/architecture/DAMAGE.md).
+    // and the buffs and debuffs on it (docs/architecture/COMBAT.md#피해-계산).
     const modifiers = this.contexts.map((c) => {
       let auraResistance = 0;
       for (const source of this.contexts) {

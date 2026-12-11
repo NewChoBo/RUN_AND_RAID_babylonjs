@@ -23,7 +23,7 @@ import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimag
  * What Babylon still draws from the match itself: the hero's attachments, ward, decoy and blade
  * trail, and every combat effect. The models are posed by the frame's nodes before this runs.
  * It becomes ordinary draws as the FX step of the roadmap lands
- * (docs/architecture/ENGINE-ROADMAP.md).
+ * (docs/architecture/ENGINE.md#검증).
  */
 const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const heroModel = model(PRACTICE_HERO_MODEL);

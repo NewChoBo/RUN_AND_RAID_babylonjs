@@ -9,7 +9,7 @@
 // same tick. It needs no Playwright and runs until it is interrupted.
 //
 // Captures go to output/playwright/engine-baseline/<label>/ with an index.html contact sheet.
-// docs/architecture/ENGINE-ROADMAP.md
+// docs/architecture/ENGINE.md#검증
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';

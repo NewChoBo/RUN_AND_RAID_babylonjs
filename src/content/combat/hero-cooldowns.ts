@@ -7,7 +7,7 @@ import { frozeTuning } from '#game/heroes/froze/tuning.ts';
 
 export const magnusUltimateCooldown = 5.5 * authoredCombatHz;
 
-// Official skill sheets, with later published changes applied (docs/original/ORIGINAL-ROSTER.md).
+// Official skill sheets, with later published changes applied (docs/ORIGINAL.md).
 const originalCooldowns = {
   hammer: [
     [8, 7, 6, 5],

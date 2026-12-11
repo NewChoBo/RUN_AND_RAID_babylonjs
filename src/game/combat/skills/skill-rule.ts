@@ -32,7 +32,7 @@ interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   /**
    * The recovery after this cast that the next skill waits out. Unset, the recovery can be cut by
    * the next skill at once. Unlike a cooldown, it is not shown and holds every skill, not only this
-   * one. docs/architecture/SKILL-INPUT.md
+   * one. docs/architecture/COMBAT.md#스킬-입력
    */
   readonly castRecoveryTicks?: number;
   readonly requiresJump?: true;

@@ -28,7 +28,7 @@ test('each successful cast accelerates actual basic shots and their animation cu
     // Road discharges would stun the shooter and shift the shot timing under test.
     shooter.respawnInvulnerableUntil = Infinity;
     if (stacks >= 1) assert.ok(match.cast(0, 0, 'wagon'));
-    // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
+    // A skill pressed during a cast time waits for its release (docs/architecture/COMBAT.md#스킬-입력).
     if (stacks >= 2) while (match.actions[0].releaseTick > match.tick) match.step();
     if (stacks >= 2) assert.ok(match.cast(0, 2));
     if (stacks >= 3) assert.ok(match.cast(0, 2));

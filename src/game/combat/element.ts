@@ -1,6 +1,6 @@
 /**
  * What an attack is made of, beyond its damage school (physical or magic). An attack without an
- * element is plain. See docs/architecture/ELEMENTS.md.
+ * element is plain. See docs/architecture/COMBAT.md#속성.
  */
 export type CombatElement = 'fire' | 'frost' | 'lightning' | 'poison';
 

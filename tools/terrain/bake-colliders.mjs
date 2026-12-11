@@ -6,7 +6,7 @@
 // A model is cut into voxels. Voxels a triangle passes through are its surface; everything the
 // outside can reach without crossing the surface is air, and the rest is solid: a shut house is
 // solid inside, an arch is open below its lintel. Solid voxels are then merged into as few boxes
-// as a greedy sweep finds, in the model's own units. docs/architecture/TERRAIN.md#배치물
+// as a greedy sweep finds, in the model's own units. docs/architecture/COMBAT.md#지형
 import console from 'node:console';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

@@ -3,7 +3,7 @@ import { authoredTicksAtRate } from '../session/tick-time.ts';
 /**
  * Numbers a buff, a debuff or a passive can raise or lower. Defense and penetration feed the
  * mitigation step of a hit; the two percentages scale the hit before and after it
- * (docs/architecture/DAMAGE.md).
+ * (docs/architecture/COMBAT.md#피해-계산).
  */
 export interface CombatStatChanges {
   /** Physical defense points. Negative values break armor. */

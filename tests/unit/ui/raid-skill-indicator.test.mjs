@@ -26,7 +26,7 @@ test('a cooldown counts down through its last visible tenth and stays locked unt
     assert.equal(status.ready, false);
     assert.equal(status.ticks, ticks);
     assert.equal(status.value, ticks > RAID_HZ ? '2' : String(Math.ceil(ticks / 3) / 10));
-    // Within the last quarter second a press is held instead (docs/architecture/SKILL-INPUT.md).
+    // Within the last quarter second a press is held instead (docs/architecture/COMBAT.md#스킬-입력).
     if (ticks > CAST_BUFFER_TICKS) assert.ok(!match.cast(0, 0));
     match.step();
   }

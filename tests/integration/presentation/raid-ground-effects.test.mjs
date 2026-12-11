@@ -1862,7 +1862,7 @@ test('losing a Hammer swing during wind-up suppresses its cosmetic burst', (t) =
   const scene = new Scene(engine),
     draw = createRaidEffects(scene);
   // A skill pressed during the swing's cast time waits for it instead of cancelling it
-  // (docs/architecture/SKILL-INPUT.md), so only a knockout loses the swing.
+  // (docs/architecture/COMBAT.md#스킬-입력), so only a knockout loses the swing.
   const match = new RaidMatch('hammer'),
     hammer = match.combatants[0];
   for (const r of match.combatants) r.basic = 999;

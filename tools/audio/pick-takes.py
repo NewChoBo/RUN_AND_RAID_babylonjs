@@ -3,7 +3,7 @@
 # dead air, a length far from the plan's; for voices, from the original's short efforts). Only
 # takes made from the current prompt or line count. Adopt the list with
 # `elevenlabs.mjs adopt <out.json> --replace`.
-# Needs numpy and miniaudio. docs/restoration/SOUND-PRODUCTION.md#자동-채택
+# Needs numpy and miniaudio. docs/architecture/AUDIO.md#제작-도구
 # usage: python tools/audio/pick-takes.py <project root> <assets audio dir> <out.json> [excluded.txt]
 # `excluded.txt` lists take names to pass over, one a line (a voice take heard as a word).
 import json, sys

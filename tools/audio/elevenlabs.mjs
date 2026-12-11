@@ -13,7 +13,7 @@
 // the game plays one of them at random each time. Each is copied to
 // public/assets/heroes/<hero>/audio/ and listed in src/content/combat/sound-takes.json with where
 // it starts, how long it plays and its gain.
-// The API key is read from ELEVENLABS_API_KEY, or from the git-ignored .env at the project root. docs/restoration/SOUND-PRODUCTION.md#생성-도구
+// The API key is read from ELEVENLABS_API_KEY, or from the git-ignored .env at the project root. docs/architecture/AUDIO.md#제작-도구
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import { createHash } from 'node:crypto';

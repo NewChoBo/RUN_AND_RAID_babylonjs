@@ -3,7 +3,7 @@ import type { SeededRandom } from '../session/random.ts';
 /**
  * How a stretch of a wave keeps the field filled. Every `intervalSeconds` it counts the living:
  * below `minimum` it fills up to it at once; otherwise it adds one of each kind, never past
- * `maximum`. Killing fast brings more. (docs/architecture/modes/survivors.md)
+ * `maximum`. Killing fast brings more. (docs/MODES.md#생존전)
  */
 export interface WaveRule<Kind extends string = string> {
   readonly monsters: readonly Kind[];

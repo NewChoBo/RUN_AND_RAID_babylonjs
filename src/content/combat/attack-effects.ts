@@ -43,7 +43,7 @@ const frost = { visual: 'ice', damage: 'unconfirmed' } as const;
 const spark = { visual: 'lightning', damage: 'unconfirmed' } as const;
 
 // Slot order matches the in-game rack. Delayed fields and conditional attacks resolve only on
-// actual hits. See docs/restoration/ATTACK-EFFECTS.md for sources and reconstruction choices.
+// actual hits. See docs/ORIGINAL.md for sources and reconstruction choices.
 const loadouts: Record<HeroKit, Loadout> = {
   hammer: [weapon, physical, magic, physical, magic],
   longshot: [weapon, physical, physical, magic, physical],

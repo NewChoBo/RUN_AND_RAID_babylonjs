@@ -422,7 +422,7 @@ test('Full Moon follows steering and sweeps once on natural arrival', () => {
   const [r] = match.combatants;
   r.x = 5;
   assert.ok(send(0, 'cast', { skill: 0, dx: 1, dz: 0 }));
-  // A skill pressed during a cast time waits for its release (docs/architecture/SKILL-INPUT.md).
+  // A skill pressed during a cast time waits for its release (docs/architecture/COMBAT.md#스킬-입력).
   const halfMoon = match.actions.at(-1);
   while (halfMoon.releaseTick > match.tick) match.step();
   assert.ok(send(0, 'move', { side: -1, brake: 0 }));

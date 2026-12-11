@@ -14,7 +14,7 @@ export interface VisionGround {
 
 type Observer = Pick<CombatantView, 'team' | 'x' | 'z' | 'floor' | 'respawn'>;
 
-/** What one side sees, cell by cell (docs/architecture/VISION.md). */
+/** What one side sees, cell by cell (docs/architecture/COMBAT.md#시야). */
 export interface VisionGrid {
   /** Cell (c, r) is centred at (minX + (c + 0.5) * cell, minZ + (r + 0.5) * cell). */
   readonly minX: number;

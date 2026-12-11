@@ -3,7 +3,7 @@
 //
 //   node tools/engine/capture-baseline.mjs --live [baseline label]
 //
-// docs/architecture/ENGINE-ROADMAP.md
+// docs/architecture/ENGINE.md#검증
 import { conformanceShots, stages, timeline } from './scripted-stages.js';
 
 const { document, location } = globalThis;

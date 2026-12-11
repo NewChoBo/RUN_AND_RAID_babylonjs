@@ -18,7 +18,7 @@ import { isSupportedRaidTickRate } from '../../../src/game/raid/raid-rules.ts';
 import { advance } from '../../support/match.mjs';
 
 // Rules 105: the skills follow the official guides and the notices dated after them
-// (docs/original/SKILL-EVIDENCE.md). A guide's "범위 Nm" is a diameter.
+// (docs/ORIGINAL.md). A guide's "범위 Nm" is a diameter.
 
 function arena(heroes, loadouts = [], options) {
   const match = withoutRegeneration(new RaidMatch(heroes, undefined, loadouts, undefined, options));

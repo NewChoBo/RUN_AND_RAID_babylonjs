@@ -7,7 +7,7 @@ export type StatBonus = readonly [stat: ItemStat, value: number];
 
 /**
  * The fixed modifiers a set of bonuses gives a combatant: the same stat from several items adds
- * up. Values stay unrounded; the damage steps round (docs/architecture/ITEMS.md#계산).
+ * up. Values stay unrounded; the damage steps round (docs/architecture/COMBAT.md#아이템).
  */
 export function itemModifiers(bonuses: Iterable<StatBonus>): CombatModifiers {
   const totals: Partial<Record<ItemStat, number>> = {};

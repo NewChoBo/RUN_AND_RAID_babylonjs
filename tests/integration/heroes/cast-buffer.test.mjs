@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 
-/** Skill presses during a wind-up or just before a cooldown ends. docs/architecture/SKILL-INPUT.md */
+/** Skill presses during a wind-up or just before a cooldown ends. docs/architecture/COMBAT.md#스킬-입력 */
 function arena(hero) {
   const match = new RaidMatch(hero);
   for (const r of match.combatants) r.basic = 999;

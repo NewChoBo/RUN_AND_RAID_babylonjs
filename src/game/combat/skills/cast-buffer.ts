@@ -6,7 +6,7 @@ import type { ShotDirection } from '../projectiles/projectile-contact.ts';
  * or just before the skill's own cooldown ends, casts as soon as it can instead of being lost or
  * cancelling the throw. Only the latest press is held, and it is checked again when it casts.
  * Fighting and action games keep a buffer of a few frames; MOBAs queue a cast pressed during
- * another's cast time. docs/architecture/SKILL-INPUT.md
+ * another's cast time. docs/architecture/COMBAT.md#스킬-입력
  */
 export const CAST_BUFFER_SECONDS = 0.25;
 

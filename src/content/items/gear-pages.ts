@@ -4,7 +4,7 @@ import type { StatBonus } from '#game/items/item-stats.ts';
 /**
  * Named sets of four pieces of gear with fixed values, as the wagon chase's pick screen offers
  * them. They become sets of item instances once items have their own definitions
- * (docs/architecture/ITEMS.md#구현-순서).
+ * (docs/architecture/COMBAT.md#아이템).
  */
 export const equipmentPages = {
   empty: [],

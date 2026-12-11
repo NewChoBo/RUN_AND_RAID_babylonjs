@@ -1,31 +1,26 @@
 # 프로젝트 문서
 
-[2026년 12월 1일~5일 패치노트](PATCH-NOTES-2026-12-01-05.md)
+지금 지켜야 할 규칙과 구조만 둔다. 측정 과정, 점검 기록, 지난 계획은 git 히스토리에 있다. 할 일은 [작업 목록](../TODOS.md)에서 관리한다.
 
-## 아키텍처와 UI · `architecture/`
+| 문서                                       | 내용                                                       |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| [디렉토리 구조](architecture/STRUCTURE.md) | 계층, 모드 폴더와 공용 폴더, 새 모드가 두는 자리           |
+| [공용 전투와 모드](architecture/SHARED.md) | 모드 경계, 지면·시야 계약, 세션, 스킬 정의                 |
+| [전투 규칙](architecture/COMBAT.md)        | 피해 계산, 스킬 입력, 속성, 지형, 시야, 아이템             |
+| [엔진 구조](architecture/ENGINE.md)        | 엔진 계약, 드라이버, 엔진 전용 표현을 데이터로 고르는 방법 |
+| [FX 표준](architecture/FX.md)              | 효과의 단계, 요소, 불규칙성, 코드에서의 자리               |
+| [전투 사운드](architecture/AUDIO.md)       | 소리 단계, 섞기, 재생                                      |
+| [공용 UI](architecture/UI.md)              | 공통 컴포넌트와 확인 기준                                  |
+| [모드](MODES.md)                           | 마차전, 생존전, TPS, 아레나, 맵, 다음 모드                 |
+| [원작 자료](ORIGINAL.md)                   | 출처 규칙, 주자, 경기 규칙, 영상, 미확인 사항              |
+| [에셋](ASSETS.md)                          | 권리, 출처, 들여오는 규칙, Player 에셋 작업                |
+| [온라인과 서버](SERVER.md)                 | 경기 권위, 전용 서버, 배포 계획                            |
 
-- [아키텍처 지도와 모드별 설계](architecture/README.md)에서 계층과 각 모드의 구현 범위를 확인한다. 코드를 둘 자리는 [디렉토리 구조](architecture/STRUCTURE.md)를 따른다.
-- 다음 작업의 계획, 사용자 맵의 흐름과 프레임워크 목표 설계는 [제작 프레임워크](architecture/FRAMEWORK.md)에 있다.
-- [공용 전투와 모드](architecture/SHARED.md)는 세션·입력·전투·스킬 장착 계약을, [엔진 구조](architecture/ENGINE.md)와 [엔진 로드맵](architecture/ENGINE-ROADMAP.md)은 여러 엔진이 같은 장면을 그리는 계약과 작업 단계를 다룬다.
-- [피해 계산](architecture/DAMAGE.md)은 방어·관통·버프·디버프의 계산 순서를, [아이템](architecture/ITEMS.md)은 장비 정의와 모드별 소유를 다룬다. [FX 표준](architecture/FX.md)은 효과의 단계와 요소 분류다.
-- [공통 UI 점검](architecture/UI-AUDIT.md)은 화면별 공용 컴포넌트와 사용 예시를 다룬다.
-- [Unity 비주얼 분석](architecture/UNITY-VISUALS.md)은 2026년 12월 4일 Unity 생존전 화면을 Babylon·Three와 비교한 조사 기록이다. 빌드와 실행은 [Unity 프로젝트 안내](../engines/unity/README.md)에 있다.
+## 방향
 
-## 원작 자료 · `original/`
-
-- [공식 가이드 대조](original/OFFICIAL-GUIDE.md), [스킬별 수치 증적](original/SKILL-EVIDENCE.md), [원작 주자](original/ORIGINAL-ROSTER.md), [원작 미확인 사항](original/ORIGINAL-QUESTIONS.md), [세계관](original/WORLD.md), [원작 캐릭터 자료](original/CHARACTERS.md)
-
-## 재현 검증 · `restoration/`
-
-- [전투 점검](restoration/COMBAT-AUDIT.md), [스킬 완성도](restoration/SKILL-COMPLETENESS.md), [현행 스킬·평타 증적 대조](restoration/SKILL-FIDELITY-STATUS.md), [스킬 이펙트 프레임 대조](restoration/SKILL-FX-FRAME-REVIEW.md), [원작 스킬 범위 전수조사](restoration/SKILL-RANGE-SURVEY.md)
-- [공격 연출](restoration/ATTACK-EFFECTS.md), [원거리 평타 사거리](restoration/RANGED-BASIC-REACH.md), [마차 보스 번개](restoration/BOSS-LIGHTNING.md), [카메라 실측](restoration/CAMERA.md), [사운드 제작 목록](restoration/SOUND-PRODUCTION.md), [영웅 목소리 설정표](restoration/VOICE-CASTING.md)
-
-## 에셋 작업 · `assets/`
-
-- [에셋 출처](assets/ASSETS.md), [Player 에셋 준비](assets/PLAYER-ASSETS.md), [원본 Max 보존](assets/MAX-PRESERVATION.md), [Blender 피벗](assets/BLENDER-PIVOTS.md)
-
-## 운영 · `operations/`
-
-- [공개판 배포](../README.md#공개판-배포), [전용 경기 서버](operations/DEDICATED-SERVER.md), [전투 코어 네이티브 검증](../tools/native-poc/README.md)
-
-문서에 삽입하는 이미지는 `images/`에 둔다. 구현 순서와 미완료 작업은 [작업 목록](../TODOS.md)에서 관리한다.
+- 게임 규칙과 수치는 `src/game`의 TypeScript 하나다. 엔진마다 옮겨 쓰지 않는다. 데스크톱 엔진에서는 PuerTS가 같은 코어를 돌린다.
+- 웹은 Babylon이 주력이고 Babylon Lite를 함께 둔다. Unity·Unreal은 같은 엔진 계약을 구현한다. 엔진마다 다른 표현은 코드가 아니라 데이터(선택 어휘, 에셋 매핑, 룩 프로필)로 고른다.
+- 모드는 공용 규칙 부품의 조합이다.
+- 봇은 스크립트 기반이고 호스트만 계산해 명령을 입력처럼 기록한다.
+- 인자가 셋 이상이거나 같은 타입이 이어지거나 선택 인자가 있으면 객체 하나로 받는다. `enum` 대신 `as const` 객체를 쓴다.
+- 판정이 바뀌면 규칙 버전을 올리고 기준 경기를 다시 뽑는다. 화면이 바뀌면 전후를 실제 렌더로 비교한다.

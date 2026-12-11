@@ -2,7 +2,7 @@
 //
 // The game plays an adopted take as it was generated, from `offset` for `duration` seconds at
 // `gain` (src/content/combat/sound-takes.ts), so nothing is re-encoded. The review page and the
-// tests both use this. docs/restoration/SOUND-PRODUCTION.md#생성-도구
+// tests both use this. docs/architecture/AUDIO.md#제작-도구
 
 /** Silence below this share of the take's peak is trimmed away. */
 const floor = 0.02;

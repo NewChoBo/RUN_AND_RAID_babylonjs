@@ -1,5 +1,5 @@
 /**
- * Ground with height and obstacles, the same for every mode (docs/architecture/TERRAIN.md).
+ * Ground with height and obstacles, the same for every mode (docs/architecture/COMBAT.md#지형).
  *
  * A map is authored as a list of shapes (`TerrainSpec`) and baked into a grid that answers the
  * questions the simulation asks each tick (`TerrainQuery`). Game space keeps +X right, +Y up and

@@ -227,7 +227,7 @@ export function createDragAim<Id>(source: DragAimSource<Id>) {
 
 /**
  * Whether a press of `skill` is taken now: it can be cast, or its cooldown is short enough that
- * the match holds the press until it ends. docs/architecture/SKILL-INPUT.md
+ * the match holds the press until it ends. docs/architecture/COMBAT.md#스킬-입력
  */
 export function canPressSkill(
   combatant: CombatantView,

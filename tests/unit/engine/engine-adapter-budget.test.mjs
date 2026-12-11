@@ -5,7 +5,7 @@ import test from 'node:test';
 /**
  * Engine adapters should draw a scene description, not read the game. Each number is how many
  * imports an adapter still takes from a game layer; it may only go down.
- * docs/architecture/ENGINE-ROADMAP.md
+ * docs/architecture/ENGINE.md#검증
  */
 /**
  * A stage driver draws `StageSpec` and `Frame` and nothing else: its package imports its own

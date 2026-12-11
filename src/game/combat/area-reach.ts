@@ -5,7 +5,7 @@ import { isAirborne } from './movement/air-timing.ts';
 import { areaHeightReach } from './combat-ground.ts';
 
 /**
- * How an area attack meets bodies at different heights (docs/architecture/DAMAGE.md#범위와-높이).
+ * How an area attack meets bodies at different heights (docs/architecture/COMBAT.md#범위와-높이).
  * On flat ground with no heights every kind but `floor` and `rise` reaches every body in the area.
  */
 export type AreaReach =

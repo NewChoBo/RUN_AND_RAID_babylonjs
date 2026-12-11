@@ -198,7 +198,7 @@ type CombatWarm = Parameters<ReturnType<typeof createCombatEffects>['warm']>[0] 
 /**
  * Every combat effect, and what a hero wears in a fight: attachments, ward and blade trail.
  * It becomes ordinary draws as the FX step of the roadmap lands
- * (docs/architecture/ENGINE-ROADMAP.md).
+ * (docs/architecture/ENGINE.md#검증).
  */
 const combat: BabylonCustom = ({ scene, node }) => {
   const wears = new Map<HeroId, ReturnType<typeof createHeroWear>>();

@@ -6,7 +6,7 @@ import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { sampleRestMist } from '../../../src/presentation/combat/effects/status/status-aura.ts';
 import { combatStatusEntries } from '../../../src/presentation/combat/hud/combat-status.ts';
 
-/** Original-style regeneration: always a little, five times faster at rest. docs/architecture/DAMAGE.md */
+/** Original-style regeneration: always a little, five times faster at rest. docs/architecture/COMBAT.md#피해-계산 */
 const close = (actual, expected, message) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} vs ${expected}`);
 

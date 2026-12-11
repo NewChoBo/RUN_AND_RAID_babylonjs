@@ -15,7 +15,7 @@ export const kaikenFx = {
   },
 
   skills: {
-    // Original R (EaEP6Gz9U6U 2:25.14-2:28.01, docs/restoration/ATTACK-EFFECTS.md): it all comes
+    // Original R (EaEP6Gz9U6U 2:25.14-2:28.01, docs/ORIGINAL.md): it all comes
     // out of Kaiken. A whitish light lies on the road out to about 4 m round his feet, rayed with
     // white spikes that start at his feet. On each hit, about every half second, white flares out
     // of the middle of his body with thin white streaks across the picture, and crescents curl

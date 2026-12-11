@@ -11,7 +11,7 @@ export const stats = {
 } as const;
 export const fullMoon = {
   // The dash is a run at a fixed speed for a fixed time. Footage shows about 0.6 s and 7 to 8 m
-  // against the wagon (docs/restoration/COMBAT-AUDIT.md); the speed is that distance over the time.
+  // against the wagon (docs/ORIGINAL.md); the speed is that distance over the time.
   dashMetresPerSecond: 12.5,
   dashSeconds: 0.6,
   spinTicks: 16,

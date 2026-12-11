@@ -5,7 +5,7 @@
 //
 // The strike is where the weapon (the `Bip001 Prop1` bone, or the right hand without one, or a
 // point ahead of a body with no bones) moves fastest. A clip whose weapon moves about as fast at another moment, as a staff twirl or a
-// combo, gets none: a single frame would be a guess there. docs/architecture/FX.md#동작과-타격
+// combo, gets none: a single frame would be a guess there. docs/architecture/FX.md#단계
 import console from 'node:console';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';

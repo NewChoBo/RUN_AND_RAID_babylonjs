@@ -10,7 +10,7 @@ export interface ChoiceOption<Id extends string = string> {
 
 /**
  * Up to `count` different options to offer, drawn by weight. Options already at their highest
- * level are left out. The genre's reference draws this way (docs/architecture/modes/survivors.md).
+ * level are left out. The genre's reference draws this way (docs/MODES.md#생존전).
  */
 export function drawChoices<Id extends string>(
   options: readonly ChoiceOption<Id>[],

@@ -264,7 +264,7 @@ export interface HeroEvents {
    * damage taken, a buff's damage dealt. Read once a tick before hits resolve.
    */
   passiveStats?(combat: HeroCombat): CombatStatChanges | undefined;
-  /** More or less damage against some targets (docs/architecture/DAMAGE.md). */
+  /** More or less damage against some targets (docs/architecture/COMBAT.md#피해-계산). */
   readonly targetDamage?: readonly TargetDamageBonus[];
   /** Bonus shared with the source and living teammates. Only the strongest aura applies. */
   magicResistanceAura?(source: CombatRead, recipient: CombatantView): number;

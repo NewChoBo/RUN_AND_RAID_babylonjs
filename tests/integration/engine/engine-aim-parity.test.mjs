@@ -22,7 +22,7 @@ import { createSceneViewport } from '../../fixtures/babylon-scene-viewport.ts';
  * every renderer. Both modes answer from the shared viewport for all of them; the
  * engine cameras here prove that what each one draws agrees with those answers.
  * Whether a native camera really applies the pose is checked on screen, not in this file.
- * docs/architecture/ENGINE-ROADMAP.md
+ * docs/architecture/ENGINE.md#검증
  */
 const hero = { foot: 0, head: 2.28, halfWidth: 0.45, halfDepth: 0.3 };
 const slime = { foot: 0, head: 1.1, halfWidth: 0.6, halfDepth: 0.55 };

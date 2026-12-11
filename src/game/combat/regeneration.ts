@@ -1,6 +1,6 @@
 /**
  * How a combatant regains health on its own: always a little, faster once it has gone a while
- * without taking damage. docs/architecture/DAMAGE.md
+ * without taking damage. docs/architecture/COMBAT.md#피해-계산
  */
 export interface Regeneration {
   /** Share of full health regained each second, in percent. Gear raises it by its regen percent. */

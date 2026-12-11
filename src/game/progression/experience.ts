@@ -1,7 +1,7 @@
 /**
  * Experience to go from `level` to the next. 5 to reach level 2, then 10 more each level up to
  * 20, 13 more each up to 40 and 16 more after, with a step of 600 at 20 and 2 400 at 40. The
- * shape follows the genre's reference (docs/architecture/modes/survivors.md); the run tunes the
+ * shape follows the genre's reference (docs/MODES.md#생존전); the run tunes the
  * numbers with `scale`.
  */
 export function experienceToLevel(level: number, scale = 1) {

@@ -9,7 +9,7 @@
 // `audio/original/<moment>.mp3` there. What each sounds like (onset, length, level, brightness)
 // and whether the video holds game sound at all goes to tools/audio/original-analysis.json.
 // ffmpeg is read from FFMPEG, the PATH, or the copy under .asset-work/fancafe-capture.
-// docs/restoration/SOUND-PRODUCTION.md#원작-표본
+// docs/architecture/AUDIO.md#제작-도구
 import console from 'node:console';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';

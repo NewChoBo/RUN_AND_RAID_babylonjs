@@ -1,7 +1,7 @@
 import type { CombatantView } from '../combat/combat-state.ts';
 import type { TerrainPoint3 } from '../terrain/terrain.ts';
 
-/** How far a side sees: the fog of war of a mode that keeps one (docs/architecture/VISION.md). */
+/** How far a side sees: the fog of war of a mode that keeps one (docs/architecture/COMBAT.md#시야). */
 export interface VisionRules {
   /** Metres around each of the side's bodies that it sees. */
   readonly radius: number;

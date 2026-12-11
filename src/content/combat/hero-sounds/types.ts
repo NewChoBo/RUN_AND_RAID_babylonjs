@@ -1,7 +1,7 @@
 /**
  * Which generated sound a hero makes at each stage of an attack. The ids are those of
  * tools/audio/sound-plan.json and src/content/combat/sound-takes.json; a sound plays only once a
- * take of it is adopted. docs/architecture/AUDIO.md#영웅-소리-설정
+ * take of it is adopted. docs/architecture/AUDIO.md#단계
  */
 export interface SoundLayer {
   readonly id: string;
