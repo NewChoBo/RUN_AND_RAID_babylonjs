@@ -78,6 +78,25 @@ export const wireSchema = {
     shade: 'float[]',
     version: 'int',
   },
+  TrailRow: { inner: 'Vec3', outer: 'Vec3', alpha: 'float', along: 'float' },
+  // headBone: '' is no live head. rampKey: '' is no colour ramp; ramp holds rampWidth RGBA pixels.
+  Trail: {
+    rows: 'TrailRow[]',
+    headNode: 'int',
+    headBone: 'string',
+    headInner: 'Vec3',
+    headOuter: 'Vec3',
+    headAlpha: 'float',
+    headAlong: 'float',
+    innerColor: 'string',
+    outerColor: 'string',
+    innerOpacity: 'float',
+    outerOpacity: 'float',
+    roughness: 'float',
+    rampKey: 'string',
+    rampWidth: 'int',
+    ramp: 'int[]',
+  },
   // parameters: JSON text of `CustomDraw.params`.
   Custom: { key: 'string', parameters: 'string' },
   StaticPlace: { id: 'string', offset: 'Vec3' },
@@ -98,6 +117,7 @@ export const wireSchema = {
     bars: 'Bar[]',
     blobs: 'Blob[]',
     veils: 'Veil[]',
+    trails: 'Trail[]',
     customs: 'Custom[]',
     statics: 'StaticPlace[]',
     fogged: 'bool',
@@ -160,6 +180,7 @@ export const wireSchema = {
     fog: 'Fog',
   },
   Alias: { name: 'string', take: 'string' },
+  EdgeRequest: { bone: 'string', axis: 'string', innerFraction: 'float' },
   // ancestorsOf: '' is a mask without ancestors.
   BoneMask: {
     name: 'string',
@@ -184,6 +205,7 @@ export const wireSchema = {
     keepOrigin: 'bool',
     shadows: 'string',
     fog: 'bool',
+    edges: 'EdgeRequest[]',
   },
   // length: 0 is a square. color: '' is uncoloured. vertexColors and heights: empty is none.
   // textureUrl: '' is untextured.
@@ -235,7 +257,8 @@ export const wireSchema = {
 
   Clip: { name: 'string', seconds: 'float' },
   Box: { foot: 'float', head: 'float', halfWidth: 'float', halfDepth: 'float' },
-  ModelReport: { id: 'string', clips: 'Clip[]', box: 'Box' },
+  BoneEdge: { bone: 'string', inner: 'Vec3', tip: 'Vec3' },
+  ModelReport: { id: 'string', clips: 'Clip[]', box: 'Box', edges: 'BoneEdge[]' },
   /** Models to load into a loaded stage. The engine answers with a report of them. */
   Models: { models: 'Model[]' },
   /** What the engine answers after loading a stage or more models. */

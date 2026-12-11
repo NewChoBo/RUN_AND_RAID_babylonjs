@@ -6,7 +6,7 @@ Babylon과 Babylon Lite가 모든 경기(마차전, 생존전, TPS, 맵 테스�
 
 1. **장면은 데이터다.** 게임은 엔진 객체를 호출하지 않고 직렬화 가능한 `StageSpec`과 `Frame`을 만든다. Unity·Unreal은 다른 프로세스나 언어에서 돌기 때문이다.
 2. **드라이버에는 게임 지식과 시계가 없다.** 보간, 모션 합성, FX 시점은 공용 코드가 끝낸다. 드라이버는 받은 값을 SDK 객체에 적용한다.
-3. **질의는 공용 수학으로 답한다.** 조준 광선, 화면 투영, 대상 선택은 공용 카메라 자세·렌즈·화면 사각형으로 계산한다. 엔진 계약에는 질의 메서드가 없다.
+3. **질의는 공용 수학으로 답한다.** 조준 광선, 화면 투영, 대상 선택은 공용 카메라 자세·렌즈·화면 사각형으로 계산한다. 엔진 계약의 질의는 드라이버만 아는 뼈 포즈를 묻는 `bonePoints` 하나다.
 4. **프레임은 매번 전체 스냅샷이다.** 드라이버는 이전 프레임에 의존하지 않는다.
 5. **엔진마다 다른 표현은 데이터로 고른다.** 아래 [엔진 전용 표현](#엔진-전용-표현)을 따른다.
 6. **목표는 같은 장면 구성과 같은 조작 판정이다.** 픽셀 일치가 아니다.
@@ -41,13 +41,14 @@ interface EngineStage {
   prepare(models: readonly ModelSpec[]): Promise<AssetReport>; // 모델 추가
   warm?(spec: WarmSpec): Promise<void>; // 경기가 그릴 것을 미리 컴파일
   present(frame: Frame): void;
+  bonePoints?(node: number, bone: string, points: readonly Vec3[]): Vec3[] | undefined; // 지난 프레임에 포즈한 뼈 공간의 점
   setOptions(options: Partial<RenderOptions>): void;
   extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;
 }
 ```
 
 - `StageSpec`: 렌즈, 환경(배경, 안개, 조명, 그림자, 색 보정), 모델, 정적 요소.
-- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `veil`, `custom`).
+- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `veil`, `trail`, `custom`).
 - 좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 색은 sRGB 16진수이고 선형 변환은 드라이버가 한다.
 - 정의: [`contract/`](../../packages/engine-core/src/contract/frame.ts). 모드 화면은 드라이버 대신 [`StageSession`](../../packages/engine-core/src/runtime/stage-session.ts)을 쓴다.
 
@@ -81,7 +82,7 @@ interface EngineStage {
 
 Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면을 내는 부분은 Unity·Unreal도 코덱만으로 그릴 수 있다.
 
-**남은 `custom`.** Babylon에 세 개가 등록돼 있다(`survival.combat`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로, 팀 표식(`raid.marks`: 발밑 방향 화살표, 이동 핑 화살표, 공격 요청 칼)은 `raid-marks.ts`가, 비행 경로 화살표(`aim.lane`)는 `aim-guide.ts`가 모양을 준 리본으로 그린다. 소환 홀로그램(`aim.summon`)은 `summon-preview.ts`가 모델을 스테이지에 올려 한 색으로 칠한 노드(`flash`, `opacity`)와 껍질·주사선 드로로 그린다. 전장의 안개는 계약 2.1에서 더한 `veil` 드로(격자 칸마다 어둡기를 가진 시트)로 그린다. 전투 FX도 조각씩 옮긴다: 보호막 껍질은 `barrier-shell-draws.ts`가 `shape` 드로로 그리고, 표면 무늬(`facets`, `ripple`, `crackle`)는 `ShapeSurface`의 값이다. 연습장의 분신은 레이드처럼 영웅 모델의 두 번째 인스턴스를 노드로 세운다. 영웅이 지니는 것(앨리스의 구슬, 호프의 제트 불꽃, 어비스의 사거리 고리)은 `hero-attachment-draws.ts`가 그린다. 제트 불꽃처럼 뼈에 붙는 모양은 계약 2.2의 `ShapeDraw.socket`(노드와 뼈 이름)으로 뼈 공간에 놓는다. 뼈에 닿지 못하는 드라이버(Babylon Lite)는 그 모양을 빼고 그린다. 모두 모든 드라이버에 보인다. 남은 것은 순서대로 공용 어휘·에셋으로 옮긴다: `raid.combat`·`survival.combat` → `raid.training`. 훈련장 진열대는 전투 FX로 효과를 보여 주므로 `raid.combat` 뒤에 옮긴다. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
+**남은 `custom`.** Babylon에 세 개가 등록돼 있다(`survival.combat`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로, 팀 표식(`raid.marks`: 발밑 방향 화살표, 이동 핑 화살표, 공격 요청 칼)은 `raid-marks.ts`가, 비행 경로 화살표(`aim.lane`)는 `aim-guide.ts`가 모양을 준 리본으로 그린다. 소환 홀로그램(`aim.summon`)은 `summon-preview.ts`가 모델을 스테이지에 올려 한 색으로 칠한 노드(`flash`, `opacity`)와 껍질·주사선 드로로 그린다. 전장의 안개는 계약 2.1에서 더한 `veil` 드로(격자 칸마다 어둡기를 가진 시트)로 그린다. 전투 FX도 조각씩 옮긴다: 보호막 껍질은 `barrier-shell-draws.ts`가 `shape` 드로로 그리고, 표면 무늬(`facets`, `ripple`, `crackle`)는 `ShapeSurface`의 값이다. 연습장의 분신은 레이드처럼 영웅 모델의 두 번째 인스턴스를 노드로 세운다. 영웅이 지니는 것(앨리스의 구슬, 호프의 제트 불꽃, 어비스의 사거리 고리)은 `hero-attachment-draws.ts`가 그린다. 제트 불꽃처럼 뼈에 붙는 모양은 계약 2.2의 `ShapeDraw.socket`(노드와 뼈 이름)으로 뼈 공간에 놓는다. 뼈에 닿지 못하는 드라이버(Babylon Lite)는 그 모양을 빼고 그린다. 모두 모든 드라이버에 보인다. 무기 궤적은 계약 2.3의 `trail` 드로로 그린다: 드라이버가 `ModelSpec.edges`가 요청한 무기 날을 뼈 공간에서 재어 `ModelReport.edges`로 알리고, `weapon-trail.ts`가 `bonePoints`로 받은 지난 프레임의 날 위치로 이력·곡선·수명·색 띠를 계산하며, 드라이버는 이번 프레임에 포즈한 날(`TrailHead`)을 맨 앞에 붙인다(해머의 회전 궤적과 릴딘의 해방된 검은 아직 Babylon `held-weapon.ts`가 그린다). 남은 것은 순서대로 공용 어휘·에셋으로 옮긴다: `raid.combat`·`survival.combat` → `raid.training`. 훈련장 진열대는 전투 FX로 효과를 보여 주므로 `raid.combat` 뒤에 옮긴다. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
 
 ### 구운 배경
 

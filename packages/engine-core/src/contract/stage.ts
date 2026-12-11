@@ -75,6 +75,21 @@ export interface BoneMask {
   readonly ancestors?: { readonly of: string; readonly while: string };
 }
 
+/**
+ * Asks a driver to measure a rigid part bound to one bone, such as a weapon in a hand. The part is
+ * the vertices bound to the bone alone; the driver reports its edge in `ModelReport.edges`.
+ */
+export interface EdgeRequest {
+  readonly bone: string;
+  /** The bone axis the part points along: its tip is the bound vertex farthest along it. */
+  readonly axis: 'x' | 'z';
+  /**
+   * Where the edge starts, as a share of the way from the bone to the tip: the bound vertex nearest
+   * that point.
+   */
+  readonly innerFraction: number;
+}
+
 export interface ModelSpec {
   readonly id: string;
   readonly url: string;
@@ -100,6 +115,8 @@ export interface ModelSpec {
   readonly shadows?: 'cast' | 'receive' | 'none';
   /** False keeps the model clear of the fog, such as a painted backdrop past the fog's end. */
   readonly fog?: boolean;
+  /** Rigid parts to measure, such as the weapons whose swings leave a trail. */
+  readonly edges?: readonly EdgeRequest[];
 }
 
 /**

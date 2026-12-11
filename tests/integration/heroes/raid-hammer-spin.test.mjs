@@ -10,7 +10,9 @@ import {
   Vector3,
   VertexBuffer,
 } from '@babylonjs/core';
-import { createSwordAfterimage } from '../../../src/platform/browser/babylon/effects/sword-afterimage.ts';
+import { measureEdges } from '@run-and-raid/engine-driver-babylon/models.ts';
+import { weaponTrailEdges } from '#presentation/combat/effects/motion/weapon-trail.ts';
+import { createHeldWeapon } from '../../../src/platform/browser/babylon/effects/held-weapon.ts';
 
 function weapon(t) {
   const engine = new NullEngine();
@@ -24,7 +26,15 @@ function weapon(t) {
   mesh.setVerticesData(VertexBuffer.PositionKind, [1.2, 0, 0, 2, 0, 0, 1, 0.2, 0]);
   mesh.setVerticesData(VertexBuffer.MatricesIndicesKind, new Float32Array(12));
   mesh.setVerticesData(VertexBuffer.MatricesWeightsKind, [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
-  const fx = createSwordAfterimage('hammer', [mesh]);
+  // What the driver reports of the loaded model: the hammer's edge, measured on its bone.
+  const edges = measureEdges([mesh], weaponTrailEdges('hammer'));
+  assert.deepEqual(edges, { wp_bn: { inner: { x: 1.2, y: 0, z: 0 }, tip: { x: 2, y: 0, z: 0 } } });
+  const fx = createHeldWeapon('hammer', {
+    scene,
+    report: { clips: [], box: { foot: 0, head: 2, halfWidth: 0.5, halfDepth: 0.5 }, edges },
+    container: { transformNodes: [node] },
+  });
+  assert.ok(fx.hasBladeTrail);
   const origin = new Vector3();
   const spin = { skill: 2, remaining: 60 };
   function draw(now, angle, cue = spin) {
@@ -83,7 +93,6 @@ test('releasing E and hiding, teleporting or equipping another model clears all 
   for (let i = 0; i <= 5; i++) draw(i, i);
   const mesh = current();
   assert.ok(mesh.isEnabled());
-  assert.ok(!scene.getMeshByName('hammer blade afterimage').isEnabled());
   draw(6, 6, basic);
   assert.ok(!mesh.isEnabled());
   draw(7, 0);

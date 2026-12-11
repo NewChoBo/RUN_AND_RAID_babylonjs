@@ -28,17 +28,20 @@ import {
 Object.defineProperty(globalThis, '__MODEL_VERSIONS__', { configurable: true, value: {} });
 
 const everything = [RAID_TRAINING, RAID_COMBAT_FX];
-const clips = ['idle', 'run', 'fall', 'death', 'q', 'w', 'e', 'r'].map((name) => ({
-  name,
-  seconds: 1,
-}));
+const clips = ['idle', 'run', 'fall', 'death', 'basic', 'pulse', 'bolt', 'field', 'fury'].map(
+  (name) => ({
+    name,
+    seconds: 1,
+  }),
+);
 const box = { foot: 0, head: 1.9, halfWidth: 0.4, halfDepth: 0.3 };
 
 /** A stage that loads a model when the test lets it, and remembers what it was asked for. */
-function stage(custom, source = { url: 'hero.glb', authored: true, loop: 'run' }) {
+function stage(custom, source = { url: 'hero.glb', authored: true, loop: 'run' }, extra = {}) {
   const asked = [];
   const pending = [];
   const host = {
+    ...extra,
     capabilities: { custom },
     model: (hero, outfit) => ({ ...source, url: `${hero}-${outfit ?? 'default'}.glb` }),
     prepare(models) {
@@ -54,13 +57,24 @@ function stage(custom, source = { url: 'hero.glb', authored: true, loop: 'run' }
       for (const { models, resolve } of pending.splice(0))
         resolve({
           models: Object.fromEntries(
-            models.filter(({ id }) => !fail.includes(id)).map(({ id }) => [id, { clips, box }]),
+            models
+              .filter(({ id }) => !fail.includes(id))
+              .map(({ id, edges }) => [
+                id,
+                { clips, box, ...(edges && { edges: measured(edges) }) },
+              ]),
           ),
         });
       await new Promise((done) => setImmediate(done));
     },
   };
 }
+
+/** The edges a driver reports for the ones a model asks for: a metre-long weapon on each bone. */
+const measured = (edges) =>
+  Object.fromEntries(
+    edges.map(({ bone }) => [bone, { inner: { x: 0.3, y: 0, z: 0 }, tip: { x: 1, y: 0, z: 0 } }]),
+  );
 
 /** Presentation frames of a match, as the raid screen makes them. */
 function presenter(match, reducedMotion = false) {
@@ -263,6 +277,45 @@ test('the haze keeps its distance as the camera pulls back and every frame is a 
     again.nodes.map(({ id, pose }) => [id, pose?.length]),
     frame.nodes.map(({ id, pose }) => [id, pose?.length]),
   );
+});
+
+test('a swung weapon leaves a trail draw on the bone of the runner that swings it', async () => {
+  const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
+  const present = presenter(match);
+  const asked = [];
+  let turn = 0;
+  const trails = {
+    bonePoints(node, bone, points) {
+      asked.push([node, bone]);
+      // The weapon sweeps round its runner from frame to frame.
+      const runner = match.combatants[node];
+      return points.map(({ x }) => ({
+        x: runner.x + x * Math.cos(turn),
+        y: 1,
+        z: runner.z + x * Math.sin(turn),
+      }));
+    },
+    enabled: () => true,
+  };
+  const { scene, load, asked: models } = stage(everything, undefined, { trails });
+  scene.frame(present(), null);
+  assert.deepEqual(models[0].edges, [{ bone: 'wp_bn', axis: 'x', innerFraction: 0.7 }]);
+  await load();
+  assert.ok(match.cast(0, 0), 'Hammer swings his Q');
+  const drawn = [];
+  for (let frame = 0; frame < 12; frame++) {
+    match.step();
+    turn += 0.4;
+    drawn.push(...kinds(scene.frame(present(), null).frame, 'trail'));
+  }
+  assert.ok(drawn.length > 0);
+  assert.ok(asked.every(([node, bone]) => node === 0 && bone === 'wp_bn'));
+  assert.ok(drawn.every(({ head }) => head.socket.node === 0 && head.socket.bone === 'wp_bn'));
+  // Without a trail host the scene draws none.
+  const plain = stage(everything);
+  plain.scene.frame(present(), null);
+  await plain.load();
+  assert.equal(kinds(plain.scene.frame(present(), null).frame, 'trail').length, 0);
 });
 
 test('the scenery keeps its road coordinates and the paving stays on the boss grid', () => {

@@ -44,7 +44,7 @@ const report = {
 };
 
 test('survival and raid use stage contract 2.0', () => {
-  assert.equal(ENGINE_CONTRACT_VERSION, '2.2');
+  assert.equal(ENGINE_CONTRACT_VERSION, '2.3');
 });
 
 test('a stage session loads the stage, presents frames and answers from the last camera', async () => {
@@ -104,6 +104,44 @@ test('a stage session loads the stage, presents frames and answers from the last
   assert.equal(recording.options.at(-1).grading, 'weak');
   controller.abort();
   assert.equal(recording.disposed, true);
+});
+
+test('a stage session asks the driver where a bone held points, when the driver can tell', async () => {
+  const point = { x: 0.1, y: 0, z: 0.9 };
+  const plain = createRecordingDriver(report).driver;
+  const still = await openStage(
+    plain,
+    null,
+    conformanceStage(model),
+    options,
+    new AbortController().signal,
+    () => rect,
+  );
+  assert.equal(still.bonePoints(0, 'hand', [point]), undefined);
+  const asked = [];
+  const posing = {
+    ...plain,
+    async open(...args) {
+      const stage = await plain.open(...args);
+      return {
+        ...stage,
+        bonePoints(node, bone, points) {
+          asked.push([node, bone]);
+          return points.map(({ x, y, z }) => ({ x, y: y + 1, z }));
+        },
+      };
+    },
+  };
+  const session = await openStage(
+    posing,
+    null,
+    conformanceStage(model),
+    options,
+    new AbortController().signal,
+    () => rect,
+  );
+  assert.deepEqual(session.bonePoints(2, 'hand', [point]), [{ x: 0.1, y: 1, z: 0.9 }]);
+  assert.deepEqual(asked, [[2, 'hand']]);
 });
 
 test('a stage session adds the models it prepares to its report', async () => {

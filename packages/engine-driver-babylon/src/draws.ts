@@ -29,6 +29,7 @@ import type {
   Shape,
   ShapeDraw,
   SpriteDraw,
+  TrailDraw,
 } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
@@ -47,6 +48,8 @@ import { createVeilSheet } from './veil.ts';
 import { createBarQuad } from './bar-quad.ts';
 
 const ringSegments = 64;
+/** Trail strips are made in steps of this many rows, so a longer trail takes a larger strip. */
+const trailRowStep = 16;
 const hairlineSegments = 96;
 const sectorSegments = 32;
 /** A ring is a tube this tall at most, however wide its band is. */
@@ -237,11 +240,14 @@ export function createDrawPools(
     }
     return made;
   }
-  const brushes = new Map<number, RawTexture>();
-  /** The dry-brush stroke of a roughness, repeating along U and clamped across it. */
-  function brush(roughness: number) {
+  /**
+   * The dry-brush stroke of a roughness, repeating along U and clamped across it, read through
+   * the mesh's first UV set or, for a trail, its second.
+   */
+  const brushes = [new Map<number, RawTexture>(), new Map<number, RawTexture>()];
+  function brush(roughness: number, uvSet: 0 | 1 = 0) {
     const level = lightRoughnessLevel(roughness);
-    let made = brushes.get(level);
+    let made = brushes[uvSet]!.get(level);
     if (!made) {
       const { width, height, pixels } = createBrushMaskPixels(level);
       made = RawTexture.CreateRGBATexture(
@@ -258,7 +264,29 @@ export function createDrawPools(
       made.hasAlpha = true;
       made.wrapU = Texture.WRAP_ADDRESSMODE;
       made.wrapV = Texture.CLAMP_ADDRESSMODE;
-      brushes.set(level, made);
+      made.coordinatesIndex = uvSet;
+      brushes[uvSet]!.set(level, made);
+    }
+    return made;
+  }
+  const ramps = new Map<string, RawTexture>();
+  /** The colour ramp a trail names, made once for its key. */
+  function ramp({ key, width, rgba }: NonNullable<TrailDraw['ramp']>) {
+    let made = ramps.get(key);
+    if (!made) {
+      made = RawTexture.CreateRGBATexture(
+        Uint8Array.from(rgba),
+        width,
+        1,
+        scene,
+        false,
+        false,
+        Texture.BILINEAR_SAMPLINGMODE,
+      );
+      made.name = key + ' trail ramp';
+      made.wrapU = Texture.CLAMP_ADDRESSMODE;
+      made.hasAlpha = true;
+      ramps.set(key, made);
     }
     return made;
   }
@@ -421,6 +449,110 @@ export function createDrawPools(
     shells[shape] = shellPool(shape);
     skins[shape] = skinPool(shape);
   }
+  /**
+   * Strips of a fixed number of rows. Each row is two vertices, inner then outer. The first UV set
+   * runs across the strip for the colour ramp; the second runs along the stroke for the brush mask.
+   */
+  const trailStrips = new Map<
+    number,
+    MeshPool<{
+      mesh: Mesh;
+      material: StandardMaterial;
+      positions: Float32Array;
+      colors: Float32Array;
+      strokes: Float32Array;
+    }>
+  >();
+  function trailStrip(rows: number) {
+    let made = trailStrips.get(rows);
+    if (!made) {
+      made = pooled((index) => {
+        const mesh = hidden(new Mesh(`trail ${rows} ${index}`, scene));
+        const positions = new Float32Array(rows * 6);
+        const colors = new Float32Array(rows * 8);
+        const across = new Float32Array(rows * 4);
+        const strokes = new Float32Array(rows * 4);
+        const indices: number[] = [];
+        for (let row = 0; row < rows; row++) {
+          across[row * 4 + 2] = 1;
+          strokes[row * 4 + 3] = 1;
+          if (row) {
+            const at = 2 * row;
+            indices.push(at - 2, at - 1, at, at, at - 1, at + 1);
+          }
+        }
+        const shape = new VertexData();
+        shape.indices = indices;
+        shape.positions = positions;
+        shape.colors = colors;
+        shape.uvs = across;
+        shape.uvs2 = strokes;
+        shape.applyToMesh(mesh, true);
+        mesh.hasVertexAlpha = true;
+        const material = glow(`trail ink ${rows} ${index}`);
+        material.disableDepthWrite = true;
+        material.emissiveColor = Color3.White();
+        mesh.material = material;
+        return { mesh, material, positions, colors, strokes };
+      });
+      trailStrips.set(rows, made);
+    }
+    return made;
+  }
+
+  function trail({ rows, head, ramp: colours, roughness, ...look }: TrailDraw) {
+    const hook = head && bone(head.socket.node, head.socket.bone);
+    const count = rows.length + (hook ? 1 : 0);
+    if (count < 2) return;
+    const { mesh, material, positions, colors, strokes } = trailStrip(
+      Math.ceil(count / trailRowStep) * trailRowStep,
+    ).take();
+    const inner = Color3.FromHexString(look.innerColor);
+    const outer = Color3.FromHexString(look.outerColor);
+    const point = new Vector3();
+    let row = 0;
+    const lay = (from: Vec3, to: Vec3, alpha: number, along: number) => {
+      positions.set([from.x, from.y, from.z, to.x, to.y, to.z], row * 6);
+      colors.set(
+        [
+          inner.r,
+          inner.g,
+          inner.b,
+          look.innerOpacity * alpha,
+          outer.r,
+          outer.g,
+          outer.b,
+          look.outerOpacity * alpha,
+        ],
+        row * 8,
+      );
+      strokes[row * 4] = strokes[row * 4 + 2] = along;
+      row++;
+    };
+    if (hook && head) {
+      // The live edge of the posed bone, so the strip touches what leaves it.
+      const world = hook.computeWorldMatrix(true);
+      const at = (local: Vec3) => {
+        Vector3.TransformCoordinatesFromFloatsToRef(local.x, local.y, local.z, world, point);
+        return { x: point.x, y: point.y, z: point.z };
+      };
+      lay(at(head.inner), at(head.outer), head.alpha, head.along);
+    }
+    for (const { inner: from, outer: to, alpha, along } of rows) lay(from, to, alpha, along);
+    // Unused rows fold onto the last one, clear, so an old stroke cannot widen the mesh bounds.
+    for (; row * 6 < positions.length; row++) {
+      positions.copyWithin(row * 6, (row - 1) * 6, row * 6);
+      colors[row * 8 + 3] = colors[row * 8 + 7] = 0;
+    }
+    mesh.updateVerticesData(VertexBuffer.PositionKind, positions, true);
+    mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
+    mesh.updateVerticesData(VertexBuffer.UV2Kind, strokes);
+    material.opacityTexture = brush(roughness, 1);
+    material.diffuseTexture = colours ? ramp(colours) : null;
+    material.useAlphaFromDiffuseTexture = !!colours;
+    material.alphaMode = colours ? Constants.ALPHA_ADD : Constants.ALPHA_COMBINE;
+  }
+
   const bars = pooled((index) => {
     const quad = createBarQuad(scene, 'bar ' + index, { width: 1, height: 1 });
     return { ...quad, paint: barPainter(quad.context, quad.width, quad.height) };
@@ -635,6 +767,7 @@ export function createDrawPools(
       else if (item.kind === 'sprite') sprite(item);
       else if (item.kind === 'beam') beam(item);
       else if (item.kind === 'veil') veil.draw(item);
+      else if (item.kind === 'trail') trail(item);
       else bar(item);
     },
     /** Hide what this frame did not draw. */
@@ -680,6 +813,25 @@ export function createDrawPools(
           for (const surface of ['lit', 'flat', 'shell', 'ripple'] as const)
             shape({ kind: 'shape', shape: kind, center: at, size, yaw: 0, surface, ink });
       }
+      // A trail with a colour ramp is a shader of its own.
+      const rows = points.map((inner) => ({
+        inner,
+        outer: { ...inner, y: at.y + 1 },
+        alpha: 1,
+        along: 0,
+      }));
+      const white = { key: 'warm sample', width: 1, rgba: [255, 255, 255, 255] };
+      for (const colours of [undefined, white])
+        trail({
+          kind: 'trail',
+          rows,
+          innerColor: '#ffffff',
+          outerColor: '#ffffff',
+          innerOpacity: 0.5,
+          outerOpacity: 0.5,
+          roughness: 0.75,
+          ...(colours && { ramp: colours }),
+        });
       bar({
         kind: 'bar',
         anchor: at,

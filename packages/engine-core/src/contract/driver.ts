@@ -5,9 +5,10 @@ import type { JsonValue } from './json.ts';
 import type { GraphicsApi, GraphicsFeature, RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
 import type { ModelSpec, StageSpec } from './stage.ts';
+import type { Vec3 } from '../vec3.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
-export const ENGINE_CONTRACT_VERSION = '2.2';
+export const ENGINE_CONTRACT_VERSION = '2.3';
 
 export interface Capabilities {
   /** `CustomDraw.key` values this driver draws itself. */
@@ -76,6 +77,13 @@ export interface EngineStage extends RenderRuntime {
    */
   warm?(spec: WarmSpec): Promise<void>;
   present(frame: Frame): void;
+  /**
+   * Where points in the space of a bone of a node's model stood in the last presented frame, in
+   * world space: the one thing a frame builder asks of a pose, which only the driver samples.
+   * Undefined when the node or its bone is not shown. A driver that cannot reach bones, or that
+   * draws in another process, leaves it out.
+   */
+  bonePoints?(node: number, bone: string, points: readonly Vec3[]): Vec3[] | undefined;
   setOptions(options: Partial<RenderOptions>): void;
   extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;
 }

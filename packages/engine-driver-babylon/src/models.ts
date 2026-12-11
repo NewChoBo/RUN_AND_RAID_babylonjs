@@ -5,6 +5,8 @@ import {
   StandardMaterial,
   Texture,
   TransformNode,
+  Vector3,
+  VertexBuffer,
   type AbstractMesh,
   type AssetContainer,
   type Scene,
@@ -14,8 +16,8 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp.js';
 import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_unlit.js';
 import type { NodeFrame, PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
-import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { BoneEdge, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { EdgeRequest, ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { WatchBattleLook } from './battle-lighting.ts';
 import { bodyOpacity } from './body-opacity.ts';
 import { createPoseSampler } from './pose.ts';
@@ -132,6 +134,47 @@ function modelFlash(meshes: () => readonly AbstractMesh[]) {
   };
 }
 
+const plain = ({ x, y, z }: Vector3) => ({ x, y, z });
+
+/**
+ * The edges of the rigid parts `requests` ask for, in the space of each part's bone. A part is
+ * the vertices of the skinned body bound to its bone alone, so a wider hammer head or a shorter
+ * blade follows the equipped skin.
+ */
+export function measureEdges(
+  meshes: readonly AbstractMesh[],
+  requests: readonly EdgeRequest[],
+): Record<string, BoneEdge> {
+  const edges: Record<string, BoneEdge> = {};
+  const body = meshes.find((mesh) => mesh.skeleton);
+  const positions = body?.getVerticesData(VertexBuffer.PositionKind);
+  const joints = body?.getVerticesData(VertexBuffer.MatricesIndicesKind);
+  const weights = body?.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  if (!body?.skeleton || !positions || !joints || !weights) return edges;
+  for (const { bone: name, axis, innerFraction } of requests) {
+    const bone = body.skeleton.bones.find((candidate) => candidate.name === name);
+    if (!bone?.getTransformNode()) continue;
+    const vertices: Vector3[] = [];
+    let tip: Vector3 | undefined;
+    const inverseBind = bone.getAbsoluteInverseBindMatrix();
+    const joint = bone.getIndex();
+    for (let i = 0; i < positions.length / 3; i++) {
+      if (joints[i * 4] !== joint || weights[i * 4]! < 0.99) continue;
+      const point = Vector3.FromArray(positions, i * 3);
+      Vector3.TransformCoordinatesToRef(point, inverseBind, point);
+      vertices.push(point);
+      if (!tip || point[axis] > tip[axis]) tip = point;
+    }
+    if (!tip || tip[axis] <= 0) continue;
+    const target = tip.scale(innerFraction);
+    const inner = vertices.reduce((best, point) =>
+      Vector3.DistanceSquared(target, point) < Vector3.DistanceSquared(target, best) ? point : best,
+    );
+    edges[name] = { inner: plain(inner), tip: plain(tip) };
+  }
+  return edges;
+}
+
 /**
  * Load a model, stand it on a node and measure it. The box is the model's meshes in their bind
  * pose after every scale above them, so a rig a finish adds counts.
@@ -184,6 +227,7 @@ export async function loadModel(
   const scale = model.parent.absoluteScaling;
   const size = max.subtract(min);
   finish?.complete?.(model);
+  const edges = spec.edges?.length ? measureEdges(container.meshes, spec.edges) : {};
   for (const mesh of node.getChildMeshes()) {
     mesh.isPickable = false;
     if (spec.fog === false) mesh.applyFog = false;
@@ -203,6 +247,7 @@ export async function loadModel(
         halfWidth: (size.x * scale.x) / 2,
         halfDepth: (size.z * scale.z) / 2,
       },
+      ...(Object.keys(edges).length && { edges }),
     },
   };
 }

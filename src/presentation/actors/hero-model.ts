@@ -5,6 +5,7 @@ import {
   heroSourceScale,
 } from '#content/characters/catalogs/hero-scale.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
+import { weaponTrailEdges } from '../combat/effects/motion/weapon-trail.ts';
 import { heroLegMask, LEGS_MASK } from './hero-rig.ts';
 
 /** The `ModelSpec.finish` key for a hero model: its materials, rig and stand-in equipment. */
@@ -30,8 +31,9 @@ export interface HeroModelSource {
 }
 
 /**
- * A hero model for a stage: its size, clip names, leg mask and finish. A `fitted` model shows
- * one authored metre as one metre; otherwise it is the size of the shared hero rig.
+ * A hero model for a stage: its size, clip names, leg mask, finish and the weapons whose swings
+ * leave a trail. A `fitted` model shows one authored metre as one metre; otherwise it is the size
+ * of the shared hero rig.
  */
 export function heroModelSpec(
   id: string,
@@ -44,6 +46,7 @@ export function heroModelSpec(
     outfit: source.outfitId ?? null,
     authored: source.authored,
   };
+  const edges = weaponTrailEdges(hero);
   return {
     id,
     url: source.url,
@@ -55,5 +58,6 @@ export function heroModelSpec(
     masks: { [LEGS_MASK]: heroLegMask },
     ...(instances > 1 && { instances }),
     finish: { key: HERO_MODEL_FINISH, params: { ...finish } },
+    ...(edges && { edges }),
   };
 }

@@ -5,7 +5,11 @@ import type {
   NodeFrame,
   PoseLayer,
 } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type {
+  ActorBox,
+  AssetReport,
+  ModelReport,
+} from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec, StageSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
@@ -29,6 +33,11 @@ import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
 import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts';
+import {
+  createWeaponTrails,
+  type WeaponTrailHost,
+  type WeaponTrailWearer,
+} from '../combat/effects/motion/weapon-trail.ts';
 import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/hud/fuel-gauge.ts';
 import {
   damageTrail,
@@ -174,6 +183,8 @@ export interface RaidSceneHost {
   model(hero: HeroId, outfit: string | undefined): HeroModelSource;
   /** Load models into the stage. The report covers the ones that loaded. */
   prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
+  /** Where the stage posed the heroes' weapons, for their trails. No trails when absent. */
+  readonly trails?: WeaponTrailHost;
 }
 
 interface HeroModel {
@@ -183,7 +194,11 @@ interface HeroModel {
   readonly authored: boolean;
   ready: Promise<boolean>;
   failed?: true;
-  loaded?: { readonly clips: MotionClips | undefined; readonly box: ActorBox };
+  loaded?: {
+    readonly clips: MotionClips | undefined;
+    readonly box: ActorBox;
+    readonly edges: ModelReport['edges'];
+  };
 }
 
 interface RunnerActor {
@@ -249,6 +264,7 @@ export function createRaidScene(host: RaidSceneHost) {
           entry.loaded = {
             clips: source.loop ? clipTable(model.clips) : undefined,
             box: model.box,
+            edges: model.edges,
           };
           return true;
         },
@@ -305,6 +321,7 @@ export function createRaidScene(host: RaidSceneHost) {
   }
 
   let shownMatch: RaidPresentationFrame['match'] | undefined;
+  const trails = host.trails && createWeaponTrails(host.trails);
 
   return {
     /** Load a hero's model ahead of the frame that shows it. Resolves to whether it loaded. */
@@ -548,6 +565,27 @@ export function createRaidScene(host: RaidSceneHost) {
           view.tick + subtick,
         ),
       );
+      // A swung weapon leaves a trail. A runner thrown about or out of sight has no motion.
+      if (trails)
+        draws.push(
+          ...trails(
+            marks.flatMap((mark): WeaponTrailWearer[] => {
+              if (!mark || mark.node === undefined || !mark.animated || !mark.motion) return [];
+              const runner = view.combatants[mark.slot]!;
+              return [
+                {
+                  node: mark.node,
+                  hero: mark.hero,
+                  edges: models.get(mark.hero)?.loaded?.edges,
+                  cue: mark.motion.swing,
+                  origin: mark.position,
+                  empowered: (runner.heroView.empoweredUntil ?? 0) > view.tick,
+                },
+              ];
+            }),
+            view.tick + subtick,
+          ),
+        );
       // Protections stand around the runners that are shown. A corpse has none.
       draws.push(
         ...barrierShellDraws(

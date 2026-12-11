@@ -7,6 +7,7 @@ import { combatWarmSpec, type CombatFxSeat } from '#presentation/combat/effects/
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createStageOptions, stageViewOptions } from '../stage-options.ts';
 import { showActiveStage } from '../active-stage.ts';
+import { devicePreferences } from '../../device/preferences.ts';
 
 /**
  * Open the raid course on a stage driver. The course and aim answers use the same shared frames,
@@ -38,6 +39,10 @@ export async function openRaidStage(
     capabilities: session.capabilities,
     model: heroModelSource,
     prepare: (models) => session.prepare(models),
+    trails: {
+      bonePoints: session.bonePoints,
+      enabled: () => devicePreferences.get().weaponTrails,
+    },
   });
   const aim = createRaidAim(rect);
   const presentation = createRaidPresentation(

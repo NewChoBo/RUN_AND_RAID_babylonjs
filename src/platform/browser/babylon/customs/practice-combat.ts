@@ -12,27 +12,27 @@ import type {
   BabylonCustomEntry,
 } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
+import { createHeldWeapon } from '../effects/held-weapon.ts';
 
 /**
- * What Babylon still draws from the match itself: the hero's blade trail and every combat
- * effect. The models are posed by the frame's nodes before this runs.
- * It becomes ordinary draws as the FX step of the roadmap lands
+ * What Babylon still draws from the match itself: every combat effect, and what the hero's weapon
+ * shows that the frame's trail draws do not (`createHeldWeapon`). The models are posed by the
+ * frame's nodes before this runs. It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE.md#검증).
  */
 const draw: BabylonCustom = async ({ scene, model }) => {
   const heroModel = model(PRACTICE_HERO_MODEL);
   if (!heroModel) throw new Error('The practice stage has no hero model');
   const { hero, outfit } = heroModel.spec.finish!.params as unknown as HeroModelFinish;
-  const { container, parent: rig } = heroModel;
+  const { parent: rig } = heroModel;
   // Attachments follow the hero without turning with it.
   const anchor = new TransformNode(hero + ' actor', scene);
-  const bladeTrail = createSwordAfterimage(hero, container.meshes, playTrailLook);
+  const weapon = createHeldWeapon(hero, heroModel);
   let shown: PracticeCombatLocal | undefined;
   let effects: ReturnType<typeof createCombatEffects> | undefined;
   const options: Parameters<typeof createCombatEffects>[1] = {
     actorPosition: (combatant, ticks) => shown!.source.positionAfter(combatant, ticks),
-    hasBladeTrail: (id) => id === hero && !!bladeTrail,
+    hasBladeTrail: (id) => id === hero && weapon.hasBladeTrail,
     rigFor: (slot) => (slot === 0 ? rig : undefined),
     barHeight: (slot) =>
       slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
@@ -58,7 +58,7 @@ const draw: BabylonCustom = async ({ scene, model }) => {
     const combatant = combatView.combatants[source.playerSlot]!;
     anchor.position.set(position.x, position.y, position.z);
     anchor.setEnabled(player.visible);
-    bladeTrail?.draw(
+    weapon.draw(
       state.swing,
       now,
       anchor.position,

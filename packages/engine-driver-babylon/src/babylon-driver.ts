@@ -159,6 +159,9 @@ export function createBabylonDriver(
       const wanted = new Map<string, string>();
       /** The instance each node of the last frame shows. */
       const nodes = new Map<number, { model: string; instance: LoadedBabylonModel }>();
+      /** A bone of the model a node of the last frame shows, by name. */
+      const boneOf = (node: number, name: string) =>
+        nodes.get(node)?.instance.container.transformNodes.find((bone) => bone.name === name);
       const handles = (camera: FreeCamera, shadows: SunShadows | undefined) => ({
         scene,
         camera,
@@ -301,15 +304,7 @@ export function createBabylonDriver(
           loaded = {
             handles: stageHandles,
             setPose,
-            pools: createDrawPools(
-              scene,
-              shadows,
-              () => contactEnabled,
-              (node, name) =>
-                nodes
-                  .get(node)
-                  ?.instance.container.transformNodes.find((bone) => bone.name === name),
-            ),
+            pools: createDrawPools(scene, shadows, () => contactEnabled, boneOf),
             placeStatics,
             shadows,
             fog: environment.fog,
@@ -386,6 +381,15 @@ export function createBabylonDriver(
           if (!looping) engine.beginFrame();
           scene.render();
           if (!looping) engine.endFrame();
+        },
+        bonePoints(node, name, points) {
+          const bone = boneOf(node, name);
+          if (!bone?.isEnabled()) return;
+          const world = bone.computeWorldMatrix(true);
+          return points.map(({ x, y, z }) => {
+            const point = Vector3.TransformCoordinates(new Vector3(x, y, z), world);
+            return { x: point.x, y: point.y, z: point.z };
+          });
         },
         setOptions(next) {
           const previous = options;

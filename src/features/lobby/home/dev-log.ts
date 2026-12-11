@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T19:00+09:00',
+    tag: 'runner',
+    title: '같은 영웅을 고른 주자들의 무기 잔상이 따로 그려집니다',
+    body: '마차전에서 같은 영웅을 둘 이상이 고르면 무기를 휘두른 잔상이 한 줄로 이어지지 않고 주자마다 따로 남습니다.',
+  },
+  {
     updatedAt: '2026-12-12T18:00+09:00',
     tag: 'runner',
     title: 'Babylon Lite도 앨리스의 구슬과 어비스의 사거리 고리를 그립니다',

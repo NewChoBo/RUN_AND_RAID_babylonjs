@@ -228,6 +228,70 @@ export interface VeilDraw {
 }
 
 /**
+ * One cross-section of a trail: a line from its inner edge to its outer edge, in world space.
+ */
+export interface TrailRow {
+  readonly inner: Vec3;
+  readonly outer: Vec3;
+  /** How much of the edge colours shows here, from 0 to 1, before `innerOpacity` and `outerOpacity`. */
+  readonly alpha: number;
+  /**
+   * Where this cross-section lies along the brush stroke, in repeats of the brush mask. A row keeps
+   * the value it was laid with, so the brush streaks stay where they were painted.
+   */
+  readonly along: number;
+}
+
+/**
+ * The live first cross-section of a trail: two points in the space of a bone of a node's model,
+ * placed where the driver poses that bone in this frame. It touches what leaves the trail, such as
+ * a blade, without the frame of lag that world rows measured from an earlier frame carry.
+ */
+export interface TrailHead {
+  readonly socket: ShapeSocket;
+  /** The inner and outer edge in the bone's own space and units. */
+  readonly inner: Vec3;
+  readonly outer: Vec3;
+  /** As a `TrailRow`'s. */
+  readonly alpha: number;
+  readonly along: number;
+}
+
+/**
+ * A ribbon of light left behind by something that moves, such as a swung weapon: a strip through
+ * `rows`, newest first, with `head` before them when the driver can reach its bone. Colours run
+ * across the strip from `innerColor` to `outerColor` and are unlit; a brush mask at `roughness`
+ * (`runtime/brush-mask.ts`) breaks the strip up, with U along the stroke (`TrailRow.along`) and
+ * V across it. A driver that cannot reach the head's bone draws the rows alone.
+ */
+export interface TrailDraw {
+  readonly kind: 'trail';
+  readonly rows: readonly TrailRow[];
+  readonly head?: TrailHead;
+  /** sRGB hex at the inner edge. */
+  readonly innerColor: string;
+  /** sRGB hex at the outer edge. */
+  readonly outerColor: string;
+  /** Opacity at the inner edge, multiplied by each row's `alpha`. */
+  readonly innerOpacity: number;
+  /** Opacity at the outer edge, multiplied by each row's `alpha`. */
+  readonly outerOpacity: number;
+  /** How broken the brush mask is, from 0 (an even band) to 1. */
+  readonly roughness: number;
+  /**
+   * A colour ramp across the strip, from the inner edge to the outer edge, multiplied into the
+   * edge colours. A strip with a ramp adds its light to what is behind it; one without blends over
+   * it. `rgba` holds `width` pixels of four bytes. The ramp a `key` names never changes, so a
+   * driver may keep what it made of it.
+   */
+  readonly ramp?: {
+    readonly key: string;
+    readonly width: number;
+    readonly rgba: ArrayLike<number>;
+  };
+}
+
+/**
  * Something only some drivers can draw. A driver without an implementation for `key` draws
  * `fallback` instead.
  */
@@ -254,6 +318,7 @@ export type Draw =
   | BarDraw
   | BlobDraw
   | VeilDraw
+  | TrailDraw
   | CustomDraw;
 
 /** How far a static of the stage has moved this frame from where the stage put it. */

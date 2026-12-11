@@ -185,6 +185,66 @@ test('a shape hung on a bone crosses with its node and bone', () => {
   assert.equal(back.socket, undefined);
 });
 
+test('a trail crosses with its rows, its live head on a bone and its colour ramp', () => {
+  const row = (x, alpha) => ({
+    inner: { x, y: 1, z: 0 },
+    outer: { x, y: 2, z: 0.5 },
+    alpha,
+    along: x * 0.12,
+  });
+  const trail = {
+    kind: 'trail',
+    rows: [row(1, 0.8), row(2, 0.4), row(3, 0)],
+    head: {
+      socket: { node: 3, bone: 'Bip001 Prop1' },
+      inner: { x: 0, y: 0, z: 0.2 },
+      outer: { x: 0, y: 0, z: 1.1 },
+      alpha: 0.9,
+      along: 0.5,
+    },
+    innerColor: '#fffcf2',
+    outerColor: '#fffceb',
+    innerOpacity: 0.6,
+    outerOpacity: 0.6,
+    roughness: 0.75,
+    ramp: { key: 'Full Moon', width: 2, rgba: [255, 203, 120, 0, 255, 226, 165, 41] },
+  };
+  const wire = encodeFrame({ ...conformanceFrame(), draws: [trail] });
+  conforms(wire, 'Frame', 'Frame');
+  assert.equal(wire.trails[0].headBone, 'Bip001 Prop1');
+  assert.equal(wire.trails[0].rampKey, 'Full Moon');
+  assert.deepEqual(decodeFrame(carried(wire)).draws, [trail]);
+  const plain = { ...trail };
+  delete plain.head;
+  delete plain.ramp;
+  const sent = encodeFrame({ ...conformanceFrame(), draws: [plain] });
+  assert.equal(sent.trails[0].headBone, '');
+  assert.deepEqual(sent.trails[0].ramp, []);
+  assert.deepEqual(decodeFrame(carried(sent)).draws, [plain]);
+});
+
+test('weapon edges a model asks for, and the ones a driver measured, cross the bridge', () => {
+  const edges = [{ bone: 'wp_bn', axis: 'x', innerFraction: 0.7 }];
+  assert.deepEqual(hero.edges, edges, 'Hammer asks for the edge of his hammer');
+  const wire = encodeModels([hero]);
+  conforms(wire, 'Models', 'Models');
+  assert.deepEqual(decodeModels(carried(wire)), [hero]);
+  const bare = { ...hero };
+  delete bare.edges;
+  assert.deepEqual(decodeModels(carried(encodeModels([bare]))), [bare]);
+  const report = {
+    models: {
+      hero: {
+        clips: [{ name: 'idle', seconds: 1.5 }],
+        box: { foot: 0, head: 1.8, halfWidth: 0.4, halfDepth: 0.3 },
+        edges: { wp_bn: { inner: { x: 1.2, y: 0, z: 0 }, tip: { x: 2, y: 0, z: 0.1 } } },
+      },
+    },
+  };
+  conforms(encodeReport(report), 'Report', 'Report');
+  assert.deepEqual(decodeReport(carried(encodeReport(report))), report);
+});
+
 test('absent node and draw fields cross as their stand-in values and come back absent', () => {
   const frame = {
     camera: { eye: { x: 0, y: 5, z: -5 }, look: { x: 0, y: 0, z: 0 } },

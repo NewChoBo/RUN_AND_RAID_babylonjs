@@ -7,6 +7,7 @@ import type {
   NodeFrame,
   Shape,
   ShapeSurface,
+  TrailDraw,
 } from '../contract/frame.ts';
 import type { JsonValue } from '../contract/json.ts';
 import {
@@ -57,6 +58,51 @@ function nodeOut(node: NodeFrame): Wire<'Node'> {
   };
 }
 
+const nowhere = { x: 0, y: 0, z: 0 };
+
+function trailOut({ rows, head, ramp, ...look }: TrailDraw): Wire<'Trail'> {
+  return {
+    rows,
+    headNode: head?.socket.node ?? -1,
+    headBone: head?.socket.bone ?? '',
+    headInner: head?.inner ?? nowhere,
+    headOuter: head?.outer ?? nowhere,
+    headAlpha: head?.alpha ?? 0,
+    headAlong: head?.along ?? 0,
+    innerColor: look.innerColor,
+    outerColor: look.outerColor,
+    innerOpacity: look.innerOpacity,
+    outerOpacity: look.outerOpacity,
+    roughness: look.roughness,
+    rampKey: ramp?.key ?? '',
+    rampWidth: ramp?.width ?? 0,
+    ramp: ramp ? Array.from(ramp.rgba) : [],
+  };
+}
+
+function trailIn(wire: Wire<'Trail'>): TrailDraw {
+  const { rows, headNode, headBone, headInner, headOuter, headAlpha, headAlong } = wire;
+  return {
+    kind: 'trail',
+    rows,
+    ...(headBone && {
+      head: {
+        socket: { node: headNode, bone: headBone },
+        inner: headInner,
+        outer: headOuter,
+        alpha: headAlpha,
+        along: headAlong,
+      },
+    }),
+    innerColor: wire.innerColor,
+    outerColor: wire.outerColor,
+    innerOpacity: wire.innerOpacity,
+    outerOpacity: wire.outerOpacity,
+    roughness: wire.roughness,
+    ...(wire.rampKey && { ramp: { key: wire.rampKey, width: wire.rampWidth, rgba: wire.ramp } }),
+  };
+}
+
 function nodeIn(node: Wire<'Node'>): NodeFrame {
   return {
     id: node.id,
@@ -95,6 +141,7 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
     bars: [] as Wire<'Bar'>[],
     blobs: [] as Wire<'Blob'>[],
     veils: [] as Wire<'Veil'>[],
+    trails: [] as Wire<'Trail'>[],
     customs: [] as Wire<'Custom'>[],
     statics: [...(frame.statics ?? [])],
     fogged: !!frame.fog,
@@ -184,6 +231,7 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
           shade: Array.from(draw.shade),
           version: draw.version,
         });
+      else if (draw.kind === 'trail') wire.trails.push(trailOut(draw));
       else if (custom.includes(draw.key))
         wire.customs.push({ key: draw.key, parameters: JSON.stringify(draw.params) });
       else add(draw.fallback);
@@ -255,6 +303,7 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
         ...(contact >= 0 && { contact }),
       })),
       ...wire.veils.map((veil): Draw => ({ kind: 'veil', ...veil })),
+      ...wire.trails.map(trailIn),
       ...wire.customs.map(({ key, parameters }): Draw => ({
         kind: 'custom',
         key,
@@ -287,6 +336,7 @@ const modelOut = (model: ModelSpec): Wire<'Model'> => ({
   keepOrigin: !!model.keepOrigin,
   shadows: model.shadows ?? '',
   fog: model.fog ?? true,
+  edges: [...(model.edges ?? [])],
 });
 
 const modelIn = (model: Wire<'Model'>): ModelSpec => ({
@@ -316,6 +366,13 @@ const modelIn = (model: Wire<'Model'>): ModelSpec => ({
   ...(model.keepOrigin && { keepOrigin: true }),
   ...(model.shadows && { shadows: model.shadows as NonNullable<ModelSpec['shadows']> }),
   ...(!model.fog && { fog: false }),
+  ...(model.edges.length && {
+    edges: model.edges.map(({ bone, axis, innerFraction }) => ({
+      bone,
+      axis: axis as 'x' | 'z',
+      innerFraction,
+    })),
+  }),
 });
 
 /** Models to load into a loaded stage, for a bridge. */
@@ -489,12 +546,26 @@ export const decodeOptions = (wire: Wire<'Options'>): RenderOptions => ({
 });
 
 export const encodeReport = (report: AssetReport): Wire<'Report'> => ({
-  models: Object.entries(report.models).map(([id, model]) => ({ id, ...model })),
+  models: Object.entries(report.models).map(([id, { clips, box, edges }]) => ({
+    id,
+    clips,
+    box,
+    edges: Object.entries(edges ?? {}).map(([bone, edge]) => ({ bone, ...edge })),
+  })),
 });
 
 export const decodeReport = (wire: Wire<'Report'>): AssetReport => ({
   models: Object.fromEntries(
-    wire.models.map(({ id, clips, box }): [string, ModelReport] => [id, { clips, box }]),
+    wire.models.map(({ id, clips, box, edges }): [string, ModelReport] => [
+      id,
+      {
+        clips,
+        box,
+        ...(edges.length && {
+          edges: Object.fromEntries(edges.map(({ bone, inner, tip }) => [bone, { inner, tip }])),
+        }),
+      },
+    ]),
   ),
 });
 

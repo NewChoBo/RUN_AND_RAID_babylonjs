@@ -10,6 +10,7 @@ import type { GraphicsApi, RenderOptions } from '../contract/options.ts';
 import type { ActorBox, AssetReport } from '../contract/report.ts';
 import type { ModelSpec, StageSpec } from '../contract/stage.ts';
 import type { RenderRuntime } from '../render-runtime.ts';
+import type { Vec3 } from '../vec3.ts';
 import type { ProjectedViewport, ScreenPoint } from '../viewport.ts';
 import { pickActorBox, type PickCandidate } from './pick.ts';
 import { perspectiveViewport, type ViewRect } from './viewport.ts';
@@ -47,6 +48,11 @@ export interface StageSession extends RenderRuntime {
   ): T | undefined;
   /** The visible nodes of the last frame as pick candidates, with the boxes their models reported. */
   nodeCandidates(): PickCandidate<number>[];
+  /**
+   * Where points in a bone's own space stood in the last presented frame, in world space.
+   * Undefined when the driver cannot reach the bone.
+   */
+  bonePoints(node: number, bone: string, points: readonly Vec3[]): Vec3[] | undefined;
   setOptions(options: Partial<RenderOptions>): void;
   extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;
 }
@@ -124,6 +130,7 @@ export async function openStage<Surface>(
     pick: (cursor, radius, candidates, eligible) =>
       shown && pickActorBox(viewport.project, rect(), cursor, radius, candidates, eligible),
     nodeCandidates: () => frameNodeCandidates(shown, (model) => report.models[model]?.box),
+    bonePoints: (node, bone, points) => stage.bonePoints?.(node, bone, points),
     setOptions: (next) => stage.setOptions(next),
     extension: (key) => stage.extension(key),
     startRendering: (frame) => stage.startRendering(frame),

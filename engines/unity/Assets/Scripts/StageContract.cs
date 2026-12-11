@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "2.2";
+        public const string Version = "2.3";
 
         [Serializable]
         public struct Vec3
@@ -159,6 +159,28 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct TrailRow
+        {
+            public Vec3 inner, outer;
+            public float alpha, along;
+        }
+
+        [Serializable]
+        public struct Trail
+        {
+            public TrailRow[] rows;
+            public int headNode;
+            public string headBone;
+            public Vec3 headInner, headOuter;
+            public float headAlpha, headAlong;
+            public string innerColor, outerColor;
+            public float innerOpacity, outerOpacity, roughness;
+            public string rampKey;
+            public int rampWidth;
+            public int[] ramp;
+        }
+
+        [Serializable]
         public struct Custom
         {
             public string key, parameters;
@@ -186,6 +208,7 @@ namespace RunAndRaid.UnityHost
             public Bar[] bars;
             public Blob[] blobs;
             public Veil[] veils;
+            public Trail[] trails;
             public Custom[] customs;
             public StaticPlace[] statics;
             public bool fogged;
@@ -283,6 +306,13 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct EdgeRequest
+        {
+            public string bone, axis;
+            public float innerFraction;
+        }
+
+        [Serializable]
         public struct BoneMask
         {
             public string name, pattern, ancestorsOf, ancestorsWhile;
@@ -302,6 +332,7 @@ namespace RunAndRaid.UnityHost
             public bool keepOrigin;
             public string shadows;
             public bool fog;
+            public EdgeRequest[] edges;
         }
 
         [Serializable]
@@ -371,11 +402,19 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct BoneEdge
+        {
+            public string bone;
+            public Vec3 inner, tip;
+        }
+
+        [Serializable]
         public struct ModelReport
         {
             public string id;
             public Clip[] clips;
             public Box box;
+            public BoneEdge[] edges;
         }
 
         [Serializable]

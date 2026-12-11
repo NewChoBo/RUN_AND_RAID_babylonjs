@@ -462,7 +462,9 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
       else if (item.kind === 'sprite') sprite(item);
       else if (item.kind === 'beam') beam(item);
       else if (item.kind === 'veil') veil.draw(item);
-      else bar(item);
+      // Lite measures no bone edges and answers no bone points, so no frame builder sends it a
+      // trail; one that arrives anyway is left out.
+      else if (item.kind !== 'trail') bar(item);
     },
     /** Hide what this frame did not draw. */
     finish() {

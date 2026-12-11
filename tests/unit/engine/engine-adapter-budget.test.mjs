@@ -23,8 +23,9 @@ const budgets = {
   // two layers, which sit above the adapter; it reads nothing new. presentation went from 56 to
   // 57 with the summon hologram's custom draw, which reads only its key and parameters from the
   // aim guide that makes them, as the flight lane's does. It went back to 56 when the ground
-  // pulse's cracks became shared accents.
-  babylon: { game: 88, content: 37, presentation: 47 },
+  // pulse's cracks became shared accents. game went from 88 to 87 and content from 37 to 35 when
+  // the blade trail became a trail draw of the frame.
+  babylon: { game: 87, content: 35, presentation: 47 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

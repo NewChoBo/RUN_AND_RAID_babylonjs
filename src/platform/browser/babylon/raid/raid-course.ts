@@ -16,7 +16,7 @@ import {
   type RaidSceneLocal,
 } from '#presentation/raid/raid-scene.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
+import { createHeldWeapon } from '../effects/held-weapon.ts';
 import { setRaidSurfaceMetals } from './arena/raid-surface-light.ts';
 import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
@@ -62,16 +62,13 @@ function createHeroWear(scene: Scene, hero: HeroId) {
   // Attachments follow the runner without turning with it.
   const anchor = new TransformNode(hero + ' runner', scene);
   let model: LoadedBabylonModel | undefined;
-  let trail: ReturnType<typeof createSwordAfterimage>;
+  let weapon: ReturnType<typeof createHeldWeapon> | undefined;
   let shoulders: { left: TransformNode; right: TransformNode } | undefined;
   function wear(next: LoadedBabylonModel | undefined, animated: boolean) {
     if (model === next) return;
     model = next;
-    trail?.dispose();
-    trail =
-      next && animated
-        ? createSwordAfterimage(hero, next.container.meshes, playTrailLook)
-        : undefined;
+    weapon?.dispose();
+    weapon = next && animated ? createHeldWeapon(hero, next) : undefined;
     const left = next?.container.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
     const right = next?.container.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
     shoulders = left && right ? { left, right } : undefined;
@@ -79,7 +76,7 @@ function createHeroWear(scene: Scene, hero: HeroId) {
   wear(undefined, false);
   function hide() {
     anchor.setEnabled(false);
-    trail?.hide();
+    weapon?.hide();
   }
   hide();
   return {
@@ -87,7 +84,7 @@ function createHeroWear(scene: Scene, hero: HeroId) {
       return model?.parent;
     },
     get hasBladeTrail() {
-      return !!trail;
+      return weapon?.hasBladeTrail ?? false;
     },
     get shoulders() {
       return shoulders;
@@ -102,13 +99,13 @@ function createHeroWear(scene: Scene, hero: HeroId) {
       anchor.position.set(x, y, z);
       const now = view.tick + subtick;
       if (mark.motion)
-        trail?.draw(
+        weapon?.draw(
           mark.motion.swing,
           now,
           anchor.position,
           (runner.heroView.empoweredUntil ?? 0) > view.tick,
         );
-      else trail?.hide();
+      else weapon?.hide();
     },
   };
 }
@@ -119,7 +116,7 @@ type CombatWarm = Parameters<ReturnType<typeof createCombatEffects>['warm']>[0] 
 };
 
 /**
- * Every combat effect, and what a hero wears in a fight: its blade trail.
+ * Every combat effect, and what a hero's weapon shows that the frame's trail draws do not.
  * It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE.md#검증).
  */

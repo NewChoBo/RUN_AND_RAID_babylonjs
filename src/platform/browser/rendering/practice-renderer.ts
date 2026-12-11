@@ -15,6 +15,7 @@ import {
 import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
 import type { BattleRenderer } from '../device/battle-settings.ts';
+import { devicePreferences } from '../device/preferences.ts';
 import { practiceEngine } from './battle-renderer.ts';
 import { showActiveStage } from './active-stage.ts';
 import { createStageOptions, type StageViewOptions } from './stage-options.ts';
@@ -90,7 +91,10 @@ export async function openPracticeStage(
   );
   signal.throwIfAborted();
   showActiveStage(session, signal);
-  const scene = createPracticeScene(source, session.report, session.capabilities, model.outfitId);
+  const scene = createPracticeScene(source, session.report, session.capabilities, model.outfitId, {
+    bonePoints: session.bonePoints,
+    enabled: () => devicePreferences.get().weaponTrails,
+  });
   const models = practiceModels(session.report);
   const aim = createPracticeAim(session.viewport, rect, models.boxes, models.monsters);
   let shown: CombatAim | null = null;

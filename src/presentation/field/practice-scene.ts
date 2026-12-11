@@ -39,6 +39,7 @@ import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
 import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts';
+import { createWeaponTrails, type WeaponTrailHost } from '../combat/effects/motion/weapon-trail.ts';
 import { combatDecoyStyle, sampleCombatDecoy } from '../combat/effects/status/decoy.ts';
 import { createActorPoses } from '../actors/actor-poses.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
@@ -581,6 +582,8 @@ export function createPracticeScene(
   capabilities?: Pick<Capabilities, 'custom'>,
   /** The outfit the player's hero wears, such as `hof/western`, for what its skills set down. */
   outfit?: string | null,
+  /** Where the stage posed the hero's weapon, for its trail. No trail when absent. */
+  trailHost?: WeaponTrailHost,
 ) {
   const models = practiceModels(report);
   const frames = createPracticeFrames(source, models);
@@ -600,6 +603,8 @@ export function createPracticeScene(
   // A frame is a full snapshot, so an actor that keeps its facing still sends it.
   const yaws: number[] = [];
   const decoyPoses = createActorPoses(models.hero);
+  const trails = trailHost && createWeaponTrails(trailHost);
+  const heroEdges = report.models[PRACTICE_HERO_MODEL]?.edges;
 
   return (input: PracticeFrameInput): { frame: Frame; state: PracticeFrame } => {
     const built = frames(input);
@@ -725,6 +730,25 @@ export function createPracticeScene(
               showRange: true,
             },
           ],
+          now,
+        ),
+      );
+    // The hero's swung weapon leaves a trail.
+    if (trails)
+      draws.push(
+        ...trails(
+          caster && hero?.visible
+            ? [
+                {
+                  node: source.playerSlot,
+                  hero: caster.hero,
+                  edges: heroEdges,
+                  cue: state.swing,
+                  origin: hero.position,
+                  empowered: (caster.heroView.empoweredUntil ?? 0) > combatView.tick,
+                },
+              ]
+            : [],
           now,
         ),
       );
