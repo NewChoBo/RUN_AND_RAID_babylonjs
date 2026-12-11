@@ -71,7 +71,13 @@ export function showPlayStatsConsent(stats: PlayStats): Promise<void> {
   );
 }
 
+/**
+ * Whether new players are asked on arrival. Off until the question is ready; counting stays off
+ * for anyone who has not agreed in Settings.
+ */
+const askOnArrival = false;
+
 /** Asks once per browser; resolves at once when there is nothing to ask. */
 export function askPlayStatsConsent(stats: PlayStats | undefined): Promise<void> {
-  return stats?.needsConsent() ? showPlayStatsConsent(stats) : Promise.resolve();
+  return askOnArrival && stats?.needsConsent() ? showPlayStatsConsent(stats) : Promise.resolve();
 }
