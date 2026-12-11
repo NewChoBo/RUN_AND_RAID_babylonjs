@@ -1,5 +1,4 @@
 import {
-  alliedHealPulse,
   areaEffectColors,
   attackColor,
   isSelfBurst,
@@ -11,7 +10,6 @@ import {
   type ActionEffectFrame,
 } from '#presentation/combat/effects/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import { sampleAreaFlames } from '#presentation/combat/effects/area/area-flames.ts';
 import {
   rangeLineMetres,
   ringBrushRoughness,
@@ -20,24 +18,14 @@ import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
-import { skillKeys } from '#game/combat/skills/skill-rule.ts';
-import { createBladeWave } from './blade-wave.ts';
 import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
 import { createAirArrows } from './heroes/longshot/air-arrows.ts';
-import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
-import { createArrowRain } from './arrow-rain.ts';
 import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial, type IgnitionFxOptions } from './ignition.ts';
-import { createFirePillar } from './fire-pillar.ts';
 import { firePillarFrame } from '#presentation/combat/effects/area/fire-pillar.ts';
-import { sampleFieldPulseWaves } from '#presentation/combat/effects/area/field-pulse.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
-import {
-  linkEndpointLight,
-  sampleHammerImpact,
-  usesOnlyContactLight,
-} from '#presentation/combat/effects/burst-light.ts';
+import { sampleHammerImpact } from '#presentation/combat/effects/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { brushMaskTexture } from './brush-mask.ts';
 import { setRangeLine } from './range-line.ts';
@@ -50,8 +38,8 @@ import { createHealingEffects } from './healing-effects.ts';
 import { createFrozeEffects } from './heroes/froze/froze-effects.ts';
 import { createHammerThrow } from './heroes/hammer/hammer-throw.ts';
 import { createHammerImpact } from './heroes/hammer/hammer-impact.ts';
-import { createJadeOrb } from './heroes/jade/jade-orb.ts';
 import { createStatusEffects } from './status-effects.ts';
+import { showsActionBody } from '#presentation/combat/effects/action-body.ts';
 import {
   Color3,
   Constants,
@@ -78,10 +66,7 @@ import {
 } from '#presentation/combat/effects/effect-space.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import { heroEffectModels, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import { visiblePlacedTrapLights } from '#presentation/combat/effects/area/placed-trap-light.ts';
 import { createHitEffects } from './hit-effects.ts';
-import { createVortexField } from './vortex-field.ts';
-import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/effects/status/decoy.ts';
 import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 
@@ -172,7 +157,6 @@ export function createCombatEffects(
     objectiveBody,
   });
   const drawHits = createHitEffects(scene, fire, groundPointAfter);
-  const drawJadeOrb = createJadeOrb(scene);
   const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);
   const drawHealing = createHealingEffects(
     scene,
@@ -183,10 +167,8 @@ export function createCombatEffects(
   const drawHammer = createHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createStatusEffects(scene);
   const burstParticles = createFlightLights(scene, 'ground pulse particle');
-  const areaFlameSprites = createFlightLights(scene, 'area impact flame');
   const pulseColumns = createFlightLights(scene, 'ground pulse column');
   const pulseFlashes = createFlightLights(scene, 'ground pulse flash');
-  const linkLights = createFlightLights(scene, 'lightning link endpoint');
   const materials = new Map<
     string,
     { sigil: StandardMaterial; light: StandardMaterial; rim: StandardMaterial }
@@ -245,16 +227,10 @@ export function createCombatEffects(
       ),
     );
     let sector: LinesMesh | undefined;
-    let firePillar: ReturnType<typeof createFirePillar> | undefined;
     let sectorAngle: number | undefined;
-    let rain: ReturnType<typeof createArrowRain> | undefined;
     let blades: ReturnType<typeof createShadowBlades> | undefined;
-    let lightning: LinesMesh | undefined;
-    const lightningEnds: CombatPoint[] = [];
-    let swordCut: Mesh | undefined;
     let groundLight: Mesh | undefined;
     let hammerImpact: ReturnType<typeof createHammerImpact> | undefined;
-    const vortexFields = new Map<string, ReturnType<typeof createVortexField>>();
     let slamOrigin: CombatPoint | undefined;
     const parts = [stamp, flare, ring, ...shards];
     /**
@@ -262,7 +238,6 @@ export function createCombatEffects(
      * a match, so they load and compile with the match.
      */
     function warm(kits: EffectsPreload['kits']) {
-      swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
       if (!groundLight) {
         groundLight = MeshBuilder.CreateGround('raid field light', { width: 1, height: 1 }, scene);
         groundLight.isPickable = false;
@@ -271,14 +246,6 @@ export function createCombatEffects(
       hammerImpact ??= createHammerImpact(scene, ringBrushRoughness);
       for (const { hero } of kits) {
         if (heroFx(hero).dashTrail === 'shadowBlades') blades ??= createShadowBlades(scene);
-        for (const key of skillKeys) {
-          const skillId = `${hero}:${key}` as const;
-          const style = skillFx(skillId);
-          if (style?.firePillar)
-            firePillar ??= createFirePillar(scene, fire, style.firePillar, rangeLineMetres);
-          if (style?.vortex && !vortexFields.has(skillId))
-            vortexFields.set(skillId, createVortexField(scene, style.vortex, rangeLineMetres));
-        }
       }
       hide();
     }
@@ -287,16 +254,9 @@ export function createCombatEffects(
       for (const part of parts) part.setEnabled(false);
       for (const layer of pulseRings.values()) layer.setEnabled(false);
       sector?.setEnabled(false);
-      firePillar?.hide();
-      swordCut?.setEnabled(false);
       groundLight?.setEnabled(false);
       hammerImpact?.hide();
-      for (const vortex of vortexFields.values()) vortex.hide();
-      rain?.hide();
       blades?.hide();
-      lightning?.dispose();
-      lightning = undefined;
-      lightningEnds.length = 0;
     }
     for (const part of parts) part.isPickable = false;
     hide();
@@ -310,50 +270,6 @@ export function createCombatEffects(
       const { cue, age, duration, delay } = frame;
       const { hero, skill, fx } = cue;
       const art = heroFx(heroKit(hero));
-      // A skill with light lanes draws its lines from the frame, the same in every renderer.
-      if (cue.lines?.length && !lightning && !skillFx(cue.skillId)?.pillarLanes) {
-        const seen = new Set<string>();
-        const lines = cue.lines.map(({ from, to }) => {
-          const key = `${to.x}/${to.z}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            lightningEnds.push(to);
-          }
-          const dx = to.x - from.x,
-            dz = to.z - from.z;
-          const start = groundAt(from.x, from.z);
-          const end = groundAt(to.x, to.z);
-          return [
-            new Vector3(from.x, start + 1.45, from.z),
-            new Vector3(
-              from.x + dx * 0.34 + dz * 0.03,
-              start + (end - start) * 0.34 + 1.68,
-              from.z + dz * 0.34 - dx * 0.03,
-            ),
-            new Vector3(
-              from.x + dx * 0.66 - dz * 0.03,
-              start + (end - start) * 0.66 + 1.33,
-              from.z + dz * 0.66 + dx * 0.03,
-            ),
-            new Vector3(to.x, end + 1.45, to.z),
-          ];
-        });
-        lightning = MeshBuilder.CreateLineSystem('Jade lightning', { lines }, scene);
-        lightning.color = new Color3(0.55, 0.9, 1);
-        lightning.isPickable = false;
-      }
-      const endpoint = lightningEnds.length && linkEndpointLight(cue, age, reducedMotion);
-      if (endpoint) {
-        const ink = lightSpriteMaterial(
-          scene,
-          endpoint.color,
-          endpoint.pattern,
-          endpoint.roughness,
-          endpoint.texture,
-        );
-        for (const { x, z } of lightningEnds)
-          linkLights.draw(x, groundAt(x, z) + 1.45, z, endpoint.width, endpoint.opacity, ink);
-      }
       if (cue.phase === 'dash' && art.dashTrail === 'shadowBlades') {
         const combatant = view.combatants[cue.slot]!;
         blades ??= createShadowBlades(scene);
@@ -373,29 +289,8 @@ export function createCombatEffects(
       const impact = arrival
         ? groundPointAfter(arrival.point, Math.max(0, groundTick - arrival.tick), tickRate)
         : undefined;
-      if ((fx === 'weaponSweep' || lunge) && !hasBladeTrail(hero)) {
-        swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
-        const combatant = view.combatants[cue.slot]!;
-        const point = impact ?? actorPosition(combatant, subtick, groundTick < view.tick + subtick);
-        const phase = age / 12;
-        const facing = cue.facing ?? Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
-        const direction = (cue.comboStep ?? 0) % 2 ? -1 : 1;
-        swordCut.setEnabled(
-          !combatant.respawn && !actionLocked(combatant) && phase >= 0 && phase < 1,
-        );
-        swordCut.rotation.set(0.16, facing + direction * (phase - 0.5) * 2.8, direction * 0.28);
-        swordCut.position.set(
-          point.x,
-          0.85 +
-            (arrival
-              ? groundAt(point.x, point.z) + arrival.height
-              : feetHeight(combatant, subtick)),
-          point.z,
-        );
-        swordCut.scaling.set(1.6, 1, 2.5);
-        swordCut.visibility = Math.max(0, 1 - phase * phase);
-      } else swordCut?.setEnabled(false);
-      // Swift cuts on arrival. The caster and sword already show both phases of the lunge.
+      // Swift cuts on arrival: the shared draws show the cut. The caster and sword show both phases
+      // of the lunge.
       if (lunge) return;
       const kind = cue.aimKind;
       const roadMotion = cue.phase === 'dash';
@@ -432,75 +327,14 @@ export function createCombatEffects(
         to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
         from = isSelfBurst(cue) ? to : groundPointAfter(from, afterContact);
       }
-      const vortex = sampleVortexField(frame, view.combatants[cue.slot]!.tickRate, reducedMotion);
-      if (vortex && cue.skillId) {
-        let meshes = vortexFields.get(cue.skillId);
-        if (!meshes) {
-          meshes = createVortexField(scene, vortex.style, rangeLineMetres);
-          vortexFields.set(cue.skillId, meshes);
-        }
-        const floor = groundAt(to.x, to.z);
-        meshes.draw(to, vortex, floor);
-        const ink = lightSpriteMaterial(scene, vortex.style.wisp, 'mist', 0.35);
-        for (const wisp of vortex.wisps)
-          burstParticles.draw(
-            to.x + wisp.x,
-            floor + wisp.y,
-            to.z + wisp.z,
-            wisp.width,
-            wisp.opacity,
-            ink,
-          );
-        return;
-      }
+      // A pulling field is drawn by the frame (combatSharedDraws).
+      if (sampleVortexField(frame, view.combatants[cue.slot]!.tickRate, reducedMotion)) return;
       const t = age / duration;
       const strength = skill === 3 ? 1.75 : skill === 'basic' ? 0.65 : 1;
       const radius = cue.footprint?.radius ?? strength;
       const footprintRadius = cue.footprint?.radius ?? 0;
-      if (fx === 'arrowRain') {
-        const tickRate = view.combatants[cue.slot]!.tickRate;
-        to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
-        const palette = longshotArrowPalette(scene);
-        // One ring per damage pulse, on the field's own pulse clock and hit radius.
-        const [wave] =
-          groundAt === flatFxGround
-            ? sampleFieldPulseWaves(cue, view.tick + subtick, tickRate, reducedMotion)
-            : [];
-        let waveRing = pulseRings.get('wave');
-        if (wave && !waveRing) {
-          waveRing = MeshBuilder.CreateTorus(
-            'field pulse wave',
-            { diameter: 2 - wave.thickness, thickness: wave.thickness, tessellation: 64 },
-            scene,
-          );
-          waveRing.isPickable = false;
-          pulseRings.set('wave', waveRing);
-        }
-        if (wave && waveRing) {
-          waveRing.material = paint(heroKit(hero), cue.visual, wave.color).rim;
-          waveRing.position.set(to.x, groundAt(to.x, to.z) + 0.09, to.z);
-          waveRing.scaling.set(wave.radius, 1, wave.radius);
-          waveRing.visibility = wave.opacity;
-        }
-        waveRing?.setEnabled(!!wave);
-        ring.material = palette.skill;
-        ring.position.set(to.x, groundAt(to.x, to.z) + 0.07, to.z);
-        ring.scaling.set(radius, 0.35, radius);
-        ring.visibility = 0.3 * heldFade(t, 1, 0.75);
-        ring.setEnabled(groundAt === flatFxGround);
-        rain ??= createArrowRain(scene, palette.skill, palette.wake);
-        rain.draw(
-          to,
-          radius,
-          age,
-          cue.fieldTicks ?? duration,
-          cue.id,
-          reducedMotion,
-          tickRate,
-          groundAt,
-        );
-        return;
-      }
+      // A rain of arrows is drawn by the frame (combatSharedDraws).
+      if (fx === 'arrowRain') return;
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
       // Every pulse layer stands on the same shared road anchor.
       if (groundPulse) to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
@@ -518,13 +352,8 @@ export function createCombatEffects(
         impact || delay || area || healing || direct || art.particles === 'heavy' ? 0 : 0.48;
       const burst = Math.max(0, (t - impactTime) / (1 - impactTime));
       const halfAngle = cue.footprint?.halfAngle;
-      const pillar = firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion);
-      if (pillar) {
-        firePillar ??= createFirePillar(scene, fire, pillar.style, rangeLineMetres);
-        const center = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
-        firePillar.draw(center, pillar, groundAt(center.x, center.z));
-        return;
-      }
+      // A pillar of fire is drawn by the frame (combatSharedDraws).
+      if (firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion)) return;
       if (fx === 'hammerThrow' && arrival && impact) {
         const samples = sampleHammerImpact(
           age,
@@ -756,7 +585,6 @@ export function createCombatEffects(
   }
   const active = new Map<number, ReturnType<typeof allocate>>();
   const pool: ReturnType<typeof allocate>[] = [];
-  const trapLights: Mesh[] = [];
   const drawFlyingShots = createFlyingShots(
     scene,
     (kit, skill) => paint(kit, combatAttackEffect(kit, skill).visual).light,
@@ -802,92 +630,12 @@ export function createCombatEffects(
     drawSwiftDagger(view, subtick, groundTick);
     drawIgnition(view, subtick, groundTick, reducedMotion);
     drawHits(view, subtick, localTeam, reducedMotion, groundTick);
-    let trapCount = 0;
-    for (const { point, diameter, style } of visiblePlacedTrapLights(
-      view.combatants,
-      localTeam,
-      groundTick,
-      groundPointAfter,
-    )) {
-      const light = (trapLights[trapCount++] ??= MeshBuilder.CreateGround(
-        'armed trap',
-        { width: 1, height: 1 },
-        scene,
-      ));
-      light.material = lightSpriteMaterial(scene, style.color, style.pattern, style.roughness);
-      light.position.set(point.x, groundAt(point.x, point.z) + 0.065, point.z);
-      light.scaling.set(diameter, 1, diameter);
-      light.visibility = style.opacity;
-      light.isPickable = false;
-      light.setEnabled(true);
-    }
-    for (let i = trapCount; i < trapLights.length; i++) trapLights[i]!.setEnabled(false);
     const now = view.tick + subtick;
-    // Rims of areas and spins are accents on the frame (combatAccentDraws); here are the flash of a
-    // decoy's burst and the flames of a splash.
-    for (const impact of view.areaImpacts ?? []) {
-      const combatant = view.combatants[impact.slot]!;
-      const age = (now - impact.tick) / combatant.tickRate;
-      const skillId = `${combatant.hero}:${skillKeys[impact.skill]}` as const;
-      const point = () =>
-        groundPointAfter(impact, Math.max(0, groundTick - impact.tick), combatant.tickRate);
-      const decoy = sampleDecoyImpact(combatant, impact, age);
-      if (decoy) {
-        if (decoy.flash.opacity > 0 && !reducedMotion) {
-          const at = point();
-          burstParticles.draw(
-            at.x,
-            groundAt(at.x, at.z) + 0.94,
-            at.z,
-            decoy.flash.width,
-            decoy.flash.opacity,
-            lightSpriteMaterial(scene, decoy.flash.color, 'glint'),
-          );
-        }
-        continue;
-      }
-      const areaFlames = skillFx(skillId)?.areaFlames;
-      if (!areaFlames || age < 0 || age >= areaFlames.seconds) continue;
-      const at = point();
-      const { flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
-      for (const flame of flames)
-        areaFlameSprites.draw(
-          at.x + flame.x,
-          groundAt(at.x + flame.x, at.z + flame.z) + flame.height / 2,
-          at.z + flame.z,
-          flame.width,
-          flame.opacity,
-          fire,
-          { height: flame.height },
-        );
-    }
+    // Rims of areas and spins, the flames of a splash and a decoy's flash are on the frame.
     drawFlyingShots(view, subtick, reducedMotion);
     const visible: ActionEffectFrame[] = [];
     for (const cue of view.actions) {
-      const finisher = isFullMoonSpin(cue);
-      const combatant = view.combatants[cue.slot]!;
-      const art = heroFx(heroKit(cue.hero));
-      if (
-        !(
-          finisher &&
-          (!combatant.heroView.rootedTicks ||
-            (combatant.stunned && !combatant.jumping && !combatant.leap))
-        ) &&
-        !skillFx(cue.skillId)?.phaseAura &&
-        !alliedHealPulse(view, cue) &&
-        !usesOnlyContactLight(cue.skillId) &&
-        combatDecoyStyle(cue.hero)?.skill !== cue.skill &&
-        cue.fx !== 'custom' &&
-        !(cue.fx === 'trackingDagger' && heroFx(cue.hero)?.ownTrackingDagger) &&
-        !(cue.fx === 'hammerThrow' && !cue.motionImpact) &&
-        !(cue.fx === 'hammerSlam' && cue.releaseTick !== undefined && !cue.impactOrigin) &&
-        !cue.projectile &&
-        !(cue.fx === 'dashOnly' && cue.phase === 'dash') &&
-        !(cue.skill !== 'basic' && art.skills?.[skillKeys[cue.skill]]?.suppressDefaultSpin) &&
-        !(cue.phase === 'dash' && art.suppressDefaultDash && !art.dashTrail) &&
-        cue.attackKind !== 'projectile' &&
-        cue.attackKind !== 'lockedProjectile'
-      ) {
+      if (showsActionBody(view, cue)) {
         const effect = visibleActionEffect(view, cue, now);
         if (effect) visible.push(effect);
       }
@@ -906,11 +654,8 @@ export function createCombatEffects(
       fx.draw(effect, view, subtick, groundTick, reducedMotion);
     }
     burstParticles.end();
-    areaFlameSprites.end();
     pulseColumns.end();
     pulseFlashes.end();
-    linkLights.end();
-    drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion, groundTick);
     drawFroze(view, positions, subtick, localTeam, reducedMotion);

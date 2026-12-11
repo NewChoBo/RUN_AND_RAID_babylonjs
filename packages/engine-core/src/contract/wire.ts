@@ -34,7 +34,8 @@ export const wireSchema = {
   Ink: { color: 'string', opacity: 'float', pattern: 'string', roughness: 'float', add: 'bool' },
   // thickness: 0 is a hairline.
   Ring: { center: 'Vec3', radius: 'float', thickness: 'float', ink: 'Ink' },
-  Disc: { center: 'Vec3', radius: 'float', ink: 'Ink' },
+  // yaw: 0 is unturned.
+  Disc: { center: 'Vec3', radius: 'float', ink: 'Ink', yaw: 'float' },
   Sector: { center: 'Vec3', yaw: 'float', halfAngle: 'float', radius: 'float', ink: 'Ink' },
   Polyline: { points: 'Vec3[]', offsets: 'Vec3[]', closed: 'bool', width: 'float', ink: 'Ink' },
   // socketBone: '' hangs the shape on no bone.

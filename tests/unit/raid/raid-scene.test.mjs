@@ -1,3 +1,4 @@
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
@@ -113,7 +114,10 @@ test('a runner is a stand-in body until its model loads, then a posed node of th
     ],
   );
   assert.equal(actors(first.frame).length, 0);
-  assert.equal(kinds(first.frame, 'shape').length, 4);
+  /** Solid shapes other than Jade's ward orb, which floats over her whatever body she has. */
+  const bodies = (frame) =>
+    kinds(frame, 'shape').filter((draw) => draw.ink.color !== heroFx('jade').wardOrb.color);
+  assert.equal(bodies(first.frame).length, 4);
   assert.equal(kinds(first.frame, 'ring').length, 4);
   assert.equal(kinds(first.frame, 'bar').length, 4);
   assert.ok(first.state.combatants.every((mark) => mark.node === undefined && !mark.animated));
@@ -127,7 +131,7 @@ test('a runner is a stand-in body until its model loads, then a posed node of th
     actors(frame).map(({ id, model }) => [id, model]),
     match.combatants.map(({ slot, hero }) => [slot, raidHeroModel(hero)]),
   );
-  assert.equal(kinds(frame, 'shape').length, 0);
+  assert.equal(bodies(frame).length, 0);
   for (const node of actors(frame)) {
     assert.ok(node.pose?.length, 'a loaded runner is posed in its first frame');
     assert.deepEqual(node.position, state.combatants[node.id].position);

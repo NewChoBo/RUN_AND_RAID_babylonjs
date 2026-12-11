@@ -24,8 +24,11 @@ const budgets = {
   // 57 with the summon hologram's custom draw, which reads only its key and parameters from the
   // aim guide that makes them, as the flight lane's does. It went back to 56 when the ground
   // pulse's cracks became shared accents. game went from 88 to 87 and content from 37 to 35 when
-  // the blade trail became a trail draw of the frame.
-  babylon: { game: 87, content: 35, presentation: 47 },
+  // the blade trail became a trail draw of the frame. game went from 87 to 78, content from 35 to
+  // 31 and presentation from 47 to 41 when the spin trail, the empowered blade, trap lights, link
+  // lines, the ward orb, the vortex, the fire pillar, area flames and arrow rain became shared
+  // draws of the frame.
+  babylon: { game: 78, content: 31, presentation: 41 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

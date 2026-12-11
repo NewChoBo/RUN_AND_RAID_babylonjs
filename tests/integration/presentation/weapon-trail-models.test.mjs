@@ -107,6 +107,12 @@ test('each trail reaches the equipped, animated blade and lies on where it was s
       model.pose(clip, tick / 30, 1 / 30);
       const vertices = model.vertices();
       for (const draw of draws) {
+        if (draw.kind === 'shape') {
+          // The empowered blade hangs on the weapon's bone.
+          assert.equal(hero, 'rildin');
+          assert.deepEqual(draw.socket, { node: 0, bone: 'Bip001 Prop1' });
+          continue;
+        }
         if (hero === 'rildin' && tick >= 5) assert.equal(draw.ramp.key, 'Unbound Sword');
         // The driver places the head on the bone as posed in this frame: it touches the blade.
         const head = model.at(draw.head.socket.bone, draw.head.outer);

@@ -185,6 +185,23 @@ test('a shape hung on a bone crosses with its node and bone', () => {
   assert.equal(back.socket, undefined);
 });
 
+test('a turned patterned disc crosses with its yaw, and an unturned one without it', () => {
+  const field = {
+    kind: 'disc',
+    center: { x: 1, y: 0.06, z: -2 },
+    radius: 3,
+    ink: { color: '#08040f', opacity: 0.88, pattern: 'void' },
+    yaw: 0.7,
+  };
+  const wire = encodeFrame({ ...conformanceFrame(), draws: [field] });
+  assert.equal(wire.discs[0].yaw, 0.7);
+  assert.deepEqual(decodeFrame(JSON.parse(JSON.stringify(wire))).draws, [field]);
+  const flat = { ...field };
+  delete flat.yaw;
+  const [back] = decodeFrame(encodeFrame({ ...conformanceFrame(), draws: [flat] })).draws;
+  assert.equal(back.yaw, undefined);
+});
+
 test('a trail crosses with its rows, its live head on a bone and its colour ramp', () => {
   const row = (x, alpha) => ({
     inner: { x, y: 1, z: 0 },

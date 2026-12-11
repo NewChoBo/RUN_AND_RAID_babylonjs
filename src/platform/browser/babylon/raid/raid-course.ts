@@ -1,4 +1,4 @@
-import { TransformNode, type Scene } from '@babylonjs/core';
+import type { TransformNode } from '@babylonjs/core';
 import type {
   BabylonCustom,
   BabylonCustomEntry,
@@ -12,11 +12,10 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import {
   RAID_COMBAT_FX,
   RAID_TRAINING,
-  type RaidRunnerMark,
   type RaidSceneLocal,
 } from '#presentation/raid/raid-scene.ts';
+import { hasWeaponTrail } from '#presentation/combat/effects/motion/weapon-trail.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createHeldWeapon } from '../effects/held-weapon.ts';
 import { setRaidSurfaceMetals } from './arena/raid-surface-light.ts';
 import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
@@ -57,55 +56,31 @@ const training: BabylonCustom = ({ scene, shadows }) => {
   };
 };
 
-/** What one hero wears in a fight. It follows whichever runner plays the hero. */
-function createHeroWear(scene: Scene, hero: HeroId) {
-  // Attachments follow the runner without turning with it.
-  const anchor = new TransformNode(hero + ' runner', scene);
+/** What one hero's model shows in a fight. It follows whichever runner plays the hero. */
+function createHeroWear(hero: HeroId) {
   let model: LoadedBabylonModel | undefined;
-  let weapon: ReturnType<typeof createHeldWeapon> | undefined;
+  let bladeTrail = false;
   let shoulders: { left: TransformNode; right: TransformNode } | undefined;
-  function wear(next: LoadedBabylonModel | undefined, animated: boolean) {
-    if (model === next) return;
-    model = next;
-    weapon?.dispose();
-    weapon = next && animated ? createHeldWeapon(hero, next) : undefined;
-    const left = next?.container.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
-    const right = next?.container.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
-    shoulders = left && right ? { left, right } : undefined;
-  }
-  wear(undefined, false);
-  function hide() {
-    anchor.setEnabled(false);
-    weapon?.hide();
-  }
-  hide();
   return {
     get rig() {
       return model?.parent;
     },
+    /** Whether the frame draws this weapon's trail, so effects it replaces stay off. */
     get hasBladeTrail() {
-      return weapon?.hasBladeTrail ?? false;
+      return bladeTrail;
     },
     get shoulders() {
       return shoulders;
     },
-    hide,
-    draw(mark: RaidRunnerMark, shown: LoadedBabylonModel | undefined, local: RaidSceneLocal) {
-      const { view, subtick } = local.frame;
-      const runner = view.combatants[mark.slot]!;
-      const { x, y, z } = mark.position;
-      wear(shown, mark.animated);
-      anchor.setEnabled(true);
-      anchor.position.set(x, y, z);
-      const now = view.tick + subtick;
-      if (mark.motion)
-        weapon?.draw(
-          mark.motion.swing,
-          now,
-          anchor.position,
-          (runner.heroView.empoweredUntil ?? 0) > view.tick,
-        );
-      else weapon?.hide();
+    wear(next: LoadedBabylonModel | undefined, animated: boolean) {
+      if (model === next) return;
+      model = next;
+      bladeTrail = !!next && animated && hasWeaponTrail(hero, next.report.edges);
+      const left = next?.container.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
+      const right = next?.container.transformNodes.find(
+        (node) => node.name === 'Bip001 R UpperArm',
+      );
+      shoulders = left && right ? { left, right } : undefined;
     },
   };
 }
@@ -116,9 +91,8 @@ type CombatWarm = Parameters<ReturnType<typeof createCombatEffects>['warm']>[0] 
 };
 
 /**
- * Every combat effect, and what a hero's weapon shows that the frame's trail draws do not.
- * It becomes ordinary draws as the FX step of the roadmap lands
- * (docs/architecture/ENGINE.md#검증).
+ * The combat effects the frame's draws do not show yet. It becomes ordinary draws as the FX step
+ * of the roadmap lands (docs/architecture/ENGINE.md#검증).
  */
 const combat: BabylonCustom = ({ scene, node, watchLook }) => {
   // What the heroes wield shines as the metals setting asks.
@@ -142,11 +116,10 @@ const combat: BabylonCustom = ({ scene, node, watchLook }) => {
         // The practice dummy is drawn with the training ground.
         if (!mark || mark.slot === local.frame.match.training?.dummySlot) continue;
         let wear = wears.get(mark.hero);
-        if (!wear) wears.set(mark.hero, (wear = createHeroWear(scene, mark.hero)));
+        if (!wear) wears.set(mark.hero, (wear = createHeroWear(mark.hero)));
         worn[mark.slot] = wear;
-        wear.draw(mark, mark.node === undefined ? undefined : node(mark.node), local);
+        wear.wear(mark.node === undefined ? undefined : node(mark.node), mark.animated);
       }
-    for (const wear of wears.values()) if (!worn.includes(wear)) wear.hide();
     if (!local) return;
     shown = local;
     const { view, subtick, outfits, player, reducedMotion, roadTick, positions } = local.frame;
@@ -155,8 +128,7 @@ const combat: BabylonCustom = ({ scene, node, watchLook }) => {
   /** What the roster's heroes wear and cast, made while the match loads. */
   async function warm(params: JsonValue) {
     const preload = params as unknown as CombatWarm;
-    for (const hero of preload.heroes)
-      if (!wears.has(hero)) wears.set(hero, createHeroWear(scene, hero));
+    for (const hero of preload.heroes) if (!wears.has(hero)) wears.set(hero, createHeroWear(hero));
     await effects.warm(preload);
   }
   return Object.assign(paint, { warm });

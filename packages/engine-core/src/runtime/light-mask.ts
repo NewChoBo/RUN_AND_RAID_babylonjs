@@ -6,7 +6,7 @@ export function lightRoughnessLevel(roughness: number) {
 
 function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number) {
   const radiusSquared = u * u + v * v;
-  if (radiusSquared >= 1) return 0;
+  if (radiusSquared >= 1 && shape !== 'flame') return 0;
 
   let texture = 1;
   if (roughness > 0 && radiusSquared > 0) {
@@ -99,6 +99,16 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
       const angle = Math.atan2(v, u);
       const lobes = 0.82 + 0.18 * Math.cos(3 * angle + 4 * radius);
       return texture * 0.92 * edge ** 1.3 * lobes;
+    }
+    case 'flame': {
+      // A tongue of fire standing on its sprite's bottom edge: a broad ember bed narrowing into an
+      // off-centre, curling tip. It ignores the circle the other patterns fill.
+      const height = (v + 1) / 2;
+      const width = Math.sin(Math.PI * height) ** 0.47 * (1 - 0.78 * height);
+      const bend = height * (0.23 * Math.sin(7 * height) + 0.16 * Math.sin(14 * height));
+      const offset = width > 0 ? (u - bend) / width : 2;
+      const heat = Math.max(0, 1 - offset * offset);
+      return Math.max(0, texture) * 0.86 * heat * Math.min(1, height * 14, (1 - height) * 7);
     }
     case 'halo':
       return texture * edge ** 3;

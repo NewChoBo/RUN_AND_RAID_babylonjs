@@ -44,7 +44,7 @@ const report = {
 };
 
 test('survival and raid use stage contract 2.0', () => {
-  assert.equal(ENGINE_CONTRACT_VERSION, '2.3');
+  assert.equal(ENGINE_CONTRACT_VERSION, '2.4');
 });
 
 test('a stage session loads the stage, presents frames and answers from the last camera', async () => {

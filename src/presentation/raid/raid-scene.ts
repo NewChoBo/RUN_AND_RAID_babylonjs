@@ -30,11 +30,13 @@ import type { MotionClips } from '../actors/combat-motion.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
+import { combatSharedDraws } from '../combat/effects/combat-shared-draws.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
 import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts';
 import {
   createWeaponTrails,
+  hasWeaponTrail,
   type WeaponTrailHost,
   type WeaponTrailWearer,
 } from '../combat/effects/motion/weapon-trail.ts';
@@ -662,6 +664,16 @@ export function createRaidScene(host: RaidSceneHost) {
         positions,
         height: (slot: number) => combatantHeight(view.combatants[slot]!, subtick),
         facing: (slot: number) => actors[slot]?.yaw,
+        // A runner posed from its model swings a weapon that leaves its own trail.
+        hasBladeTrail(slot: number) {
+          const mark = marks[slot];
+          return (
+            !!trails &&
+            mark?.node !== undefined &&
+            !!mark.animated &&
+            hasWeaponTrail(mark.hero, models.get(mark.hero)?.loaded?.edges)
+          );
+        },
         // A shell wraps the model that carries its own size; a stand-in body has none.
         shellBody(slot: number) {
           const model = models.get(view.combatants[slot]!.hero);
@@ -675,8 +687,8 @@ export function createRaidScene(host: RaidSceneHost) {
         viewerTeam: player.team,
       };
       draws.push(custom(RAID_COMBAT_FX, ownEffects ? [] : combatEffectDraws(effects)));
-      // Accents are plain draws on the frame: every renderer draws them the same.
-      draws.push(...combatAccentDraws(effects));
+      // Accents and shared effects are plain draws on the frame: every renderer draws them the same.
+      draws.push(...combatAccentDraws(effects), ...combatSharedDraws(effects));
       const { fog } = RAID_COURSE_LIGHTING;
       return {
         frame: {

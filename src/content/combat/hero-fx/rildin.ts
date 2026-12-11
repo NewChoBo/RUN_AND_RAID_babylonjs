@@ -18,7 +18,6 @@ export const rildinFx = {
 
   unboundBlade: {
     extension: 1.55,
-    tipWidth: 0.006,
     pulsePerTick: 0.65,
     layers: [
       { name: 'halo', width: 0.2, color: '#ffbc58', opacity: 0.28, pulse: 0.08 },

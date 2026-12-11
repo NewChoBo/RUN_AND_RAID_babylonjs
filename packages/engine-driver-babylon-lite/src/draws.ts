@@ -341,9 +341,11 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     radius: number,
     ink: Ink,
     from: Pool,
+    yaw = 0,
   ) {
     const item = from.take();
     item.mesh.position.set(center.x, center.y, center.z);
+    setYawPitchRoll(item.mesh.rotationQuaternion, yaw);
     item.mesh.scaling.set(radius, 1, radius);
     paint(item, ink);
   }
@@ -454,6 +456,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
           item.radius,
           item.ink,
           item.ink.pattern ? maskPools(item.ink.pattern, item.ink.roughness).ground : discs,
+          item.yaw,
         );
       else if (item.kind === 'blob') groundMark(item.center, item.radius, item.ink, blobs);
       else if (item.kind === 'sector') sector(item);

@@ -204,8 +204,10 @@ test('only the swings of the style leave a trail, and a jump, a hidden hero or t
   assert.equal(sweep(trail, { id: 1, tick: 0, skill: 'basic' }, 0).length, 1);
   assert.equal(sweep(trail, { id: 2, tick: 3, skill: 0 }, 3).length, 1, 'Hammer Q swings');
   assert.equal(sweep(trail, { id: 3, tick: 6, skill: 1 }, 6).length, 0, 'Hammer W does not');
-  // Hammer's whirlwind draws its own wide trail; an ordinary spin leaves the blade's.
-  assert.equal(sweep(trail, { remaining: 60, skill: 2 }, 9).length, 0);
+  // Hammer's whirlwind draws its own wide bands; an ordinary spin leaves the blade's.
+  const whirl = sweep(trail, { remaining: 60, skill: 2 }, 9);
+  assert.equal(whirl.length, 3);
+  assert.ok(whirl.every((draw) => draw.kind === 'trail' && draw.ramp.key.startsWith('spin')));
   assert.equal(
     sweep(
       stage({ hero: 'kaiken', edges: { 'Bip001 Prop1': hammerEdges.wp_bn } }),
@@ -288,4 +290,31 @@ test('a painted stroke lays its ramp additively inside its window and opens its 
   assert.equal(draws.length, 2, 'one trail for each dagger');
   const span = (row) => distance(draws[0].rows[row].inner, draws[0].rows[row].outer);
   assert.ok(span(8) > 1.5 * span(0), 'the departing wake opens beyond the moving dagger');
+});
+
+test('an empowered weapon grows a pulsing blade of light along its edge, setting or not', () => {
+  const edges = { 'Bip001 Prop1': { inner: { x: 0, y: 0, z: 0.2 }, tip: { x: 0, y: 0, z: 1 } } };
+  const trail = stage({ hero: 'rildin', edges, enabled: false });
+  const pose = moved({ x: 0, y: 0, z: 0 });
+  assert.deepEqual(trail.frame(undefined, 0, pose), []);
+  const blades = trail.frame(undefined, 1, pose, { empowered: true });
+  assert.equal(blades.length, 2);
+  for (const blade of blades) {
+    assert.equal(blade.kind, 'shape');
+    assert.equal(blade.shape, 'cone');
+    assert.deepEqual(blade.socket, { node: 3, bone: 'Bip001 Prop1' });
+    assert.equal(blade.ink.blend, 'add');
+    // Laid along the edge, past its tip, pointing along the bone's Z axis.
+    assert.ok(Math.abs(blade.size.y - 0.8 * 1.55) < 1e-9);
+    close(blade.center, { x: 0, y: 0, z: 0.2 + 0.4 * 1.55 });
+    assert.ok(Math.abs(blade.pitch - Math.PI / 2) < 1e-9 && Math.abs(blade.yaw) < 1e-9);
+  }
+  // The halo pulses; the edge holds.
+  const later = trail.frame(undefined, 3, pose, { empowered: true });
+  assert.notEqual(later[0].ink.opacity, blades[0].ink.opacity);
+  assert.equal(later[1].ink.opacity, blades[1].ink.opacity);
+  assert.deepEqual(
+    stage({ hero: 'rildin', edges: {} }).frame(undefined, 0, pose, { empowered: true }),
+    [],
+  );
 });

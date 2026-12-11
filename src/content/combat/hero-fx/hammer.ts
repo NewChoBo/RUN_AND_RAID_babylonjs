@@ -12,6 +12,24 @@ export const hammerFx = {
     ink: 'sunlight',
     skills: [0],
     spinSkill: 2,
+    // In the 2:29–2:31 LawSon sequence a broad ivory sweep leads two finer translucent gold bands.
+    spinTrail: {
+      bands: [
+        { radius: 1, height: 0, width: 0.56, rise: 0.44, lag: 0, opacity: 1 },
+        { radius: 0.75, height: -0.58, width: 0.28, rise: 0.21, lag: 0.36, opacity: 0.8 },
+        { radius: 0.58, height: -0.86, width: 0.2, rise: 0.12, lag: 0.68, opacity: 0.6 },
+      ],
+      ticks: 6,
+      sweepLimit: 1.8 * Math.PI,
+      across: [
+        [1, 0.67, 0.22, 0.24],
+        [1, 0.97, 0.78, 1],
+        [1, 0.88, 0.46, 0.79],
+      ],
+      // One and a half turns of the mask per turn, shifted per band so they do not line up.
+      brushTurns: 1.5,
+      brushShift: 0.37,
+    },
     // Hammer's whirl carries the hammer from his right round behind him to his left.
     spinTurn: -1,
   },

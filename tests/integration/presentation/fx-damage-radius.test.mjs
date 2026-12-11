@@ -3,6 +3,7 @@ import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
+import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { usesSteering } from '../../../src/game/combat/skills/skill-input.ts';
 import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
@@ -79,7 +80,8 @@ function measure(hero, shield, skill) {
       homing: raidEffectSpace.homing,
       groundPointAfter: raidGroundPointAfter,
     };
-    // Every renderer draws the accents: Babylon over its own meshes, the rest over the fallback.
+    // Every renderer draws the accents and the shared effects: Babylon over its own meshes, the
+    // rest over the fallback.
     const widest = (draws) => {
       let widest = 0;
       for (const draw of draws) {
@@ -89,7 +91,10 @@ function measure(hero, shield, skill) {
       }
       return widest;
     };
-    const accents = widest(combatAccentDraws(frame));
+    const accents = Math.max(
+      widest(combatAccentDraws(frame)),
+      widest(combatSharedDraws({ ...frame, viewerTeam: player.team })),
+    );
     result.shared = Math.max(result.shared, accents, widest(combatEffectDraws(frame)));
     result.babylon = Math.max(result.babylon, accents);
     for (const mesh of scene.meshes) {

@@ -1,4 +1,4 @@
-import type { TrailDraw, TrailRow } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { ShapeDraw, TrailDraw, TrailRow } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { BoneEdge } from '@run-and-raid/engine-core/contract/report.ts';
 import type { EdgeRequest } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
@@ -9,6 +9,8 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { clamp, smoothstep } from '../../../../shared/math.ts';
 import { swordStroke, trailBrushRoughness } from './sword-stroke.ts';
 import { swordStrokePixels } from './sword-stroke-mask.ts';
+import { createSpinTrail } from './spin-trail.ts';
+import { empoweredBladeDraws } from './empowered-blade.ts';
 
 type Spin = NonNullable<CombatantView['spin']>;
 /** What a hero's weapon is swinging: an action it plays, or a spin it keeps up. */
@@ -353,10 +355,22 @@ function leavesTrail(style: WeaponTrailStyle, cue: WeaponSwing | undefined): cue
   );
 }
 
+/** The last weapon of the style the model has: what a spin trail and an empowered blade follow. */
+function lastWeapon(style: WeaponTrailStyle, edges: ModelEdges) {
+  let weapon: { bone: string; edge: BoneEdge } | undefined;
+  for (const bone of style.bones) {
+    const edge = edges?.[bone];
+    if (edge) weapon = { bone, edge };
+  }
+  return weapon;
+}
+
 /**
- * The trails that heroes' own weapons leave as they swing, as trail draws. The stage measures each
- * weapon on the hero's model (`weaponTrailEdges`) and reports where it was posed; the history,
- * timing and look are kept here, frame to frame. A hero left out of a frame loses its trail.
+ * What heroes' own weapons show as they swing, as draws: the trails they leave, the wide trail of
+ * a spin that sweeps round its hero, and the blade of light an empowered weapon grows. The stage
+ * measures each weapon on the hero's model (`weaponTrailEdges`) and reports where it was posed;
+ * the history, timing and look are kept here, frame to frame. A hero left out of a frame loses its
+ * trail.
  */
 export function createWeaponTrails(host: WeaponTrailHost, look: TrailLook = playTrailLook) {
   const worn = new Map<
@@ -365,29 +379,46 @@ export function createWeaponTrails(host: WeaponTrailHost, look: TrailLook = play
       hero: HeroId;
       edges: ModelEdges;
       ribbons: ReturnType<typeof createRibbon>[];
+      spin: ReturnType<typeof createSpinTrail> | undefined;
+      weapon: ReturnType<typeof lastWeapon>;
       origin: Vec3 | undefined;
     }
   >();
+  const bonePoints: WeaponTrailHost['bonePoints'] = (node, bone, points) =>
+    host.bonePoints(node, bone, points);
 
-  /** Every trail of this frame. `now` is the match clock in ticks, with the part of a tick drawn. */
-  return (wearers: readonly WeaponTrailWearer[], now: number): TrailDraw[] => {
-    const draws: TrailDraw[] = [];
+  /** Every draw of this frame. `now` is the match clock in ticks, with the part of a tick drawn. */
+  return (wearers: readonly WeaponTrailWearer[], now: number): (TrailDraw | ShapeDraw)[] => {
+    const draws: (TrailDraw | ShapeDraw)[] = [];
     const enabled = host.enabled();
     const seen = new Set<number>();
     for (const { node, hero, edges, cue, origin, empowered } of wearers) {
-      const style = heroFx(hero)?.weaponTrail;
+      const profile = heroFx(hero);
+      const style = profile?.weaponTrail;
       if (!style) continue;
       seen.add(node);
       let wear = worn.get(node);
       if (wear?.hero !== hero || wear.edges !== edges) {
+        const weapon = lastWeapon(style, edges);
         wear = {
           hero,
           edges,
           origin: undefined,
+          weapon,
           ribbons: style.bones.flatMap((bone) => {
             const edge = edges?.[bone];
             return edge ? [createRibbon(hero, style, bone, edge)] : [];
           }),
+          spin:
+            style.spinTrail &&
+            weapon &&
+            createSpinTrail(
+              style.spinTrail,
+              node,
+              weapon.bone,
+              weapon.edge,
+              trailBrushRoughness(hero),
+            ),
         };
         worn.set(node, wear);
       }
@@ -401,6 +432,20 @@ export function createWeaponTrails(host: WeaponTrailHost, look: TrailLook = play
         const draw = ribbon.frame(host, node, cue, now, origin, empowered, look);
         if (draw) draws.push(draw);
       }
+      const spinning = enabled && !!cue && 'remaining' in cue && cue.skill === style.spinSkill;
+      if (wear.spin && (!spinning || moved)) wear.spin.reset();
+      if (wear.spin && spinning) draws.push(...wear.spin.frame(bonePoints, cue, now, origin));
+      // The empowered blade shows what the hero can do; only the trails can be turned off.
+      if (empowered && profile.unboundBlade && wear.weapon)
+        draws.push(
+          ...empoweredBladeDraws(
+            profile.unboundBlade,
+            node,
+            wear.weapon.bone,
+            wear.weapon.edge,
+            now,
+          ),
+        );
     }
     for (const node of worn.keys()) if (!seen.has(node)) worn.delete(node);
     return draws;

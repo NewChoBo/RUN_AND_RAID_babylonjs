@@ -32,6 +32,7 @@ import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
 import { summonModelSpecs, summonPreviewFrame } from '../combat/aim/summon-preview.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
+import { combatSharedDraws } from '../combat/effects/combat-shared-draws.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
 import { fuelGaugeDraws } from '../combat/hud/fuel-gauge.ts';
 import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
@@ -39,7 +40,11 @@ import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
 import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts';
-import { createWeaponTrails, type WeaponTrailHost } from '../combat/effects/motion/weapon-trail.ts';
+import {
+  createWeaponTrails,
+  hasWeaponTrail,
+  type WeaponTrailHost,
+} from '../combat/effects/motion/weapon-trail.ts';
 import { combatDecoyStyle, sampleCombatDecoy } from '../combat/effects/status/decoy.ts';
 import { createActorPoses } from '../actors/actor-poses.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
@@ -845,6 +850,11 @@ export function createPracticeScene(
       height: (slot: number) => state.actors[slot]?.position.y ?? 0,
       facing: (slot: number) => yaws[slot],
       shellBody: (slot: number) => (slot === source.playerSlot ? models.boxes.hero : undefined),
+      // Only the player's hero is posed from its model, so only its weapon can leave a trail.
+      hasBladeTrail: (slot: number) =>
+        !!trails &&
+        slot === source.playerSlot &&
+        hasWeaponTrail(source.combatView.combatants[slot]!.hero, heroEdges),
       camera: state.camera,
       reducedMotion: state.reducedMotion,
       homing,
@@ -853,8 +863,8 @@ export function createPracticeScene(
     };
     const fallback = ownEffects ? [] : combatEffectDraws(effects);
     draws.push({ kind: 'custom', key: PRACTICE_COMBAT_FX, params: null, fallback, local });
-    // Accents are plain draws on the frame: every renderer draws them the same.
-    draws.push(...combatAccentDraws(effects));
+    // Accents and shared effects are plain draws on the frame: every renderer draws them the same.
+    draws.push(...combatAccentDraws(effects), ...combatSharedDraws(effects));
     if (veiled) {
       if (veil?.grid !== sight || veil.radius !== source.vision!.radius)
         veil = {

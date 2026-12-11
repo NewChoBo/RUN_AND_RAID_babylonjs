@@ -18,6 +18,7 @@ import { flareFx } from '#content/combat/hero-fx/flare.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
+import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
@@ -50,10 +51,13 @@ function renderers(t) {
   let draws = [];
   return {
     scene,
-    /** Draw the match in Babylon and as the draw list every other driver shows. */
+    /**
+     * Draw the match in Babylon and as the draw list every other driver shows: the fallback and
+     * the shared effects every driver draws.
+     */
     draw(match) {
       babylon(match, 0);
-      draws = combatEffectDraws({
+      const frame = {
         view: match,
         subtick: 0,
         positions: match.combatants.map((r) => ({ x: r.x, z: r.z })),
@@ -62,7 +66,8 @@ function renderers(t) {
         reducedMotion: false,
         homing: raidEffectSpace.homing,
         groundPointAfter: raidGroundPointAfter,
-      });
+      };
+      draws = [...combatEffectDraws(frame), ...combatSharedDraws(frame)];
     },
     draws: () => draws,
     /** The drawn rings with the radius of their outer edge. */
@@ -113,7 +118,7 @@ test('Flare R hits the 5 m circle on its damage tick and lights that edge only t
   assert.equal(new Set(still).size, 1);
 });
 
-test('Babylon and the shared draw list show the same Flare R rim and curtain on the same road patch', (t) => {
+test('every renderer shows the Flare R rim and curtain on the same road patch', (t) => {
   const view = renderers(t);
   const { match } = lineup('flare');
   assert.ok(match.cast(0, 3, { x: 0, z: 0 }));
@@ -122,20 +127,21 @@ test('Babylon and the shared draw list show the same Flare R rim and curtain on 
   view.draw(match);
   const frame = visibleActionEffect(match, cue, match.tick);
   const centre = groundPulseCenter(frame, match.tick, raidGroundPointAfter, 30);
-  const rim = view.scene.getMeshByName('fire pillar footprint');
-  assert.ok(rim.isEnabled());
-  assert.equal(rim.scaling.x, 5);
-  assert.ok(Math.abs(rim.position.z - centre.z) < 1e-9);
+  const pillar = firePillarFrame(cue, match.tick, 30, false);
   const drawnRim = view
     .rings()
-    .find(({ ink }) => ink.color === flareFx.skills.r.firePillar.warning.color);
-  assert.ok(Math.abs(drawnRim.outer - 5) < 1e-9);
-  assert.ok(Math.abs(drawnRim.center.z - centre.z) < 1e-9);
-  assert.equal(drawnRim.ink.opacity, rim.visibility);
-  const curtain = view.scene.meshes.filter(
-    (m) => m.name === 'fire pillar curtain' && m.isEnabled(),
-  );
-  assert.equal(curtain.length, flareFx.skills.r.firePillar.curtain.count);
+    .filter(({ ink }) => ink.color === flareFx.skills.r.firePillar.warning.color);
+  assert.equal(drawnRim.length, 1);
+  assert.ok(Math.abs(drawnRim[0].outer - 5) < 1e-9);
+  assert.ok(Math.abs(drawnRim[0].center.z - centre.z) < 1e-9);
+  assert.equal(drawnRim[0].ink.opacity, pillar.rimOpacity);
+  // Each tongue and each flame of the curtain is one body of fire.
+  const tongues = view
+    .draws()
+    .filter(
+      ({ kind, ink }) => kind === 'sprite' && ink.pattern === 'flame' && ink.blend === 'normal',
+    );
+  assert.equal(tongues.length, pillar.flames.length + flareFx.skills.r.firePillar.curtain.count);
 });
 
 test('Hammer R splashes 3 m around the struck target and every renderer rings that circle', (t) => {
@@ -223,20 +229,13 @@ test('Longshot W rings each damage pulse at 3 m and every renderer shares the ra
   assert.ok(wave.radius < 3);
   const frame = visibleActionEffect(match, cue, match.tick);
   const centre = groundPulseCenter(frame, match.tick, raidGroundPointAfter, 30);
-  const babylonWave = view.scene.getMeshByName('field pulse wave');
-  assert.ok(babylonWave.isEnabled());
-  assert.ok(Math.abs(babylonWave.scaling.x - wave.radius) < 1e-9);
-  assert.ok(Math.abs(babylonWave.position.z - centre.z) < 1e-9);
   const drawnWave = view.rings().find(({ outer }) => Math.abs(outer - wave.radius) < 1e-9);
   assert.ok(drawnWave);
+  assert.ok(drawnWave.ink.roughness > 0, 'the wave is brushed on');
   assert.ok(Math.abs(drawnWave.center.x - centre.x) < 1e-9);
   assert.ok(Math.abs(drawnWave.center.z - centre.z) < 1e-9);
   const drops = sampleArrowRain(3, frame.age, cue.fieldTicks, cue.id, false, 30);
-  const babylonArrows = view.scene.meshes.filter(
-    (m) => m.name === 'falling arrow' && m.isEnabled(),
-  );
   const drawnArrows = view.draws().filter(({ shape }) => shape === 'cone');
-  assert.equal(babylonArrows.length, drops.length);
   assert.equal(drawnArrows.length, drops.length);
   for (const drop of drops) assert.ok(Math.hypot(drop.end.x, drop.end.z) <= 3);
 });

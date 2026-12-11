@@ -578,10 +578,13 @@ export function createDrawPools(
     if (brushed) material.disableDepthWrite = true;
   }
 
-  function disc({ kind, center, radius, ink }: DiscDraw | BlobDraw) {
+  function disc(draw: DiscDraw | BlobDraw) {
+    const { kind, center, radius, ink } = draw;
     const patterned = kind === 'disc' && ink.pattern;
     const { mesh, material } = (patterned ? lights() : kind === 'disc' ? discs : blobs).take();
     mesh.position.set(center.x, center.y, center.z);
+    // The plane lies flat by its X turn; the yaw turns it about the upright axis after that.
+    mesh.rotation.y = (kind === 'disc' && draw.yaw) || 0;
     mesh.scaling.set(radius, radius, 1);
     if (patterned) shine(material, ink);
     else paint(material, ink, kind === 'disc');

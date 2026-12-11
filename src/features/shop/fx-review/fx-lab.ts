@@ -29,6 +29,7 @@ const patterns: Record<LightPattern, string> = {
   burst: '폭발',
   void: '공허',
   gloom: '어둠',
+  flame: '불길',
 };
 
 const presetWithMotion = (

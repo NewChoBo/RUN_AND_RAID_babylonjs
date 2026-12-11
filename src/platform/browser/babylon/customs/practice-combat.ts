@@ -1,4 +1,3 @@
-import { TransformNode } from '@babylonjs/core';
 import type { CustomDraw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
@@ -11,28 +10,26 @@ import type {
   BabylonCustom,
   BabylonCustomEntry,
 } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
+import { hasWeaponTrail } from '#presentation/combat/effects/motion/weapon-trail.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createHeldWeapon } from '../effects/held-weapon.ts';
 
 /**
- * What Babylon still draws from the match itself: every combat effect, and what the hero's weapon
- * shows that the frame's trail draws do not (`createHeldWeapon`). The models are posed by the
- * frame's nodes before this runs. It becomes ordinary draws as the FX step of the roadmap lands
- * (docs/architecture/ENGINE.md#검증).
+ * What Babylon still draws from the match itself: the combat effects the frame's draws do not.
+ * The models are posed by the frame's nodes before this runs. It becomes ordinary draws as the FX
+ * step of the roadmap lands (docs/architecture/ENGINE.md#검증).
  */
 const draw: BabylonCustom = async ({ scene, model }) => {
   const heroModel = model(PRACTICE_HERO_MODEL);
   if (!heroModel) throw new Error('The practice stage has no hero model');
   const { hero, outfit } = heroModel.spec.finish!.params as unknown as HeroModelFinish;
   const { parent: rig } = heroModel;
-  // Attachments follow the hero without turning with it.
-  const anchor = new TransformNode(hero + ' actor', scene);
-  const weapon = createHeldWeapon(hero, heroModel);
+  // The frame draws the weapon's trail, so the effects it replaces stay off.
+  const bladeTrail = hasWeaponTrail(hero, heroModel.report.edges);
   let shown: PracticeCombatLocal | undefined;
   let effects: ReturnType<typeof createCombatEffects> | undefined;
   const options: Parameters<typeof createCombatEffects>[1] = {
     actorPosition: (combatant, ticks) => shown!.source.positionAfter(combatant, ticks),
-    hasBladeTrail: (id) => id === hero && weapon.hasBladeTrail,
+    hasBladeTrail: (id) => id === hero && bladeTrail,
     rigFor: (slot) => (slot === 0 ? rig : undefined),
     barHeight: (slot) =>
       slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
@@ -43,27 +40,13 @@ const draw: BabylonCustom = async ({ scene, model }) => {
 
   const paint = (draws: readonly CustomDraw[]) => {
     const local = draws[0]?.local as PracticeCombatLocal | undefined;
-    if (!local) {
-      // A frame without the draw shows none of this. Effects already playing are not cleared.
-      anchor.setEnabled(false);
-      return;
-    }
+    // A frame without the draw shows none of this. Effects already playing are not cleared.
+    if (!local) return;
     shown = local;
     const { source, state } = local;
     const { subtick } = state;
     const { combatView } = source;
-    const now = combatView.tick + subtick;
-    const player = state.actors[source.playerSlot]!;
-    const { position } = player;
-    const combatant = combatView.combatants[source.playerSlot]!;
-    anchor.position.set(position.x, position.y, position.z);
-    anchor.setEnabled(player.visible);
-    weapon.draw(
-      state.swing,
-      now,
-      anchor.position,
-      (combatant.heroView.empoweredUntil ?? 0) > combatView.tick,
-    );
+    const { position } = state.actors[source.playerSlot]!;
     effects ??=
       (!state.groundAt && warmed) ||
       createCombatEffects(scene, {

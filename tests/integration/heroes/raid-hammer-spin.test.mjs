@@ -11,9 +11,16 @@ import {
   VertexBuffer,
 } from '@babylonjs/core';
 import { measureEdges } from '@run-and-raid/engine-driver-babylon/models.ts';
-import { weaponTrailEdges } from '#presentation/combat/effects/motion/weapon-trail.ts';
-import { createHeldWeapon } from '../../../src/platform/browser/babylon/effects/held-weapon.ts';
+import {
+  createWeaponTrails,
+  hasWeaponTrail,
+  weaponTrailEdges,
+} from '#presentation/combat/effects/motion/weapon-trail.ts';
 
+/**
+ * Hammer's model as a Babylon driver loads it, and the frames a scene builds of it: the stage
+ * answers where it posed the hammer in the frame it presented last.
+ */
 function weapon(t) {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
@@ -29,85 +36,102 @@ function weapon(t) {
   // What the driver reports of the loaded model: the hammer's edge, measured on its bone.
   const edges = measureEdges([mesh], weaponTrailEdges('hammer'));
   assert.deepEqual(edges, { wp_bn: { inner: { x: 1.2, y: 0, z: 0 }, tip: { x: 2, y: 0, z: 0 } } });
-  const fx = createHeldWeapon('hammer', {
-    scene,
-    report: { clips: [], box: { foot: 0, head: 2, halfWidth: 0.5, halfDepth: 0.5 }, edges },
-    container: { transformNodes: [node] },
+  assert.ok(hasWeaponTrail('hammer', edges));
+  const settings = { enabled: true };
+  const trails = createWeaponTrails({
+    bonePoints(_node, _bone, points) {
+      const world = node.computeWorldMatrix(true);
+      return points.map((point) => {
+        const { x, y, z } = Vector3.TransformCoordinates(
+          new Vector3(point.x, point.y, point.z),
+          world,
+        );
+        return { x, y, z };
+      });
+    },
+    enabled: () => settings.enabled,
   });
-  assert.ok(fx.hasBladeTrail);
-  const origin = new Vector3();
-  const spin = { skill: 2, remaining: 60 };
-  function draw(now, angle, cue = spin) {
-    node.position.copyFrom(origin);
-    node.position.y += 1.8;
+  const origin = { x: 0, y: 0, z: 0 };
+  /** Build the frame at `now`, then pose the hammer as it shows. */
+  function draw(now, angle, cue = { skill: 2, remaining: 60 }) {
+    const at = { ...origin };
+    const draws = trails(
+      [{ node: 7, hero: 'hammer', edges, cue, origin: at, empowered: false }],
+      now,
+    );
+    node.position.set(origin.x, origin.y + 1.8, origin.z);
     node.rotation.y = angle;
-    fx.draw(cue, now, origin);
+    return draws;
   }
-  return {
-    scene,
-    node,
-    origin,
-    fx,
-    draw,
-    current: () => scene.getMeshByName('hammer whirlwind bands'),
+  const tip = () => {
+    const { x, y, z } = Vector3.TransformCoordinates(
+      new Vector3(2, 0, 0),
+      node.computeWorldMatrix(true),
+    );
+    return { x, y, z };
   };
+  return { origin, draw, tip, settings };
 }
 
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
 test('Hammer E follows the equipped tip in both directions and has three fading, increasingly narrow bands', (t) => {
-  const { node, origin, draw, current } = weapon(t);
-  origin.set(2, 1, 3);
   for (const turn of [-1, 1]) {
+    const { origin, draw, tip } = weapon(t);
+    Object.assign(origin, { x: 2, y: 1, z: 3 });
     const cue = { skill: 2, remaining: 60 };
-    for (let tick = 0; tick <= 8; tick += 0.5) draw(tick, turn * tick * 0.8, cue);
-    const mesh = current();
-    assert.ok(mesh.isEnabled() && !mesh.isPickable && mesh.material.disableDepthWrite);
-    const pos = mesh.getVerticesData('position'),
-      alpha = mesh.getVerticesData('color');
-    const rows = mesh.getTotalVertices() / 9;
-    const at = (band, row, column) =>
-      Vector3.FromArray(pos, ((band * rows + row) * 3 + column) * 3);
-    const opacity = (band, row, column) => alpha[((band * rows + row) * 3 + column) * 4 + 3];
-    const tip = Vector3.TransformCoordinates(new Vector3(2, 0, 0), node.computeWorldMatrix(true));
-    assert.ok(Vector3.Distance(tip, at(0, 0, 2).add(origin)) < 1e-5);
-    const start = at(0, 0, 2),
-      past = at(0, 2, 2);
+    let bands = [];
+    let posed;
+    for (let tick = 0; tick <= 8; tick += 0.5) {
+      posed = tip();
+      bands = draw(tick, turn * tick * 0.8, cue);
+    }
+    assert.equal(bands.length, 3);
+    for (const band of bands) {
+      assert.equal(band.kind, 'trail');
+      // The bands add their light; their colours run across them in the ramp.
+      assert.ok(band.ramp && band.ramp.width > 2);
+      assert.equal(band.rows.length, 30);
+    }
+    // The broadest band starts at the tip the stage posed last and, live, at the bone.
+    const [broad, middle, narrow] = bands;
+    assert.ok(distance(broad.rows[0].outer, posed) < 1e-5);
+    assert.deepEqual(broad.head.socket, { node: 7, bone: 'wp_bn' });
+    assert.deepEqual(broad.head.outer, { x: 2, y: 0, z: 0 });
+    assert.ok(!middle.head && !narrow.head);
+    // The past arc lies behind the way the hammer turns.
+    const relative = (p) => ({ x: p.x - origin.x, z: p.z - origin.z });
+    const start = relative(broad.rows[0].outer),
+      past = relative(broad.rows[2].outer);
     assert.equal(Math.sign(past.x * start.z - past.z * start.x), -turn);
-    const thickness = (band) => Vector3.Distance(at(band, 5, 0), at(band, 5, 2));
-    assert.ok(thickness(0) > thickness(1) && thickness(1) > thickness(2));
-    assert.ok(at(0, 0, 2).y > at(1, 0, 2).y && at(1, 0, 2).y > at(2, 0, 2).y);
-    assert.ok(opacity(0, 3, 1) > opacity(1, 3, 1) && opacity(1, 3, 1) > opacity(2, 3, 1));
-    assert.ok(opacity(0, 4, 1) > opacity(0, 22, 1));
-    assert.equal(opacity(0, rows - 1, 1), 0);
-    const paused = Array.from(pos);
-    draw(8, turn * 8 * 0.8, cue);
-    assert.deepEqual(Array.from(mesh.getVerticesData('position')), paused);
+    const thickness = (band) => distance(band.rows[5].inner, band.rows[5].outer);
+    assert.ok(thickness(broad) > thickness(middle) && thickness(middle) > thickness(narrow));
+    assert.ok(broad.rows[0].outer.y > middle.rows[0].outer.y);
+    assert.ok(middle.rows[0].outer.y > narrow.rows[0].outer.y);
+    assert.ok(broad.rows[3].alpha > middle.rows[3].alpha);
+    assert.ok(middle.rows[3].alpha > narrow.rows[3].alpha);
+    assert.ok(broad.rows[4].alpha > broad.rows[22].alpha);
+    assert.equal(broad.rows.at(-1).alpha, 0);
   }
 });
 
-test('releasing E and hiding, teleporting or equipping another model clears all previous samples', (t) => {
-  const { scene, origin, fx, draw, current } = weapon(t);
-  const basic = { id: 2, skill: 'basic' };
-  // The bands are made with the hero so their shader compiles while the match loads, hidden.
-  draw(0, 0, basic);
-  assert.ok(!current().isEnabled());
-  for (let i = 0; i <= 5; i++) draw(i, i);
-  const mesh = current();
-  assert.ok(mesh.isEnabled());
-  draw(6, 6, basic);
-  assert.ok(!mesh.isEnabled());
-  draw(7, 0);
-  assert.ok(!mesh.isEnabled());
-  draw(8, 1);
-  assert.ok(mesh.isEnabled());
+test('releasing E and hiding, teleporting or turning trails off clears all previous samples', (t) => {
+  const { origin, draw, settings } = weapon(t);
+  const basic = { id: 2, tick: 0, skill: 'basic' };
+  const spin = { skill: 2, remaining: 60 };
+  const spinning = (draws) => draws.some((draw) => draw.ramp?.key.startsWith('spin'));
+  assert.ok(!spinning(draw(0, 0, basic)));
+  let shown = false;
+  for (let i = 0; i <= 5; i++) shown = spinning(draw(i, i, spin));
+  assert.ok(shown);
+  assert.ok(!spinning(draw(6, 6, basic)));
+  assert.ok(!spinning(draw(7, 0, spin)));
+  assert.ok(!spinning(draw(8, 1, spin)));
+  assert.ok(spinning(draw(9, 2, spin)));
   origin.x += 4;
-  draw(9, 2);
-  assert.ok(!mesh.isEnabled());
-  draw(10, 3);
-  assert.ok(mesh.isEnabled());
-  fx.hide();
-  assert.ok(!mesh.isEnabled());
-  const mat = mesh.material;
-  fx.dispose();
-  assert.ok(mesh.isDisposed());
-  assert.ok(!scene.materials.includes(mat));
+  assert.ok(!spinning(draw(10, 3, spin)));
+  assert.ok(!spinning(draw(11, 4, spin)));
+  assert.ok(spinning(draw(12, 5, spin)));
+  settings.enabled = false;
+  assert.ok(!spinning(draw(13, 6, spin)));
 });

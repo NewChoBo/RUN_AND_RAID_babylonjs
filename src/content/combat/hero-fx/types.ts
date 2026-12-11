@@ -692,6 +692,40 @@ export const rangeLineWidth = 0.03;
 /** Rings on the ground are broken the same way, but less: they still mark where a hit reaches. */
 export const ringRoughness = 0.5;
 
+/**
+ * One band of a spin's trail: an arc the weapon tip sweeps round the hero. Lengths are metres and
+ * scale with the tip's distance from the hero where said.
+ */
+export interface SpinTrailBand {
+  /** Distance from the hero's axis, as a share of the tip's. */
+  readonly radius: number;
+  /** Height below the tip, metres. A lower band stays 0.15 m above the feet. */
+  readonly height: number;
+  /** Inward width and downward rise of the band at full sweep. */
+  readonly width: number;
+  readonly rise: number;
+  /** How far behind the tip the band starts, radians. */
+  readonly lag: number;
+  readonly opacity: number;
+}
+
+/** The wide trail a spinning weapon leaves around its hero. */
+export interface SpinTrailStyle {
+  readonly bands: readonly SpinTrailBand[];
+  /** How long the swept arc stays, ticks. */
+  readonly ticks: number;
+  /** The most a band sweeps before its tail fades, radians. */
+  readonly sweepLimit: number;
+  /**
+   * Colours across each band from its inner to its outer edge, evenly spaced: linear RGB from 0
+   * to 1 and opacity. The light adds to what is behind it.
+   */
+  readonly across: readonly (readonly [number, number, number, number])[];
+  /** Turns of the brush mask per turn of the spin, and the shift between bands. */
+  readonly brushTurns: number;
+  readonly brushShift: number;
+}
+
 /** The trail that a swung weapon of the hero's own model leaves. */
 export interface WeaponTrailStyle {
   /** The bones of the model that carry a weapon. */
@@ -707,6 +741,8 @@ export interface WeaponTrailStyle {
   readonly phases?: readonly NonNullable<CombatAction['phase']>[];
   /** The skill whose spin draws a wide trail around the hero instead. */
   readonly spinSkill?: Skill;
+  /** The wide trail that spin draws. No trail when absent. */
+  readonly spinTrail?: SpinTrailStyle;
   /**
    * The way the model's spin turns, seen from above: 1 clockwise, -1 anticlockwise. What is
    * flung off the spin leans this way. Clockwise unless said.
@@ -976,7 +1012,6 @@ export interface HeroFxProfile {
   readonly empoweredStroke?: SwordStroke;
   readonly unboundBlade?: {
     readonly extension: number;
-    readonly tipWidth: number;
     readonly pulsePerTick: number;
     readonly layers: readonly {
       readonly name: string;

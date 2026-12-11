@@ -95,6 +95,11 @@ export interface DiscDraw {
   readonly center: Vec3;
   readonly radius: number;
   readonly ink: Ink;
+  /**
+   * Turns a patterned disc about the upright axis, from +Z toward +X, as a field of light turns
+   * or sways. 0 when absent.
+   */
+  readonly yaw?: number;
 }
 
 /** A filled ground wedge from `center`, `halfAngle` to each side of `yaw`. */

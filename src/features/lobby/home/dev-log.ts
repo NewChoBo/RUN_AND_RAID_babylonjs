@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T20:00+09:00',
+    tag: 'arena',
+    title: 'Babylon Lite도 불기둥, 화살비, 공허 소용돌이를 그립니다',
+    body: '플레어의 불기둥과 불꽃, 롱샷의 화살비, 어비스의 공허 소용돌이, 제이드의 수호 구슬과 연결선, 프리지아의 덫 빛, 해머의 회전 궤적이 Babylon Lite에서도 Babylon과 같은 모양으로 보입니다. 화살비의 화살은 원뿔과 원기둥으로 그립니다.',
+  },
+  {
     updatedAt: '2026-12-12T19:00+09:00',
     tag: 'runner',
     title: '같은 영웅을 고른 주자들의 무기 잔상이 따로 그려집니다',

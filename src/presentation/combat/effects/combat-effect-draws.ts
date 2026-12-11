@@ -22,9 +22,7 @@ import {
   visibleActionEffect,
 } from './action-effects.ts';
 import { airArrowPath, sampleAirVolleyArrow } from './motion/air-volley.ts';
-import { sampleAreaFlames } from './area/area-flames.ts';
 import { rangeLineMetres } from './area/area-impact-rim.ts';
-import { sampleArrowRain } from './motion/arrow-rain-pattern.ts';
 import { contactBurstLights, contactLight, sampleHammerImpact } from './burst-light.ts';
 import {
   createFxHomingSampler,
@@ -35,7 +33,6 @@ import {
   type FxHomingSampler,
 } from './effect-space.ts';
 import type { ShellBody } from './status/barrier-shell.ts';
-import { sampleFieldPulseWaves } from './area/field-pulse.ts';
 import { firePillarFrame } from './area/fire-pillar.ts';
 import { impactBurstDuration, impactFragments } from './impact-shape.ts';
 import { projectileAdvance, shotElement, visibleProjectileTrace } from '../projectile-view.ts';
@@ -58,6 +55,11 @@ export interface CombatEffectScene {
   facing?(slot: number): number | undefined;
   /** The measured body a combatant's shell is fitted around. The unmeasured egg when absent. */
   shellBody?(slot: number): ShellBody | undefined;
+  /**
+   * Whether a combatant's swung weapon leaves its own trail on this stage. A swing that leaves none
+   * shows a cut of light instead. None leaves a trail when absent.
+   */
+  hasBladeTrail?(slot: number): boolean;
   /** Hit fragments spread across the plane that faces this camera. */
   readonly camera: CameraPose;
   readonly reducedMotion: boolean;
@@ -73,8 +75,6 @@ export interface CombatEffectScene {
 const volley = longshotFx.skills.e.airVolley;
 const hammerStyle = hammerFx.skills.r.hammerImpact;
 const hammerFlash = { color: hammerStyle.flashColor, pattern: 'haze' } as const;
-/** Flames without a sprite sheet: the same flame samples as a warm haze light. */
-const fireInk = { color: '#ff8a2c', pattern: 'haze' } as const;
 const defaultHoming = createFxHomingSampler();
 
 interface LightInk {
@@ -275,41 +275,8 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         );
       continue;
     }
-    const pillar = firePillarFrame(action, now, tickRate, reducedMotion);
-    if (pillar) {
-      // Flare R: the warning rim, hit flare, curtain and fade.
-      const { x, z } = groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
-      const floor = groundAt(x, z);
-      const { style } = pillar;
-      rim({ x, z }, pillar.radius, style.warning.color, pillar.rimOpacity, 0.09);
-      glow({ x, y: floor + 0.07, z }, 2 * pillar.radius, pillar.glowOpacity, style.glow);
-      for (const flame of [...pillar.flames, ...pillar.curtain])
-        sprite(
-          { x: x + flame.x, y: floor + flame.height / 2, z: z + flame.z },
-          flame.width,
-          flame.height,
-          flame.opacity,
-          fireInk,
-        );
-      for (const flame of pillar.flames)
-        sprite(
-          { x: x + flame.x, y: floor + flame.height / 2, z: z + flame.z },
-          style.core.width,
-          flame.height,
-          flame.coreOpacity,
-          style.core,
-        );
-      for (const piece of pillar.debris)
-        solid(
-          'octahedron',
-          { x: x + piece.x, y: floor + piece.y, z: z + piece.z },
-          { x: piece.size, y: piece.size, z: piece.size },
-          style.debris.color,
-          piece.opacity,
-          { yaw: piece.yaw, pitch: piece.roll },
-        );
-      continue;
-    }
+    // A pillar of fire is drawn for every renderer (combatSharedDraws).
+    if (firePillarFrame(action, now, tickRate, reducedMotion)) continue;
     if (action.fx === 'hammerThrow' && action.motionImpact && action.motionImpact !== 'pending') {
       // Hammer R: shell, flash and ground rings on the splash.
       const impact = sampleHammerImpact(age, tickRate, radius, reducedMotion);
@@ -349,39 +316,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     } else if (action.fx === 'hammerLeap' && action.phase === 'ground') {
       rim(action.to, radius, '#ffd17a', fade);
     } else if (action.fx === 'arrowRain') {
-      // Longshot W: the field's ground-anchored centre, the drop layout and pulse rings.
-      const center = groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
-      if (!scene.groundAt) {
-        rim(center, radius, longshot.arrow, 0.3 * Math.min(1, fade * 4), 0.07);
-        for (const wave of sampleFieldPulseWaves(action, now, tickRate, reducedMotion))
-          ring(onGround(center, 0.09), wave.radius, wave.thickness, wave.color, wave.opacity);
-      }
-      const drops = sampleArrowRain(
-        radius,
-        age,
-        action.fieldTicks ?? duration,
-        action.id,
-        reducedMotion,
-        tickRate,
-      );
-      for (const drop of drops) {
-        const floor = groundAt(center.x + drop.end.x, center.z + drop.end.z);
-        const from = {
-          x: center.x + drop.from.x,
-          y: floor + drop.from.y,
-          z: center.z + drop.from.z,
-        };
-        const end = { x: center.x + drop.end.x, y: floor + drop.end.y, z: center.z + drop.end.z };
-        const between = (share: number): Vec3 => ({
-          x: from.x + (end.x - from.x) * share,
-          y: from.y + (end.y - from.y) * share,
-          z: from.z + (end.z - from.z) * share,
-        });
-        const tip = between(drop.progress);
-        arrow(tip, end.x - from.x, end.y - from.y, end.z - from.z, longshot.arrow, drop.opacity);
-        if (drop.progress < 1)
-          streak(between(Math.max(0, drop.progress - 0.16)), tip, longshot.trail, 0.5, 0.045);
-      }
+      // A rain of arrows is drawn for every renderer (combatSharedDraws).
     } else if (action.fx !== 'custom') {
       // Every other area shows the boundary it hits. A finishing spin turns around its combatant.
       const center = isFullMoonSpin(action)
@@ -389,15 +324,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         : groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
       const vortex = sampleVortexField(effect, tickRate, reducedMotion);
       if (vortex) {
-        // A pulling field: the reach of the pull, and inside it the circle that hurts.
-        const { fieldPattern, fieldOpacity } = vortex.style;
-        if (fieldPattern)
-          glow(onGround(center, 0.06), 2 * vortex.outer, (fieldOpacity ?? 0.55) * vortex.fade, {
-            color: vortex.style.field,
-            pattern: fieldPattern,
-          });
-        rim(center, vortex.outer, vortex.style.outerBoundary, 0.34 * vortex.fade, 0.07);
-        rim(center, vortex.inner, vortex.style.innerBoundary, 0.82 * vortex.fade, 0.1);
+        // A pulling field is drawn for every renderer (combatSharedDraws).
       } else if (radius > 0 && action.footprint?.halfAngle !== undefined) {
         // A sector: its two edges and the arc at full reach, turned to the cast's facing.
         const { halfAngle } = action.footprint;
@@ -501,33 +428,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     }
   }
 
-  for (const impact of view.areaImpacts) {
-    const combatant = view.combatants[impact.slot];
-    if (!combatant) continue;
-    const point = groundPointAfter(
-      impact,
-      Math.max(0, groundTick - impact.tick),
-      combatant.tickRate,
-    );
-    const seconds = (now - impact.tick) / combatant.tickRate;
-    const areaFlames = skillFx(`${combatant.hero}:${skillKeys[impact.skill]}`)?.areaFlames;
-    if (areaFlames && seconds >= 0 && seconds < areaFlames.seconds)
-      // Flare Q: flames inside the recorded splash circle.
-      for (const flame of sampleAreaFlames(areaFlames, impact.radius, seconds, reducedMotion)
-        .flames)
-        sprite(
-          {
-            x: point.x + flame.x,
-            y: groundAt(point.x + flame.x, point.z + flame.z) + flame.height / 2,
-            z: point.z + flame.z,
-          },
-          flame.width,
-          flame.height,
-          flame.opacity,
-          fireInk,
-        );
-    // The rim is an accent: combatAccentDraws draws it for every renderer.
-  }
+  // The flames of a splash are drawn for every renderer (combatSharedDraws); its rim is an accent.
 
   for (const shot of view.projectiles) {
     const travel = projectileAdvance(shot, subtick);

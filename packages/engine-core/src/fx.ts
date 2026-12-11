@@ -9,6 +9,7 @@ export const lightPatterns = [
   'burst',
   'void',
   'gloom',
+  'flame',
 ] as const;
 export type LightPattern = (typeof lightPatterns)[number];
 
