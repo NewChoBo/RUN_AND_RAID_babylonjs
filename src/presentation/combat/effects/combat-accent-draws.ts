@@ -810,6 +810,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (!lanes) continue;
     const [{ from: origin }] = lines as [(typeof lines)[number]];
     for (const [index, { from, to }] of lines.entries()) {
+      if (lanes.reach <= 0) break;
       const end = {
         x: from.x + (to.x - from.x) * lanes.reach,
         z: from.z + (to.z - from.z) * lanes.reach,

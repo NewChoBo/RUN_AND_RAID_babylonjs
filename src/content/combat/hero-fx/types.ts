@@ -193,7 +193,12 @@ export interface LightLaneStyle {
   readonly coreColor: string;
   /** The width of a lane in metres: the width of what it hits. */
   readonly width: number;
-  /** How long a lane takes to reach its end, and how long it lasts, in ticks at 30 Hz. */
+  /**
+   * Ticks at 30 Hz the column stands alone before the lanes leave it, then the ticks a lane takes
+   * to reach its end at an even pace, and how long it all lasts. The front of a lane is where it
+   * hits, so a skill that hits as its lanes grow takes these from its own timing.
+   */
+  readonly holdTicks?: number;
   readonly extendTicks: number;
   readonly lifeTicks: number;
   readonly opacity: number;

@@ -163,6 +163,7 @@ export class CombatActionTimeline {
     detail?: Pick<
       CombatAction,
       | 'lines'
+      | 'followUp'
       | 'comboStep'
       | 'basicSpeed'
       | 'basicContactSeconds'

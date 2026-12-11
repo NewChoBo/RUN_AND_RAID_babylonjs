@@ -592,21 +592,28 @@ test('Jade E highlights recorded link endpoints without adding damage to its all
   });
   assert.ok(match.cast(0, 0, 0));
   assert.ok(match.cast(0, 2));
-  const cue = match.actions.at(-1);
-  assert.equal(cue.lines.length, 4);
-  draw(match, 0);
+  // Each hop is its own link, lit at its end as the chain moves on every 6 ticks.
   const lights = () =>
     scene.meshes.filter((m) => m.name === 'lightning link endpoint' && m.isEnabled());
+  const seen = new Map();
+  const hops = [];
+  for (let i = 0; i < 4 * 6; i++) {
+    draw(match, 0);
+    for (const m of lights()) seen.set(`${m.position.x}/${m.position.z}`, m);
+    for (const cue of match.actions)
+      if (cue.slot === 0 && cue.skill === 2 && !hops.includes(cue)) hops.push(cue);
+    match.step();
+  }
+  assert.equal(hops.length, 4);
+  assert.ok(hops.every((cue) => cue.lines.length === 1));
+  // The chain rides its links as they run: each hop leaves from where the last one is now.
+  for (let hop = 1; hop < 4; hop++)
+    assert.ok(hops[hop].lines[0].from.z > hops[hop - 1].lines[0].to.z - 1e-9);
   assert.deepEqual(
-    lights().map((m) => [m.position.x, m.position.z]),
-    [
-      [0, 3],
-      [0, 6],
-      [cue.lines[2].to.x, cue.lines[2].to.z],
-    ],
+    [...seen.keys()].sort(),
+    [...new Set(hops.map(({ lines: [{ to }] }) => `${to.x}/${to.z}`))].sort(),
   );
-  assert.ok(lights().every((m) => m.material.emissiveColor.toHexString() === '#ABCFFF'));
-  for (let i = 0; i < 8; i++) match.step();
+  assert.ok([...seen.values()].every((m) => m.material.emissiveColor.toHexString() === '#ABCFFF'));
   assert.ok(
     match.healthChanges.some(
       ({ target, skill, amount }) => target === 2 && skill === 2 && amount < 0,
@@ -617,6 +624,7 @@ test('Jade E highlights recorded link endpoints without adding damage to its all
       ({ target, skill, amount }) => target === 1 && skill === 2 && amount < 0,
     ),
   );
+  for (let i = 0; i < 8; i++) match.step();
   draw(match, 0);
   assert.equal(lights().length, 0);
 });

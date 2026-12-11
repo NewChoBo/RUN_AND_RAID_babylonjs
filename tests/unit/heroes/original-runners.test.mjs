@@ -439,14 +439,30 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   assert.ok(match.cast(0, 0, 0));
   const allyHp = carrier.hp,
     hp = rival.hp;
+  const cast = match.actions.length;
   assert.ok(match.cast(0, 2));
-  const chain = match.actions.at(-1).lines;
-  assert.equal(chain.length, 4);
+  // The first link leaves with the cast; the others follow one every 6 ticks.
+  const hops = [];
+  for (let tick = 0; tick < 4 * 6; tick++) {
+    for (const cue of match.actions.slice(cast))
+      if (cue.slot === 0 && cue.skill === 2 && !hops.includes(cue)) hops.push(cue);
+    match.step();
+  }
+  assert.equal(hops.length, 4);
+  assert.deepEqual(
+    hops.map((cue) => cue.tick - hops[0].tick),
+    [0, 6, 12, 18],
+  );
+  assert.deepEqual(
+    hops.map((cue) => Boolean(cue.followUp)),
+    [false, true, true, true],
+  );
+  const chain = hops.map((cue) => cue.lines[0]);
   assert.deepEqual(chain[0], { from: { x: 0, z: 0 }, to: { x: 0, z: 3 } });
   assert.deepEqual(chain[1].to, { x: 0, z: 6 });
-  match.step();
+  for (let hop = 1; hop < 4; hop++) assert.deepEqual(chain[hop].from, chain[hop - 1].to);
   assert.equal(carrier.hp, allyHp);
-  assert.deepEqual(chain[2].to, wagonContact(chain[1].to, match.actions.at(-1).tick));
+  assert.deepEqual(chain[2].to, wagonContact(chain[1].to, hops[2].tick));
   assert.deepEqual(chain[3].to, { x: 0, z: 6 });
   const chainDamage =
     championDamage(rival.hero, 'magic', 115, undefined, lightningAffinity) +
@@ -461,7 +477,7 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   rival.hp = HEROES.rend.hp;
   const before = rival.hp;
   assert.ok(match.cast(0, 2));
-  match.step();
+  for (let tick = 0; tick < 4 * 6; tick++) match.step();
   assert.equal(before - rival.hp, chainDamage);
 });
 
@@ -484,6 +500,9 @@ test('Jade releases five beams and a local burst from the ally carrying the orb'
   const beam = championDamage(near.hero, 'magic', 180);
   const additionalBeam = championDamage(near.hero, 'magic', 63);
   const burst = championDamage(near.hero, 'magic', 180);
+  // The column lands first; the beams leave it 6 ticks later and reach their ends in 15 more.
+  assert.equal(near.hp, HEROES.rend.hp - burst);
+  for (let tick = 0; tick < 6 + 15; tick++) match.step();
   assert.equal(near.hp, HEROES.rend.hp - beam - 2 * additionalBeam - burst);
   assert.equal(between.hp, hp);
   assert.equal(jade.rage, 0);

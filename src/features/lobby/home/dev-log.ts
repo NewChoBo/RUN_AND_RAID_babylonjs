@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T23:40+09:00',
+    tag: 'runner',
+    title: '제이드 연쇄 번개와 번개 부름의 박자',
+    body: '연쇄 번개(E)가 한 번에 모두 터지지 않고, 0.2초 박자로 한 칸씩 옮겨 갑니다. 번개는 연결된 대상에 붙어 함께 움직이고, 거기서 다음 대상을 찾습니다. 번개 부름(R)은 가운데에 빛기둥이 먼저 내려오고, 0.2초 뒤부터 다섯 갈래 빛줄기가 0.5초 동안 서서히 뻗어 나갑니다. 빛줄기는 앞끝이 지나가는 자리에 피해를 줍니다.',
+  },
+  {
     updatedAt: '2026-12-11T23:00+09:00',
     tag: 'runner',
     title: '롱샷 평타 피해',

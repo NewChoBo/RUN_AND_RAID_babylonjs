@@ -153,7 +153,7 @@ export interface HeroCombat extends CombatRead {
     skill: Skill,
     point: CombatPoint,
     phase?: CombatAction['phase'],
-    detail?: Pick<CombatAction, 'lines' | 'comboStep' | 'facing' | 'motionImpact'>,
+    detail?: Pick<CombatAction, 'lines' | 'followUp' | 'comboStep' | 'facing' | 'motionImpact'>,
   ): CombatAction;
   recordAreaImpact(skill: Skill, center: CombatPoint, radius: number): void;
   /** `slot` moves `percent` faster for `ticks` at 30 Hz. A new haste replaces the one running. */

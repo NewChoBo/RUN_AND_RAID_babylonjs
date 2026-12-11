@@ -58,6 +58,8 @@ export class CombatActionPlayback {
     for (const cue of actions) {
       if (cue.slot !== slot || cue.id <= this.lastId || cue.tick > now) continue;
       this.lastId = cue.id;
+      // A later hop or wave of a cast already posed keeps that pose running.
+      if (cue.followUp) continue;
       const { clip, duration, start, strike, finishBeforeAutoBasic } = resolve(cue);
       // The clip strikes on the tick the attack lands: its release, or its first tick when it
       // lands at once. The wind-up before the strike speeds up or slows down to fit.

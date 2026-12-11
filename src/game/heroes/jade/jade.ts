@@ -8,12 +8,20 @@ import {
   novaRadius,
   stats,
   ultimateReach,
+  chainHopTicks,
+  ultimateColumnTicks,
+  ultimateSpreadTicks,
 } from './tuning.ts';
-import { defineHero, type CombatRead, type HeroEvents } from '../hero-definition.ts';
+import {
+  defineHero,
+  type CombatRead,
+  type HeroCombat,
+  type HeroEvents,
+} from '../hero-definition.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
-import { authoredCombatHz } from '../../session/tick-time.ts';
+import { authoredCombatHz, authoredTicksAtRate } from '../../session/tick-time.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
-import type { CombatPoint, CombatTarget, DamageTarget } from '../../combat/combat-state.ts';
+import type { CombatPoint, CombatTarget, DamageTarget, Skill } from '../../combat/combat-state.ts';
 
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;
 const point = ({ x, z }: CombatPoint) => ({ x, z });
@@ -23,16 +31,114 @@ const novaHit = officialAmount(180, 0, 0.7);
 const beamHit = officialAmount(180, 0, 0.6);
 const chainHit = officialAmount([115, 130, 145, 160], 0, 0.7);
 
-const jadeEvents: HeroEvents = {
-  releaseSounds: { basic: 'spark', q: 'ward', w: 'spark', e: 'spark', r: 'spark' },
-  passiveStats(combat) {
+interface Chain {
+  readonly skill: Skill;
+  readonly visited: Set<CombatTarget>;
+  current: CombatTarget;
+  from: CombatPoint;
+  hops: number;
+  nextTick: number;
+}
+interface Beams {
+  readonly skill: Skill;
+  readonly origin: CombatPoint;
+  readonly directions: readonly { dx: number; dz: number }[];
+  readonly length: number;
+  readonly power: number;
+  /** Who each beam has hit, and who any beam has: a second beam hits for a third. */
+  readonly struck: readonly Set<DamageTarget>[];
+  readonly hit: Set<DamageTarget>;
+  readonly startTick: number;
+}
+
+class Jade implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'spark',
+    q: 'ward',
+    w: 'spark',
+    e: 'spark',
+    r: 'spark',
+  } as const;
+  chain: Chain | null = null;
+  beams: Beams | null = null;
+  passiveStats(combat: HeroCombat) {
     return carrier(combat).slot === combat.self.slot ? lightningAffinity : undefined;
-  },
-};
+  }
+  onBeforeHits(c: HeroCombat) {
+    if (c.self.respawn) {
+      this.chain = this.beams = null;
+      return;
+    }
+    if (this.chain && c.tick() >= this.chain.nextTick) this.#hop(c, this.chain);
+    if (this.beams) this.#grow(c, this.beams);
+  }
+  /** Leap from the last link to the nearest enemy not yet struck, or to an ally to carry on. */
+  #hop(c: HeroCombat, chain: Chain) {
+    const { current, visited } = chain;
+    // The lightning rides the last link: it leaves from where that body is now.
+    const link =
+      (typeof current === 'number' ? c.ally(current) : undefined) ??
+      c.position(current, chain.from);
+    const from = link ? point(link) : chain.from;
+    const candidates = [
+      ...c
+        .enemies(from, chainHopRadius)
+        .map((id) => ({ id, enemy: true, pos: c.position(id, from)! })),
+      ...c.allies(from, chainHopRadius).map((id) => ({ id, enemy: false, pos: c.ally(id)! })),
+    ].filter((candidate) => candidate.id !== current);
+    candidates.sort(
+      (a, b) =>
+        Number(visited.has(a.id)) - Number(visited.has(b.id)) ||
+        Number(b.enemy) - Number(a.enemy) ||
+        distance(from, a.pos) - distance(from, b.pos),
+    );
+    const next = candidates[0];
+    if (!next) {
+      this.chain = null;
+      return;
+    }
+    const to = point(next.pos);
+    c.record(chain.skill, to, 'ground', {
+      lines: [{ from: point(from), to }],
+      ...(chain.hops > 0 && { followUp: true }),
+    });
+    if (next.enemy)
+      c.strike(next.id, { ...chainHit, powerScale: visited.has(next.id) ? 0.5 : 1 }, chain.skill);
+    visited.add(next.id);
+    chain.current = next.id;
+    chain.from = to;
+    chain.hops++;
+    chain.nextTick = c.tick() + authoredTicksAtRate(chainHopTicks, c.tickRate);
+    if (chain.hops >= 4) this.chain = null;
+  }
+  /** Hit what each beam's front has passed over since the last tick. */
+  #grow(c: HeroCombat, beams: Beams) {
+    const hold = authoredTicksAtRate(ultimateColumnTicks, c.tickRate);
+    const spread = Math.max(1, authoredTicksAtRate(ultimateSpreadTicks, c.tickRate));
+    const grown = c.tick() - beams.startTick - hold;
+    if (grown <= 0) return;
+    const reach = (beams.length * Math.min(grown, spread)) / spread;
+    for (const [index, direction] of beams.directions.entries()) {
+      const struck = beams.struck[index]!;
+      for (const id of c.damageTargetsAlong(beams.origin, direction, reach, 0.6)) {
+        if (struck.has(id)) continue;
+        c.strike(
+          id,
+          { ...beamHit, powerScale: beams.power * (beams.hit.has(id) ? 0.35 : 1) },
+          beams.skill,
+        );
+        struck.add(id);
+        beams.hit.add(id);
+      }
+    }
+    if (grown >= spread) this.beams = null;
+  }
+}
+
 export const jade = defineHero('jade', {
   basicDelivery: { kind: 'homing', speed: 60 },
   stats,
-  create: () => jadeEvents,
+  create: () => new Jade(),
   skills: [
     {
       kind: 'ward',
@@ -74,69 +180,51 @@ export const jade = defineHero('jade', {
       kind: 'pulse',
       origin: carrier,
       attack: noAttack,
-      apply(c, cast) {
-        let current: CombatTarget = carrier(c).slot;
-        let from = cast.point;
-        const visited = new Set<CombatTarget>([current]);
-        const lines = [];
-        for (let hop = 0; hop < 4; hop++) {
-          const candidates = [
-            ...c
-              .enemies(from, chainHopRadius)
-              .map((id) => ({ id, enemy: true, pos: c.position(id, from)! })),
-            ...c.allies(from, chainHopRadius).map((id) => ({ id, enemy: false, pos: c.ally(id)! })),
-          ].filter((candidate) => candidate.id !== current);
-          candidates.sort(
-            (a, b) =>
-              Number(visited.has(a.id)) - Number(visited.has(b.id)) ||
-              Number(b.enemy) - Number(a.enemy) ||
-              distance(from, a.pos) - distance(from, b.pos),
-          );
-          const next = candidates[0];
-          if (!next) break;
-          lines.push({ from: point(from), to: point(next.pos) });
-          if (next.enemy)
-            c.strike(
-              next.id,
-              { ...chainHit, powerScale: visited.has(next.id) ? 0.5 : 1 },
-              cast.skill,
-            );
-          visited.add(next.id);
-          current = next.id;
-          from = next.pos;
-        }
-        c.record(cast.skill, cast.point, 'ground', { lines });
+      apply(c, cast, state) {
+        const current = carrier(c).slot;
+        const chain = {
+          skill: cast.skill,
+          visited: new Set<CombatTarget>([current]),
+          current,
+          from: point(cast.point),
+          hops: 0,
+          nextTick: c.tick(),
+        };
+        state.chain = chain;
+        // The first link leaves at once and is the cast's own record.
+        state.onBeforeHits(c);
       },
     },
     {
       kind: 'pulse',
       origin: carrier,
       attack: { kind: 'area', on: 'cast', area: nova, hit: novaHit },
-      apply(c, cast) {
-        const origin = cast.point,
+      apply(c, cast, state) {
+        const origin = point(cast.point),
           heading = c.facing(carrier(c).slot);
         // The beams grow with the nova: a wider or harder R reaches and hits as much further.
         const attack = c.skillRule(cast.skill).attack as { hit?: { powerScale: number } };
-        const harder = attack.hit?.powerScale ?? 1;
-        const length = (ultimateReach * cast.radius) / nova.radius,
-          hitTargets = new Set<DamageTarget>(),
-          lines = [];
-        for (let i = 0; i < 5; i++) {
+        const length = (ultimateReach * cast.radius) / nova.radius;
+        const directions = Array.from({ length: 5 }, (_, i) => {
           const angle = heading + (i * 2 * Math.PI) / 5;
-          const dx = Math.sin(angle),
-            dz = Math.cos(angle);
-          const to = { x: origin.x + dx * length, z: origin.z + dz * length };
-          lines.push({ from: point(origin), to });
-          for (const id of c.damageTargetsAlong(origin, { dx, dz }, length, 0.6)) {
-            c.strike(
-              id,
-              { ...beamHit, powerScale: harder * (hitTargets.has(id) ? 0.35 : 1) },
-              cast.skill,
-            );
-            hitTargets.add(id);
-          }
-        }
-        c.record(cast.skill, origin, 'ground', { lines });
+          return { dx: Math.sin(angle), dz: Math.cos(angle) };
+        });
+        state.beams = {
+          skill: cast.skill,
+          origin,
+          directions,
+          length,
+          power: attack.hit?.powerScale ?? 1,
+          struck: directions.map(() => new Set<DamageTarget>()),
+          hit: new Set<DamageTarget>(),
+          startTick: c.tick(),
+        };
+        c.record(cast.skill, origin, 'ground', {
+          lines: directions.map(({ dx, dz }) => ({
+            from: origin,
+            to: { x: origin.x + dx * length, z: origin.z + dz * length },
+          })),
+        });
       },
     },
   ],

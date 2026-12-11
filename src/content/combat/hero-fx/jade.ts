@@ -1,4 +1,5 @@
 import { electricBarrier } from '../barrier-styles.ts';
+import { ultimateColumnTicks, ultimateSpreadTicks } from '#game/heroes/jade/tuning.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const jadeFx = {
@@ -13,16 +14,18 @@ export const jadeFx = {
   skills: {
     // Jade's ward is lightning held around an ally.
     q: { barrier: electricBarrier },
-    // Original R: a column of light comes down on Jade and broad bands of pale light shoot out
-    // along the ground in five directions, with lightning down each. They stand for 0.8 s.
+    // Original R: a column of light comes down at the centre, then broad bands of pale light
+    // spread slowly along the ground in five directions, with lightning down each. They stand for
+    // 0.8 s once they reach their ends. A lane's front is where the beam hits.
     r: {
       lightLanes: {
         color: '#9fc8ff',
         coreColor: '#f2f8ff',
         // The lanes hit 0.6 m to either side.
         width: 1.2,
-        extendTicks: 3,
-        lifeTicks: 24,
+        holdTicks: ultimateColumnTicks,
+        extendTicks: ultimateSpreadTicks,
+        lifeTicks: ultimateColumnTicks + ultimateSpreadTicks + 24,
         opacity: 0.5,
         column: { color: '#cfe4ff', height: 11, width: 1.1, opacity: 0.85 },
         bolts: {

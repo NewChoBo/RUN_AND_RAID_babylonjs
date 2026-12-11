@@ -1062,15 +1062,18 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
   const { jadeFx } = await import('#content/combat/hero-fx/jade.ts');
   const { ultimateReach } = await import('../../../src/game/heroes/jade/tuning.ts');
   const style = jadeFx.skills.r.lightLanes;
-  // The lanes shoot out fast, stand, then fade; the column is brightest at the strike.
+  // The column comes down alone, then the lanes grow at an even pace, stand, then fade.
   const at = (age) => sampleLightLanes(style, 3, age, 5);
-  assert.ok(at(0).reach < 0.1 && at(style.extendTicks).reach === 1);
-  assert.equal(at(style.lifeTicks / 3).band, style.opacity);
+  const grown = style.holdTicks + style.extendTicks;
+  assert.equal(at(style.holdTicks).reach, 0);
+  assert.equal(at(style.holdTicks + style.extendTicks / 2).reach, 0.5);
+  assert.equal(at(grown).reach, 1);
+  assert.equal(at(grown).band, style.opacity);
   assert.ok(at(style.lifeTicks - 2).band < 0.3 * style.opacity);
   assert.ok(at(0).column > at(10).column);
   assert.equal(at(style.lifeTicks), undefined);
   // A bolt runs as far as its lane has reached, kinked, and jumps on its own tick.
-  const bolts = at(6).bolts;
+  const bolts = at(grown).bolts;
   assert.equal(bolts.length, 5);
   for (const { points } of bolts) {
     assert.equal(points.length, style.bolts.kinks + 2);
@@ -1080,7 +1083,7 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
   }
   const paths = (age) =>
     sampleLightLanes(style, 3, age, 5).bolts.map(({ points }) => points[2].side);
-  const jumped = paths(7).filter((side, lane) => side !== paths(6)[lane]).length;
+  const jumped = paths(grown + 1).filter((side, lane) => side !== paths(grown)[lane]).length;
   assert.ok(jumped > 0 && jumped < 5);
 
   const match = new RaidMatch(['jade', 'hammer', 'longshot', 'flare']);
@@ -1088,7 +1091,7 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
   const [jade] = match.combatants;
   jade.rage = 100;
   assert.ok(match.cast(0, 3));
-  for (let i = 0; i < 5; i++) match.step();
+  for (let i = 0; i < style.holdTicks + style.extendTicks; i++) match.step();
   const cue = match.actions.find((action) => action.slot === 0 && action.skill === 3);
   assert.equal(cue.lines.length, 5);
   const draws = combatAccentDraws({
