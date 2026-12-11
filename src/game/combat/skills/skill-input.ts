@@ -6,11 +6,16 @@ export type SkillAimKind = 'pulse' | 'direction' | 'field' | 'leap' | 'target' |
 
 interface SkillInputRule {
   readonly kind: SkillAimKind;
-  readonly steeringCast?: true;
+  readonly steeringCast?: SteeringCastMode;
 }
+/**
+ * A cast without aim. `true` takes the way the caster steers when pressed; `'forward'` takes the
+ * way its front points (`CombatRead.forwardYaw`), which a mode can fix, such as up the road.
+ */
+export type SteeringCastMode = true | 'forward';
 
 export function usesSteering(rule: SkillInputRule) {
-  return rule.steeringCast === true;
+  return rule.steeringCast !== undefined;
 }
 
 export function skillAimKind(rule: SkillInputRule): SkillAimKind {

@@ -13,14 +13,14 @@ test('Vallet begins a visible windup and launches, sounds and hits in order', ()
   Object.assign(ally, { x: -6, z: -15 });
   Object.assign(target, { x: 0, z: -12 });
   Object.assign(other, { x: 6, z: -12 });
-  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.ok(match.cast(0, 3));
   assert.equal(match.actions[0].releaseTick, RAID_HZ);
   assert.deepEqual(match.actions[0].sound, { clip: 'shot', tick: RAID_HZ });
   advanceTo(match, RAID_HZ - 1);
   assert.equal(match.projectiles.length, 0);
   assert.equal(match.healthChanges.length, 0);
   assert.equal(caster.heroView.ultimateRecasts, 0);
-  assert.equal(match.cast(0, 3, { dx: 0, dz: 1 }), false);
+  assert.equal(match.cast(0, 3), false);
   advanceTo(match, RAID_HZ);
   assert.equal(match.projectiles.length, 1);
   assert.equal(match.healthChanges.length, 0);
@@ -33,7 +33,7 @@ test('Vallet windup can be interrupted', () => {
   const heroes = ['vallet', 'jade', 'flare', 'bastion'];
   const match = new RaidMatch(heroes);
   match.combatants[0].rage = 100;
-  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.ok(match.cast(0, 3));
   advanceTo(match, RAID_HZ - 1);
   match.combatants[0].stunned = 3;
   advanceTo(match, RAID_HZ);
@@ -42,22 +42,25 @@ test('Vallet windup can be interrupted', () => {
   assert.equal(match.combatants[0].heroView.ultimateRecasts, 0);
 });
 
-test('Vallet can aim a second charged shot with no extra rage and cannot fire a third', () => {
+test('Vallet fires a second charged shot up the road with no extra rage and cannot fire a third', () => {
   const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);
   const [caster] = match.combatants;
   for (const runner of match.combatants) runner.basic = 9999;
   caster.rage = 100;
-  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.ok(match.cast(0, 3));
   advanceTo(match, RAID_HZ);
   assert.equal(caster.rage, 0);
-  assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
+  // Snipe takes no aim: turned aside, Vallet still fires up the road.
+  caster.yaw = Math.PI / 2;
+  assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }) === false);
+  assert.ok(match.cast(0, 3));
   const second = match.actions.at(-1);
   assert.equal(second.releaseTick, 2 * RAID_HZ);
   assert.equal(caster.heroView.ultimateRecasts, 0);
   advanceTo(match, second.releaseTick);
-  assert.ok(match.projectiles.some(({ skill, dx }) => skill === 3 && dx === 1));
+  assert.ok(match.projectiles.some(({ skill, dx, dz }) => skill === 3 && dx === 0 && dz === 1));
   assert.equal(caster.heroView.ultimateRecasts, 0);
-  assert.equal(match.cast(0, 3, { dx: 1, dz: 0 }), false);
+  assert.equal(match.cast(0, 3), false);
 });
 
 test('Vallet loses the unfired follow-up when its window expires or he is knocked out', () => {
@@ -66,7 +69,7 @@ test('Vallet loses the unfired follow-up when its window expires or he is knocke
     const [caster] = match.combatants;
     for (const runner of match.combatants) runner.basic = 9999;
     caster.rage = 100;
-    assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+    assert.ok(match.cast(0, 3));
     advanceTo(match, RAID_HZ);
     assert.equal(caster.heroView.ultimateRecasts, 1);
     if (knockedOut) {
@@ -75,7 +78,7 @@ test('Vallet loses the unfired follow-up when its window expires or he is knocke
       assert.ok(caster.respawn);
     } else advanceTo(match, 4 * RAID_HZ);
     assert.equal(caster.heroView.ultimateRecasts, 0);
-    assert.equal(match.cast(0, 3, { dx: 0, dz: 1 }), false);
+    assert.equal(match.cast(0, 3), false);
   }
 });
 

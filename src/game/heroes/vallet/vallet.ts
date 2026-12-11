@@ -13,11 +13,12 @@ import { confuse } from '../../combat/crowd-control.ts';
 // Damage follows the GM skill table (guide 22713). PD and MD are the equipment bonuses.
 const escapeDurationSeconds = 2;
 /**
- * Footage (1:52.25-1:53.3) climbs to the top in about 0.4 s, hangs there, and drops in about
- * 0.3 s. A recast starts that drop instead of snapping to the ground.
+ * Footage (1:52.25-1:53.3) climbs to the top in about 0.4 s and hangs there. The landing is a
+ * slam: the user's play memory has it come down faster than the footage's rough 0.3 s, so it
+ * drops in 0.15 s. A recast starts that drop instead of snapping to the ground.
  */
 const escapeRiseSeconds = 0.4;
-const escapeFallSeconds = 0.3;
+const escapeFallSeconds = 0.15;
 /** The guide gives one second. Footage shows the mark over a struck enemy for as long. */
 const escapeConfusionSeconds = 1;
 const scattershot = {
@@ -212,6 +213,9 @@ export const vallet = defineHero('vallet', {
     },
     {
       ...snipe,
+      // Snipe has no aim: both shots go straight along Vallet's front, which in the wagon chase
+      // is up the road. The second must be fired within its window after the first.
+      steeringCast: 'forward',
       attack: {
         ...snipe.attack,
         flight: { ...snipe.attack.flight, pierceScale: sniper.pierceScale },

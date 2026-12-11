@@ -112,7 +112,8 @@ export interface ProjectileSkill extends SkillDefinition<'direction', Projectile
   readonly aerialVolley?: never;
   readonly aerialApexMetres?: never;
   readonly airSteering?: never;
-  readonly steeringCast?: never;
+  /** Fire along the caster's front with no aim. */
+  readonly steeringCast?: 'forward';
 }
 
 interface DirectionalDash

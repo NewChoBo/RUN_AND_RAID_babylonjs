@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T10:00+09:00',
+    tag: 'runner',
+    title: '발렛 저격은 정면으로, 비상탈출은 내려찍듯이',
+    body: '발렛의 저격(R)은 이제 조준하지 않습니다. 누르면 1초 장전 뒤 앞으로 쏩니다. 마차전에서는 몸이 어느 쪽을 보든 늘 도로 앞쪽으로 나갑니다. 두 번째 발도 같은 방향이고, 첫 발 뒤 3초 안에 쏴야 합니다. 비상탈출(E)의 착지는 0.3초에서 0.15초로 빨라져 내려찍듯 떨어집니다.',
+  },
+  {
     updatedAt: '2026-12-12T09:00+09:00',
     tag: 'runner',
     title: '번개 부름이 구를 든 주자를 따라가고, 연쇄 번개는 칠 적이 있어야 나갑니다',

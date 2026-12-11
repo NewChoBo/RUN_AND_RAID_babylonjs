@@ -1,7 +1,7 @@
 {
   "room": {
     "mode": "team-deathmatch",
-    "version": 13,
+    "version": 14,
     "tickRate": 30
   },
   "heroes": [

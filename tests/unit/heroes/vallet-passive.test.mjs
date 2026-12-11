@@ -91,7 +91,7 @@ test('casting at the cap refreshes three seconds; automatic landing does not ref
   const { match, shooter, advance } = practice();
   assert.ok(match.cast(0, 0, 'wagon'));
   shooter.rage = 100;
-  assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
+  assert.ok(match.cast(0, 3));
   advance(RAID_HZ + 1);
   assert.ok(match.cast(0, 1, { dx: 1, dz: 0 }));
   assert.equal(shooter.heroView.firingStacks, 3);

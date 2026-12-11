@@ -937,7 +937,7 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
   Object.assign(ally, { x: -6, z: -28 });
   Object.assign(near, { x: 0, z: -25 });
   Object.assign(far, { x: 0, z: -21 });
-  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.ok(match.cast(0, 3));
   const byVictim = new Map([
     [near.slot, []],
     [far.slot, []],

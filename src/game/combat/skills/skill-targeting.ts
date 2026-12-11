@@ -77,8 +77,12 @@ export function resolveSkill(
         : combat.targetPoint(target, origin);
   const metres = point ? distance(origin, point) : null;
   let status: CombatAim['status'] = 'ready';
+  const steeredYaw =
+    'steeringCast' in rule && rule.steeringCast === 'forward'
+      ? combat.forwardYaw()
+      : combat.self.yaw;
   const direction = steering
-    ? { dx: Math.sin(combat.self.yaw), dz: Math.cos(combat.self.yaw) }
+    ? { dx: Math.sin(steeredYaw), dz: Math.cos(steeredYaw) }
     : point && (kind === 'direction' || attack.kind === 'lockedProjectile')
       ? unitDirection(
           (kind === 'direction' ? rawDirection?.dx : undefined) ?? point.x - combat.self.x,

@@ -119,7 +119,7 @@ test('target quick cast remembers the selected unit before impact and validates 
   assert.equal(cast({ skill: 2, repeat: true }), false);
 });
 
-test('a directional finisher locks the previous unit’s position when the windup starts', () => {
+test('Vallet R takes no aim and fires up the road after its windup, wherever the last target is', () => {
   const { match, cast, r, enemy } = battle('vallet');
   assert.ok(cast({ skill: 0, target: enemy.slot }));
   // A skill pressed during a cast time waits for its release (docs/architecture/COMBAT.md#스킬-입력).
@@ -127,11 +127,13 @@ test('a directional finisher locks the previous unit’s position when the windu
   while (round.releaseTick > match.tick) match.step();
   enemy.x = 4;
   r.rage = 100;
-  assert.ok(cast({ skill: 3, repeat: true }));
+  r.yaw = -Math.PI / 2;
+  assert.equal(cast({ skill: 3, dx: 1, dz: 0 }), false);
+  assert.equal(cast({ skill: 3, repeat: true }), false);
+  assert.ok(cast({ skill: 3 }));
   assert.equal(match.projectiles.length, 0);
-  enemy.x = -4;
   for (let i = 0; i < RAID_HZ; i++) match.step();
-  assert.ok(Math.abs(match.projectiles[0].dx - 0.8) < 1e-9);
+  assert.deepEqual([match.projectiles[0].dx, match.projectiles[0].dz], [0, 1]);
 });
 
 test('Theresa taps both heals at her feet and the ultimate samples moving allies once per second', () => {
@@ -166,8 +168,8 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
     beside();
     if (recast) {
       assert.ok(cast({ skill: 2 }));
-      // About 0.3 s of fall follows the second tap.
-      for (let i = 0; i < 0.3 * RAID_HZ; i++) {
+      // About 0.15 s of slam follows the second tap.
+      for (let i = 0; i < 0.15 * RAID_HZ; i++) {
         assert.equal(enemy.hp, hp);
         beside();
         match.step();
