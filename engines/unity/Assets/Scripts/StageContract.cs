@@ -332,7 +332,7 @@ namespace RunAndRaid.UnityHost
         public sealed class Options
         {
             public string shadows;
-            public bool postProcessing;
+            public bool postProcessing, antialiasing;
             public string grading;
             public bool rimLight;
             public string surfaceRelief, characterFinish, metals;

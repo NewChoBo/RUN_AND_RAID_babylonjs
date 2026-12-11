@@ -27,6 +27,7 @@ export function graphicsPreset({ quality, strength }: GraphicsPreset): GraphicsD
   return {
     shadows: high ? (strength === 'strong' ? 'wide' : 'near') : 'off',
     postProcessing: high && enhanced,
+    antialiasing: !low,
     grading: strength,
     rimLight: !low && enhanced,
     surfaceRelief: low ? 'off' : strength,

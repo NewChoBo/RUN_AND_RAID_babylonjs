@@ -49,7 +49,7 @@ export function stageRenderOptions(
     // A canvas without a size keeps its ratio until it is laid out.
     pixelRatio:
       width && height
-        ? battlePixelRatio(width, height, window.devicePixelRatio || 1, resolutionScale)
+        ? battlePixelRatio(window.devicePixelRatio || 1, resolutionScale)
         : (previous?.pixelRatio ?? 1),
     fpsLimit: settings.fpsLimit,
     api: api ?? settings.api,

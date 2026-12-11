@@ -122,6 +122,7 @@ let strength: GraphicsStrength =
 const detailChoices = {
   shadows: shadowModes,
   postProcessing: [false, true],
+  antialiasing: [false, true],
   grading: graphicsStrengths,
   rimLight: [false, true],
   surfaceRelief: graphicsStrengths,

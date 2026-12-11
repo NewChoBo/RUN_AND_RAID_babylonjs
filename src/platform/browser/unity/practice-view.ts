@@ -65,7 +65,6 @@ export async function createPracticeView(
     },
     failed: (message) => failed(new Error(message)),
   };
-  const bounds = canvas.getBoundingClientRect();
   const stageTransport = unityDesktop
     ? (await import('./unity-desktop.ts')).startUnityDesktop(canvas, events, signal)
     : await (
@@ -73,12 +72,7 @@ export async function createPracticeView(
       ).startUnityWeb(
         canvas,
         events,
-        battlePixelRatio(
-          bounds.width || innerWidth,
-          bounds.height || innerHeight,
-          devicePixelRatio || 1,
-          options.graphics().detail.resolutionScale,
-        ),
+        battlePixelRatio(devicePixelRatio || 1, options.graphics().detail.resolutionScale),
         signal,
       );
   const abortOpen = () => failed(new Error('Unity stage cancelled'));

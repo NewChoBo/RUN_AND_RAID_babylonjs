@@ -906,6 +906,7 @@ export const ko = {
     shadowsNear: '가까이',
     shadowsWide: '넓게',
     featurePostProcessing: '빛 번짐·비네트',
+    featureAntialiasing: '안티에일리어싱',
     featureGrading: '색 보정',
     featureRimLight: '윤곽광',
     featureSurfaceRelief: '돌 질감',

@@ -201,6 +201,7 @@ export const wireSchema = {
   Options: {
     shadows: 'string',
     postProcessing: 'bool',
+    antialiasing: 'bool',
     grading: 'string',
     rimLight: 'bool',
     surfaceRelief: 'string',

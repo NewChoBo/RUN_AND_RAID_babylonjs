@@ -25,6 +25,8 @@ export interface GraphicsFeatures {
   readonly shadows: ShadowMode;
   /** HDR, bloom and vignette. */
   readonly postProcessing: boolean;
+  /** Smooth edges, also where post-processing draws the scene into its own buffer first. */
+  readonly antialiasing: boolean;
   /** Which `LightingSpec.levels` entry grades the light and colour. */
   readonly grading: GraphicsStrength;
   readonly rimLight: boolean;
@@ -38,6 +40,7 @@ export type GraphicsFeature = keyof GraphicsFeatures;
 export const graphicsFeatures = [
   'shadows',
   'postProcessing',
+  'antialiasing',
   'grading',
   'rimLight',
   'surfaceRelief',

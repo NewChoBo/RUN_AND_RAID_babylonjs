@@ -75,7 +75,13 @@ export function createBattleLighting(
     }
     scene.environmentTexture = enabled && radiance ? radiance : null;
   }
-  function setEffects({ grading, postProcessing: post, rimLight, debug }: BattleLook) {
+  function setEffects({
+    grading,
+    postProcessing: post,
+    antialiasing,
+    rimLight,
+    debug,
+  }: BattleLook) {
     const switches = debug.split(',');
     setProbe(post && switches.includes('trial-ibl') && !switches.includes('ibl'));
     const levels = tuning.levels[grading];
@@ -106,10 +112,8 @@ export function createBattleLighting(
     rim.setEnabled(rimLight);
     if (!postProcessing) return;
     const fxaa = switches.includes('trial-fxaa') && !switches.includes('fxaa');
-    const samples =
-      caps.maxMSAASamples >= 4 && switches.includes('trial-msaa4') && !switches.includes('msaa4')
-        ? 4
-        : 1;
+    // The pipeline draws the scene into its own buffer, which the canvas's antialiasing misses.
+    const samples = antialiasing ? Math.min(4, caps.maxMSAASamples) : 1;
     const rebuild = !pipeline || pipeline.fxaaEnabled !== fxaa || pipeline.samples !== samples;
     if (!pipeline) {
       pipeline = new DefaultRenderingPipeline(

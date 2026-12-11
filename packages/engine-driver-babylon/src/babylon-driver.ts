@@ -271,6 +271,9 @@ export function createBabylonDriver(
             look.setEffects(settings);
             shadows?.setEnabled(settings.shadows !== 'off', settings.shadows === 'wide');
             const switches = settings.debug.split(',');
+            // `fog` in the debug switches leaves the fog out, for comparison.
+            if (environment.fog)
+              scene.fogMode = switches.includes('fog') ? Scene.FOGMODE_NONE : Scene.FOGMODE_LINEAR;
             contactEnabled =
               settings.grading !== 'off' &&
               switches.includes('trial-contact') &&

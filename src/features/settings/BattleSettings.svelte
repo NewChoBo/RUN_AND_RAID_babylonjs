@@ -98,6 +98,7 @@
   const detailLabels = {
     shadows: 'featureShadows',
     postProcessing: 'featurePostProcessing',
+    antialiasing: 'featureAntialiasing',
     grading: 'featureGrading',
     rimLight: 'featureRimLight',
     surfaceRelief: 'featureSurfaceRelief',

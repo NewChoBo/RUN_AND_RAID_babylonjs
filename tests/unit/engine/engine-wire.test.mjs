@@ -285,6 +285,7 @@ test('options, reports and greetings cross the bridge', () => {
   const options = {
     shadows: 'near',
     postProcessing: false,
+    antialiasing: true,
     grading: 'weak',
     rimLight: true,
     surfaceRelief: 'medium',

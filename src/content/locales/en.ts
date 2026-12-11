@@ -907,6 +907,7 @@ export const en = {
     shadowsNear: 'Near',
     shadowsWide: 'Wide',
     featurePostProcessing: 'Bloom and vignette',
+    featureAntialiasing: 'Anti-aliasing',
     featureGrading: 'Colour grading',
     featureRimLight: 'Rim light',
     featureSurfaceRelief: 'Stone relief',

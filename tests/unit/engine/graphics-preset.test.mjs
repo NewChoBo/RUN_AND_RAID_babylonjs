@@ -6,6 +6,7 @@ test('presets turn on the features each quality and strength used to imply', () 
   assert.deepEqual(graphicsPreset({ quality: 'high', strength: 'strong' }), {
     shadows: 'wide',
     postProcessing: true,
+    antialiasing: true,
     grading: 'strong',
     rimLight: true,
     surfaceRelief: 'strong',
@@ -16,6 +17,7 @@ test('presets turn on the features each quality and strength used to imply', () 
   assert.deepEqual(graphicsPreset({ quality: 'medium', strength: 'weak' }), {
     shadows: 'off',
     postProcessing: false,
+    antialiasing: true,
     grading: 'weak',
     rimLight: true,
     surfaceRelief: 'weak',
@@ -26,6 +28,7 @@ test('presets turn on the features each quality and strength used to imply', () 
   assert.deepEqual(graphicsPreset({ quality: 'low', strength: 'medium' }), {
     shadows: 'off',
     postProcessing: false,
+    antialiasing: false,
     grading: 'medium',
     rimLight: false,
     surfaceRelief: 'off',
