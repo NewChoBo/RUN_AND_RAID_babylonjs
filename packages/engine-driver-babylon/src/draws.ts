@@ -82,40 +82,6 @@ function pool<T extends Pooled>(make: (index: number) => T) {
 
 type MeshPool<T extends Pooled = Pooled> = ReturnType<typeof pool<T>>;
 
-/** An octahedron with flat faces that fills a box one metre on each side. */
-function octahedron(scene: Scene) {
-  const corners = [
-    [0.5, 0, 0],
-    [-0.5, 0, 0],
-    [0, 0.5, 0],
-    [0, -0.5, 0],
-    [0, 0, 0.5],
-    [0, 0, -0.5],
-  ];
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const indices: number[] = [];
-  for (const x of [0, 1])
-    for (const y of [2, 3])
-      for (const z of [4, 5]) {
-        const face = [corners[x]!, corners[y]!, corners[z]!];
-        const out = face[0]![0]! * face[1]![1]! * face[2]![2]! > 0 ? [0, 1, 2] : [0, 2, 1];
-        const at = positions.length / 3;
-        for (const corner of face) {
-          positions.push(...corner);
-          normals.push(2 * face[0]![0]!, 2 * face[1]![1]!, 2 * face[2]![2]!);
-        }
-        indices.push(...out.map((corner) => at + corner));
-      }
-  const shape = new VertexData();
-  shape.positions = positions;
-  shape.normals = normals.map((value) => value / Math.sqrt(3));
-  shape.indices = indices;
-  const mesh = new Mesh('octahedron', scene);
-  shape.applyToMesh(mesh);
-  return mesh;
-}
-
 /**
  * Pools for every drawing primitive of the contract. Ground marks, sprites and beams are unlit;
  * shapes are lit and cast shadows unless their surface says otherwise.
@@ -436,7 +402,12 @@ export function createDrawPools(
       scene,
     ),
     dome,
-    octahedron: octahedron(scene),
+    // Babylon's octahedron reaches 1.414214 along each axis.
+    octahedron: MeshBuilder.CreatePolyhedron(
+      'octahedron',
+      { type: 1, size: 0.5 / 1.414214 },
+      scene,
+    ),
   };
   const shapePool = (shape: Shape) =>
     pooled((index) => {

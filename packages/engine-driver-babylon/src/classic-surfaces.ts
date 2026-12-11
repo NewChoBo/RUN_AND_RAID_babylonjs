@@ -34,9 +34,13 @@ function shownColours(scene: Scene, source: BaseTexture | null) {
   return texture;
 }
 
+/** The geometry whose vertex colours are shown colours already. Copies of a model share it. */
+const shownGeometry = new WeakSet<object>();
+
 /** Vertex colours as shown colours, the way a Standard material blends them. */
 function showVertexColours(mesh: AbstractMesh) {
-  if (!(mesh instanceof Mesh)) return;
+  if (!(mesh instanceof Mesh) || !mesh.geometry || shownGeometry.has(mesh.geometry)) return;
+  shownGeometry.add(mesh.geometry);
   const colours = mesh.getVerticesData(VertexBuffer.ColorKind);
   if (!colours) return;
   const stride = colours.length / mesh.getTotalVertices();

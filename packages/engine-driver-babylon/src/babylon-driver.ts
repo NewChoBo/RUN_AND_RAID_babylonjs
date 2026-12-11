@@ -17,7 +17,12 @@ import { createSceneCamera } from './scene-camera.ts';
 import { classicSurfacesFinish } from './classic-surfaces.ts';
 import { createSunShadows, type SunShadows } from './sun-shadows.ts';
 import { createDrawPools } from './draws.ts';
-import { loadModel, type BabylonFinish, type LoadedBabylonModel } from './models.ts';
+import {
+  loadModels,
+  type BabylonFinish,
+  type LoadedBabylonModel,
+  type LoadedBabylonModels,
+} from './models.ts';
 import { addStatics } from './statics.ts';
 import { warmScene } from './warm-scene.ts';
 
@@ -62,8 +67,8 @@ function castShadows(model: LoadedBabylonModel, shadows: SunShadows | undefined)
 }
 
 /**
- * The Babylon stage driver. It places and poses models and draws primitives. A model is loaded
- * once for each of its `ModelSpec.instances`, and each instance is shown by one node.
+ * The Babylon stage driver. It places and poses models and draws primitives. A model's file is
+ * loaded once and copied for each of its `ModelSpec.instances`; each instance is shown by one node.
  */
 export function createBabylonDriver(
   parts: BabylonDriverParts = {},
@@ -120,7 +125,10 @@ export function createBabylonDriver(
             fog: FogSpec | undefined;
           }
         | undefined;
-      const models = new Map<string, { file: string; instances: LoadedBabylonModel[] }>();
+      const models = new Map<
+        string,
+        { file: string; instances: readonly LoadedBabylonModel[]; dispose(): void }
+      >();
       /** The latest file asked for under each model id. */
       const wanted = new Map<string, string>();
       /** The instance each node of the last frame shows. */
@@ -147,33 +155,33 @@ export function createBabylonDriver(
         const held = models.get(spec.id);
         if (held?.file === file) return held.instances[0]!.report;
         const finish = spec.finish && finishes[spec.finish.key];
-        const results = await Promise.allSettled(
-          Array.from({ length: Math.max(1, spec.instances ?? 1) }, () =>
-            loadModel(scene, spec, finish, watchLook, () => signal.aborted),
-          ),
-        );
-        const instances: LoadedBabylonModel[] = [];
-        let failure: PromiseRejectedResult | undefined;
-        for (const result of results) {
-          if (result.status === 'rejected') failure ??= result;
-          else if (result.value) instances.push(result.value);
+        let loaded: LoadedBabylonModels | undefined;
+        try {
+          loaded = await loadModels(
+            scene,
+            spec,
+            finish,
+            watchLook,
+            () => signal.aborted,
+            Math.max(1, spec.instances ?? 1),
+          );
+        } catch (error) {
+          if (!tolerant) throw error;
         }
         const superseded = wanted.get(spec.id) !== file;
-        if (failure || superseded || !instances.length || scene.isDisposed) {
-          for (const instance of instances) instance.dispose();
-          if (failure && !tolerant) throw failure.reason;
+        if (!loaded || superseded || scene.isDisposed) {
+          loaded?.dispose();
           // A later request for the id replaced this one while it loaded.
           return superseded ? models.get(spec.id)?.instances[0]?.report : undefined;
         }
         const previous = models.get(spec.id);
         if (previous) {
           for (const [id, node] of nodes) if (node.model === spec.id) nodes.delete(id);
-          for (const instance of previous.instances) {
-            shadows?.setShadowMeshes(instance.parent);
-            instance.dispose();
-          }
+          for (const instance of previous.instances) shadows?.setShadowMeshes(instance.parent);
+          previous.dispose();
         }
-        models.set(spec.id, { file, instances });
+        const instances = loaded.copies;
+        models.set(spec.id, { file, instances, dispose: loaded.dispose });
         for (const instance of instances) {
           // Frames show a model by naming it; until then it stays out of sight.
           instance.node.setEnabled(false);

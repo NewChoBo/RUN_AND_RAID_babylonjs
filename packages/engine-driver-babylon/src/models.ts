@@ -1,14 +1,15 @@
 import {
+  AbstractMesh,
+  AssetContainer,
   Color3,
   LoadAssetContainerAsync,
+  MultiMaterial,
   PBRMaterial,
   StandardMaterial,
   Texture,
   TransformNode,
   Vector3,
   VertexBuffer,
-  type AbstractMesh,
-  type AssetContainer,
   type Scene,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
@@ -59,7 +60,12 @@ export interface BabylonFinish {
 
 export interface LoadedBabylonModel extends BabylonModel {
   readonly report: ModelReport;
-  /** Remove the model from the scene and release what it loaded. */
+}
+
+/** The copies of a model a stage shows (`ModelSpec.instances`), loaded from one file. */
+export interface LoadedBabylonModels {
+  readonly copies: readonly LoadedBabylonModel[];
+  /** Remove every copy from the scene and release what the file loaded. */
   dispose(): void;
 }
 
@@ -178,25 +184,70 @@ export function measureEdges(
   return edges;
 }
 
+/** `nodes` in the order their sources stand in `sources`, matched by name. */
+function inOrder<T extends { name: string }>(nodes: readonly T[], sources: readonly T[]) {
+  const order = new Map<string, number>();
+  for (const [index, { name }] of sources.entries()) if (!order.has(name)) order.set(name, index);
+  const last = sources.length;
+  return [...nodes].sort((a, b) => (order.get(a.name) ?? last) - (order.get(b.name) ?? last));
+}
+
 /**
- * Load a model, stand it on a node and measure it. The box is the model's meshes in their bind
- * pose after every scale above them, so a rig a finish adds counts.
+ * Another copy of a loaded file, as it loaded: its own nodes, skeletons, animation groups and
+ * materials over the file's geometry and images. Searches by name find the nodes they find in the
+ * file.
  */
-export async function loadModel(
+function copyOf(source: AssetContainer) {
+  const entries = source.instantiateModelsToScene((name) => name, true, {
+    doNotInstantiate: true,
+  });
+  const copy = new AssetContainer(source.scene);
+  const nodes = entries.rootNodes.flatMap((root) => [root, ...root.getDescendants(false)]);
+  copy.meshes.push(
+    ...inOrder(
+      nodes.filter((node): node is AbstractMesh => node instanceof AbstractMesh),
+      source.meshes,
+    ),
+  );
+  copy.transformNodes.push(
+    ...inOrder(
+      nodes.filter(
+        (node): node is TransformNode =>
+          node instanceof TransformNode && !(node instanceof AbstractMesh),
+      ),
+      source.transformNodes,
+    ),
+  );
+  copy.skeletons.push(...entries.skeletons);
+  copy.animationGroups.push(...entries.animationGroups);
+  for (const { material } of copy.meshes) {
+    if (!material) continue;
+    const parts = material instanceof MultiMaterial ? material.subMaterials : [material];
+    if (material instanceof MultiMaterial && !copy.multiMaterials.includes(material))
+      copy.multiMaterials.push(material);
+    for (const part of parts) {
+      if (!part || copy.materials.includes(part)) continue;
+      copy.materials.push(part);
+      for (const texture of part.getActiveTextures())
+        if (!copy.textures.includes(texture)) copy.textures.push(texture);
+    }
+  }
+  return copy;
+}
+
+/**
+ * Stand a loaded copy of a model on a node. `report` is the first copy's, which every copy
+ * shares; without one the copy measures itself. The box is the model's meshes in their bind pose
+ * after every scale above them, so a rig a finish adds counts.
+ */
+function standModel(
   scene: Scene,
   spec: ModelSpec,
+  container: AssetContainer,
   finish: BabylonFinish | undefined,
   watchLook: WatchBattleLook,
-  aborted: () => boolean,
-): Promise<LoadedBabylonModel | undefined> {
-  const container = await LoadAssetContainerAsync(spec.url, scene, {
-    pluginOptions: { gltf: { animationStartMode: 0 } },
-  });
-  if (aborted() || scene.isDisposed) {
-    container.dispose();
-    return;
-  }
-  container.addAllToScene();
+  report: ModelReport | undefined,
+) {
   // What the model subscribed to ends with it.
   const stops: (() => void)[] = [];
   const watch: WatchBattleLook = (apply) => {
@@ -231,21 +282,9 @@ export async function loadModel(
   const scale = model.parent.absoluteScaling;
   const size = max.subtract(min);
   finish?.complete?.(model);
-  const edges = spec.edges?.length ? measureEdges(container.meshes, spec.edges) : {};
-  // Parts bind to turn in the pose the model loaded in, standing unturned on its node.
-  model.aim = createPartAims(container, spec.aims) ?? model.aim;
-  for (const mesh of node.getChildMeshes()) {
-    mesh.isPickable = false;
-    if (spec.fog === false) mesh.applyFog = false;
-  }
-  return {
-    ...model,
-    dispose() {
-      for (const stop of stops) stop();
-      container.dispose();
-      node.dispose();
-    },
-    report: {
+  if (!report) {
+    const edges = spec.edges?.length ? measureEdges(container.meshes, spec.edges) : {};
+    report = {
       clips: [...sampler.clips],
       box: {
         foot: spec.keepOrigin ? min.y * scale.y : 0,
@@ -254,6 +293,59 @@ export async function loadModel(
         halfDepth: (size.z * scale.z) / 2,
       },
       ...(Object.keys(edges).length && { edges }),
+    };
+  }
+  // Parts bind to turn in the pose the model loaded in, standing unturned on its node.
+  model.aim = createPartAims(container, spec.aims) ?? model.aim;
+  for (const mesh of node.getChildMeshes()) {
+    mesh.isPickable = false;
+    if (spec.fog === false) mesh.applyFog = false;
+  }
+  const loaded: LoadedBabylonModel = { ...model, report };
+  return {
+    loaded,
+    dispose() {
+      for (const stop of stops) stop();
+      container.dispose();
+      node.dispose();
     },
   };
+}
+
+/**
+ * Load a model's file once and stand `count` copies of it, each on its own node and measured
+ * alike. The copies come from the file as it loaded, before the first is dressed.
+ */
+export async function loadModels(
+  scene: Scene,
+  spec: ModelSpec,
+  finish: BabylonFinish | undefined,
+  watchLook: WatchBattleLook,
+  aborted: () => boolean,
+  count = 1,
+): Promise<LoadedBabylonModels | undefined> {
+  const source = await LoadAssetContainerAsync(spec.url, scene, {
+    pluginOptions: { gltf: { animationStartMode: 0 } },
+  });
+  if (aborted() || scene.isDisposed) {
+    source.dispose();
+    return;
+  }
+  source.addAllToScene();
+  const containers = [source];
+  const stood: ReturnType<typeof standModel>[] = [];
+  // The file's own copy goes last: the others draw with its geometry.
+  const dispose = () => {
+    for (const container of containers.slice(stood.length).reverse()) container.dispose();
+    for (const { dispose } of [...stood].reverse()) dispose();
+  };
+  try {
+    for (let copy = 1; copy < count; copy++) containers.push(copyOf(source));
+    for (const container of containers)
+      stood.push(standModel(scene, spec, container, finish, watchLook, stood[0]?.loaded.report));
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+  return { copies: stood.map(({ loaded }) => loaded), dispose };
 }

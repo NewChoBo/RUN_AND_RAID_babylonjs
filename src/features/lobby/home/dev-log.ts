@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T03:00+09:00',
+    tag: 'arena',
+    title: 'Babylon 렌더러가 같은 모델 복사본을 한 번만 불러옵니다',
+    body: '프리지아 분신이나 같은 영웅을 고른 주자처럼 같은 모델이 여러 개 나올 때, 파일을 한 번만 받아 복사하므로 더 빨리 나타납니다. 복사본은 각자 따로 움직입니다.',
+  },
+  {
     updatedAt: '2026-12-13T02:00+09:00',
     tag: 'arena',
     title: 'Unity 렌더러로 모든 영웅의 연습장을 엽니다',
