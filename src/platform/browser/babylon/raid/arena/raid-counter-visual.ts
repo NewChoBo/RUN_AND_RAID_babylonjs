@@ -4,6 +4,7 @@ import {
   Matrix,
   Mesh,
   MeshBuilder,
+  ShaderLanguage,
   ShaderMaterial,
   TransformNode,
   VertexData,
@@ -150,6 +151,169 @@ const electricShader = {
     }`,
 };
 
+/** A number as a float literal in a WGSL shader. */
+const wgslFloat = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
+
+/** The same electricity in WGSL, so WebGPU draws it without loading a GLSL translator. */
+const electricShaderWgsl = {
+  vertexSource: `
+    attribute position : vec3<f32>;
+    attribute normal : vec3<f32>;
+    attribute uv : vec2<f32>;
+    uniform worldViewProjection : mat4x4<f32>;
+    varying coord : vec2<f32>;
+    varying upright : f32;
+    varying cornerSide : f32;
+
+    @vertex
+    fn main(input : VertexInputs) -> FragmentInputs {
+      let up = 1.0 - abs(vertexInputs.normal.y);
+      vertexOutputs.coord = vertexInputs.uv;
+      vertexOutputs.upright = up;
+      vertexOutputs.cornerSide = select(
+        0.0,
+        sign(vertexInputs.position.x),
+        up > 0.5 && abs(vertexInputs.position.z) > 0.01,
+      );
+      vertexOutputs.position = uniforms.worldViewProjection * vec4<f32>(vertexInputs.position, 1.0);
+    }`,
+  fragmentSource: `
+    varying coord : vec2<f32>;
+    varying upright : f32;
+    varying cornerSide : f32;
+    uniform age : f32;
+    uniform seed : f32;
+    uniform strength : f32;
+    uniform groundAspect : f32;
+    uniform strike : f32;
+    uniform bankEdges : f32;
+    uniform groundMode : f32;
+    uniform outline : f32;
+    uniform glowColor : vec3<f32>;
+    uniform coreColor : vec3<f32>;
+
+    fn hash(x : f32) -> f32 { return fract(sin(x * 12.9898 + uniforms.seed) * 4375.17); }
+    fn jag(x : f32, frame : f32) -> f32 {
+      let i = floor(x);
+      return mix(hash(i + frame), hash(i + frame + 1.0), fract(x)) - 0.5;
+    }
+    fn hasOutsideEdge(x : f32) -> bool {
+      if (x < 0.0) { return uniforms.bankEdges % 2.0 > 0.5; }
+      return uniforms.bankEdges >= 2.0;
+    }
+
+    @fragment
+    fn main(input : FragmentInputs) -> FragmentOutputs {
+      let coord = fragmentInputs.coord;
+      let upright = fragmentInputs.upright;
+      let cornerSide = fragmentInputs.cornerSide;
+      let strength = uniforms.strength;
+      let strike = uniforms.strike;
+      let groundMode = uniforms.groundMode;
+      let groundAspect = uniforms.groundAspect;
+      let outline = uniforms.outline;
+      let glowColor = uniforms.glowColor;
+      let coreColor = uniforms.coreColor;
+      var p = coord * 2.0 - 1.0;
+      let frame = 7.0 * floor(uniforms.age / 3.0);
+      let discharge = smoothstep(0.60, 0.92, strength);
+      var d = 0.0;
+      var fade = 0.0;
+      var pool = 0.0;
+      var warningLight = vec2<f32>(0.78, 0.60);
+      let laneTell = groundMode > 1.5;
+      // A shape that lights itself sets its colour and skips the shared discharge below.
+      var color = vec4<f32>(0.0);
+      var lit = false;
+      if (abs(cornerSide) > 0.5) {
+        if (laneTell || !hasOutsideEdge(cornerSide)) { discard; }
+        let h = coord.y;
+        let tip = cornerSide * (0.92 - 1.35 * h + 0.35 * jag(h * 5.0, frame));
+        d = abs(p.x - tip) * 0.27;
+        fade = mix(0.34, 0.55, strike) * (1.0 - smoothstep(0.4, 1.0, h));
+      } else if (upright > 0.5) {
+        let h = coord.y;
+        if (laneTell) {
+          let x = abs(p.x - 0.025 * jag(6.0 * h, frame));
+          let stem = 1.0 - smoothstep(0.045, ${wgslFloat(pillarArt.laneWarningWidth)}, x);
+          let fadeUp = 1.0 - smoothstep(0.55, 1.0, h);
+          color = vec4<f32>(mix(glowColor, coreColor, 0.45) * stem * fadeUp, 0.30 + 0.16 * strength);
+        } else {
+          let x = p.x / mix(${wgslFloat(pillarArt.warningWidthScale)}, 1.0, strike);
+          let trunk = (0.14 * jag(h * 7.0, frame) + 0.07 * jag(h * 19.0, frame + 15.0))
+            * smoothstep(0.0, 0.15, h);
+          let distanceToSpine = abs(x - trunk);
+          let spine = exp(-30.0 * distanceToSpine);
+          let halo = exp(-4.3 * distanceToSpine) * (1.0 - smoothstep(0.65, 1.0, abs(p.x)));
+          let fringe = 0.15 + 0.18 * jag(13.0 * h, frame + 7.0);
+          let fringe2 = -0.21 + 0.13 * jag(19.0 * h, frame + 9.0);
+          let filament = exp(-39.0 * abs(x - trunk - fringe))
+            + 0.68 * exp(-38.0 * abs(x - trunk - fringe2));
+          let blue = step(0.5, glowColor.b - glowColor.r);
+          let corona = mix(1.45 * glowColor, vec3<f32>(0.08, 0.38, 2.10), blue);
+          let strand = mix(glowColor, vec3<f32>(0.64, 0.25, 1.0), blue);
+          let beam = corona * halo + 0.54 * strand * filament
+            + coreColor * (1.27 * spine + 0.14 * halo);
+          let foot = exp(-5.6 * abs(p.x) - 195.0 * abs(h - 0.013));
+          let light = beam * (1.0 - smoothstep(0.83, 1.0, h)) + (glowColor + coreColor) * foot;
+          color = vec4<f32>(light, (strength + 0.16 * (1.0 - strike)) * mix(1.0, 0.55, outline));
+        }
+        lit = true;
+      } else if (outline > 0.5 && !laneTell) {
+        var line = 0.0;
+        if (groundMode > 0.5) {
+          let edge = abs(p);
+          let endLine = (1.0 - smoothstep(0.025, 0.09, abs(edge.y - 0.93)))
+            * smoothstep(0.65, 0.88, edge.x);
+          let sideLine = (1.0 - smoothstep(0.025, 0.09, abs(edge.x - 0.94)))
+            * smoothstep(0.65, 0.88, edge.y);
+          line = select(0.0, 0.62 * max(endLine, sideLine), hasOutsideEdge(p.x));
+        } else {
+          let rim = abs(length(vec2<f32>(p.x, p.y * groundAspect)) - 0.78);
+          line = 1.0 - smoothstep(0.025, 0.11, rim);
+        }
+        let foot = exp(-20.0 * dot(p, p));
+        color = vec4<f32>(mix(glowColor, coreColor, 0.76) * (line + 0.74 * foot), 0.84);
+        lit = true;
+      } else {
+        p.y = p.y * groundAspect;
+        let radius = length(p);
+        if (groundMode < 0.0) { discard; }
+        if (laneTell) {
+          let spot = 1.0 - smoothstep(0.20, 0.69, radius);
+          let ripple = 0.28 * exp(-21.0 * abs(radius - 0.74));
+          let light = mix(coreColor, vec3<f32>(1.0), 0.58) * 1.34 * spot
+            + mix(glowColor, coreColor, 0.25) * (ripple + 0.34 * exp(-3.9 * radius * radius));
+          color = vec4<f32>(light, 0.68 + 0.30 * strength);
+          lit = true;
+        } else if (groundMode > 0.5) {
+          let spot = exp(-19.0 * radius * radius);
+          let edge = exp(-22.0 * abs(radius - 0.46));
+          let feather = 1.0 - smoothstep(0.51, 0.75, radius);
+          let light = coreColor * spot + glowColor * (0.48 * spot + 0.25 * edge);
+          color = vec4<f32>(light * feather, strength + 0.20 * (1.0 - strike));
+          lit = true;
+        } else {
+          pool = 0.75 * exp(-5.5 * radius * radius) + 0.28 * exp(-15.0 * abs(radius - 0.52));
+          let arc = 0.52 * jag(p.x * 5.0, frame) + 0.16 * jag(p.x * 11.0, frame + 2.0);
+          let fork = abs(p.y - arc - 0.56 * (p.x + 0.12) - 0.1 * jag(p.x * 13.0, frame + 8.0));
+          d = min(abs(p.y - arc), select(2.0, fork * 1.5, p.x > -0.12));
+          fade = 1.0 - smoothstep(0.64, 1.0, radius);
+          warningLight = vec2<f32>(0.35, 0.23);
+        }
+      }
+      if (!lit) {
+        let glow = exp(-9.0 * d);
+        let core = exp(-42.0 * d);
+        let glowLight = glowColor * (pool + glow * mix(warningLight.x, 1.0, discharge));
+        let coreLight = coreColor * (0.28 * pool + core * mix(warningLight.y, 1.0, discharge));
+        let alpha = select(strength, strength + 0.16, upright > 0.5 && strike < 0.5);
+        color = vec4<f32>((glowLight + coreLight) * fade, alpha);
+      }
+      fragmentOutputs.color = color;
+    }`,
+};
+
 function pillarMesh(scene: Scene, index: number) {
   const { width, depth } = RAID_ELECTRIC_GRID;
   const height = pillarArt.heightMetres;
@@ -181,7 +345,10 @@ function pillarMesh(scene: Scene, index: number) {
 function electricTile(scene: Scene, index: number) {
   const { width, depth } = RAID_ELECTRIC_GRID;
   const root = new TransformNode('wagon electric cell ' + index, scene);
-  const material = new ShaderMaterial('wagon electricity ' + index, scene, electricShader, {
+  const wgsl = scene.getEngine().isWebGPU;
+  const shader = wgsl ? electricShaderWgsl : electricShader;
+  const material = new ShaderMaterial('wagon electricity ' + index, scene, shader, {
+    shaderLanguage: wgsl ? ShaderLanguage.WGSL : ShaderLanguage.GLSL,
     attributes: ['position', 'normal', 'uv'],
     uniforms: [
       'worldViewProjection',
