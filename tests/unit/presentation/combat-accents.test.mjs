@@ -1060,7 +1060,8 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
 test('Jade R pillars stand together, then part and move out upright, as wide as they hit', async () => {
   const { samplePillarLanes } = await import('#presentation/combat/effects/pillar-lanes.ts');
   const { jadeFx } = await import('#content/combat/hero-fx/jade.ts');
-  const { ultimateReach } = await import('../../../src/game/heroes/jade/tuning.ts');
+  const { ultimateReach, ultimateHeadings } =
+    await import('../../../src/game/heroes/jade/tuning.ts');
   const style = jadeFx.skills.r.pillarLanes;
   // They stand together, then move out at an even pace, stand at their ends, then fade.
   const at = (age) => samplePillarLanes(style, 3, age, 5);
@@ -1110,11 +1111,19 @@ test('Jade R pillars stand together, then part and move out upright, as wide as 
     drawn().filter(
       ({ kind, width, from }) => kind === 'beam' && width === style.width && from.y < 0.1,
     );
-  // Together on the start, they are one pillar: nothing else stands there.
+  // Together on the start, they are one pillar: nothing else stands there. The five ways they
+  // will go already show on the ground, as wide as they hit, out to their ends.
   match.step();
   const together = pillarsNow();
   assert.equal(together.length, 1);
   assert.deepEqual([together[0].from.x, together[0].from.z], [origin.x, origin.z]);
+  const paths = drawn().filter(({ kind, width }) => kind === 'polyline' && width === style.width);
+  assert.equal(paths.length, 5);
+  for (const { points } of paths) {
+    const [from, to] = points;
+    assert.deepEqual([from.x, from.z], [origin.x, origin.z]);
+    assert.ok(Math.abs(Math.hypot(to.x - from.x, to.z - from.z) - ultimateReach) < 1e-6);
+  }
   // Halfway out, each stands upright halfway along its line.
   for (let i = 1; i < style.holdTicks + style.extendTicks / 2; i++) match.step();
   const halfway = pillarsNow();
@@ -1125,16 +1134,23 @@ test('Jade R pillars stand together, then part and move out upright, as wide as 
     const out = Math.hypot(from.x - origin.x, from.z - origin.z);
     assert.ok(Math.abs(out - ultimateReach / 2) < 0.05 * ultimateReach, `${out}`);
   }
-  // At the end they stand at the ends of the lines, evenly around the start.
+  // At the end they stand at the ends of the lines, leaning toward where Jade's orb faced.
   for (let i = 0; i < style.extendTicks / 2; i++) match.step();
-  const headings = [];
-  for (const { from } of pillarsNow()) {
-    assert.ok(Math.abs(Math.hypot(from.x - origin.x, from.z - origin.z) - ultimateReach) < 1e-6);
-    headings.push(Math.atan2(from.x - origin.x, from.z - origin.z));
-  }
-  headings.sort((a, b) => a - b);
-  for (let i = 1; i < 5; i++)
-    assert.ok(Math.abs(headings[i] - headings[i - 1] - (2 * Math.PI) / 5) < 1e-6);
+  const ends = pillarsNow();
+  assert.equal(ends.length, 5);
+  const facing = Math.atan2(cue.lines[0].to.x - origin.x, cue.lines[0].to.z - origin.z);
+  const turns = ends
+    .map(({ from }) => {
+      assert.ok(Math.abs(Math.hypot(from.x - origin.x, from.z - origin.z) - ultimateReach) < 1e-6);
+      const turn = Math.atan2(from.x - origin.x, from.z - origin.z) - facing;
+      return Math.round(((((turn + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) * 180) / Math.PI);
+    })
+    .sort((a, b) => a - b);
+  assert.deepEqual(
+    turns,
+    [...ultimateHeadings].sort((a, b) => a - b),
+  );
+  assert.ok(ultimateHeadings.filter((degrees) => Math.abs(degrees) < 90).length === 3);
   // No column stays behind at the start, nothing circles Jade, nothing lies on the ground.
   const draws = drawn();
   const upright = draws.filter(({ kind, from, to }) => kind === 'beam' && to.y - from.y > 2);

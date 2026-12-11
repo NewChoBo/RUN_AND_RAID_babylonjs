@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T02:30+09:00',
+    tag: 'runner',
+    title: '번개 부름의 길 예고와 방향',
+    body: '번개 부름(R)을 쓰면 번개 기둥이 지나갈 다섯 길이 바닥에 먼저 푸르게 깔리고, 기둥이 지나간 자리부터 지워집니다. 다섯 방향은 똑같이 나뉘지 않고 앞쪽으로 조금 모입니다. 정면 하나, 좌우 60도에 하나씩, 뒤쪽 좌우 132도에 하나씩입니다.',
+  },
+  {
     updatedAt: '2026-12-12T01:30+09:00',
     tag: 'runner',
     title: '번개 부름의 번개 기둥이 서서 퍼져 나갑니다',

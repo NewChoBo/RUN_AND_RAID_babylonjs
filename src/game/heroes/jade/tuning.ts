@@ -20,3 +20,6 @@ export const chainHopTicks = 6;
 // even pace, hitting what they pass. Ticks at 30 Hz.
 export const ultimateGatherTicks = 6;
 export const ultimateSpreadTicks = 15;
+// The five directions, in degrees from where the carrier faces. The original's lean toward the
+// front is from play memory; these angles are the remake's.
+export const ultimateHeadings = [0, 60, -60, 132, -132] as const;

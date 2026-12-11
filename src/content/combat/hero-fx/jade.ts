@@ -14,8 +14,9 @@ export const jadeFx = {
   skills: {
     // Jade's ward is lightning held around an ally.
     q: { barrier: electricBarrier },
-    // Original R: five upright pillars of electricity stand together on the orb, then part and
-    // move slowly away from it in five directions, standing straight the whole way. They look
+    // Original R: the ways ahead show on the ground, and five upright pillars of electricity
+    // stand together on the orb, then part and move slowly away from it in five directions that
+    // lean toward the front, standing straight the whole way. They look
     // like the columns the boss calls down, about twice as strong: brighter, taller, with more
     // strands. They stand for 0.8 s once they reach their ends. A pillar stands where it hits.
     r: {
@@ -33,6 +34,8 @@ export const jadeFx = {
         flickerTicks: 3,
         jag: 0.3,
         strands: 4,
+        // The ways the pillars will go show on the ground as the cast lands.
+        path: { color: '#5f9dff', opacity: 0.4, fadeInTicks: 3 },
       },
       // The pillars are the hit: no ring around Jade, no stray strokes.
       shockwave: false,

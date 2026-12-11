@@ -212,6 +212,16 @@ export interface PillarLaneStyle {
   readonly jag: number;
   /** Frayed strands beside the spine. */
   readonly strands: number;
+  /**
+   * The way each pillar will go, shown on the ground from the cast as a band as wide as the hit
+   * with a line down its middle. A pillar wipes it out as it passes.
+   */
+  readonly path?: {
+    readonly color: string;
+    readonly opacity: number;
+    /** Ticks at 30 Hz it takes to come up. */
+    readonly fadeInTicks: number;
+  };
 }
 
 export interface CastAuraStyle {

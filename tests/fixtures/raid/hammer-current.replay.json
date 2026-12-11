@@ -4,9 +4,9 @@
   "slot": 0,
   "outfits": [null, null, null, null],
   "tape": {
-    "version": 117,
+    "version": 118,
     "tickRate": 30,
-    "durationTicks": 7827,
+    "durationTicks": 7703,
     "heroes": ["hammer", "hof", "longshot", "jade"],
     "humanSlots": [0],
     "loadouts": [{}, {}, {}, {}],
@@ -31,6 +31,6 @@
       { "tick": 83, "slot": 0, "action": "cast", "payload": { "skill": 2 } }
     ],
     "result": { "reason": "destruction", "winner": 1 },
-    "damage": [30498, 40000]
+    "damage": [29181, 40000]
   }
 }

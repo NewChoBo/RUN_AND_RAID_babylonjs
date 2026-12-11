@@ -14,6 +14,8 @@ export interface PillarLanes {
   readonly reach: number;
   /** The strength of the glow, as wide as the hit, and of the spine. */
   readonly halo: number;
+  /** The strength of the way ahead on the ground, before the pillars reach it. */
+  readonly path: number;
   readonly core: number;
   /** For each pillar, its spine from foot to top, and the strands that fray around it. */
   readonly pillars: readonly {
@@ -72,6 +74,7 @@ export function samplePillarLanes(
   return {
     reach,
     halo: style.opacity * fade * flicker,
+    path: style.path ? style.path.opacity * Math.min(1, (age + 1) / style.path.fadeInTicks) : 0,
     core: fade,
     pillars: Array.from({ length: lanes }, (_, lane) => {
       const key = seed + 53 * frame + 7 * lane;

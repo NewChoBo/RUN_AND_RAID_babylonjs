@@ -10,6 +10,7 @@ import {
   ultimateReach,
   chainHopTicks,
   ultimateGatherTicks,
+  ultimateHeadings,
   ultimateSpreadTicks,
 } from './tuning.ts';
 import {
@@ -219,8 +220,8 @@ export const jade = defineHero('jade', {
         // The beams grow with the nova: a wider or harder R reaches and hits as much further.
         const attack = c.skillRule(cast.skill).attack as { hit?: { powerScale: number } };
         const length = (ultimateReach * cast.radius) / nova.radius;
-        const directions = Array.from({ length: 5 }, (_, i) => {
-          const angle = heading + (i * 2 * Math.PI) / 5;
+        const directions = ultimateHeadings.map((degrees) => {
+          const angle = heading + (degrees * Math.PI) / 180;
           return { dx: Math.sin(angle), dz: Math.cos(angle) };
         });
         state.beams = {

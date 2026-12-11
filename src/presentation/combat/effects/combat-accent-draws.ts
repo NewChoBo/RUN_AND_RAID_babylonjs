@@ -817,10 +817,26 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const lanes = samplePillarLanes(style, action.id + 23, age, lines.length);
     if (!lanes) continue;
     for (const [index, { from, to }] of lines.entries()) {
-      // Together they are one pillar, drawn once.
-      if (lanes.reach <= 0 && index > 0) break;
       const x = from.x + (to.x - from.x) * lanes.reach;
       const z = from.z + (to.z - from.z) * lanes.reach;
+      // The way ahead shows on the ground until the pillar has passed.
+      if (style.path && lanes.path > 0.01 && lanes.reach < 1)
+        for (const [width, opacity] of [
+          [style.width, 0.45 * lanes.path],
+          [0.12 * style.width, lanes.path],
+        ] as const)
+          draws.push({
+            kind: 'polyline',
+            points: [
+              { x, y: groundAt(x, z) + 0.05, z },
+              { x: to.x, y: groundAt(to.x, to.z) + 0.05, z: to.z },
+            ],
+            closed: false,
+            width,
+            ink: { color: style.path.color, opacity, blend: 'add' },
+          });
+      // Together they are one pillar, drawn once.
+      if (lanes.reach <= 0 && index > 0) continue;
       const ground = groundAt(x, z);
       // Narrower layers add up to a glow that is brightest down the middle and soft at its
       // sides and top, as a column the boss calls down is.
