@@ -15,7 +15,11 @@ import {
   type CombatTerrain,
 } from '#game/combat/combat-terrain.ts';
 import { activeSlow } from '#game/combat/crowd-control.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import {
+  combatAirMovementAt,
+  combatantHeight,
+  combatJumpApexMetres,
+} from '#game/combat/combatant-height.ts';
 import { deployableActive } from '#game/combat/deployables.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { applyForcedMotion } from '#game/combat/movement/forced-motion.ts';
@@ -735,9 +739,14 @@ function runSkillPass(
   const fieldPulse = rule.attack.kind === 'field' ? rule.attack.pulse : undefined;
 
   for (const motion of observedForcedMotions) {
-    if (motion.kind === CombatEffectKind.KnockUp)
-      maxKnockUpTicks = Math.max(maxKnockUpTicks, motion.ticks);
-    else if (motion.kind === CombatEffectKind.Push) sawPush = true;
+    // A training dummy is not thrown, so the time in the air comes from the throw's height.
+    if (motion.kind === CombatEffectKind.KnockUp) {
+      const { ticks } = combatAirMovementAt(SANDBOX_TICK_RATE).launch(
+        0,
+        motion.apexMetres ?? combatJumpApexMetres,
+      );
+      maxKnockUpTicks = Math.max(maxKnockUpTicks, ticks);
+    } else if (motion.kind === CombatEffectKind.Push) sawPush = true;
     else if (motion.kind === CombatEffectKind.Pull) sawPull = true;
   }
 

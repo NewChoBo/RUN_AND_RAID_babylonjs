@@ -560,7 +560,8 @@ test('Hammer hits his actual landing', () => {
   assert.equal(hammer.z, RAID_FRONT_Z);
   const [struck, safe] = [bodyRival, impactRival];
   assert.ok(struck.hp < HEROES[struck.hero].hp);
-  assert.equal(struck.launchDuration, RAID_HZ);
+  // A 0.5 m hop under the jump's gravity is up for 9 ticks.
+  assert.equal(struck.launchDuration, 9);
   assert.equal(safe.hp, HEROES[safe.hero].hp);
   assert.equal(safe.launchDuration, 0);
   assert.deepEqual(match.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to, {
@@ -1874,12 +1875,12 @@ test('Hammer leaps to the selected road tile, then damages and launches only riv
     [point.x, point.z - raidRoadTravel(RAID_LEAP_TICKS), 0, null],
   );
   assert.equal(rival.hp, hp - championDamage(rival.hero, 'magic', 145));
-  assert.equal(rival.jumping, RAID_HZ);
+  assert.equal(rival.jumping, 9);
   assert.equal(evader.jumping, 0);
   assert.equal(ally.jumping, 0);
   assert.equal(match.actions.filter((c) => c.slot === 0 && c.skill === 1).length, 1);
   match.step();
-  assert.equal(rival.jumping, RAID_HZ - 1);
+  assert.equal(rival.jumping, 8);
   assert.equal(match.actions.filter((c) => c.slot === 0 && c.skill === 1).length, 1);
   assert.ok(hammer.x < point.x);
 });

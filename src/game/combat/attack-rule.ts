@@ -9,8 +9,10 @@ import { secondsToTicks } from '../session/tick-time.ts';
 export type ForcedMotion =
   | {
       readonly kind: typeof CombatEffectKind.KnockUp;
-      readonly ticks: number;
-      /** How high the target is thrown, in metres. As high as a jump when absent. */
+      /**
+       * How high above where it was hit the target is thrown, in metres. As high as a jump when
+       * absent. It falls under the jump's gravity, so the height sets how long it is up.
+       */
       readonly apexMetres?: number;
     }
   | {

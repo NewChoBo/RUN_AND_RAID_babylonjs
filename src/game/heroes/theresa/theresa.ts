@@ -100,7 +100,7 @@ export const theresa = defineHero('theresa', {
     e: sweep(
       {
         ...officialAmount([110, 125, 140, 155], 0, 0.7),
-        forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: authoredCombatHz },
+        forcedMotion: { kind: CombatEffectKind.KnockUp },
       },
       { kind: 'circle', radius: 1.5 },
     ),

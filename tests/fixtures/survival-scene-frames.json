@@ -2415,13 +2415,13 @@
     "visible": true,
     "position": {
      "x": 4.30342,
-     "y": 0.42,
+     "y": 0,
      "z": 3.61166
     },
     "yaw": -1.99678,
     "pose": [
      {
-      "clip": "HitRecieve",
+      "clip": "Bite_Front",
       "seconds": 0.16667,
       "loop": false,
       "weight": 1
@@ -2471,13 +2471,13 @@
      "color": "#152016",
      "opacity": 0.55
     },
-    "contact": 0.25
+    "contact": 1
    },
    {
     "kind": "bar",
     "anchor": {
      "x": 4.30342,
-     "y": 1.92,
+     "y": 1.5,
      "z": 3.61166
     },
     "width": 1.1,
@@ -2488,6 +2488,20 @@
     "ally": false,
     "segment": 200,
     "trail": 3650
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.30342,
+     "y": 0.045,
+     "z": 3.61166
+    },
+    "radius": 1.65,
+    "thickness": 0.045,
+    "ink": {
+     "color": "#ffac4d",
+     "opacity": 0.83429
+    }
    },
    {
     "kind": "ring",
@@ -2513,7 +2527,7 @@
       "shape": "octahedron",
       "center": {
        "x": 4.64537,
-       "y": 1.68073,
+       "y": 1.18295,
        "z": 3.78755
       },
       "size": {
@@ -2534,7 +2548,7 @@
       "shape": "octahedron",
       "center": {
        "x": 4.71638,
-       "y": 1.31997,
+       "y": 0.8222,
        "z": 3.316
       },
       "size": {
@@ -2555,7 +2569,7 @@
       "shape": "octahedron",
       "center": {
        "x": 4.2167,
-       "y": 0.99764,
+       "y": 0.49986,
        "z": 3.25304
       },
       "size": {
@@ -2576,7 +2590,7 @@
       "shape": "octahedron",
       "center": {
        "x": 3.83687,
-       "y": 1.15919,
+       "y": 0.66141,
        "z": 3.68567
       },
       "size": {
@@ -2597,7 +2611,7 @@
       "shape": "octahedron",
       "center": {
        "x": 4.10179,
-       "y": 1.58136,
+       "y": 1.08358,
        "z": 4.01602
       },
       "size": {
@@ -3258,22 +3272,16 @@
     "visible": true,
     "position": {
      "x": 4.30342,
-     "y": 0.23111,
+     "y": 0,
      "z": 3.61166
     },
     "yaw": -1.99678,
     "pose": [
      {
-      "clip": "HitRecieve",
+      "clip": "Bite_Front",
       "seconds": 0.26667,
       "loop": false,
       "weight": 1
-     },
-     {
-      "clip": "Idle",
-      "seconds": 5.76667,
-      "loop": true,
-      "weight": 0.66667
      }
     ]
    }
@@ -3302,11 +3310,12 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 1221,
+    "hp": 1177,
     "barrier": 0,
     "max": 1260,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1221
    },
    {
     "kind": "blob",
@@ -3320,13 +3329,13 @@
      "color": "#152016",
      "opacity": 0.55
     },
-    "contact": 0.5873
+    "contact": 1
    },
    {
     "kind": "bar",
     "anchor": {
      "x": 4.30342,
-     "y": 1.73111,
+     "y": 1.5,
      "z": 3.61166
     },
     "width": 1.1,
@@ -3409,6 +3418,111 @@
       "ink": {
        "color": "#ffdeb0",
        "opacity": 0.68
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.36165,
+       "y": 1.03057,
+       "z": 3.67503
+      },
+      "size": {
+       "x": 0.07366,
+       "y": 0.36048,
+       "z": 0.07366
+      },
+      "yaw": 0.9722,
+      "pitch": 0.82616,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.42654,
+       "y": 0.85375,
+       "z": 3.42477
+      },
+      "size": {
+       "x": 0.08777,
+       "y": 0.4937,
+       "z": 0.08777
+      },
+      "yaw": 2.12349,
+      "pitch": 1.55672,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.17807,
+       "y": 0.67175,
+       "z": 3.3678
+      },
+      "size": {
+       "x": 0.10187,
+       "y": 0.62692,
+       "z": 0.10187
+      },
+      "yaw": -3.0317,
+      "pitch": 2.30367,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.95962,
+       "y": 0.73609,
+       "z": 3.58284
+      },
+      "size": {
+       "x": 0.07366,
+       "y": 0.36048,
+       "z": 0.07366
+      },
+      "yaw": -1.49512,
+      "pitch": 2.01257,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.07308,
+       "y": 0.95785,
+       "z": 3.77273
+      },
+      "size": {
+       "x": 0.08777,
+       "y": 0.4937,
+       "z": 0.08777
+      },
+      "yaw": -0.54696,
+      "pitch": 1.15407,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
       }
      }
     ]
@@ -3570,9 +3684,9 @@
     "yaw": -1.99678,
     "pose": [
      {
-      "clip": "Bite_Front",
-      "seconds": 0.05,
-      "loop": false,
+      "clip": "Idle",
+      "seconds": 6.03333,
+      "loop": true,
       "weight": 1
      }
     ]
@@ -3602,11 +3716,12 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 1221,
+    "hp": 1177,
     "barrier": 0,
     "max": 1260,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1212
    },
    {
     "kind": "blob",
@@ -3637,20 +3752,6 @@
     "ally": false,
     "segment": 200,
     "trail": 3566
-   },
-   {
-    "kind": "ring",
-    "center": {
-     "x": 4.30342,
-     "y": 0.045,
-     "z": 3.61166
-    },
-    "radius": 1.65,
-    "thickness": 0.045,
-    "ink": {
-     "color": "#ffac4d",
-     "opacity": 0.54429
-    }
    },
    {
     "kind": "custom",
@@ -3827,8 +3928,8 @@
     "yaw": -1.99678,
     "pose": [
      {
-      "clip": "HitRecieve",
-      "seconds": 0.2,
+      "clip": "Bite_Front",
+      "seconds": 0.08333,
       "loop": false,
       "weight": 1
      }
@@ -3863,8 +3964,7 @@
     "barrier": 0,
     "max": 1260,
     "ally": true,
-    "segment": 200,
-    "trail": 1202
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -3895,6 +3995,20 @@
     "ally": false,
     "segment": 200,
     "trail": 3544
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.30342,
+     "y": 0.045,
+     "z": 3.61166
+    },
+    "radius": 1.65,
+    "thickness": 0.045,
+    "ink": {
+     "color": "#ffac4d",
+     "opacity": 0.62714
+    }
    },
    {
     "kind": "ring",
@@ -4339,9 +4453,9 @@
     "yaw": -1.99678,
     "pose": [
      {
-      "clip": "Idle",
-      "seconds": 6.96667,
-      "loop": true,
+      "clip": "Bite_Front",
+      "seconds": 0.16667,
+      "loop": false,
       "weight": 1
      }
     ]
@@ -4375,8 +4489,7 @@
     "barrier": 0,
     "max": 1260,
     "ally": true,
-    "segment": 200,
-    "trail": 1186
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -4407,6 +4520,20 @@
     "ally": false,
     "segment": 200,
     "trail": 3536
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.30342,
+     "y": 0.045,
+     "z": 3.61166
+    },
+    "radius": 1.65,
+    "thickness": 0.045,
+    "ink": {
+     "color": "#ffac4d",
+     "opacity": 0.83429
+    }
    },
    {
     "kind": "custom",
@@ -4569,8 +4696,8 @@
     "yaw": -1.99678,
     "pose": [
      {
-      "clip": "HitRecieve",
-      "seconds": 0.13333,
+      "clip": "Bite_Front",
+      "seconds": 0.36667,
       "loop": false,
       "weight": 1
      }
@@ -4601,11 +4728,12 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 1182,
+    "hp": 1138,
     "barrier": 0,
     "max": 1260,
     "ally": true,
-    "segment": 200
+    "segment": 200,
+    "trail": 1182
    },
    {
     "kind": "blob",
@@ -4787,6 +4915,111 @@
        "x": 4.10925,
        "y": 1.05788,
        "z": 3.9809
+      },
+      "size": {
+       "x": 0.15354,
+       "y": 0.86368,
+       "z": 0.15354
+      },
+      "yaw": -0.48412,
+      "pitch": 1.10851,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.50586,
+       "y": 1.15808,
+       "z": 3.73396
+      },
+      "size": {
+       "x": 0.12887,
+       "y": 0.63062,
+       "z": 0.12887
+      },
+      "yaw": 1.06548,
+      "pitch": 0.8487,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.58313,
+       "y": 0.83252,
+       "z": 3.30004
+      },
+      "size": {
+       "x": 0.15354,
+       "y": 0.86368,
+       "z": 0.15354
+      },
+      "yaw": 2.17495,
+      "pitch": 1.60831,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.13064,
+       "y": 0.53112,
+       "z": 3.23178
+      },
+      "size": {
+       "x": 0.17822,
+       "y": 1.09674,
+       "z": 0.17822
+      },
+      "yaw": -2.93674,
+      "pitch": 2.32421,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.77372,
+       "y": 0.6704,
+       "z": 3.62352
+      },
+      "size": {
+       "x": 0.12887,
+       "y": 0.63062,
+       "z": 0.12887
+      },
+      "yaw": -1.43347,
+      "pitch": 1.96635,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.00562,
+       "y": 1.05788,
+       "z": 3.93388
       },
       "size": {
        "x": 0.15354,

@@ -61,9 +61,18 @@ export function combatantHeight(r: CombatantView, subtick = 0) {
     return peak * smoothstep(clamp((AERIAL_LANDING_TICK - age) / 18, 0, 1));
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
-  if (r.launchDuration && r.launchApex !== undefined) {
-    const t = clamp(Math.max(0, r.jumping - subtick) / r.launchDuration, 0, 1);
-    return 4 * r.launchApex * t * (1 - t) + (r.launchFromHeight ?? 0) * t * t;
+  if (r.launchDuration && r.launchSpeed !== undefined) {
+    const elapsed = clamp(r.launchDuration - r.jumping + subtick, 0, r.launchDuration);
+    return combatAirMovementAt(r.tickRate).ballisticHeight(
+      {
+        height: r.launchFromHeight ?? 0,
+        speed: r.launchSpeed,
+        elapsed: 0,
+        second: false,
+        thrust: false,
+      },
+      elapsed,
+    );
   }
   return r.leap
     ? combatLeapHeight(

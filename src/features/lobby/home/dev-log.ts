@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T08:00+09:00',
+    tag: 'arena',
+    title: '띄우기가 중력으로 떨어집니다',
+    body: '띄우기 공격에 맞은 주자가 정해진 시간 동안 떠 있지 않고, 던져진 높이만큼 올라갔다가 점프와 같은 중력으로 떨어집니다. 낮게 뜨면 그만큼 빨리 내려옵니다. 해머 도약공격은 0.5m 높이로 약 0.3초 뜹니다. 이전에는 같은 높이로 1초 동안 떠 있어 공중에 걸린 듯 보였습니다. 테레사와 드리즈의 띄우기는 점프 높이로 던져 점프 한 번만큼(약 0.73초) 뜹니다. 공중에서 맞으면 그 높이에서 다시 올라갔다가 바닥까지 떨어집니다.',
+  },
+  {
     updatedAt: '2026-12-12T07:00+09:00',
     tag: 'runner',
     title: '해머와 앨리스의 체력',

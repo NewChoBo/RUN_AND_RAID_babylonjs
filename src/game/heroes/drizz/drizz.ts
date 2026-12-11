@@ -1,6 +1,4 @@
 import { officialAmount } from '../../combat/skill-amount.ts';
-import { authoredCombatHz } from '../../session/tick-time.ts';
-import { standardJumpTicks } from '../../combat/movement/air-timing.ts';
 import { grasp, stats } from './tuning.ts';
 import { actionLocked, slow } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
@@ -50,10 +48,7 @@ export const drizz = defineHero('drizz', {
     sweep(
       {
         ...officialAmount([130, 160, 190, 220], 0.5),
-        forcedMotion: {
-          kind: CombatEffectKind.KnockUp,
-          ticks: standardJumpTicks(authoredCombatHz),
-        },
+        forcedMotion: { kind: CombatEffectKind.KnockUp },
       },
       { kind: 'circle', radius: 2 },
     ),

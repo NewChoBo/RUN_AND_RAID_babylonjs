@@ -1,7 +1,6 @@
-import { authoredTicksAtRate } from '../../session/tick-time.ts';
 import type { ForcedMotion } from '../attack-rule.ts';
 import type { Combatant, CombatantView, CombatPoint } from '../combat-state.ts';
-import { combatAirMovementAt, combatantHeight } from '../combatant-height.ts';
+import { combatAirMovementAt, combatantHeight, combatJumpApexMetres } from '../combatant-height.ts';
 import { displaceCombatant } from './displacement.ts';
 import { CombatEffectKind } from '../effect-kind.ts';
 
@@ -31,11 +30,16 @@ export function applyForcedMotion(
 ) {
   if (r.trainingDummy) return;
   if (motion.kind === CombatEffectKind.KnockUp) {
-    r.launchFromHeight = combatantHeight(r);
-    r.launchApex = motion.apexMetres;
+    const height = combatantHeight(r);
+    const { speed, ticks } = combatAirMovementAt(r.tickRate).launch(
+      height,
+      motion.apexMetres ?? combatJumpApexMetres,
+    );
+    r.launchFromHeight = height;
+    r.launchSpeed = speed;
     r.dash = r.leap = null;
     r.air = null;
-    r.jumping = r.launchDuration = authoredTicksAtRate(motion.ticks, r.tickRate);
+    r.jumping = r.launchDuration = ticks;
     return;
   }
   interruptTravel(r, true);

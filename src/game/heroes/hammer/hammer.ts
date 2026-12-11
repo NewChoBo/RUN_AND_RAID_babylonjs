@@ -18,7 +18,6 @@ const landing = {
     ...w.hit,
     forcedMotion: {
       kind: CombatEffectKind.KnockUp,
-      ticks: w.knockUpTicks,
       apexMetres: w.knockUpApexMetres,
     },
   },

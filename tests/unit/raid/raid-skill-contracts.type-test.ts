@@ -76,5 +76,8 @@ control({ kind: CombatEffectKind.Barrier, ticks: 30 });
 // @ts-expect-error Only a slow has a percentage.
 control({ kind: 'blind', ticks: 30, percent: 20 });
 force({ kind: CombatEffectKind.Push, distance: 2.5 });
-// @ts-expect-error A knock-up declares an airborne duration.
+// A knock-up's airborne time follows from its height under gravity.
 force({ kind: 'knockUp' });
+force({ kind: 'knockUp', apexMetres: 0.5 });
+// @ts-expect-error The airborne time is not declared; gravity sets it.
+force({ kind: 'knockUp', ticks: 30 });

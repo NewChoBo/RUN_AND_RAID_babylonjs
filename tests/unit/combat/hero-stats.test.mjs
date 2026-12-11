@@ -135,7 +135,8 @@ test('headless skill measurement matches direct simulation against a training du
   assert.equal(measuredHammer.skills[0].mitigatedTotal, directMitigated);
   assert.equal(measuredHammer.skills[0].objectiveDamageScale, 0.75);
   assert.equal(measuredHammer.skills[0].effects.slow?.percent, 10);
-  assert.equal(measuredHammer.skills[1].effects.knockUpSeconds, 1);
+  // A 0.5 m hop under the jump's gravity.
+  assert.equal(measuredHammer.skills[1].effects.knockUpSeconds, 0.3);
   assert.equal(measuredHammer.skills[2].hitCount, 4);
   assert.equal(measuredHammer.skills[3].effects.stunSeconds, 1.5);
 

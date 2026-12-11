@@ -43,6 +43,15 @@ export function createPawnAirMovement(jumpTicks: number, apexMetres: number) {
     return Math.ceil((speed + Math.sqrt(speed * speed + 2 * gravity * height)) / gravity - 1e-8);
   }
 
+  /**
+   * A body thrown up `apexMetres` above `height` under the jump's gravity: its upward speed per
+   * tick and the ticks until it is back on the ground.
+   */
+  function launch(height: number, apexMetres: number) {
+    const speed = Math.sqrt(2 * gravity * Math.max(0, apexMetres));
+    return { speed, ticks: Math.max(1, flightTicks(height, speed)) };
+  }
+
   function fixedHeight(ticks: number, duration = jumpTicks, fromHeight = 0) {
     const t = clamp(ticks / duration, 0, 1);
     return 4 * apexMetres * t * (1 - t) + fromHeight * t * t;
@@ -114,5 +123,14 @@ export function createPawnAirMovement(jumpTicks: number, apexMetres: number) {
     };
   }
 
-  return { advance, ballisticHeight, createJump, finishTick, fixedHeight, startFall, startJump };
+  return {
+    advance,
+    ballisticHeight,
+    createJump,
+    finishTick,
+    fixedHeight,
+    launch,
+    startFall,
+    startJump,
+  };
 }

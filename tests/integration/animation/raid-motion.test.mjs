@@ -28,7 +28,11 @@ import { selectFreeMovementPlayback } from '#presentation/actors/free-movement-p
 import { raidGaitCycle } from '#presentation/raid/raid-gait.ts';
 import { createRaidRunnerMotion } from '#presentation/raid/raid-runner-presentation.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../../src/game/raid/raid-match.ts';
-import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
+import {
+  combatAirMovementAt,
+  combatantHeight,
+  combatJumpApexMetres,
+} from '../../../src/game/combat/combatant-height.ts';
 import {
   RAID_FRONT_Z,
   raidCorpsePose,
@@ -421,13 +425,16 @@ test('a knock-up starts at the current jump or knock-up height and lands on its 
     assert.ok(heightAtHit > 2);
     assert.ok(m.cast(caster, 2));
     m.step();
-    assert.equal(target.launchDuration, RAID_HZ);
+    // Thrown a jump's height above where it was hit, it falls the whole way under gravity.
+    const { ticks } = combatAirMovementAt(RAID_HZ).launch(heightAtHit, combatJumpApexMetres);
+    assert.equal(target.launchDuration, ticks);
     assert.equal(combatantHeight(target), heightAtHit);
     assert.ok(combatantHeight(target, 0.5) > heightAtHit);
     m.step();
   }
   while (target.jumping > 1) m.step();
-  assert.ok(combatantHeight(target, 0.5) > 0);
+  // Gravity brings it down somewhere inside the last tick.
+  assert.ok(combatantHeight(target) > 0);
   assert.equal(combatantHeight(target, 1), 0);
   m.step();
   assert.equal(target.launchDuration, 0);
