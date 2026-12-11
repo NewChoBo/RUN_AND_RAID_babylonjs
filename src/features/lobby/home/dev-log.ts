@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T17:30+09:00',
+    tag: 'runner',
+    title: 'Babylon Lite 연습장에서도 프리지아 분신이 보입니다',
+    body: '연습장에서 프리지아가 꽃의 은총을 쓰면 Babylon Lite에서도 그 자리에 체력바를 단 분신이 남고, 본체는 흐려져 숨습니다.',
+  },
+  {
     updatedAt: '2026-12-12T17:00+09:00',
     tag: 'arena',
     title: 'Babylon Lite도 보호막을 그립니다',

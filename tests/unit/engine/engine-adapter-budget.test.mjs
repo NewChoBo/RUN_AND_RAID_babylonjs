@@ -24,7 +24,7 @@ const budgets = {
   // 57 with the summon hologram's custom draw, which reads only its key and parameters from the
   // aim guide that makes them, as the flight lane's does. It went back to 56 when the ground
   // pulse's cracks became shared accents.
-  babylon: { game: 92, content: 39, presentation: 52 },
+  babylon: { game: 91, content: 39, presentation: 48 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

@@ -1,30 +1,27 @@
 import { TransformNode } from '@babylonjs/core';
 import type { CustomDraw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
-import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import {
   PRACTICE_COMBAT_FX,
   PRACTICE_HERO_MODEL,
   type PracticeCombatLocal,
 } from '#presentation/field/practice-scene.ts';
-import { createCombatDecoy } from '../actors/combat-decoy.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import type {
   BabylonCustom,
   BabylonCustomEntry,
 } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
-import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 
 /**
- * What Babylon still draws from the match itself: the hero's attachments, decoy and blade trail,
- * and every combat effect. The models are posed by the frame's nodes before this runs.
+ * What Babylon still draws from the match itself: the hero's attachments and blade trail, and
+ * every combat effect. The models are posed by the frame's nodes before this runs.
  * It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE.md#검증).
  */
-const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
+const draw: BabylonCustom = async ({ scene, model }) => {
   const heroModel = model(PRACTICE_HERO_MODEL);
   if (!heroModel) throw new Error('The practice stage has no hero model');
   const { hero, outfit } = heroModel.spec.finish!.params as unknown as HeroModelFinish;
@@ -34,9 +31,6 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const bladeTrail = createSwordAfterimage(hero, container.meshes, playTrailLook);
   const attachments = createHeroAttachments(scene, hero, anchor);
   attachments?.wear?.(container.transformNodes, outfit);
-  const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero, watchLook);
-  const setBodyOpacity = decoy && bodyOpacity(container.meshes);
-  await decoy?.prepare(undefined, () => !scene.isDisposed);
   let shown: PracticeCombatLocal | undefined;
   let effects: ReturnType<typeof createCombatEffects> | undefined;
   const options: Parameters<typeof createCombatEffects>[1] = {
@@ -55,7 +49,6 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     if (!local) {
       // A frame without the draw shows none of this. Effects already playing are not cleared.
       anchor.setEnabled(false);
-      decoy?.draw(undefined, 0);
       return;
     }
     shown = local;
@@ -67,11 +60,6 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     const { position } = player;
     const combatant = combatView.combatants[source.playerSlot]!;
     anchor.position.set(position.x, position.y, position.z);
-    if (decoy) {
-      const sample = sampleCombatDecoy(combatant, combatant.team, now, now);
-      decoy.draw(sample, player.barHeight);
-      setBodyOpacity?.(sample?.casterOpacity ?? 1);
-    }
     anchor.setEnabled(player.visible);
     attachments?.draw(combatant, now, position, player.visible);
     bladeTrail?.draw(

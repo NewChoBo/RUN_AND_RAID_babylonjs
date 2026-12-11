@@ -38,6 +38,8 @@ import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
 import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
+import { combatDecoyStyle, sampleCombatDecoy } from '../combat/effects/status/decoy.ts';
+import { createActorPoses } from '../actors/actor-poses.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import { practiceCameraLens } from './practice-camera.ts';
 import {
@@ -81,6 +83,8 @@ function hexRgb(hex: string) {
 const propModelId = ({ model, scale }: TerrainProp) => `prop:${model}@${scale}`;
 /** Node ids of a map's placed models, after every combat slot. */
 const propNodeBase = 100_000;
+/** The node of the hero's decoy, a second copy of its model. */
+const decoyNode = 99_000;
 
 /** The stage models a map's placed models need, each with as many instances as it is placed. */
 function propModels(props: readonly TerrainProp[]): ModelSpec[] {
@@ -284,7 +288,8 @@ export function practiceStageSpec(
   const half = OPEN_FIELD_SIZE / 2;
   const { mapSize, frustumPadding, depthBias, normalBias, darkness } = FIELD_LIGHTING.shadow;
   const models: ModelSpec[] = [
-    heroModelSpec(PRACTICE_HERO_MODEL, hero, model),
+    // A hero who leaves a decoy shows a second copy of its model.
+    heroModelSpec(PRACTICE_HERO_MODEL, hero, model, { instances: combatDecoyStyle(hero) ? 2 : 1 }),
     ...summonModelSpecs([{ hero, outfit: model.outfitId }]),
     ...(map ? propModels(map.props) : []),
   ];
@@ -593,6 +598,7 @@ export function createPracticeScene(
   const fadeProps = createPropFade(mapProps, bases);
   // A frame is a full snapshot, so an actor that keeps its facing still sends it.
   const yaws: number[] = [];
+  const decoyPoses = createActorPoses(models.hero);
 
   return (input: PracticeFrameInput): { frame: Frame; state: PracticeFrame } => {
     const built = frames(input);
@@ -614,6 +620,11 @@ export function createPracticeScene(
           : node,
     );
     const draws: Draw[] = [];
+    const { combatView } = source;
+    const now = combatView.tick + state.subtick;
+    const caster = combatView.combatants[source.playerSlot];
+    // A hero who leaves a decoy shows a second copy of itself, and fades for its own side.
+    const decoy = caster && sampleCombatDecoy(caster, caster.team, now, now);
     for (const actor of state.actors) {
       const { slot, kind, visible, position } = actor;
       if (actor.yaw !== undefined) yaws[slot] = actor.yaw;
@@ -629,6 +640,8 @@ export function createPracticeScene(
           ...(actor.pose && { pose: actor.pose.layers }),
           ...(actor.tint && { tint: actor.tint }),
           ...(actor.opacity !== undefined && { opacity: actor.opacity }),
+          ...(slot === source.playerSlot &&
+            decoy && { opacity: (actor.opacity ?? 1) * decoy.casterOpacity }),
         });
       if (actor.shadow)
         draws.push(
@@ -665,8 +678,40 @@ export function createPracticeScene(
           draws.push(...fuelGaugeDraws(anchor, width, thickness, actor.fuel, state.camera));
       }
     }
+    const hero = state.actors[source.playerSlot];
+    if (decoy && hero) {
+      const { point } = decoy;
+      const position = { x: point.x, y: state.groundAt?.(point.x, point.z) ?? 0, z: point.z };
+      const pose = decoyPoses.idle(decoy.poseSeconds);
+      nodes.push({
+        id: decoyNode,
+        model: PRACTICE_HERO_MODEL,
+        visible: true,
+        position,
+        yaw: decoy.facing,
+        ...(pose && { pose }),
+      });
+      if (decoy.hp > 0 && hero.bar)
+        draws.push({
+          kind: 'bar',
+          anchor: { ...position, y: position.y + hero.barHeight },
+          width: hero.bar.width,
+          thickness: hero.bar.thickness,
+          ...healthBarLook(
+            {
+              hp: decoy.hp,
+              barrier: 0,
+              total: decoy.hp,
+              max: decoy.maxHp,
+              invulnerable: false,
+              reducedDamage: false,
+              guarding: false,
+            },
+            decoy.ally,
+          ),
+        });
+    }
     // Protections stand around the bodies that are shown, turned as they face.
-    const { combatView } = source;
     draws.push(
       ...barrierShellDraws(
         state.actors
@@ -677,8 +722,7 @@ export function createPracticeScene(
             vitals: actor.vitals,
             body: actor.slot === source.playerSlot ? models.boxes.hero : undefined,
           })),
-        (combatView.tick + state.subtick) /
-          (combatView.combatants[source.playerSlot]?.tickRate ?? 30),
+        now / (caster?.tickRate ?? 30),
       ),
     );
     for (const tell of [...(state.tell ? [state.tell] : []), ...(state.tells ?? [])])
