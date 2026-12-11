@@ -26,9 +26,11 @@ import {
   areaEffectColors,
   attackColor,
   groundPulseCenter,
+  groundPulseLight,
   isFullMoonSpin,
   visibleActionEffect,
 } from './action-effects.ts';
+import { groundCrackLines } from './area/ground-cracks.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { flatFxGround, fixedGroundPoint } from './effect-space.ts';
 import {
@@ -56,6 +58,9 @@ import { sampleStrayStrokes } from './stray-strokes.ts';
 
 /** The reach a gathering is drawn at when its skill records no radius, in metres. */
 const gatheringReach = 3;
+const cracks = groundCrackLines();
+/** Cracks and the foot of a blast dome stand this far above the ground. */
+const crackHeight = 0.08;
 
 /** An ultimate throws half as many strokes again: a bigger hit reads as a busier one. */
 const countFor = (style: StrayStrokeStyle, skill: Skill) =>
@@ -965,6 +970,41 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       thickness: rangeLineMetres,
       ink: { color, opacity, roughness: ringBrushRoughness },
     });
+  }
+  // A ground pulse cracks the ground and may raise a dome of light over its blast.
+  for (const action of view.actions) {
+    const combatant = view.combatants[action.slot];
+    const effect = combatant && visibleActionEffect(view, action, now);
+    const pulse = effect && groundPulseLight(effect, scene.reducedMotion, combatant.tickRate);
+    if (!pulse) continue;
+    const { x, z } = groundPulseCenter(effect, groundTick, groundPointAfter, combatant.tickRate);
+    const floor = groundAt(x, z);
+    if (pulse.cracks && pulse.cracks.opacity > 0) {
+      const { radius: reach, color, opacity } = pulse.cracks;
+      for (const line of cracks)
+        draws.push({
+          kind: 'polyline',
+          points: line.points.map((point) => ({
+            x: x + point.x * reach,
+            y: floor + crackHeight,
+            z: z + point.z * reach,
+          })),
+          offsets: line.across.map((side) => ({ x: side.x * reach, y: 0, z: side.z * reach })),
+          closed: false,
+          width: 0,
+          ink: { color, opacity: Math.min(1, opacity) },
+        });
+    }
+    if (pulse.dome && pulse.dome.opacity > 0)
+      draws.push({
+        kind: 'shape',
+        shape: 'dome',
+        center: { x, y: floor + crackHeight + pulse.dome.height / 2, z },
+        size: { x: 2 * pulse.dome.radius, y: pulse.dome.height, z: 2 * pulse.dome.radius },
+        yaw: 0,
+        surface: 'shell',
+        ink: { color: pulse.dome.color, opacity: pulse.dome.opacity, blend: 'add' },
+      });
   }
   for (const impact of view.areaImpacts) {
     const combatant = view.combatants[impact.slot];

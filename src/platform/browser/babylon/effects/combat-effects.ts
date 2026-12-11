@@ -33,8 +33,6 @@ import { firePillarFrame } from '#presentation/combat/effects/area/fire-pillar.t
 import { sampleFieldPulseWaves } from '#presentation/combat/effects/area/field-pulse.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { createPulseDome } from './pulse-dome.ts';
-import { createGroundCracks } from './ground-cracks.ts';
 import {
   linkEndpointLight,
   sampleHammerImpact,
@@ -255,8 +253,6 @@ export function createCombatEffects(
     const lightningEnds: CombatPoint[] = [];
     let swordCut: Mesh | undefined;
     let groundLight: Mesh | undefined;
-    let pulseDome: ReturnType<typeof createPulseDome> | undefined;
-    let groundCracks: ReturnType<typeof createGroundCracks> | undefined;
     let hammerImpact: ReturnType<typeof createHammerImpact> | undefined;
     const vortexFields = new Map<string, ReturnType<typeof createVortexField>>();
     let slamOrigin: CombatPoint | undefined;
@@ -272,8 +268,6 @@ export function createCombatEffects(
         groundLight.isPickable = false;
       }
       groundLight.material = lightSpriteMaterial(scene, '#ffffff', 'haze');
-      pulseDome ??= createPulseDome(scene);
-      groundCracks ??= createGroundCracks(scene);
       hammerImpact ??= createHammerImpact(scene, ringBrushRoughness);
       for (const { hero } of kits) {
         if (heroFx(hero).dashTrail === 'shadowBlades') blades ??= createShadowBlades(scene);
@@ -296,8 +290,6 @@ export function createCombatEffects(
       firePillar?.hide();
       swordCut?.setEnabled(false);
       groundLight?.setEnabled(false);
-      pulseDome?.hide();
-      groundCracks?.hide();
       hammerImpact?.hide();
       for (const vortex of vortexFields.values()) vortex.hide();
       rain?.hide();
@@ -513,14 +505,6 @@ export function createCombatEffects(
       // Every pulse layer stands on the same shared road anchor.
       if (groundPulse) to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
       const floor = groundAt(to.x, to.z);
-      if (groundPulse?.cracks) {
-        groundCracks ??= createGroundCracks(scene);
-        groundCracks.draw(to.x, to.z, groundPulse.cracks, floor);
-      } else groundCracks?.hide();
-      if (groundPulse?.dome) {
-        pulseDome ??= createPulseDome(scene);
-        pulseDome.draw(to.x, to.z, groundPulse.dome, floor);
-      } else pulseDome?.hide();
       const fieldStyle = cue.attackKind === 'field' ? skillFx(cue.skillId)?.fieldLight : undefined;
       const { sigil, light, rim } = paint(
         heroKit(hero),

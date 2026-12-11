@@ -12,6 +12,7 @@ import {
   airArrowPath,
   sampleAirVolleyArrow,
 } from '#presentation/combat/effects/motion/air-volley.ts';
+import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { sampleAreaImpactRim } from '#presentation/combat/effects/area/area-impact-rim.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { flareFx } from '#content/combat/hero-fx/flare.ts';
@@ -262,6 +263,7 @@ test('Babylon and the shared draw list show the same hammer ground pulse layers'
   const scene = new Scene(engine);
   const babylon = createCombatEffects(scene, raidEffectSpace);
   let draws = [];
+  let accents = [];
   const { match, caster } = lineup('hammer');
   assert.ok(match.cast(0, 0));
   const cue = match.actions.at(-1);
@@ -269,7 +271,7 @@ test('Babylon and the shared draw list show the same hammer ground pulse layers'
   const origin = cue.impactOrigin;
   const drawBoth = () => {
     babylon(match, 0);
-    draws = combatEffectDraws({
+    const frame = {
       view: match,
       subtick: 0,
       positions: match.combatants.map((r) => ({ x: r.x, z: r.z })),
@@ -278,7 +280,9 @@ test('Babylon and the shared draw list show the same hammer ground pulse layers'
       reducedMotion: false,
       homing: raidEffectSpace.homing,
       groundPointAfter: raidGroundPointAfter,
-    });
+    };
+    accents = combatAccentDraws(frame);
+    draws = combatEffectDraws(frame);
   };
   drawBoth();
   const flash = scene.meshes.find((m) => m.name === 'ground pulse flash' && m.isEnabled());
@@ -298,17 +302,16 @@ test('Babylon and the shared draw list show the same hammer ground pulse layers'
   // After the delay both show cracks on the road patch the hammer hit.
   while (match.tick < cue.tick + attackTiming.hammer.slamContact + 6) match.step();
   drawBoth();
-  const cracks = scene.getMeshByName('ground pulse cracks');
-  assert.ok(cracks.isEnabled());
   const road = raidGroundPointAfter(origin, 6);
-  assert.ok(Math.abs(cracks.position.z - road.z) < 1e-6);
-  // The cracks are lines that start beside that patch's centre and run out to the crack radius.
-  const fromCentre = draws
-    .filter(({ kind }) => kind === 'polyline')
+  // The cracks are lines every renderer draws: they start beside that patch's centre and run out
+  // to the crack radius.
+  const fromCentre = accents
+    .filter(({ kind, offsets }) => kind === 'polyline' && offsets)
     .flatMap(({ points }) => points.map(({ x, z }) => Math.hypot(x - road.x, z - road.z)));
   assert.ok(fromCentre.length > 0);
   assert.ok(Math.min(...fromCentre) < 0.03 * Math.max(...fromCentre));
-  assert.ok(Math.max(...fromCentre) < cracks.scaling.x);
+  const reach = cue.footprint.radius * hammerFx.skills.q.groundPulse.cracks.radiusScale;
+  assert.ok(Math.max(...fromCentre) < reach);
   void caster;
 });
 

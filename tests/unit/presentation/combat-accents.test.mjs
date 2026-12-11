@@ -87,21 +87,22 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
     groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   };
-  const draws = combatAccentDraws(scene);
+  // Flare W also raises a dome over the blast; the strokes are the beams.
+  const strokes = (frame) => combatAccentDraws(frame).filter(({ kind }) => kind === 'beam');
+  const draws = strokes(scene);
   assert.ok(draws.length >= 4);
   const { radius } = match.skillRange(0, 1);
   const [caster] = match.combatants;
   for (const draw of draws) {
-    assert.equal(draw.kind, 'beam');
     assert.equal(draw.ink.blend, 'add');
     assert.ok(draw.width > 0 && draw.width <= burstStrays.width);
     // Around the edge of the hit: near the radius, never deep inside it.
     const distance = Math.hypot(draw.from.x - caster.x, draw.from.z - caster.z);
     assert.ok(distance > radius * 0.6 && distance < radius * 2, `distance ${distance}`);
   }
-  assert.deepEqual(combatAccentDraws({ ...scene, reducedMotion: true }), []);
+  assert.deepEqual(strokes({ ...scene, reducedMotion: true }), []);
   for (let i = 0; i < burstStrays.lifeTicks + 2; i++) match.step();
-  assert.deepEqual(combatAccentDraws({ ...scene, groundTick: match.tick }), []);
+  assert.deepEqual(strokes({ ...scene, groundTick: match.tick }), []);
 });
 
 test('a burst is laid on the road a little ahead of its caster and falls behind with it', async () => {

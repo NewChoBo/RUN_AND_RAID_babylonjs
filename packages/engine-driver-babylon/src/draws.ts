@@ -30,6 +30,7 @@ import type {
   SpriteDraw,
 } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 import { createBrushMaskPixels } from '@run-and-raid/engine-core/runtime/brush-mask.ts';
 import {
@@ -117,6 +118,13 @@ const ringRatioStep = Math.log(1.12);
  * grows every frame then reuses a few tori instead of making one for each new share, and a band
  * too thin for its radius keeps the thinnest rung instead of dividing by zero.
  */
+/** The mean of some points. */
+function centroid(points: readonly Vec3[]): Vec3 {
+  let [x, y, z] = [0, 0, 0];
+  for (const point of points) [x, y, z] = [x + point.x, y + point.y, z + point.z];
+  return { x: x / points.length, y: y / points.length, z: z / points.length };
+}
+
 export function ringRatio(share: number) {
   const clamped = Math.min(1, Math.max(thinnestRing, Number.isFinite(share) ? share : 1));
   const rung = Math.round(Math.log(clamped / thinnestRing) / ringRatioStep);
@@ -497,8 +505,12 @@ export function createDrawPools(
       closed
         ? point((index + points.length) % points.length)
         : point(Math.max(0, Math.min(points.length - 1, index)));
+    // The ribbon stands at the middle of its points, so the transparent sort finds it there.
+    const middle = centroid(points);
+    item.mesh.position.set(middle.x, middle.y, middle.z);
     for (let index = 0; index < count; index++) {
-      const { x, y, z } = point(index);
+      const { x: px, y: py, z: pz } = point(index);
+      const [x, y, z] = [px - middle.x, py - middle.y, pz - middle.z];
       const before = neighbour(index - 1);
       const after = neighbour(index + 1);
       const dx = after.x - before.x;

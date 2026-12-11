@@ -37,7 +37,6 @@ import {
 import type { ShellBody } from './status/barrier-shell.ts';
 import { sampleFieldPulseWaves } from './area/field-pulse.ts';
 import { firePillarFrame } from './area/fire-pillar.ts';
-import { groundCrackLines } from './area/ground-cracks.ts';
 import { impactBurstDuration, impactFragments } from './impact-shape.ts';
 import { projectileAdvance, shotElement, visibleProjectileTrace } from '../projectile-view.ts';
 
@@ -77,8 +76,6 @@ const hammerFlash = { color: hammerStyle.flashColor, pattern: 'haze' } as const;
 /** Flames without a sprite sheet: the same flame samples as a warm haze light. */
 const fireInk = { color: '#ff8a2c', pattern: 'haze' } as const;
 const defaultHoming = createFxHomingSampler();
-const cracks = groundCrackLines();
-const crackHeight = 0.08;
 
 interface LightInk {
   readonly color: string;
@@ -219,21 +216,6 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     if (pulse) {
       const { x, z } = groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
       const floor = groundAt(x, z);
-      if (pulse.cracks && pulse.cracks.opacity > 0) {
-        const { radius: reach, color, opacity } = pulse.cracks;
-        for (const line of cracks)
-          draws.push({
-            kind: 'polyline',
-            points: line.points.map((point) => ({
-              x: x + point.x * reach,
-              y: floor + crackHeight,
-              z: z + point.z * reach,
-            })),
-            closed: false,
-            width: line.width * reach,
-            ink: { color, opacity: Math.min(1, opacity) },
-          });
-      }
       glow({ x, y: floor + 0.065, z }, pulse.diameter, pulse.opacity, pulse);
       const rimColor = pulse.impactColor ?? pulse.color;
       for (const wave of pulse.rings ?? [])
@@ -245,16 +227,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           wave.opacity,
         );
       if (!pulse.rings) rim({ x, z }, radius, rimColor, 0.65 * fade);
-      if (pulse.dome && pulse.dome.opacity > 0)
-        draws.push({
-          kind: 'shape',
-          shape: 'dome',
-          center: { x, y: floor + crackHeight + pulse.dome.height / 2, z },
-          size: { x: 2 * pulse.dome.radius, y: pulse.dome.height, z: 2 * pulse.dome.radius },
-          yaw: 0,
-          surface: 'shell',
-          ink: { color: pulse.dome.color, opacity: pulse.dome.opacity, blend: 'add' },
-        });
+      // The cracks and the dome are accents.
       if (pulse.flash)
         sprite(
           { x, y: floor + pulse.flash.height, z },

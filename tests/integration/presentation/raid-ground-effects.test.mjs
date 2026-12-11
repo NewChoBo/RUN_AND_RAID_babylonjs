@@ -47,18 +47,23 @@ import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { ringBrushRoughness } from '#presentation/combat/effects/area/area-impact-rim.ts';
 
-/** The brushed area rims every renderer draws: centre, outer edge, colour and opacity. */
-function areaRims(match, groundPointAfter) {
-  const round = (value) => Math.round(value * 1000) / 1000;
+/** The accents every renderer draws over its own effects. */
+function accents(match, { groundPointAfter, reducedMotion = false } = {}) {
   return combatAccentDraws({
     view: match,
     subtick: 0,
     positions: match.combatants.map(({ x, z }) => ({ x, z })),
     height: () => 0,
     camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
-    reducedMotion: false,
+    reducedMotion,
     groundPointAfter,
-  })
+  });
+}
+
+/** The brushed area rims every renderer draws: centre, outer edge, colour and opacity. */
+function areaRims(match, groundPointAfter) {
+  const round = (value) => Math.round(value * 1000) / 1000;
+  return accents(match, { groundPointAfter })
     .filter((draw) => draw.kind === 'ring' && draw.ink.roughness === ringBrushRoughness)
     .map(({ center, radius, thickness, ink }) => ({
       x: center.x,
@@ -67,6 +72,19 @@ function areaRims(match, groundPointAfter) {
       color: ink.color.toUpperCase(),
       opacity: ink.opacity,
     }));
+}
+
+/** The tapered crack lines of a ground pulse. */
+const crackLines = (draws) =>
+  draws.filter((draw) => draw.kind === 'polyline' && draw.offsets && draw.closed === false);
+/** The dome of light over a blast. */
+const domeOf = (draws) => draws.find((draw) => draw.kind === 'shape' && draw.shape === 'dome');
+/** The nearest and farthest a set of lines reaches from a centre. */
+function reachFrom(lines, center) {
+  const distances = lines.flatMap(({ points }) =>
+    points.map(({ x, z }) => Math.hypot(x - center.x, z - center.z)),
+  );
+  return { near: Math.min(...distances), far: Math.max(...distances) };
 }
 
 /** Armor and resistance the webs have taken off, which are always the same. */
@@ -968,10 +986,10 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   const ground = scene.getMeshByName('raid field light');
   assert.ok(ground.isEnabled());
   assert.equal(ground.material.emissiveColor.toHexString(), '#FF9B30');
-  const dome = scene.getMeshByName('ground pulse dome');
-  assert.ok(dome.isEnabled());
-  assert.equal(dome.material.emissiveColor.toHexString(), '#FFD26D');
-  const domeToGround = (dome.scaling.x * 2) / ground.scaling.x;
+  const space = { groundPointAfter: raidGroundPointAfter };
+  const dome = domeOf(accents(match, space));
+  assert.equal(dome.ink.color.toUpperCase(), '#FFD26D');
+  const domeToGround = dome.size.x / ground.scaling.x;
   assert.ok(domeToGround > 0 && domeToGround < 1);
   const motes = () =>
     scene.meshes.filter((mesh) => mesh.name === 'ground pulse particle' && mesh.isEnabled());
@@ -980,7 +998,7 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   const positions = firstMotes.map((mesh) => mesh.position.asArray());
   draw(match, 0, [], 0, true);
   assert.equal(motes().length, 0);
-  assert.ok(!dome.isEnabled());
+  assert.equal(domeOf(accents(match, { ...space, reducedMotion: true })), undefined);
   draw(match, 0);
   assert.deepEqual(
     motes().map((mesh) => mesh.position.asArray()),
@@ -993,8 +1011,9 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   draw(match, 0);
   assert.ok(ground.isEnabled());
   assert.equal(ground.scaling.x, 2 * radius);
-  assert.ok(Math.abs(dome.scaling.x - radius * domeToGround) < 1e-9);
-  assert.equal(dome.position.z, ground.position.z);
+  const grown = domeOf(accents(match, space));
+  assert.ok(Math.abs(grown.size.x / 2 - radius * domeToGround) < 1e-9);
+  assert.equal(grown.center.z, ground.position.z);
   // The burst lies on the road. It was laid a little ahead of Flare, so it was around her
   // while it grew, and now falls behind with the road.
   const sinceCast = match.tick - cue.tick;
@@ -1021,7 +1040,7 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   for (let i = 0; i < 6; i++) match.step();
   draw(match, 0);
   assert.ok(ground.isEnabled());
-  assert.ok(!dome.isEnabled());
+  assert.equal(domeOf(accents(match, space)), undefined);
   for (let i = 0; i < 3; i++) match.step();
   draw(match, 0);
   assert.ok(!ground.isEnabled());
@@ -1158,7 +1177,7 @@ test('Drizz E expands a violet landing shockwave within its damage and slow boun
   for (let i = 0; i < 8; i++) match.step();
   draw(match, 0);
   assert.equal(ring.scaling.x, radius);
-  assert.ok(scene.getMeshByName('ground pulse cracks').isEnabled());
+  assert.ok(crackLines(accents(match)).length > 0);
   assert.ok(near.slowed > 0);
   assert.equal(outside.slowed, 0);
   assert.deepEqual(
@@ -1915,8 +1934,8 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   const draw = createRaidEffects(scene);
   const rim = () =>
     scene.meshes.find((mesh) => mesh.name === 'ground pulse ring' && mesh.isEnabled());
-  const cracks = () => scene.getMeshByName('ground pulse cracks');
   const match = new RaidMatch('vallet');
+  const cracks = () => crackLines(accents(match, { groundPointAfter: raidGroundPointAfter }));
   const [runner, , target] = match.combatants;
   for (const pawn of match.combatants) pawn.basic = 99;
   Object.assign(runner, { x: 0, z: 5 });
@@ -1924,7 +1943,7 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   assert.ok(match.cast(0, 2));
   draw(match, 0.5);
   assert.ok(!rim());
-  assert.equal(cracks(), null);
+  assert.deepEqual(cracks(), []);
   match.move(0, 1, 0);
   for (let i = 0; i < 8; i++) match.step();
   assert.ok(match.cast(0, 2));
@@ -1937,7 +1956,7 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   draw(match, 0);
   assert.deepEqual([rim().position.x, rim().position.z], [point.x, expectedZ]);
   assert.equal(rim().material.emissiveColor.toHexString(), '#FFE198');
-  assert.equal(cracks(), null);
+  assert.deepEqual(cracks(), []);
   const contact = match.healthChanges.find((hit) => hit.skill === 2 && hit.target === target.slot);
   assert.ok(contact && contact.amount < 0);
   draw(match, 0.5);
@@ -1945,12 +1964,14 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   for (let i = 0; i < 9; i++) match.step();
   draw(match, 0);
   assert.ok(!rim());
-  assert.ok(cracks().isEnabled());
-  assert.equal(cracks().position.x, point.x);
-  assert.equal(cracks().position.z, point.z - raidRoadTravel(match.tick - tick));
+  // The cracks start beside the landing, carried along with the road.
+  const { near, far } = reachFrom(cracks(), {
+    x: point.x,
+    z: point.z - raidRoadTravel(match.tick - tick),
+  });
+  assert.ok(far > 0 && near < 0.03 * far);
   for (let i = 0; i < 21; i++) match.step();
-  draw(match, 0);
-  assert.ok(!cracks().isEnabled());
+  assert.deepEqual(cracks(), []);
 });
 
 test('Magnus shield Q hits along the charge at half-second intervals with contact light', (t) => {

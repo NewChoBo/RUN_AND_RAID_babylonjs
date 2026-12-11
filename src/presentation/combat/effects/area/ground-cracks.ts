@@ -1,45 +1,14 @@
 const rays = [0.74, 0.91, 0.61, 0.94, 0.78, 0.85, 0.68];
 
-export function groundCrackTriangles(): readonly number[] {
-  const vertices: number[] = [];
-  for (const [index, length] of rays.entries()) {
-    const angle = (index * Math.PI * 2) / rays.length + (index % 2) * 0.18;
-    const x = Math.cos(angle);
-    const z = Math.sin(angle);
-    const turn = index % 2 === 0 ? 1 : -1;
-    const point = (distance: number, offset: number, halfWidth: number) => {
-      const lateral = offset * turn;
-      return [
-        [x * distance - z * (lateral - halfWidth), 0, z * distance + x * (lateral - halfWidth)],
-        [x * distance - z * (lateral + halfWidth), 0, z * distance + x * (lateral + halfWidth)],
-      ] as const;
-    };
-    const root = point(0.022, 0, 0.012);
-    const elbow = point(length * 0.34, 0.072, 0.013);
-    const bend = point(length * 0.65, -0.041, 0.009);
-    const tip = point(length, 0.1, 0);
-    const fork = point(length * 0.71, 0.23, 0);
-    for (const [a, b] of [
-      [root, elbow],
-      [elbow, bend],
-      [bend, tip],
-      [elbow, fork],
-    ] as const) {
-      vertices.push(...a[0], ...a[1], ...b[0], ...a[1], ...b[1], ...b[0]);
-    }
-  }
-  return vertices;
-}
-
 /**
- * The same cracks as centre lines for a unit radius, with the width of each line. Engines that
- * draw lines instead of the triangle mesh lose only the taper toward each tip.
+ * Cracks from a centre for a unit radius: each line through its points, with the sideways reach of
+ * the crack at each point. The cracks taper to nothing at their tips.
  */
 export function groundCrackLines(): readonly {
   readonly points: readonly { readonly x: number; readonly z: number }[];
-  readonly width: number;
+  readonly across: readonly { readonly x: number; readonly z: number }[];
 }[] {
-  const lines: { points: { x: number; z: number }[]; width: number }[] = [];
+  const lines: { points: { x: number; z: number }[]; across: { x: number; z: number }[] }[] = [];
   for (const [index, length] of rays.entries()) {
     const angle = (index * Math.PI * 2) / rays.length + (index % 2) * 0.18;
     const x = Math.cos(angle);
@@ -49,13 +18,14 @@ export function groundCrackLines(): readonly {
       x: x * distance - z * offset * turn,
       z: z * distance + x * offset * turn,
     });
+    const side = (halfWidth: number) => ({ x: -z * halfWidth, z: x * halfWidth });
     const elbow = point(length * 0.34, 0.072);
     lines.push(
       {
         points: [point(0.022, 0), elbow, point(length * 0.65, -0.041), point(length, 0.1)],
-        width: 0.02,
+        across: [side(0.012), side(0.013), side(0.009), side(0)],
       },
-      { points: [elbow, point(length * 0.71, 0.23)], width: 0.012 },
+      { points: [elbow, point(length * 0.71, 0.23)], across: [side(0.013), side(0)] },
     );
   }
   return lines;

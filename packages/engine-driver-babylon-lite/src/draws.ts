@@ -30,6 +30,7 @@ import type {
   SpriteDraw,
 } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { createBrushMaskPixels } from '@run-and-raid/engine-core/runtime/brush-mask.ts';
 import {
   createLightMaskPixels,
@@ -73,6 +74,13 @@ const shapeNames: readonly Shape[] = ['box', 'sphere', 'cylinder', 'cone', 'dome
  * lit shapes take the stage lights. Every pool makes its first mesh before the scene registers,
  * so Lite builds the pipeline of each material it will need.
  */
+/** The mean of some points. */
+function centroid(points: readonly Vec3[]): Vec3 {
+  let [x, y, z] = [0, 0, 0];
+  for (const point of points) [x, y, z] = [x + point.x, y + point.y, z + point.z];
+  return { x: x / points.length, y: y / points.length, z: z / points.length };
+}
+
 export function createDrawPools(engine: EngineContext, scene: SceneContext, document: Document) {
   function material(lit: boolean, texture?: Texture2D, opaque = false) {
     const made = createStandardMaterial();
@@ -358,8 +366,11 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
       closed
         ? point((index + points.length) % points.length)
         : point(Math.max(0, Math.min(points.length - 1, index)));
+    // The ribbon stands at the middle of its points, so the transparent sort finds it there.
+    const middle = centroid(points);
     const side = (index: number, sign: number) => {
-      const { x, y, z } = point(index);
+      const at = point(index);
+      const [x, y, z] = [at.x - middle.x, at.y - middle.y, at.z - middle.z];
       const offset = offsets?.[index % points.length];
       if (offset) return [x + sign * offset.x, y + sign * offset.y, z + sign * offset.z];
       const before = neighbour(index - 1);
@@ -378,7 +389,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     item.built = undefined;
     const { positions, normals, indices, uvs } = groundTriangles(triangles);
     updateMeshGeometryCapacity(engine, item.mesh, positions, normals, indices, uvs);
-    item.mesh.position.set(0, 0, 0);
+    item.mesh.position.set(middle.x, middle.y, middle.z);
     paint(item, ink);
   }
 
