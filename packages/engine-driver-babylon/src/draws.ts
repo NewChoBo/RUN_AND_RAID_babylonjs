@@ -31,6 +31,7 @@ import type {
 } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
+import { createBrushMaskPixels } from '@run-and-raid/engine-core/runtime/brush-mask.ts';
 import {
   createLightMaskPixels,
   lightRoughnessLevel,
@@ -218,6 +219,31 @@ export function createDrawPools(
     }
     return made;
   }
+  const brushes = new Map<number, RawTexture>();
+  /** The dry-brush stroke of a roughness, repeating along U and clamped across it. */
+  function brush(roughness: number) {
+    const level = lightRoughnessLevel(roughness);
+    let made = brushes.get(level);
+    if (!made) {
+      const { width, height, pixels } = createBrushMaskPixels(level);
+      made = RawTexture.CreateRGBATexture(
+        pixels,
+        width,
+        height,
+        scene,
+        true,
+        false,
+        Texture.TRILINEAR_SAMPLINGMODE,
+      );
+      // A ring far away is a few pixels wide: without smaller levels it would shimmer.
+      made.anisotropicFilteringLevel = 8;
+      made.hasAlpha = true;
+      made.wrapU = Texture.WRAP_ADDRESSMODE;
+      made.wrapV = Texture.CLAMP_ADDRESSMODE;
+      brushes.set(level, made);
+    }
+    return made;
+  }
   /** Light the shape of a mask: the ink's colour where the mask is opaque. */
   function shine(material: StandardMaterial, ink: Ink) {
     paint(material, ink);
@@ -363,6 +389,10 @@ export function createDrawPools(
     mesh.position.set(center.x, center.y, center.z);
     mesh.scaling.set(radius, Math.min(thickness, ringRise) / ratio, radius);
     paint(material, ink);
+    // The torus's U runs once around the circle, so the stroke goes all the way round.
+    const brushed = ink.roughness !== undefined;
+    material.opacityTexture = brushed ? brush(ink.roughness!) : null;
+    if (brushed) material.disableDepthWrite = true;
   }
 
   function disc({ kind, center, radius, ink }: DiscDraw | BlobDraw) {
@@ -568,6 +598,13 @@ export function createDrawPools(
         const ink: Ink = { color: '#ffffff', opacity };
         ring({ kind: 'ring', center: at, radius: 1, ink });
         ring({ kind: 'ring', center: at, radius: 1, thickness: 0.1, ink });
+        ring({
+          kind: 'ring',
+          center: at,
+          radius: 1,
+          thickness: 0.1,
+          ink: { ...ink, roughness: 0.5 },
+        });
         disc({ kind: 'disc', center: at, radius: 1, ink });
         disc({ kind: 'blob', center: at, radius: 1, ink });
         sector({ kind: 'sector', center: at, yaw: 0, halfAngle: 0.5, radius: 1, ink });

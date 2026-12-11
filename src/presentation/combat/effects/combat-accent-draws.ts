@@ -31,7 +31,12 @@ import {
 } from './action-effects.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { flatFxGround, fixedGroundPoint } from './effect-space.ts';
-import { rangeLineMetres } from './area/area-impact-rim.ts';
+import {
+  rangeLineMetres,
+  ringBrushRoughness,
+  sampleAreaImpactRim,
+} from './area/area-impact-rim.ts';
+import { sampleDecoyImpact } from './status/decoy.ts';
 import { fitBarrierShell, sampleBarrierArcs } from './status/barrier-shell.ts';
 import { bladeWaveAtDistance, sampleBladeWave } from './motion/blade-wave.ts';
 import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './status/cast-aura.ts';
@@ -947,5 +952,59 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       wisps(center, lift, aura.wisps, sampleAuraWisps(aura.wisps, action.id + 3, age, strength));
     }
   }
+  /**
+   * The rim of an area: a band one range line wide whose outer edge is the reach, brushed on in
+   * the area's boundary colour.
+   */
+  function areaRim(center: CombatPoint, radius: number, color: string, opacity: number) {
+    if (radius <= 0 || opacity <= 0) return;
+    draws.push({
+      kind: 'ring',
+      center: { x: center.x, y: groundAt(center.x, center.z) + 0.09, z: center.z },
+      radius: radius - rangeLineMetres / 2,
+      thickness: rangeLineMetres,
+      ink: { color, opacity, roughness: ringBrushRoughness },
+    });
+  }
+  for (const impact of view.areaImpacts) {
+    const combatant = view.combatants[impact.slot];
+    if (!combatant) continue;
+    const age = (now - impact.tick) / combatant.tickRate;
+    const point = groundPointAfter(
+      impact,
+      Math.max(0, groundTick - impact.tick),
+      combatant.tickRate,
+    );
+    const decoy = sampleDecoyImpact(combatant, impact, age);
+    const rim = decoy ? undefined : sampleAreaImpactRim(combatant.hero, impact, age);
+    const color =
+      decoy?.rim.color ??
+      rim?.color ??
+      areaEffectColors(
+        combatant.hero,
+        `${combatant.hero}:${skillKeys[impact.skill]}`,
+        combatAttackEffect(combatant.hero, impact.skill).visual,
+      ).boundary;
+    if (decoy) areaRim(point, impact.radius, color, decoy.rim.opacity);
+    else if (rim) areaRim(point, rim.radius, color, rim.opacity);
+  }
+  // A spinning hero's reach, while the spin lasts. A concealed rival's spin stays hidden.
+  for (const combatant of view.combatants) {
+    const spin = combatant.spin;
+    if (!spin || combatant.respawn) continue;
+    if (
+      scene.viewerTeam !== undefined &&
+      combatant.team !== scene.viewerTeam &&
+      (combatant.heroView.concealedUntil ?? 0) > view.tick
+    )
+      continue;
+    const color = areaEffectColors(
+      combatant.hero,
+      `${combatant.hero}:${skillKeys[spin.skill]}`,
+      combatAttackEffect(combatant.hero, spin.skill).visual,
+    ).boundary;
+    areaRim(positions[combatant.slot] ?? combatant, spin.radius, color, 0.48);
+  }
+
   return draws;
 }

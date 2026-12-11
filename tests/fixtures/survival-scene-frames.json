@@ -3110,20 +3110,6 @@
       }
      },
      {
-      "kind": "ring",
-      "center": {
-       "x": 4.19979,
-       "y": 0.055,
-       "z": 3.56463
-      },
-      "radius": 2.985,
-      "thickness": 0.03,
-      "ink": {
-       "color": "#ffdeb0",
-       "opacity": 0.7
-      }
-     },
-     {
       "kind": "beam",
       "from": {
        "x": 5.07977,
@@ -3272,6 +3258,21 @@
      "color": "#ffdeb0",
      "opacity": 0.01906,
      "blend": "add"
+    }
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.09,
+     "z": 3.56463
+    },
+    "radius": 2.985,
+    "thickness": 0.03,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.48,
+     "roughness": 0.5
     }
    }
   ]
@@ -3422,20 +3423,6 @@
       }
      },
      {
-      "kind": "ring",
-      "center": {
-       "x": 4.19979,
-       "y": 0.055,
-       "z": 3.56463
-      },
-      "radius": 2.985,
-      "thickness": 0.03,
-      "ink": {
-       "color": "#ffdeb0",
-       "opacity": 0.7
-      }
-     },
-     {
       "kind": "beam",
       "from": {
        "x": 6.275,
@@ -3527,6 +3514,21 @@
      "color": "#ffdeb0",
      "opacity": 0.04265,
      "blend": "add"
+    }
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.09,
+     "z": 3.56463
+    },
+    "radius": 2.985,
+    "thickness": 0.03,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.48,
+     "roughness": 0.5
     }
    }
   ]
@@ -3661,20 +3663,6 @@
     "key": "survival.combat",
     "params": null,
     "fallback": [
-     {
-      "kind": "ring",
-      "center": {
-       "x": 4.19979,
-       "y": 0.055,
-       "z": 3.56463
-      },
-      "radius": 2.985,
-      "thickness": 0.03,
-      "ink": {
-       "color": "#ffdeb0",
-       "opacity": 0.7
-      }
-     },
      {
       "kind": "beam",
       "from": {
@@ -3987,6 +3975,21 @@
      "opacity": 0.48079,
      "blend": "add"
     }
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.09,
+     "z": 3.56463
+    },
+    "radius": 2.985,
+    "thickness": 0.03,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.48,
+     "roughness": 0.5
+    }
    }
   ]
  },
@@ -4108,20 +4111,6 @@
     "params": null,
     "fallback": [
      {
-      "kind": "ring",
-      "center": {
-       "x": 4.19979,
-       "y": 0.055,
-       "z": 3.56463
-      },
-      "radius": 2.985,
-      "thickness": 0.03,
-      "ink": {
-       "color": "#ffdeb0",
-       "opacity": 0.7
-      }
-     },
-     {
       "kind": "beam",
       "from": {
        "x": 3.50732,
@@ -4213,6 +4202,21 @@
      "color": "#ffdeb0",
      "opacity": 0.0796,
      "blend": "add"
+    }
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.09,
+     "z": 3.56463
+    },
+    "radius": 2.985,
+    "thickness": 0.03,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.48,
+     "roughness": 0.5
     }
    }
   ]
@@ -4335,20 +4339,6 @@
     "params": null,
     "fallback": [
      {
-      "kind": "ring",
-      "center": {
-       "x": 4.19979,
-       "y": 0.055,
-       "z": 3.56463
-      },
-      "radius": 2.985,
-      "thickness": 0.03,
-      "ink": {
-       "color": "#ffdeb0",
-       "opacity": 0.7
-      }
-     },
-     {
       "kind": "beam",
       "from": {
        "x": 1.9887,
@@ -4400,20 +4390,6 @@
       "ink": {
        "color": "#ffdeb0",
        "opacity": 0.68
-      }
-     },
-     {
-      "kind": "ring",
-      "center": {
-       "x": 4.19979,
-       "y": 0.055,
-       "z": 3.56463
-      },
-      "radius": 2.985,
-      "thickness": 0.03,
-      "ink": {
-       "color": "#ffe5a3",
-       "opacity": 0.34222
       }
      },
      {
@@ -4844,6 +4820,36 @@
      "color": "#ffdeb0",
      "opacity": 0.00992,
      "blend": "add"
+    }
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.09,
+     "z": 3.56463
+    },
+    "radius": 2.985,
+    "thickness": 0.03,
+    "ink": {
+     "color": "#ffe5a3",
+     "opacity": 0.34222,
+     "roughness": 0.5
+    }
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.09,
+     "z": 3.56463
+    },
+    "radius": 2.985,
+    "thickness": 0.03,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.48,
+     "roughness": 0.5
     }
    }
   ]

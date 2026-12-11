@@ -41,7 +41,10 @@ export interface Ink {
    * fills the square around its radius. Other draws ignore it.
    */
   readonly pattern?: LightPattern;
-  /** How broken up the pattern's edge is, from 0 to 1. */
+  /**
+   * How broken up the pattern's edge is, from 0 to 1. On a ring with a `thickness` it brushes
+   * the band on as one dry stroke around the circle (`runtime/brush-mask.ts`).
+   */
   readonly roughness?: number;
   readonly blend?: 'normal' | 'add';
 }
@@ -62,7 +65,10 @@ export interface BarAccents {
   readonly bottom?: readonly string[];
 }
 
-/** A flat ring on the ground. Without `thickness` it is the thinnest line the driver draws. */
+/**
+ * A flat ring on the ground. Without `thickness` it is the thinnest line the driver draws. A band
+ * whose ink has a `roughness` is brushed on: the stroke runs once around the circle.
+ */
 export interface RingDraw {
   readonly kind: 'ring';
   readonly center: Vec3;

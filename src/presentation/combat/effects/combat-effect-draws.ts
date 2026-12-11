@@ -8,7 +8,7 @@ import { arrowColors, elementLook, skillFx } from '#content/combat/hero-fx/catal
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import type { CombatPoint, Skill } from '#game/combat/combat-state.ts';
+import type { CombatPoint, Skill, Team } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skills/skill-rule.ts';
@@ -23,7 +23,7 @@ import {
 } from './action-effects.ts';
 import { airArrowPath, sampleAirVolleyArrow } from './motion/air-volley.ts';
 import { sampleAreaFlames } from './area/area-flames.ts';
-import { rangeLineMetres, sampleAreaImpactRim } from './area/area-impact-rim.ts';
+import { rangeLineMetres } from './area/area-impact-rim.ts';
 import { sampleArrowRain } from './motion/arrow-rain-pattern.ts';
 import { contactBurstLights, contactLight, sampleHammerImpact } from './burst-light.ts';
 import {
@@ -67,6 +67,8 @@ export interface CombatEffectScene {
   readonly groundTick?: number;
   readonly homing?: FxHomingSampler;
   readonly groundPointAfter?: GroundPointAfter;
+  /** The team of whoever watches. A concealed rival's marks are hidden from it. All shown when absent. */
+  readonly viewerTeam?: Team;
 }
 
 const volley = longshotFx.skills.e.airVolley;
@@ -471,7 +473,6 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         `${combatant.hero}:${skillKeys[combatant.spin.skill]}`,
         combatAttackEffect(combatant.hero, combatant.spin.skill).visual,
       ).boundary;
-      rim(point, combatant.spin.radius, color, 0.7);
       const rotation = now * 0.26;
       const y = height(combatant.slot) + 0.8;
       const onCircle = (angle: number): Vec3 => ({
@@ -552,19 +553,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           flame.opacity,
           fireInk,
         );
-    const sample = sampleAreaImpactRim(combatant.hero, impact, seconds);
-    if (!sample) continue;
-    rim(
-      point,
-      sample.radius,
-      sample.color ??
-        areaEffectColors(
-          combatant.hero,
-          `${combatant.hero}:${skillKeys[impact.skill]}`,
-          combatAttackEffect(combatant.hero, impact.skill).visual,
-        ).boundary,
-      sample.opacity,
-    );
+    // The rim is an accent: combatAccentDraws draws it for every renderer.
   }
 
   for (const shot of view.projectiles) {

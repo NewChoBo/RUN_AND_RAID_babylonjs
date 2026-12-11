@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
+import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { usesSteering } from '../../../src/game/combat/skills/skill-input.ts';
@@ -68,7 +69,7 @@ function measure(hero, shield, skill) {
     if (cue?.fx === 'custom' || cue?.footprint?.halfAngle !== undefined) result.custom = true;
     if (cue?.footprint) radius = Math.max(radius, cue.footprint.radius);
     babylon(match, 0);
-    const draws = combatEffectDraws({
+    const frame = {
       view: match,
       subtick: 0,
       positions: match.combatants.map((runner) => ({ x: runner.x, z: runner.z })),
@@ -77,12 +78,20 @@ function measure(hero, shield, skill) {
       reducedMotion: false,
       homing: raidEffectSpace.homing,
       groundPointAfter: raidGroundPointAfter,
-    });
-    for (const draw of draws) {
-      if ((draw.kind !== 'ring' && draw.kind !== 'disc') || draw.ink.opacity < 0.02) continue;
-      const extent = draw.kind === 'ring' ? draw.radius + (draw.thickness ?? 0) / 2 : draw.radius;
-      result.shared = Math.max(result.shared, extent);
-    }
+    };
+    // Every renderer draws the accents: Babylon over its own meshes, the rest over the fallback.
+    const widest = (draws) => {
+      let widest = 0;
+      for (const draw of draws) {
+        if ((draw.kind !== 'ring' && draw.kind !== 'disc') || draw.ink.opacity < 0.02) continue;
+        const extent = draw.kind === 'ring' ? draw.radius + (draw.thickness ?? 0) / 2 : draw.radius;
+        widest = Math.max(widest, extent);
+      }
+      return widest;
+    };
+    const accents = widest(combatAccentDraws(frame));
+    result.shared = Math.max(result.shared, accents, widest(combatEffectDraws(frame)));
+    result.babylon = Math.max(result.babylon, accents);
     for (const mesh of scene.meshes) {
       if (!mesh.isEnabled() || mesh.visibility < 0.02 || !mesh.getTotalVertices()) continue;
       if (!boundary.test(mesh.name) || decoration.test(mesh.name)) continue;

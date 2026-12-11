@@ -44,6 +44,30 @@ import { createCombatProtection } from '../../../src/platform/browser/babylon/ef
 import { sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
+import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
+import { ringBrushRoughness } from '#presentation/combat/effects/area/area-impact-rim.ts';
+
+/** The brushed area rims every renderer draws: centre, outer edge, colour and opacity. */
+function areaRims(match, groundPointAfter) {
+  const round = (value) => Math.round(value * 1000) / 1000;
+  return combatAccentDraws({
+    view: match,
+    subtick: 0,
+    positions: match.combatants.map(({ x, z }) => ({ x, z })),
+    height: () => 0,
+    camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+    reducedMotion: false,
+    groundPointAfter,
+  })
+    .filter((draw) => draw.kind === 'ring' && draw.ink.roughness === ringBrushRoughness)
+    .map(({ center, radius, thickness, ink }) => ({
+      x: center.x,
+      z: center.z,
+      radius: round(radius + thickness / 2),
+      color: ink.color.toUpperCase(),
+      opacity: ink.opacity,
+    }));
+}
 
 /** Armor and resistance the webs have taken off, which are always the same. */
 function webBreak(match, victim) {
@@ -81,7 +105,7 @@ test('Flare Q draws one fire burst on contact within the actual splash rim and n
     if (!hit) continue;
     const [contact] = match.areaImpacts;
     assert.equal(contact.radius, 1.5);
-    assert.equal(scene.getMeshByName('combat area rim').scaling.x, 1.5);
+    assert.equal(areaRims(match)[0].radius, 1.5);
     assert.ok(
       flames().every(
         (mesh) =>
@@ -194,10 +218,9 @@ test('Freesia E leaves a road-anchored double and hits only on its two-second ex
     [inside.slot],
   );
   draw(match, 0);
-  const rim = scene.getMeshByName('combat area rim');
-  assert.ok(rim.isEnabled());
-  assert.equal(rim.scaling.x, 1.5);
-  assert.equal(rim.material.emissiveColor.toHexString(), '#FFC5BD');
+  const [rim] = areaRims(match, raidGroundPointAfter);
+  assert.equal(rim.radius, 1.5);
+  assert.equal(rim.color, '#FFC5BD');
 });
 
 test('Freesia E removes a knocked-out caster’s double without leaving a delayed attack', () => {
@@ -372,7 +395,7 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
       [7, 2, 5],
     ],
   );
-  assert.equal(activeMeshes('combat area rim').length, 0);
+  assert.equal(areaRims(match, raidGroundPointAfter).length, 0);
   draw(match, 0, [], 1);
   assert.equal(activeMeshes('armed trap').length, 0);
 
@@ -385,10 +408,10 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
   assert.equal(webBreak(match, victim), 10);
   draw(match, 0);
   assert.equal(activeMeshes('armed trap')[0].position.x, second.x);
-  const [rim] = activeMeshes('combat area rim');
-  assert.equal(rim.position.x, first.x);
-  assert.equal(rim.scaling.x, 2.5);
-  assert.equal(rim.material.emissiveColor.toHexString(), '#BCEBD8');
+  const [rim] = areaRims(match, raidGroundPointAfter);
+  assert.equal(rim.x, first.x);
+  assert.equal(rim.radius, 2.5);
+  assert.equal(rim.color, '#BCEBD8');
 
   for (let i = 0; i < 5; i++) step();
   Object.assign(victim, second);
@@ -1060,10 +1083,7 @@ test('Theresa R distinguishes the cast column from its later healing and damage 
   for (let i = 0; i < 30; i++) match.step();
   draw(match, 0);
   assert.ok(!column.isEnabled());
-  assert.equal(
-    scene.getMeshByName('combat area rim').material.emissiveColor.toHexString(),
-    '#FFE6A0',
-  );
+  assert.equal(areaRims(match, raidGroundPointAfter)[0].color, '#FFE6A0');
   assert.ok(match.healthChanges.some((hit) => hit.target === ally.slot && hit.amount > 0));
   assert.ok(match.healthChanges.some((hit) => hit.target === enemy.slot && hit.amount < 0));
   assert.ok(!match.healthChanges.some((hit) => hit.target === outside.slot));
@@ -1192,12 +1212,10 @@ test('Hammer E shows its damage boundary in both raid and practice', (t) => {
     assert.ok(match.healthChanges.some(({ target, skill }) => target === inside && skill === 2));
     assert.ok(!match.healthChanges.some(({ target, skill }) => target === outside && skill === 2));
     draw(match, 0);
-    const rim = scene.getMeshByName('combat area rim');
-    assert.ok(rim.isEnabled());
-    assert.deepEqual([rim.position.x, rim.position.z, rim.scaling.x], [caster.x, caster.z, radius]);
+    const [rim] = areaRims(match);
+    assert.deepEqual([rim.x, rim.z, rim.radius], [caster.x, caster.z, radius]);
     assert.ok(match.cast(0, 2));
-    draw(match, 0);
-    assert.equal(rim.isEnabled(), false);
+    assert.deepEqual(areaRims(match), []);
     scene.dispose();
   }
 });
@@ -1214,7 +1232,7 @@ test('Flare Q draws the splash at the actual projectile contact and keeps its ra
   const { radius } = match.skillRange(0, 0);
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   draw(match, 0);
-  assert.equal(scene.getMeshByName('combat area rim'), null);
+  assert.deepEqual(areaRims(match), []);
   for (let tick = 0; tick < 45 && !match.areaImpacts.length; tick++) match.step();
   const [impact] = match.areaImpacts;
   const [shot] = match.endedProjectiles;
@@ -1222,14 +1240,13 @@ test('Flare Q draws the splash at the actual projectile contact and keeps its ra
   assert.ok(match.healthChanges.some(({ target, skill }) => target === 2 && skill === 0));
   assert.ok(!match.healthChanges.some(({ target, skill }) => target === 3 && skill === 0));
   draw(match, 0);
-  const rim = scene.getMeshByName('combat area rim');
-  const peak = rim.visibility;
-  assert.deepEqual([rim.position.x, rim.position.z, rim.scaling.x], [impact.x, impact.z, radius]);
+  const [rim] = areaRims(match);
+  assert.deepEqual([rim.x, rim.z, rim.radius], [impact.x, impact.z, radius]);
   // The rim holds its peak for a third of the flames' life before it fades.
   for (let tick = 0; tick < 8; tick++) match.step();
-  draw(match, 0);
-  assert.equal(rim.scaling.x, radius);
-  assert.ok(rim.visibility < peak);
+  const [faded] = areaRims(match);
+  assert.equal(faded.radius, radius);
+  assert.ok(faded.opacity < rim.opacity);
 });
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {

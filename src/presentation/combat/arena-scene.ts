@@ -152,6 +152,7 @@ export function createArenaScene(
       shellBody: (i: number) => report.models[game.players[i]!.hero]?.box,
       groundAt: game.terrain.groundAt,
       reducedMotion,
+      viewerTeam: local.combatant.team,
     };
     draws.push(...combatEffectDraws(effects), ...combatAccentDraws(effects));
     for (const shot of view.basicProjectiles) {

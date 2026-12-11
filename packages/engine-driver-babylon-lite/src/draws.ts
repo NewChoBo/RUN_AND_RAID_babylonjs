@@ -30,6 +30,7 @@ import type {
   SpriteDraw,
 } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import { createBrushMaskPixels } from '@run-and-raid/engine-core/runtime/brush-mask.ts';
 import {
   createLightMaskPixels,
   lightRoughnessLevel,
@@ -173,7 +174,28 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     return groundTriangles(points);
   };
 
+  /** A band whose U runs once around the circle and whose V runs from its inner to its outer edge. */
+  const strokeArrays = (inner: number, outer: number) => {
+    const arrays = ringArrays(inner, outer);
+    const { uvs } = arrays;
+    // ringArrays lays each segment as inner a, outer b, inner c / outer b, outer d, inner c.
+    for (let segment = 0; segment < ringSegments; segment++) {
+      const from = segment / ringSegments;
+      const to = (segment + 1) / ringSegments;
+      uvs.set([from, 0, from, 1, to, 0, from, 1, to, 1, to, 0], segment * 12);
+    }
+    return arrays;
+  };
+
   const rings = pool(() => ringArrays(0.98, 1));
+  // One pool for each roughness level, each with its own stroke, made before the scene registers.
+  const brushed = new Map(
+    [0, 0.25, 0.5, 0.75, 1].map((level) => {
+      const { width, height, pixels } = createBrushMaskPixels(level);
+      const texture = createTexture2DFromPixels(engine, pixels, width, height);
+      return [level, pool(() => strokeArrays(0.98, 1), false, texture)];
+    }),
+  );
   const discs = pool(disc);
   const sectors = pool(() => groundTriangles([0, 0, 0, 0, 0, 1, 1, 0, 1]));
   const ribbons = pool(() => groundTriangles([0, 0, 0, 0, 0, 1, 1, 0, 1]));
@@ -275,11 +297,17 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
   }
 
   function ring({ center, radius, thickness, ink }: RingDraw) {
-    const item = rings.take();
+    const stroke =
+      thickness !== undefined && ink.roughness !== undefined
+        ? brushed.get(lightRoughnessLevel(ink.roughness))
+        : undefined;
+    const item = (stroke ?? rings).take();
     const width = thickness ?? hairline;
     const inner = Math.max(0, radius - width / 2);
     const outer = radius + width / 2;
-    reshape(item, `${inner}/${outer}`, () => ringArrays(inner, outer));
+    reshape(item, `${inner}/${outer}`, () =>
+      stroke ? strokeArrays(inner, outer) : ringArrays(inner, outer),
+    );
     item.mesh.position.set(center.x, center.y, center.z);
     paint(item, ink);
   }
@@ -403,7 +431,17 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     },
     /** Hide what this frame did not draw. */
     finish() {
-      for (const used of [rings, discs, sectors, ribbons, sprites, beams, blobs, barQuads])
+      for (const used of [
+        rings,
+        ...brushed.values(),
+        discs,
+        sectors,
+        ribbons,
+        sprites,
+        beams,
+        blobs,
+        barQuads,
+      ])
         used.finish();
       for (const group of [shapes, flatShapes])
         for (const used of Object.values(group)) used.finish();

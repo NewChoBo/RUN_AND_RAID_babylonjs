@@ -600,6 +600,7 @@ export function createRaidScene(host: RaidSceneHost) {
         groundTick: input.roadTick,
         homing: raidEffectSpace.homing,
         groundPointAfter: raidEffectSpace.groundPointAfter,
+        viewerTeam: player.team,
       };
       draws.push(custom(RAID_COMBAT_FX, ownEffects ? [] : combatEffectDraws(effects)));
       // Accents are plain draws on the frame: every renderer draws them the same.

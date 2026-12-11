@@ -725,6 +725,7 @@ export function createPracticeScene(
       reducedMotion: state.reducedMotion,
       homing,
       groundAt: state.groundAt,
+      viewerTeam: source.combatView.combatants[source.playerSlot]?.team,
     };
     const fallback = ownEffects ? [] : combatEffectDraws(effects);
     draws.push({ kind: 'custom', key: PRACTICE_COMBAT_FX, params: null, fallback, local });

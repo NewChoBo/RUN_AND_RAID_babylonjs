@@ -15,7 +15,6 @@ import { sampleAreaFlames } from '#presentation/combat/effects/area/area-flames.
 import {
   rangeLineMetres,
   ringBrushRoughness,
-  sampleAreaImpactRim,
 } from '#presentation/combat/effects/area/area-impact-rim.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
@@ -773,7 +772,6 @@ export function createCombatEffects(
   }
   const active = new Map<number, ReturnType<typeof allocate>>();
   const pool: ReturnType<typeof allocate>[] = [];
-  const areaRims: Mesh[] = [];
   const trapLights: Mesh[] = [];
   const drawFlyingShots = createFlyingShots(
     scene,
@@ -841,106 +839,44 @@ export function createCombatEffects(
     }
     for (let i = trapCount; i < trapLights.length; i++) trapLights[i]!.setEnabled(false);
     const now = view.tick + subtick;
-    let rimCount = 0;
-    function drawAreaRim(
-      center: CombatPoint,
-      radius: number,
-      hero: HeroId,
-      visual: CombatAttackVisual,
-      opacity: number,
-      color?: string,
-    ) {
-      const rim = (areaRims[rimCount++] ??= MeshBuilder.CreateTorus(
-        'combat area rim',
-        { diameter: 2 - 0.035, thickness: 0.035, tessellation: 40 },
-        scene,
-      ));
-      rim.position.set(center.x, groundAt(center.x, center.z) + 0.09, center.z);
-      rim.scaling.set(radius, 1, radius);
-      setRangeLine(rim, radius, rangeLineMetres);
-      rim.material = paint(heroKit(hero), visual, color).rim;
-      rim.visibility = opacity;
-      rim.isPickable = false;
-      rim.setEnabled(true);
-    }
+    // Rims of areas and spins are accents on the frame (combatAccentDraws); here are the flash of a
+    // decoy's burst and the flames of a splash.
     for (const impact of view.areaImpacts ?? []) {
       const combatant = view.combatants[impact.slot]!;
       const age = (now - impact.tick) / combatant.tickRate;
       const skillId = `${combatant.hero}:${skillKeys[impact.skill]}` as const;
+      const point = () =>
+        groundPointAfter(impact, Math.max(0, groundTick - impact.tick), combatant.tickRate);
       const decoy = sampleDecoyImpact(combatant, impact, age);
       if (decoy) {
-        const point = groundPointAfter(
-          impact,
-          Math.max(0, groundTick - impact.tick),
-          combatant.tickRate,
-        );
-        const visual = combatAttackEffect(combatant.hero, impact.skill).visual;
-        drawAreaRim(
-          point,
-          impact.radius,
-          combatant.hero,
-          visual,
-          decoy.rim.opacity,
-          decoy.rim.color,
-        );
-        if (decoy.flash.opacity > 0 && !reducedMotion)
+        if (decoy.flash.opacity > 0 && !reducedMotion) {
+          const at = point();
           burstParticles.draw(
-            point.x,
-            groundAt(point.x, point.z) + 0.94,
-            point.z,
+            at.x,
+            groundAt(at.x, at.z) + 0.94,
+            at.z,
             decoy.flash.width,
             decoy.flash.opacity,
             lightSpriteMaterial(scene, decoy.flash.color, 'glint'),
           );
+        }
         continue;
       }
       const areaFlames = skillFx(skillId)?.areaFlames;
-      const visual = combatAttackEffect(combatant.hero, impact.skill).visual;
-      if (areaFlames) {
-        if (age < 0 || age >= areaFlames.seconds) continue;
-        const point = groundPointAfter(
-          impact,
-          Math.max(0, groundTick - impact.tick),
-          combatant.tickRate,
+      if (!areaFlames || age < 0 || age >= areaFlames.seconds) continue;
+      const at = point();
+      const { flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
+      for (const flame of flames)
+        areaFlameSprites.draw(
+          at.x + flame.x,
+          groundAt(at.x + flame.x, at.z + flame.z) + flame.height / 2,
+          at.z + flame.z,
+          flame.width,
+          flame.opacity,
+          fire,
+          { height: flame.height },
         );
-        const { flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
-        const rim = sampleAreaImpactRim(combatant.hero, impact, age);
-        if (rim) drawAreaRim(point, rim.radius, combatant.hero, visual, rim.opacity, rim.color);
-        for (const flame of flames)
-          areaFlameSprites.draw(
-            point.x + flame.x,
-            groundAt(point.x + flame.x, point.z + flame.z) + flame.height / 2,
-            point.z + flame.z,
-            flame.width,
-            flame.opacity,
-            fire,
-            { height: flame.height },
-          );
-        continue;
-      }
-      const rim = sampleAreaImpactRim(combatant.hero, impact, age);
-      if (!rim) continue;
-      drawAreaRim(
-        groundPointAfter(impact, Math.max(0, groundTick - impact.tick), combatant.tickRate),
-        rim.radius,
-        combatant.hero,
-        visual,
-        rim.opacity,
-        rim.color,
-      );
     }
-    for (const combatant of view.combatants) {
-      const spin = combatant.spin;
-      if (
-        !spin ||
-        combatant.respawn ||
-        (combatant.team !== localTeam && (combatant.heroView.concealedUntil ?? 0) > view.tick)
-      )
-        continue;
-      const visual = combatAttackEffect(combatant.hero, spin.skill).visual;
-      drawAreaRim(positions[combatant.slot]!, spin.radius, combatant.hero, visual, 0.48);
-    }
-    for (let i = rimCount; i < areaRims.length; i++) areaRims[i]!.setEnabled(false);
     drawFlyingShots(view, subtick, reducedMotion);
     const visible: ActionEffectFrame[] = [];
     for (const cue of view.actions) {
