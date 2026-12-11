@@ -79,8 +79,9 @@ namespace RunAndRaid.UnityHost
 
         private readonly Transform root;
         private readonly Shader ink, lit, shell, trail;
+        private static readonly int ImageMode = Shader.PropertyToID("_Image");
         private readonly Func<int, StageNode> nodeOf;
-        private readonly bool shadows;
+        private readonly StageImages images;
         private readonly Dictionary<string, Pool> pools = new();
         private readonly Dictionary<string, int> counts = new();
         private readonly List<Item> socketed = new();
@@ -92,12 +93,16 @@ namespace RunAndRaid.UnityHost
         /// <summary>Draws made in the last frame, by kind, for checks.</summary>
         public IReadOnlyDictionary<string, int> Counts => counts;
 
-        public StageDraws(Transform parent, Func<int, StageNode> nodeOf, bool shadows)
+        /// <summary>Whether the sun casts shadows: lit shapes cast and take them, blobs only darken contact.</summary>
+        public bool Shadows { get; set; }
+
+        public StageDraws(Transform parent, Func<int, StageNode> nodeOf, bool shadows, StageImages images)
         {
             root = new GameObject("draws").transform;
             root.SetParent(parent, false);
             this.nodeOf = nodeOf;
-            this.shadows = shadows;
+            this.images = images;
+            Shadows = shadows;
             ink = Resources.Load<Shader>("StageInk");
             lit = Resources.Load<Shader>("StageLit");
             shell = Resources.Load<Shader>("StageShell");
@@ -150,9 +155,22 @@ namespace RunAndRaid.UnityHost
 
         private void Count(string kind) => counts[kind] = (counts.TryGetValue(kind, out var count) ? count : 0) + 1;
 
-        /// <summary>The light mask an ink shapes a disc or a sprite with, or null for a plain one.</summary>
-        private static Texture2D Mask(W.Ink ink) =>
-            string.IsNullOrEmpty(ink.pattern) ? null : StageMasks.Light(ink.pattern, ink.roughness < 0 ? 0 : ink.roughness);
+        /// <summary>
+        /// What shapes a disc or a sprite: the image its ink names once loaded, read by its
+        /// brightness (1) or as a picture (2), else its light pattern (0), else nothing.
+        /// </summary>
+        private (Texture2D texture, int mode) Mask(W.Ink ink)
+        {
+            if (images.TryGet(ink.texture, out var image, out var luminance)) return (image, luminance ? 1 : 2);
+            return (string.IsNullOrEmpty(ink.pattern) ? null : StageMasks.Light(ink.pattern, ink.roughness < 0 ? 0 : ink.roughness), 0);
+        }
+
+        private Material Shaped(Texture2D texture, int mode)
+        {
+            var material = Ink(texture);
+            material.SetFloat(ImageMode, mode);
+            return material;
+        }
 
         /// <summary>Begin a frame seen from `camera`: sprites, bars and labels face it.</summary>
         public void Begin(Camera camera)
@@ -208,10 +226,11 @@ namespace RunAndRaid.UnityHost
             Count("rings");
         }
 
-        private void GroundMark(Vector3 center, float radius, float yaw, W.Ink ink, Texture2D mask, string kind, float scale = 1)
+        private void GroundMark(Vector3 center, float radius, float yaw, W.Ink ink, (Texture2D texture, int mode) shape, string kind, float scale = 1)
         {
-            var key = mask ? "mark " + mask.name : "disc";
-            var item = PoolOf(key, () => Make(key, mask ? StageMeshes.GroundSquare() : StageMeshes.Disc(), Ink(mask))).Take();
+            var mask = shape.texture;
+            var key = mask ? "mark " + shape.mode + " " + mask.name : "disc";
+            var item = PoolOf(key, () => Make(key, mask ? StageMeshes.GroundSquare() : StageMeshes.Disc(), Shaped(mask, shape.mode))).Take();
             item.Transform.SetLocalPositionAndRotation(center, Wire.Turn(yaw));
             item.Transform.localScale = new Vector3(radius, 1, radius);
             Paint(item.Material, ink, scale);
@@ -223,10 +242,10 @@ namespace RunAndRaid.UnityHost
         private void Blob(W.Blob draw)
         {
             // With sun shadows a blob only darkens close contact, as a halo.
-            if (shadows)
+            if (Shadows)
             {
                 if (draw.contact <= 0 || draw.ink.opacity <= 0) return;
-                GroundMark(Wire.Point(draw.center), draw.radius, 0, draw.ink, StageMasks.Light("halo", 0), "blobs", draw.contact);
+                GroundMark(Wire.Point(draw.center), draw.radius, 0, draw.ink, (StageMasks.Light("halo", 0), 0), "blobs", draw.contact);
                 return;
             }
             var item = PoolOf("blob", () => Make("blob", StageMeshes.GroundSquare(), Ink(StageMasks.Soft()))).Take();
@@ -348,24 +367,29 @@ namespace RunAndRaid.UnityHost
                 item.Material.SetFloat(DstBlend, (float)(opaque ? BlendMode.Zero : BlendMode.OneMinusSrcAlpha));
                 item.Material.SetFloat(ZWrite, opaque ? 1 : 0);
                 item.Material.renderQueue = (int)(opaque ? RenderQueue.Geometry : RenderQueue.Transparent);
-                item.Renderer.shadowCastingMode = opaque && shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-                item.Renderer.receiveShadows = shadows;
+                item.Renderer.shadowCastingMode = opaque && Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                item.Renderer.receiveShadows = Shadows;
             }
+            var center = Wire.Point(draw.center);
+            var turn = Wire.Turn(draw.yaw, draw.pitch, draw.roll);
             if (bone)
             {
                 item.Transform.SetParent(bone, false);
                 socketed.Add(item);
+                // Parented to the bone, the shape follows it; its offset is in the glTF node's space.
+                center = Wire.BoneSpace(center);
+                turn = Wire.BoneTurn(turn);
             }
-            item.Transform.SetLocalPositionAndRotation(Wire.Point(draw.center), Wire.Turn(draw.yaw, draw.pitch, draw.roll));
+            item.Transform.SetLocalPositionAndRotation(center, turn);
             item.Transform.localScale = Wire.Point(draw.size);
             Count("shapes");
         }
 
         private void Sprite(W.Sprite draw)
         {
-            var mask = Mask(draw.ink);
-            var key = mask ? "sprite " + mask.name : "sprite";
-            var item = PoolOf(key, () => Make(key, StageMeshes.ScreenSquare(), Ink(mask))).Take();
+            var (mask, mode) = Mask(draw.ink);
+            var key = mask ? "sprite " + mode + " " + mask.name : "sprite";
+            var item = PoolOf(key, () => Make(key, StageMeshes.ScreenSquare(), Shaped(mask, mode))).Take();
             item.Transform.SetLocalPositionAndRotation(Wire.Point(draw.center), facing * Quaternion.Euler(0, 0, draw.rotation * Mathf.Rad2Deg));
             item.Transform.localScale = new Vector3(draw.width, draw.height, 1);
             Paint(item.Material, draw.ink);
@@ -484,7 +508,9 @@ namespace RunAndRaid.UnityHost
                 row++;
             }
             // The live edge of the posed bone, so the strip touches what leaves it.
-            if (head) Lay(head.TransformPoint(Wire.Point(draw.headInner)), head.TransformPoint(Wire.Point(draw.headOuter)), draw.headAlpha, draw.headAlong);
+            if (head)
+                Lay(head.TransformPoint(Wire.BoneSpace(Wire.Point(draw.headInner))),
+                    head.TransformPoint(Wire.BoneSpace(Wire.Point(draw.headOuter))), draw.headAlpha, draw.headAlong);
             foreach (var cross in rows) Lay(Wire.Point(cross.inner), Wire.Point(cross.outer), cross.alpha, cross.along);
             var triangles = new int[6 * (count - 1)];
             for (var segment = 0; segment < count - 1; segment++)

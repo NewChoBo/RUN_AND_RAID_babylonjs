@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "3.0";
+        public const string Version = "3.1";
 
         [Serializable]
         public struct Vec3
@@ -214,6 +214,13 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct BoneRef
+        {
+            public int node;
+            public string bone;
+        }
+
+        [Serializable]
         public sealed class Frame
         {
             public Camera camera;
@@ -233,6 +240,21 @@ namespace RunAndRaid.UnityHost
             public StaticPlace[] statics;
             public bool fogged;
             public float fogStart, fogEnd;
+            public BoneRef[] bones;
+        }
+
+        [Serializable]
+        public struct BonePose
+        {
+            public int node;
+            public string bone;
+            public Vec3 origin, x, y, z;
+        }
+
+        [Serializable]
+        public sealed class Poses
+        {
+            public BonePose[] bones;
         }
 
         [Serializable]
@@ -394,6 +416,20 @@ namespace RunAndRaid.UnityHost
         public struct Texture
         {
             public string id, url, asset, mask;
+        }
+
+        [Serializable]
+        public struct WarmLight
+        {
+            public string pattern;
+            public float roughness;
+        }
+
+        [Serializable]
+        public sealed class Warm
+        {
+            public WarmLight[] lights;
+            public Texture[] textures;
         }
 
         [Serializable]

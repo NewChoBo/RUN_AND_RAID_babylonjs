@@ -112,9 +112,13 @@ export const wireSchema = {
   // outline: '' is none.
   Label: { anchor: 'Vec3', size: 'float', spans: 'LabelSpan[]', outline: 'string' },
   StaticPlace: { id: 'string', offset: 'Vec3' },
+  /** A bone of the model a node shows, by the bone's name. */
+  BoneRef: { node: 'int', bone: 'string' },
   /**
    * One frame. Draws keep their order within a kind; order across kinds carries no meaning.
-   * fogged: false keeps the stage's fog distances.
+   * fogged: false keeps the stage's fog distances. bones: the bones whose pose the sender wants
+   * back in a `Poses` message once the frame is drawn, for `EngineStage.bonePoints` across the
+   * bridge. Empty asks for none.
    */
   Frame: {
     camera: 'Camera',
@@ -135,7 +139,16 @@ export const wireSchema = {
     fogged: 'bool',
     fogStart: 'float',
     fogEnd: 'float',
+    bones: 'BoneRef[]',
   },
+  /**
+   * Where a bone stood once a frame was drawn: its origin, and where a step of one along each
+   * axis of the bone's own space (the space a `ShapeSocket` places points in) leads from it, in
+   * world space.
+   */
+  BonePose: { node: 'int', bone: 'string', origin: 'Vec3', x: 'Vec3', y: 'Vec3', z: 'Vec3' },
+  /** The poses of the bones a frame asked for. A bone the engine cannot reach is left out. */
+  Poses: { bones: 'BonePose[]' },
 
   Lens: { fov: 'float', near: 'float', far: 'float' },
   LightLevels: {
@@ -242,6 +255,10 @@ export const wireSchema = {
   Instance: { position: 'Vec3', yaw: 'float', size: 'Vec3' },
   Instances: { id: 'string', mesh: 'string', color: 'string', items: 'Instance[]' },
   Texture: { id: 'string', url: 'string', asset: 'string', mask: 'string' },
+  // roughness: as an ink's, 0 when unset.
+  WarmLight: { pattern: 'string', roughness: 'float' },
+  /** What a match will draw (`WarmSpec`). The engine answers with a `Report` of no models. */
+  Warm: { lights: 'WarmLight[]', textures: 'Texture[]' },
   /** The stage. Statics keep their order within a kind. */
   Stage: {
     version: 'string',
@@ -294,7 +311,16 @@ export type WireSchema = typeof wireSchema;
 export type WireName = keyof WireSchema;
 
 /** The messages a bridge carries. Everything else in the schema is a part of one. */
-export const wireMessages = ['Stage', 'Models', 'Frame', 'Options', 'Report', 'Hello'] as const;
+export const wireMessages = [
+  'Stage',
+  'Models',
+  'Warm',
+  'Frame',
+  'Options',
+  'Report',
+  'Poses',
+  'Hello',
+] as const;
 
 type WireField<T extends string> = T extends `${infer Element}[]`
   ? readonly WireField<Element>[]

@@ -11,6 +11,17 @@ namespace RunAndRaid.UnityHost
     {
         public static Vector3 Point(W.Vec3 value) => new(value.x, value.y, value.z);
 
+        public static W.Vec3 Vec3(Vector3 value) => new() { x = value.x, y = value.y, z = value.z };
+
+        /// <summary>
+        /// A point in a bone's contract space (the glTF node's) as a point in the bone's Unity space.
+        /// glTFast mirrors every node across X on import.
+        /// </summary>
+        public static Vector3 BoneSpace(Vector3 point) => new(-point.x, point.y, point.z);
+
+        /// <summary>A turn in a bone's contract space as a turn in the bone's Unity space.</summary>
+        public static Quaternion BoneTurn(Quaternion turn) => new(turn.x, -turn.y, -turn.z, turn.w);
+
         /// <summary>
         /// Turn like a game node: roll about the forward axis, then pitch tipping the top forward,
         /// then yaw from +Z toward +X. Unity's Euler order (Z, X, Y) is that order.

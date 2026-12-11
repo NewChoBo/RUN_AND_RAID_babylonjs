@@ -32,6 +32,8 @@ namespace RunAndRaid.UnityHost
         public int RulesVersion { get; private set; }
         /// <summary>The `Stage` message of the session, as wire JSON.</summary>
         public string Stage { get; private set; }
+        /// <summary>The `Warm` message of the session: what its match draws.</summary>
+        public string Warm { get; private set; }
 
         public PracticeScript(TextAsset bundle)
         {
@@ -62,6 +64,7 @@ namespace RunAndRaid.UnityHost
             TickRate = env.Eval<int>("raidPractice.tickRate");
             RulesVersion = env.Eval<int>("raidPractice.rulesVersion");
             if (TickRate <= 0) throw new InvalidOperationException("Invalid practice tick rate.");
+            Warm = env.Eval<string>("raidPractice.warm");
             Stage = env.Eval<string>("raidPractice.stage");
             return true;
         }
@@ -83,6 +86,15 @@ namespace RunAndRaid.UnityHost
         }
 
         public bool Started => started;
+
+        /// <summary>Hand the session the poses the stage measured after drawing the last frame.</summary>
+        public void Poses(W.Poses poses)
+        {
+            if (poses?.bones != null && poses.bones.Length > 0) Call("raidPractice.poses", JsonUtility.ToJson(poses));
+        }
+
+        /// <summary>Every hero's default model and the turrets heroes deploy, as a `Models` message.</summary>
+        public W.Models HeroModels() => JsonUtility.FromJson<W.Models>(env.Eval<string>("RaidUnity.heroModels()"));
 
         public W.Frame Frame(float subtick, float dt) =>
             JsonUtility.FromJson<W.Frame>(env.Eval<string>(FormattableString.Invariant($"raidPractice.frame({subtick}, {dt})")));

@@ -1,4 +1,4 @@
-import { ENGINE_CONTRACT_VERSION, type Capabilities } from '../contract/driver.ts';
+import { ENGINE_CONTRACT_VERSION, type Capabilities, type WarmSpec } from '../contract/driver.ts';
 import type {
   BarDraw,
   Draw,
@@ -19,7 +19,14 @@ import {
   type ShadowMode,
 } from '../contract/options.ts';
 import type { AssetReport, ModelReport } from '../contract/report.ts';
-import type { InstancesSpec, ModelSpec, Rgb, StageSpec, StaticSpec } from '../contract/stage.ts';
+import type {
+  InstancesSpec,
+  ModelSpec,
+  Rgb,
+  StageSpec,
+  StaticSpec,
+  TextureSpec,
+} from '../contract/stage.ts';
 import type { Wire } from '../contract/wire.ts';
 import type { LightPattern } from '../fx.ts';
 
@@ -126,8 +133,11 @@ function nodeIn(node: Wire<'Node'>): NodeFrame {
   };
 }
 
-/** Flatten a frame for a bridge. */
-export function encodeFrame(frame: Frame): Wire<'Frame'> {
+/**
+ * Flatten a frame for a bridge. `bones` are the bones whose pose the sender wants back in a
+ * `Poses` message once the frame is drawn (`runtime/bone-poses.ts`).
+ */
+export function encodeFrame(frame: Frame, bones: readonly Wire<'BoneRef'>[] = []): Wire<'Frame'> {
   const wire = {
     camera: frame.camera,
     nodes: frame.nodes.map(nodeOut),
@@ -147,6 +157,7 @@ export function encodeFrame(frame: Frame): Wire<'Frame'> {
     fogged: !!frame.fog,
     fogStart: frame.fog?.start ?? 0,
     fogEnd: frame.fog?.end ?? 0,
+    bones: [...bones],
   };
   for (const draw of frame.draws) {
     if (draw.kind === 'ring')
@@ -547,12 +558,7 @@ export function decodeStage(wire: Wire<'Stage'>): StageSpec {
     },
     models: wire.models.map(modelIn),
     statics,
-    ...(wire.textures.length && {
-      textures: wire.textures.map(({ mask, ...texture }) => ({
-        ...texture,
-        mask: mask === 'alpha' ? ('alpha' as const) : ('luminance' as const),
-      })),
-    }),
+    ...(wire.textures.length && { textures: wire.textures.map(textureIn) }),
   };
 }
 
@@ -570,6 +576,27 @@ export const decodeOptions = (wire: Wire<'Options'>): RenderOptions => ({
   metals: wire.metals as MetalMode,
   api: wire.api as RenderOptions['api'],
   fpsLimit: wire.fpsLimit || null,
+});
+
+const textureIn = ({ mask, ...texture }: Wire<'Texture'>): TextureSpec => ({
+  ...texture,
+  mask: mask === 'alpha' ? 'alpha' : 'luminance',
+});
+
+/** What a match will draw, for a bridge. */
+export const encodeWarm = ({ lights = [], textures = [] }: WarmSpec): Wire<'Warm'> => ({
+  lights: lights.map(({ pattern, roughness }) => ({ pattern, roughness: roughness ?? 0 })),
+  textures: [...textures],
+});
+
+export const decodeWarm = (wire: Wire<'Warm'>): WarmSpec => ({
+  ...(wire.lights.length && {
+    lights: wire.lights.map(({ pattern, roughness }) => ({
+      pattern: pattern as LightPattern,
+      ...(roughness && { roughness }),
+    })),
+  }),
+  ...(wire.textures.length && { textures: wire.textures.map(textureIn) }),
 });
 
 export const encodeReport = (report: AssetReport): Wire<'Report'> => ({

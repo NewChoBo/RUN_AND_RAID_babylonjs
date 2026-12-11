@@ -55,8 +55,14 @@ inline void ReadValue(const Json::Value& value, Label& out);
 inline void WriteValue(Json::Writer& writer, const Label& value);
 inline void ReadValue(const Json::Value& value, StaticPlace& out);
 inline void WriteValue(Json::Writer& writer, const StaticPlace& value);
+inline void ReadValue(const Json::Value& value, BoneRef& out);
+inline void WriteValue(Json::Writer& writer, const BoneRef& value);
 inline void ReadValue(const Json::Value& value, Frame& out);
 inline void WriteValue(Json::Writer& writer, const Frame& value);
+inline void ReadValue(const Json::Value& value, BonePose& out);
+inline void WriteValue(Json::Writer& writer, const BonePose& value);
+inline void ReadValue(const Json::Value& value, Poses& out);
+inline void WriteValue(Json::Writer& writer, const Poses& value);
 inline void ReadValue(const Json::Value& value, Lens& out);
 inline void WriteValue(Json::Writer& writer, const Lens& value);
 inline void ReadValue(const Json::Value& value, LightLevels& out);
@@ -97,6 +103,10 @@ inline void ReadValue(const Json::Value& value, Instances& out);
 inline void WriteValue(Json::Writer& writer, const Instances& value);
 inline void ReadValue(const Json::Value& value, Texture& out);
 inline void WriteValue(Json::Writer& writer, const Texture& value);
+inline void ReadValue(const Json::Value& value, WarmLight& out);
+inline void WriteValue(Json::Writer& writer, const WarmLight& value);
+inline void ReadValue(const Json::Value& value, Warm& out);
+inline void WriteValue(Json::Writer& writer, const Warm& value);
 inline void ReadValue(const Json::Value& value, Stage& out);
 inline void WriteValue(Json::Writer& writer, const Stage& value);
 inline void ReadValue(const Json::Value& value, Options& out);
@@ -584,6 +594,20 @@ inline void WriteValue(Json::Writer& writer, const StaticPlace& value)
     writer.EndObject();
 }
 
+inline void ReadValue(const Json::Value& value, BoneRef& out)
+{
+    Json::ReadField(value, "node", out.node);
+    Json::ReadField(value, "bone", out.bone);
+}
+
+inline void WriteValue(Json::Writer& writer, const BoneRef& value)
+{
+    writer.BeginObject();
+    Json::WriteField(writer, "node", value.node);
+    Json::WriteField(writer, "bone", value.bone);
+    writer.EndObject();
+}
+
 inline void ReadValue(const Json::Value& value, Frame& out)
 {
     Json::ReadField(value, "camera", out.camera);
@@ -604,6 +628,7 @@ inline void ReadValue(const Json::Value& value, Frame& out)
     Json::ReadField(value, "fogged", out.fogged);
     Json::ReadField(value, "fogStart", out.fogStart);
     Json::ReadField(value, "fogEnd", out.fogEnd);
+    Json::ReadField(value, "bones", out.bones);
 }
 
 inline void WriteValue(Json::Writer& writer, const Frame& value)
@@ -627,6 +652,41 @@ inline void WriteValue(Json::Writer& writer, const Frame& value)
     Json::WriteField(writer, "fogged", value.fogged);
     Json::WriteField(writer, "fogStart", value.fogStart);
     Json::WriteField(writer, "fogEnd", value.fogEnd);
+    Json::WriteField(writer, "bones", value.bones);
+    writer.EndObject();
+}
+
+inline void ReadValue(const Json::Value& value, BonePose& out)
+{
+    Json::ReadField(value, "node", out.node);
+    Json::ReadField(value, "bone", out.bone);
+    Json::ReadField(value, "origin", out.origin);
+    Json::ReadField(value, "x", out.x);
+    Json::ReadField(value, "y", out.y);
+    Json::ReadField(value, "z", out.z);
+}
+
+inline void WriteValue(Json::Writer& writer, const BonePose& value)
+{
+    writer.BeginObject();
+    Json::WriteField(writer, "node", value.node);
+    Json::WriteField(writer, "bone", value.bone);
+    Json::WriteField(writer, "origin", value.origin);
+    Json::WriteField(writer, "x", value.x);
+    Json::WriteField(writer, "y", value.y);
+    Json::WriteField(writer, "z", value.z);
+    writer.EndObject();
+}
+
+inline void ReadValue(const Json::Value& value, Poses& out)
+{
+    Json::ReadField(value, "bones", out.bones);
+}
+
+inline void WriteValue(Json::Writer& writer, const Poses& value)
+{
+    writer.BeginObject();
+    Json::WriteField(writer, "bones", value.bones);
     writer.EndObject();
 }
 
@@ -1040,6 +1100,34 @@ inline void WriteValue(Json::Writer& writer, const Texture& value)
     writer.EndObject();
 }
 
+inline void ReadValue(const Json::Value& value, WarmLight& out)
+{
+    Json::ReadField(value, "pattern", out.pattern);
+    Json::ReadField(value, "roughness", out.roughness);
+}
+
+inline void WriteValue(Json::Writer& writer, const WarmLight& value)
+{
+    writer.BeginObject();
+    Json::WriteField(writer, "pattern", value.pattern);
+    Json::WriteField(writer, "roughness", value.roughness);
+    writer.EndObject();
+}
+
+inline void ReadValue(const Json::Value& value, Warm& out)
+{
+    Json::ReadField(value, "lights", out.lights);
+    Json::ReadField(value, "textures", out.textures);
+}
+
+inline void WriteValue(Json::Writer& writer, const Warm& value)
+{
+    writer.BeginObject();
+    Json::WriteField(writer, "lights", value.lights);
+    Json::WriteField(writer, "textures", value.textures);
+    writer.EndObject();
+}
+
 inline void ReadValue(const Json::Value& value, Stage& out)
 {
     Json::ReadField(value, "version", out.version);
@@ -1256,6 +1344,27 @@ inline std::string Encode(const Models& message)
     return writer.Take();
 }
 
+/** Read a `Warm` message. False, with a reason, when the text is not a JSON object. */
+inline bool Decode(const std::string& text, Warm& out, std::string& error)
+{
+    Json::Value root;
+    if (!Json::Parse(text, root, error)) return false;
+    if (!root.IsObject())
+    {
+        error = "Warm is not a JSON object";
+        return false;
+    }
+    ReadValue(root, out);
+    return true;
+}
+
+inline std::string Encode(const Warm& message)
+{
+    Json::Writer writer;
+    WriteValue(writer, message);
+    return writer.Take();
+}
+
 /** Read a `Frame` message. False, with a reason, when the text is not a JSON object. */
 inline bool Decode(const std::string& text, Frame& out, std::string& error)
 {
@@ -1313,6 +1422,27 @@ inline bool Decode(const std::string& text, Report& out, std::string& error)
 }
 
 inline std::string Encode(const Report& message)
+{
+    Json::Writer writer;
+    WriteValue(writer, message);
+    return writer.Take();
+}
+
+/** Read a `Poses` message. False, with a reason, when the text is not a JSON object. */
+inline bool Decode(const std::string& text, Poses& out, std::string& error)
+{
+    Json::Value root;
+    if (!Json::Parse(text, root, error)) return false;
+    if (!root.IsObject())
+    {
+        error = "Poses is not a JSON object";
+        return false;
+    }
+    ReadValue(root, out);
+    return true;
+}
+
+inline std::string Encode(const Poses& message)
 {
     Json::Writer writer;
     WriteValue(writer, message);

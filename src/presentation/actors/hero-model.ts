@@ -4,6 +4,11 @@ import {
   heroRigScale,
   heroSourceScale,
 } from '#content/characters/catalogs/hero-scale.ts';
+import {
+  CHARACTER_FINISH_MASKS,
+  CHARACTER_HIGHLIGHT,
+} from '#content/characters/catalogs/character-finishes.ts';
+import { characterMaterialTexture } from '#content/characters/catalogs/material-texture.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { weaponTrailEdges } from '../combat/effects/motion/weapon-trail.ts';
 import { heroLegMask, LEGS_MASK } from './hero-rig.ts';
@@ -17,6 +22,33 @@ export interface HeroModelFinish {
   readonly outfit: string | null;
   /** Whether the model carries its own materials and weapons. */
   readonly authored: boolean;
+  /**
+   * How the finish polishes the model's lit surfaces at the full `characterFinish` strength, as
+   * plain values for a driver without the game's catalogs: highlights `highlight` times as
+   * strong, roughness down to `roughness`, and the outfit's metal mask, an image of glTF
+   * metal-roughness channels for its `material`.
+   */
+  readonly surface: {
+    readonly highlight: number;
+    readonly roughness: number;
+    readonly mask?: { readonly material: string; readonly url: string; readonly asset: string };
+  };
+}
+
+/** The finish of an outfit's surfaces, from the character catalogs. */
+function heroSurface(outfit: string | undefined): HeroModelFinish['surface'] {
+  const material = outfit && CHARACTER_FINISH_MASKS[outfit];
+  const [hero, skin] = outfit?.split('/') ?? [];
+  const file = `${hero}-${skin}-orm`;
+  return {
+    highlight: CHARACTER_HIGHLIGHT.intensity,
+    roughness: CHARACTER_HIGHLIGHT.fallbackRoughness,
+    ...(material &&
+      hero &&
+      skin && {
+        mask: { material, url: characterMaterialTexture(hero, file + '.png'), asset: file },
+      }),
+  };
 }
 
 /** Where the host found a hero's model. */
@@ -45,6 +77,7 @@ export function heroModelSpec(
     hero,
     outfit: source.outfitId ?? null,
     authored: source.authored,
+    surface: heroSurface(source.outfitId),
   };
   const edges = weaponTrailEdges(hero);
   return {

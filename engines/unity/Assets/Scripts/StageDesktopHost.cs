@@ -71,6 +71,11 @@ namespace RunAndRaid.UnityHost
                         latestFrame = null;
                         host.PrepareModels(message.data);
                         break;
+                    case "warm":
+                        if (latestFrame != null) host.PresentFrame(latestFrame);
+                        latestFrame = null;
+                        host.WarmStage(message.data);
+                        break;
                     case "frame":
                         // Only the newest frame of a poll is drawn.
                         latestFrame = message.data;

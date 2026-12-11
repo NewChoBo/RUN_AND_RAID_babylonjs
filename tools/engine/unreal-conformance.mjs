@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { ENGINE_CONTRACT_VERSION } from '@run-and-raid/engine-core/contract/driver.ts';
 import {
   encodeFrame,
   encodeModels,
@@ -539,7 +540,7 @@ function compare(result, session) {
   );
   check(
     'a stage of another contract version fails',
-    /Stage contract 0\.3 is not 3\.0/.test(replies[5]?.data ?? ''),
+    (replies[5]?.data ?? '').includes(`Stage contract 0.3 is not ${ENGINE_CONTRACT_VERSION}.`),
     replies[5]?.data,
   );
 

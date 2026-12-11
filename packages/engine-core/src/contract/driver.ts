@@ -7,7 +7,7 @@ import type { ModelSpec, StageSpec, TextureSpec } from './stage.ts';
 import type { Vec3 } from '../vec3.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
-export const ENGINE_CONTRACT_VERSION = '3.0';
+export const ENGINE_CONTRACT_VERSION = '3.1';
 
 export interface Capabilities {
   /** `ModelSpec.finish.key` values this driver applies. */
@@ -75,8 +75,10 @@ export interface EngineStage extends RenderRuntime {
   /**
    * Where points in the space of a bone of a node's model stood in the last presented frame, in
    * world space: the one thing a frame builder asks of a pose, which only the driver samples.
-   * Undefined when the node or its bone is not shown. A driver that cannot reach bones, or that
-   * draws in another process, leaves it out.
+   * Undefined when the node or its bone is not shown. A driver that draws in another process
+   * answers from the poses its engine sent back for an earlier frame (`runtime/bone-poses.ts`),
+   * so a bone it is first asked about has no answer until the engine has drawn a frame since. A
+   * driver that cannot reach bones leaves it out.
    */
   bonePoints?(node: number, bone: string, points: readonly Vec3[]): Vec3[] | undefined;
   setOptions(options: Partial<RenderOptions>): void;

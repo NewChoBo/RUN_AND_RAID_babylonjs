@@ -1,5 +1,5 @@
 // Unlit ink for the contract's draws: ground marks, sprites, beams, ribbons, flat shapes, skins,
-// bars and the veil. The texture is a mask or a painted image; vertex colours tint it. The
+// bars and the veil. The texture is a mask or a painted image (`_Image`); vertex colours tint it. The
 // material picks its blend (over or added), depth writes, culling and depth offset.
 Shader "RunAndRaid/StageInk"
 {
@@ -7,6 +7,7 @@ Shader "RunAndRaid/StageInk"
     {
         _Color ("Color", Color) = (1, 1, 1, 1)
         _MainTex ("Texture", 2D) = "white" {}
+        [HideInInspector] _Image ("Image: 0 mask, 1 brightness, 2 picture", Float) = 0
         [HideInInspector] _SrcBlend ("Source blend", Float) = 5
         [HideInInspector] _DstBlend ("Destination blend", Float) = 10
         [HideInInspector] _ZWrite ("Depth write", Float) = 0
@@ -30,6 +31,7 @@ Shader "RunAndRaid/StageInk"
             sampler2D _MainTex;
             float4 _MainTex_ST;
             fixed4 _Color;
+            float _Image;
             struct Point { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 tint : COLOR; };
             Point Vert(appdata_full v)
             {
@@ -39,7 +41,20 @@ Shader "RunAndRaid/StageInk"
                 o.tint = v.color * _Color;
                 return o;
             }
-            fixed4 Frag(Point i) : SV_Target { return tex2D(_MainTex, i.uv) * i.tint; }
+            fixed4 Frag(Point i) : SV_Target
+            {
+                fixed4 texel = tex2D(_MainTex, i.uv);
+                // Painted images are read as stored: a particle keeps its light in its brightness
+                // on black, a picture its sRGB colours and its alpha.
+                if (_Image > 1.5)
+                {
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    texel.rgb = GammaToLinearSpace(texel.rgb);
+                #endif
+                }
+                else if (_Image > 0.5) texel = fixed4(1, 1, 1, dot(texel.rgb, float3(0.3, 0.59, 0.11)));
+                return texel * i.tint;
+            }
             ENDCG
         }
     }

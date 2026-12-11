@@ -10,11 +10,13 @@ import {
   decodeOptions,
   decodeReport,
   decodeStage,
+  decodeWarm,
   encodeFrame,
   encodeModels,
   encodeOptions,
   encodeReport,
   encodeStage,
+  encodeWarm,
 } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 import {
   conformanceFrame,
@@ -75,6 +77,41 @@ function grouped(frame) {
     draws: kinds.flatMap((kind) => draws.filter((draw) => draw.kind === kind)),
   };
 }
+
+test('what a match draws crosses before it, and a frame asks for the bones it needs', () => {
+  const warm = {
+    lights: [{ pattern: 'burst', roughness: 0.5 }],
+    textures: [{ id: './fx/spark.png', url: './fx/spark.png', asset: 'spark', mask: 'luminance' }],
+  };
+  const wire = encodeWarm(warm);
+  conforms(wire, 'Warm', 'Warm');
+  assert.deepEqual(decodeWarm(carried(wire)), warm);
+  // A light without a roughness crosses as an unroughened one.
+  assert.deepEqual(encodeWarm({ lights: [{ pattern: 'burst' }] }), {
+    lights: [{ pattern: 'burst', roughness: 0 }],
+    textures: [],
+  });
+
+  const frame = encodeFrame(conformanceFrame(hero, 0.25), [{ node: 0, bone: 'wp_bn' }]);
+  conforms(frame, 'Frame', 'Frame');
+  assert.deepEqual(frame.bones, [{ node: 0, bone: 'wp_bn' }]);
+  conforms(
+    {
+      bones: [
+        {
+          node: 0,
+          bone: 'wp_bn',
+          origin: { x: 0, y: 1, z: 0 },
+          x: { x: 1, y: 0, z: 0 },
+          y: { x: 0, y: 1, z: 0 },
+          z: { x: 0, y: 0, z: 1 },
+        },
+      ],
+    },
+    'Poses',
+    'Poses',
+  );
+});
 
 test('every wire type is built from primitives and other wire types', () => {
   for (const [name, fields] of Object.entries(wireSchema))

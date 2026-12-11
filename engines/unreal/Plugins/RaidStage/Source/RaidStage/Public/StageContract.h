@@ -13,9 +13,9 @@
  */
 namespace RaidStage::Contract
 {
-inline constexpr const char* Version = "3.0";
+inline constexpr const char* Version = "3.1";
 
-// The messages a bridge carries are Stage, Models, Frame, Options, Report, Hello. The rest are their parts.
+// The messages a bridge carries are Stage, Models, Warm, Frame, Options, Report, Poses, Hello. The rest are their parts.
 
 struct Vec3
 {
@@ -196,6 +196,12 @@ struct StaticPlace
     Vec3 offset;
 };
 
+struct BoneRef
+{
+    std::int32_t node = 0;
+    std::string bone;
+};
+
 struct Frame
 {
     Camera camera;
@@ -215,6 +221,19 @@ struct Frame
     std::vector<StaticPlace> statics;
     bool fogged = false;
     float fogStart = 0, fogEnd = 0;
+    std::vector<BoneRef> bones;
+};
+
+struct BonePose
+{
+    std::int32_t node = 0;
+    std::string bone;
+    Vec3 origin, x, y, z;
+};
+
+struct Poses
+{
+    std::vector<BonePose> bones;
 };
 
 struct Lens
@@ -356,6 +375,18 @@ struct Instances
 struct Texture
 {
     std::string id, url, asset, mask;
+};
+
+struct WarmLight
+{
+    std::string pattern;
+    float roughness = 0;
+};
+
+struct Warm
+{
+    std::vector<WarmLight> lights;
+    std::vector<Texture> textures;
 };
 
 struct Stage

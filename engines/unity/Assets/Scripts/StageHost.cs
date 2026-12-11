@@ -26,11 +26,13 @@ namespace RunAndRaid.UnityHost
         [DllImport("__Internal")] private static extern int RaidHostAttached();
         [DllImport("__Internal")] private static extern void RaidHostHello(string json);
         [DllImport("__Internal")] private static extern void RaidHostReport(string json);
+        [DllImport("__Internal")] private static extern void RaidHostPoses(string json);
         [DllImport("__Internal")] private static extern void RaidHostFailed(string message);
 #else
         private static int RaidHostAttached() => 0;
         private static void RaidHostHello(string json) { }
         private static void RaidHostReport(string json) { }
+        private static void RaidHostPoses(string json) { }
         private static void RaidHostFailed(string message) { }
 #endif
 
@@ -111,11 +113,27 @@ namespace RunAndRaid.UnityHost
             catch (Exception error) { Fail(error); }
         }
 
-        /// <summary>The `Frame` message: draw it.</summary>
+        /// <summary>The `Warm` message: make ready what the match draws and answer with an empty `Report`.</summary>
+        public void WarmStage(string json)
+        {
+            try
+            {
+                if (stage == null) throw new InvalidOperationException("Warm arrived before its stage.");
+                Answer("report", JsonUtility.ToJson(stage.Warm(JsonUtility.FromJson<W.Warm>(json))));
+            }
+            catch (Exception error) { Fail(error); }
+        }
+
+        /// <summary>The `Frame` message: draw it, and answer with `Poses` when it asked for bones.</summary>
         public void PresentFrame(string json)
         {
             if (failure != null || stage == null) return;
-            try { stage.Present(JsonUtility.FromJson<W.Frame>(json)); }
+            try
+            {
+                var frame = JsonUtility.FromJson<W.Frame>(json);
+                stage.Present(frame);
+                if (frame.bones != null && frame.bones.Length > 0) Answer("poses", JsonUtility.ToJson(stage.Poses));
+            }
             catch (Exception error) { Fail(error); }
         }
 
@@ -178,6 +196,7 @@ namespace RunAndRaid.UnityHost
             }
 #endif
             if (kind == "hello") RaidHostHello(json);
+            else if (kind == "poses") RaidHostPoses(json);
             else RaidHostReport(json);
         }
 

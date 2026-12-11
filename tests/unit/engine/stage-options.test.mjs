@@ -43,7 +43,14 @@ test('each renderer names the settings it applies and those that wait for the ne
   assert.deepEqual(rendererGraphics('babylon').onOpen, ['api']);
   assert.deepEqual(rendererGraphics('babylon-lite').features, []);
   assert.deepEqual(rendererGraphics('babylon-lite').apis, ['webgpu']);
-  assert.deepEqual(rendererGraphics('unity').features, ['grading']);
+  assert.deepEqual(rendererGraphics('unity').features, [
+    'shadows',
+    'postProcessing',
+    'antialiasing',
+    'grading',
+    'rimLight',
+    'characterFinish',
+  ]);
   assert.deepEqual(rendererGraphics('unity').onOpen, ['grading', 'resolution']);
 });
 

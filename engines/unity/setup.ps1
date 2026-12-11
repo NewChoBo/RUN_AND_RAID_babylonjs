@@ -43,8 +43,23 @@ foreach ($old in @('PracticeModels', 'PracticeModels.meta', 'PracticeGround.png'
 }
 $modelsPath = Join-Path $resources 'StageModels'
 New-Item -Path $modelsPath -ItemType Directory -Force | Out-Null
-Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/raid/characters/hammer/models/hammer-default.glb') -Destination (Join-Path $modelsPath 'hammer.glb')
+# Every hero's default outfit under its id (heroes without one wear their stand-in body), and
+# the turrets the default Hof deploys under their file names.
+$charactersPath = Join-Path $repoPath 'public/assets/raid/characters'
+foreach ($hero in Get-ChildItem -LiteralPath $charactersPath -Directory) {
+    $model = Join-Path $hero.FullName "models/$($hero.Name)-default.glb"
+    if (!(Test-Path -LiteralPath $model)) { $model = Join-Path $hero.FullName "models/fallback/$($hero.Name).glb" }
+    if (Test-Path -LiteralPath $model) { Copy-Item -LiteralPath $model -Destination (Join-Path $modelsPath "$($hero.Name).glb") }
+}
+Get-ChildItem -LiteralPath (Join-Path $charactersPath 'hof/turrets') -Filter 'hof-default-*.glb' |
+    Copy-Item -Destination $modelsPath
 Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/monsters/green-blob.glb') -Destination (Join-Path $modelsPath 'slime.glb')
+# Images inks name by asset (painted effect particles) and the metal masks of hero finishes.
+$imagesPath = Join-Path $resources 'StageImages'
+New-Item -Path $imagesPath -ItemType Directory -Force | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $repoPath 'public/assets/raid/combat-feedback/particles') -Filter '*.png' |
+    Copy-Item -Destination $imagesPath
+Get-ChildItem -Path (Join-Path $charactersPath '*/materials/*-default-orm.png') | Copy-Item -Destination $imagesPath
 # Unity cannot import WebP. Decode the web ground texture once into a lossless PNG.
 $texturesPath = Join-Path $resources 'StageTextures'
 New-Item -Path $texturesPath -ItemType Directory -Force | Out-Null

@@ -73,7 +73,21 @@ test('the survival stage describes the field once for every driver', () => {
   assert.deepEqual(hero.aliases, { death: 'fall' });
   assert.deepEqual(hero.finish, {
     key: 'hero',
-    params: { hero: 'hammer', outfit: 'hammer/default', authored: true },
+    params: {
+      hero: 'hammer',
+      outfit: 'hammer/default',
+      authored: true,
+      // Engines without Babylon's finish code read the surface from plain values.
+      surface: {
+        highlight: 1.3,
+        roughness: 0.74,
+        mask: {
+          material: 'Material #57.002',
+          url: './assets/raid/characters/hammer/materials/hammer-default-orm.png',
+          asset: 'hammer-default-orm',
+        },
+      },
+    },
   });
   assert.ok(new RegExp(hero.masks.legs.pattern).test('Bip001 L Thigh'));
   assert.ok(!new RegExp(hero.masks.legs.pattern).test('Bip001 Spine'));

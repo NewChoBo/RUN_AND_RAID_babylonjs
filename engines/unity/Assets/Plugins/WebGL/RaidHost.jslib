@@ -11,6 +11,9 @@ mergeInto(LibraryManager.library, {
   RaidHostReport: function (json) {
     if (Module.raidHost) Module.raidHost.report(UTF8ToString(json));
   },
+  RaidHostPoses: function (json) {
+    if (Module.raidHost) Module.raidHost.poses(UTF8ToString(json));
+  },
   RaidHostFailed: function (message) {
     if (Module.raidHost) Module.raidHost.failed(UTF8ToString(message));
   },

@@ -27,10 +27,11 @@ test('Unity probes its build only for the supported survival encounter', async (
     else delete globalThis.document;
   });
 
-  assert.deepEqual(await practiceRenderers('longshot', 'slime'), ['babylon']);
   assert.deepEqual(await practiceRenderers('hammer', 'training'), ['babylon']);
   assert.equal(fetch.mock.callCount(), 0);
+  // Every hero the slime field offers has its model in the build.
   assert.deepEqual(await practiceRenderers('hammer', 'slime'), ['babylon', 'unity']);
+  assert.deepEqual(await practiceRenderers('longshot', 'slime'), ['babylon', 'unity']);
   assert.deepEqual(fetch.mock.calls[0].arguments, [
     'https://example.invalid/game/unity/survival/Build/Web.loader.js',
     { method: 'HEAD' },

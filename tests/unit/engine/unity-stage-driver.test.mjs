@@ -49,14 +49,56 @@ function fakeUnity() {
       send(kind, json) {
         sent.push({ kind, data: JSON.parse(json) });
         if (kind === 'stage' || kind === 'models') queueMicrotask(() => events.report(report));
+        if (kind === 'warm') queueMicrotask(() => events.report('{"models":[]}'));
       },
       async close() {
         closed++;
       },
     };
   };
-  return { start, sent, closed: () => closed, fail: (message) => events.failed(message) };
+  return {
+    start,
+    sent,
+    closed: () => closed,
+    fail: (message) => events.failed(message),
+    poses: (bones) => events.poses(JSON.stringify({ bones })),
+  };
 }
+
+test('the Unity stage driver warms the stage and answers bones from the poses Unity sends', async () => {
+  const unity = fakeUnity();
+  const controller = new AbortController();
+  const stage = await createUnityStageDriver(unity.start).open(
+    {},
+    renderOptions,
+    controller.signal,
+  );
+  await stage.load(conformanceStage());
+  await stage.warm({
+    lights: [{ pattern: 'burst', roughness: 0.5 }],
+    textures: [{ id: '/fx/spark.png', url: '/fx/spark.png', asset: 'spark', mask: 'luminance' }],
+  });
+  const warm = unity.sent.find(({ kind }) => kind === 'warm').data;
+  assert.deepEqual(warm.lights, [{ pattern: 'burst', roughness: 0.5 }]);
+  assert.equal(warm.textures[0].asset, 'spark');
+
+  // The first question has no answer yet; the next frame asks Unity for the bone.
+  assert.equal(stage.bonePoints(3, 'wp_bn', [{ x: 1, y: 0, z: 0 }]), undefined);
+  stage.present(conformanceFrame());
+  assert.deepEqual(unity.sent.at(-1).data.bones, [{ node: 3, bone: 'wp_bn' }]);
+  unity.poses([
+    {
+      node: 3,
+      bone: 'wp_bn',
+      origin: { x: 1, y: 2, z: 3 },
+      x: { x: 0, y: 0, z: 2 },
+      y: { x: 0, y: 1, z: 0 },
+      z: { x: -1, y: 0, z: 0 },
+    },
+  ]);
+  assert.deepEqual(stage.bonePoints(3, 'wp_bn', [{ x: 1, y: 1, z: 1 }]), [{ x: 0, y: 3, z: 5 }]);
+  controller.abort();
+});
 
 test('the Unity stage driver sends the contract as wire messages and reads its reports', async () => {
   const unity = fakeUnity();

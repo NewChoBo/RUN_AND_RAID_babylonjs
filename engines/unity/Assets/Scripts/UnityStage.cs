@@ -7,43 +7,77 @@ using W = RunAndRaid.UnityHost.StageContract;
 namespace RunAndRaid.UnityHost
 {
     /// <summary>
-    /// The engine contract's stage in Unity: it loads a `Stage`, prepares `Models`, and draws each
-    /// `Frame` with the host's camera. It reads no game rules; every host, the page, the desktop
-    /// window and the editor's own session, feeds it the same messages.
+    /// The engine contract's stage in Unity: it loads a `Stage`, prepares `Models` and what a match
+    /// draws (`Warm`), draws each `Frame` with the host's camera and tells where the bones the frame
+    /// asked for stood. It reads no game rules; every host, the page, the desktop window and the
+    /// editor's own session, feeds it the same messages.
     /// </summary>
     public sealed class UnityStage : IDisposable
     {
         /// <summary>The look features the stage applies from `Options`.</summary>
-        public static readonly string[] Features = { "grading" };
+        public static readonly string[] Features =
+            { "shadows", "postProcessing", "antialiasing", "grading", "rimLight", "characterFinish" };
+
+        /// <summary>Shadow distance for `near` and `wide` sun shadows, in metres from the camera.</summary>
+        private const float NearShadows = 40, WideShadows = 90;
 
         private readonly GameObject host;
         private readonly Transform root;
-        private readonly Shader lit;
+        private readonly Shader lit, body;
         private readonly Dictionary<string, StageModel> models = new();
         private readonly Dictionary<int, (StageModel model, StageNode node)> nodes = new();
         private readonly HashSet<int> seen = new();
         private readonly List<int> gone = new();
         private readonly List<UnityEngine.Object> owned = new();
+        private readonly StageImages images = new();
         private W.Options options;
         private StageLook look;
         private W.Stage stage;
         private StageStatics statics;
         private StageDraws draws;
         private Light sun, rim;
-        private bool shadows;
 
         public Camera View { get; }
         /// <summary>Draws in the last frame by kind, and the nodes it showed, for checks.</summary>
         public IReadOnlyDictionary<string, int> Counts => draws?.Counts ?? new Dictionary<string, int>();
         public int Shown { get; private set; }
         public int Frames { get; private set; }
+        /// <summary>The images inks can name, for checks.</summary>
+        public int Images => images.Count;
+        /// <summary>
+        /// Whether a prepared model has its asset, the parts its aims bound and whether its finish
+        /// found the material its metal mask names, for checks.
+        /// </summary>
+        public (bool loaded, int aims, bool masked) Model(string id) =>
+            models.TryGetValue(id, out var model)
+                ? (!model.StandIn, model.Aims, model.Finish?.Masks ?? false)
+                : (false, 0, false);
+        /// <summary>The poses of the bones the last frame asked for.</summary>
+        public W.Poses Poses { get; private set; } = new() { bones = Array.Empty<W.BonePose>() };
+
+        /// <summary>The options a host without settings draws with: the medium preset.</summary>
+        public static W.Options DefaultOptions() => new()
+        {
+            shadows = "near",
+            postProcessing = true,
+            antialiasing = true,
+            grading = "medium",
+            rimLight = true,
+            surfaceRelief = "medium",
+            characterFinish = "medium",
+            metals = "polished",
+            pixelRatio = 1,
+            api = "auto",
+            debug = "",
+        };
 
         public UnityStage(GameObject host, W.Options options)
         {
             this.host = host;
-            this.options = options ?? new W.Options { grading = "medium" };
+            this.options = options ?? DefaultOptions();
             look = StageLook.Read(this.options.debug);
             lit = Resources.Load<Shader>("StageLit");
+            body = Resources.Load<Shader>("StageBody");
             View = host.GetComponent<Camera>();
             if (!View) View = host.AddComponent<Camera>();
             View.clearFlags = CameraClearFlags.SolidColor;
@@ -59,7 +93,7 @@ namespace RunAndRaid.UnityHost
             return new W.Hello
             {
                 version = W.Version,
-                finishes = Array.Empty<string>(),
+                finishes = StageFinish.Keys,
                 assets = assets.ToArray(),
                 poseLayers = true,
                 features = Features,
@@ -74,11 +108,11 @@ namespace RunAndRaid.UnityHost
                 throw new InvalidOperationException($"Stage contract {next.version} is not {W.Version}.");
             Clear();
             stage = next;
-            shadows = look.Shadows && next.environment.shadow.enabled;
             Lens(next.lens);
+            images.Load(next.textures);
+            draws = new StageDraws(root, id => nodes.TryGetValue(id, out var entry) ? entry.node : null, SunShadows, images);
             Light(next.environment);
             statics = new StageStatics(next, root, lit, look);
-            draws = new StageDraws(root, id => nodes.TryGetValue(id, out var entry) ? entry.node : null, shadows);
             return Prepare(new W.Models { models = next.models });
         }
 
@@ -94,7 +128,8 @@ namespace RunAndRaid.UnityHost
                     if (!models.TryGetValue(spec.id, out var model) || model.Key != key)
                     {
                         if (model != null) Forget(model);
-                        model = new StageModel(spec, root, look, lit);
+                        model = new StageModel(spec, root, look, lit, body, StageFinish.For(spec));
+                        model.Finish?.SetStrength(Strength(options.characterFinish));
                         models[spec.id] = model;
                         if (model.StandIn) Debug.LogWarning($"Raid Unity stage has no asset '{spec.asset}' for model {spec.id}; it shows a stand-in.");
                     }
@@ -107,6 +142,18 @@ namespace RunAndRaid.UnityHost
                 }
             }
             return new W.Report { models = reports.ToArray() };
+        }
+
+        /// <summary>
+        /// Make ready what a match draws: the images its inks name and the light masks they bake.
+        /// The answer is a report of no models.
+        /// </summary>
+        public W.Report Warm(W.Warm warm)
+        {
+            if (stage == null) throw new InvalidOperationException("Load a stage before warming it.");
+            images.Load(warm?.textures);
+            foreach (var light in warm?.lights ?? Array.Empty<W.WarmLight>()) StageMasks.Light(light.pattern, light.roughness);
+            return new W.Report { models = Array.Empty<W.ModelReport>() };
         }
 
         /// <summary>Give back the copies of a model that is replaced.</summary>
@@ -144,7 +191,8 @@ namespace RunAndRaid.UnityHost
                 Shown++;
                 entry.node.Place(node);
                 if (node.posed) entry.node.Pose(node.pose);
-                entry.node.Look(node.tint, node.opacity, node.flashColor, node.flashAmount);
+                entry.node.Aim(node.aims);
+                entry.node.Look(node);
             }
             gone.Clear();
             foreach (var id in nodes.Keys) if (!seen.Contains(id)) gone.Add(id);
@@ -158,13 +206,38 @@ namespace RunAndRaid.UnityHost
             draws.Begin(View);
             draws.Draw(frame);
             draws.Finish();
+            Poses = new W.Poses { bones = PosesOf(frame.bones) };
             Frames++;
+        }
+
+        /// <summary>Where the bones a frame asked for stand now. One not shown is left out.</summary>
+        private W.BonePose[] PosesOf(W.BoneRef[] asked)
+        {
+            if (asked == null || asked.Length == 0) return Array.Empty<W.BonePose>();
+            var poses = new List<W.BonePose>(asked.Length);
+            foreach (var bone in asked)
+            {
+                if (!nodes.TryGetValue(bone.node, out var entry) || !entry.node.Shown) continue;
+                var part = entry.node.Part(bone.bone);
+                if (!part) continue;
+                // The bone's origin and where a step along each axis of its contract space leads.
+                poses.Add(new W.BonePose
+                {
+                    node = bone.node,
+                    bone = bone.bone,
+                    origin = Wire.Vec3(part.position),
+                    x = Wire.Vec3(part.TransformVector(Wire.BoneSpace(Vector3.right))),
+                    y = Wire.Vec3(part.TransformVector(Wire.BoneSpace(Vector3.up))),
+                    z = Wire.Vec3(part.TransformVector(Wire.BoneSpace(Vector3.forward))),
+                });
+            }
+            return poses.ToArray();
         }
 
         public void SetOptions(W.Options next)
         {
             if (next == null) return;
-            var grading = options.grading;
+            var finish = options.characterFinish;
             options = next;
             var changed = StageLook.Read(next.debug);
             if (changed.Disabled != look.Disabled)
@@ -172,20 +245,41 @@ namespace RunAndRaid.UnityHost
                 look = changed;
                 Debug.Log($"Raid Unity look: off=[{look.Disabled}]. It applies from the next stage.");
             }
-            if (stage != null && grading != next.grading) Light(stage.environment);
+            if (stage == null) return;
+            Antialiasing();
+            Light(stage.environment);
+            if (finish != next.characterFinish)
+                foreach (var model in models.Values) model.Finish?.SetStrength(Strength(next.characterFinish));
         }
+
+        /// <summary>How far a graphics strength moves a look from plain (0) to full (1).</summary>
+        private static float Strength(string strength) => strength switch
+        {
+            "off" => 0,
+            "weak" => 0.3f,
+            "strong" => 1,
+            _ => 0.65f,
+        };
+
+        private bool SunShadows => look.Shadows && stage != null && stage.environment.shadow.enabled && options.shadows != "off";
 
         private void Lens(W.Lens lens)
         {
             View.fieldOfView = lens.fov * Mathf.Rad2Deg;
             View.nearClipPlane = lens.near;
             View.farClipPlane = lens.far;
-            View.allowMSAA = look.Msaa;
-            View.allowHDR = look.Grade;
-            QualitySettings.antiAliasing = look.Msaa ? 4 : 0;
+            Antialiasing();
         }
 
-        private W.LightLevels Levels(W.LightLevelSet set) => options.grading switch
+        private void Antialiasing()
+        {
+            var msaa = look.Msaa && options.antialiasing;
+            View.allowMSAA = msaa;
+            View.allowHDR = look.Grade;
+            QualitySettings.antiAliasing = msaa ? 4 : 0;
+        }
+
+        private static W.LightLevels Levels(W.LightLevelSet set, string grading) => grading switch
         {
             "off" => set.off,
             "weak" => set.weak,
@@ -197,17 +291,23 @@ namespace RunAndRaid.UnityHost
         private void Light(W.Environment environment)
         {
             View.backgroundColor = Wire.Hex(environment.background);
+            var shadows = SunShadows;
+            if (draws != null) draws.Shadows = shadows;
             QualitySettings.shadows = shadows ? ShadowQuality.All : ShadowQuality.Disable;
             QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
-            QualitySettings.shadowDistance = 40;
+            QualitySettings.shadowDistance = options.shadows == "wide" ? WideShadows : NearShadows;
             QualitySettings.shadowCascades = 1;
             QualitySettings.pixelLightCount = 2;
             var lighting = environment.lighting;
-            var levels = Levels(lighting.levels);
+            var levels = Levels(lighting.levels, options.grading);
+            // Rim light, bloom and vignette follow the grade, but a feature the player turned on
+            // still shows without one (battle-lighting.ts).
+            var accents = Levels(lighting.levels, options.grading == "off" ? "weak" : options.grading);
             var grade = View.GetComponent<StageGrade>();
             if (look.Grade && !grade) grade = View.gameObject.AddComponent<StageGrade>();
             if (grade) grade.enabled = look.Grade;
-            if (look.Grade) grade.Grade(levels, lighting.vignette);
+            if (look.Grade) grade.Grade(levels, accents, lighting.vignette, lighting.bloom, options.postProcessing);
+            var rimIntensity = options.rimLight ? accents.rimIntensity : 0;
 
             if (!look.Lights)
             {
@@ -227,7 +327,7 @@ namespace RunAndRaid.UnityHost
             Shader.SetGlobalVector("_RaidFillDir", Wire.Direction(lighting.fill.direction, Vector3.up));
             Shader.SetGlobalVector("_RaidSunColor", Wire.Rgb(lighting.sun.color, levels.sunIntensity));
             Shader.SetGlobalVector("_RaidSunDir", Wire.Direction(lighting.sun.direction, Vector3.down));
-            Shader.SetGlobalVector("_RaidRimColor", Wire.Rgb(lighting.rim.color, levels.rimIntensity));
+            Shader.SetGlobalVector("_RaidRimColor", Wire.Rgb(lighting.rim.color, rimIntensity));
             Shader.SetGlobalVector("_RaidRimDir", Wire.Direction(lighting.rim.direction, Vector3.forward));
             Shader.SetGlobalFloat("_RaidShadowKeep", darkness);
 
@@ -242,9 +342,9 @@ namespace RunAndRaid.UnityHost
             sun.shadowBias = 0.03f;
             sun.shadowNormalBias = 0.3f;
             sun.enabled = true;
-            rim = Directional(rim, "rim", lighting.rim.direction, Wire.Rgb(lighting.rim.color), levels.rimIntensity);
+            rim = Directional(rim, "rim", lighting.rim.direction, Wire.Rgb(lighting.rim.color), rimIntensity);
             rim.shadows = LightShadows.None;
-            rim.enabled = levels.rimIntensity > 0;
+            rim.enabled = rimIntensity > 0;
         }
 
         private Light Directional(Light light, string name, float[] direction, Color color, float intensity)

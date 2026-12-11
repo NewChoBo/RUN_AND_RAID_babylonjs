@@ -34,9 +34,9 @@ namespace RunAndRaid.UnityEditorHost
                     settings.ApplyModifiedPropertiesWithoutUndo();
                     importer.SaveAndReimport();
                 }
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (!asset || !asset.GetComponentInChildren<Animation>())
-                    throw new InvalidOperationException($"Model did not import with animations: {path}");
+                // Turrets and props have no clips; Verify checks the clips each model asks for.
+                if (!AssetDatabase.LoadAssetAtPath<GameObject>(path))
+                    throw new InvalidOperationException($"Model did not import: {path}");
             }
             // Babylon's PBR characters and Three's renderer both light in linear space.
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
@@ -49,6 +49,18 @@ namespace RunAndRaid.UnityEditorHost
                 texture.sRGBTexture = true;
                 texture.SaveAndReimport();
             }
+            // Effect images and metal masks are data: masks read their brightness, metal masks their channels.
+            if (Directory.Exists("Assets/Resources/StageImages"))
+                foreach (var file in Directory.GetFiles("Assets/Resources/StageImages", "*.png"))
+                {
+                    if (AssetImporter.GetAtPath(file.Replace('\\', '/')) is not TextureImporter image ||
+                        (image.wrapMode == TextureWrapMode.Clamp && !image.sRGBTexture && image.alphaIsTransparency == false)) continue;
+                    image.wrapMode = TextureWrapMode.Clamp;
+                    image.sRGBTexture = false;
+                    image.alphaIsTransparency = false;
+                    image.SaveAndReimport();
+                }
+            KeepMaskVariants(models);
             if (!File.Exists(ScenePath))
             {
                 Directory.CreateDirectory("Assets/Scenes");
@@ -70,6 +82,40 @@ namespace RunAndRaid.UnityEditorHost
             Verify();
         }
 
+        private const string VariantFolder = "Assets/Resources/StageVariants";
+        /// <summary>The keyword the stage's hero finish turns on (StageFinish.MaskKeyword).</summary>
+        private const string MaskKeyword = "_METALLICGLOSSMAP";
+
+        /// <summary>
+        /// Players drop shader variants no built material uses. The hero finish turns the metal
+        /// mask on at run time, so a material per glTF surface kind keeps that variant built.
+        /// </summary>
+        private static void KeepMaskVariants(string[] models)
+        {
+            if (AssetDatabase.IsValidFolder(VariantFolder)) AssetDatabase.DeleteAsset(VariantFolder);
+            AssetDatabase.CreateFolder("Assets/Resources", "StageVariants");
+            var kinds = new System.Collections.Generic.HashSet<string>();
+            foreach (var file in models)
+                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(file.Replace('\\', '/')))
+                {
+                    if (asset is not Material own || !own.shader || !own.HasProperty("roughnessFactor") ||
+                        own.IsKeywordEnabled(MaskKeyword)) continue;
+                    var held = new Material(own);
+                    held.EnableKeyword(MaskKeyword);
+                    var keywords = held.shaderKeywords;
+                    Array.Sort(keywords, StringComparer.Ordinal);
+                    if (!kinds.Add(held.shader.name + "|" + string.Join(" ", keywords)))
+                    {
+                        UnityEngine.Object.DestroyImmediate(held);
+                        continue;
+                    }
+                    held.name = "variant-" + kinds.Count;
+                    AssetDatabase.CreateAsset(held, $"{VariantFolder}/{held.name}.mat");
+                }
+            AssetDatabase.SaveAssets();
+            UnityEngine.Debug.Log($"Raid Unity kept {kinds.Count} metal mask variants.");
+        }
+
         /// <summary>
         /// Run the TS practice in PuerTS and draw its contract frames with the stage the page drives:
         /// movement, a jump and both hit directions, every frame presented without an exception,
@@ -83,13 +129,18 @@ namespace RunAndRaid.UnityEditorHost
             UnityStage stage = null, scene = null;
             try
             {
-                stage = new UnityStage(host, new StageContract.Options { grading = "medium" });
+                stage = new UnityStage(host, UnityStage.DefaultOptions());
                 var report = stage.Load(JsonUtility.FromJson<StageContract.Stage>(script.Stage));
                 var models = new System.Collections.Generic.Dictionary<string, StageContract.ModelReport>();
                 foreach (var model in report.models) models[model.id] = model;
                 foreach (var id in new[] { "hero", "slime" })
                     if (!models.TryGetValue(id, out var model) || model.clips.Length == 0)
                         throw new InvalidOperationException($"Stage model {id} did not load with clips.");
+                var heroEdges = models["hero"].edges ?? Array.Empty<StageContract.BoneEdge>();
+                if (!Array.Exists(heroEdges, edge => edge.bone == "wp_bn"))
+                    throw new InvalidOperationException("The hero's weapon edge was not measured.");
+                stage.Warm(JsonUtility.FromJson<StageContract.Warm>(script.Warm));
+                if (stage.Images == 0) throw new InvalidOperationException("Warming the stage loaded no effect images.");
                 script.Start(report);
 
                 var initial = script.ReadHud();
@@ -98,6 +149,7 @@ namespace RunAndRaid.UnityEditorHost
                 var kinds = new System.Collections.Generic.HashSet<string>();
                 var draws = 0;
                 var shown = 0;
+                var posed = 0;
                 for (int n = 0; n < 150; n++)
                 {
                     var step = script.Step(new PracticeScript.InputFrame
@@ -113,6 +165,9 @@ namespace RunAndRaid.UnityEditorHost
                     enemyHit |= step.enemy;
                     var frame = script.Frame(0.5f, 1f / 60);
                     stage.Present(frame);
+                    // The page's stage driver hears these poses the same way.
+                    script.Poses(stage.Poses);
+                    posed = Math.Max(posed, stage.Poses.bones.Length);
                     var hero = Array.Find(frame.nodes, node => node.model == "hero");
                     if (!hero.posed || hero.pose.Length == 0) throw new InvalidOperationException($"Hero has no pose at tick {step.tick}.");
                     layered |= Array.Exists(hero.pose, layer => !string.IsNullOrEmpty(layer.mask));
@@ -128,9 +183,37 @@ namespace RunAndRaid.UnityEditorHost
                     throw new InvalidOperationException($"Practice QA failed. jump={jumped}, playerHit={playerHit}, enemyHit={enemyHit}");
                 if (stage.Frames != 150 || shown < 2 || draws == 0)
                     throw new InvalidOperationException($"Stage QA failed. frames={stage.Frames}, nodes={shown}, draws={draws}");
+                if (posed == 0 || !kinds.Contains("trails"))
+                    throw new InvalidOperationException($"Weapon trail QA failed. poses={posed} trails={kinds.Contains("trails")}");
+
+                // Every hero the practice can pick, with the turrets heroes deploy.
+                var heroes = script.HeroModels();
+                var heroReport = stage.Prepare(heroes);
+                var reported = new System.Collections.Generic.Dictionary<string, StageContract.ModelReport>();
+                foreach (var model in heroReport.models) reported[model.id] = model;
+                var problems = new System.Collections.Generic.List<string>();
+                var aimed = 0;
+                var metalMasks = 0;
+                foreach (var spec in heroes.models)
+                {
+                    var (loaded, aims, masked) = stage.Model(spec.id);
+                    if (masked) metalMasks++;
+                    else if (spec.finishParameters?.Contains("\"mask\":{") == true) problems.Add(spec.id + ":mask");
+                    if (!loaded || !reported.TryGetValue(spec.id, out var model)) problems.Add(spec.id + ":missing");
+                    else
+                    {
+                        var asksClips = spec.everyTake || (spec.takes?.Length ?? 0) > 0;
+                        if (asksClips && model.clips.Length == 0) problems.Add(spec.id + ":clips");
+                        if ((model.edges?.Length ?? 0) != (spec.edges?.Length ?? 0)) problems.Add(spec.id + ":edges");
+                    }
+                    if (aims != (spec.aims?.Length ?? 0)) problems.Add($"{spec.id}:aims {aims}/{spec.aims?.Length ?? 0}");
+                    aimed += aims;
+                }
+                if (problems.Count > 0)
+                    throw new InvalidOperationException($"Hero model QA failed: {string.Join(", ", problems)}");
 
                 var conformance = script.ConformanceScene(0.3f);
-                scene = new UnityStage(host, new StageContract.Options { grading = "medium" });
+                scene = new UnityStage(host, UnityStage.DefaultOptions());
                 scene.Load(JsonUtility.FromJson<StageContract.Stage>(conformance.stage));
                 scene.Present(JsonUtility.FromJson<StageContract.Frame>(conformance.frame));
                 var missing = new System.Collections.Generic.List<string>();
@@ -144,6 +227,7 @@ namespace RunAndRaid.UnityEditorHost
                 UnityEngine.Debug.Log($"Raid Unity practice PASS. rules={script.RulesVersion} tickRate={script.TickRate} ticks={hud.tick} " +
                     $"heroClips={models["hero"].clips.Length} slimeClips={models["slime"].clips.Length} layeredLegs={layered} " +
                     $"frames={stage.Frames} nodes={shown} draws={draws} kinds=[{string.Join(",", practiceKinds)}] " +
+                    $"images={stage.Images} poses={posed} heroModels={heroes.models.Length} aims={aimed} metalMasks={metalMasks} " +
                     $"conformance={DrawKinds.Length}/{DrawKinds.Length} colorSpace={PlayerSettings.colorSpace} " +
                     "contract frames, movement, jump and both combat directions verified.");
             }

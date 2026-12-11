@@ -1,9 +1,12 @@
 import type { Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { createBonePoses } from '@run-and-raid/engine-core/runtime/bone-poses.ts';
 import {
   decodeReport,
   encodeFrame,
+  encodeModels,
   encodeStage,
+  encodeWarm,
 } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 import {
   conformanceFrame,
@@ -11,9 +14,11 @@ import {
 } from '@run-and-raid/engine-core/testing/conformance.ts';
 import { createHeroPractice } from '#game/session/hero-practice.ts';
 import type { PracticeEncounter, PracticeInput } from '#game/session/practice-session.ts';
-import type { HeroId } from '#game/heroes/hero-id.ts';
+import { HERO_IDS, type HeroId } from '#game/heroes/hero-id.ts';
 import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
-import type { HeroModelSource } from '#presentation/actors/hero-model.ts';
+import { heroModelSpec, type HeroModelSource } from '#presentation/actors/hero-model.ts';
+import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
+import { turretModelSpecs } from '#presentation/combat/effects/deployed/turrets.ts';
 import { heroLegMask, LEGS_MASK } from '#presentation/actors/hero-rig.ts';
 import { createPracticeScene, practiceStageSpec } from '#presentation/field/practice-scene.ts';
 import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
@@ -37,13 +42,36 @@ interface UnityInput {
 function unityHeroModel(hero: HeroId): HeroModelSource {
   const outfit = battleOutfit(hero, hero + '/default');
   if (!outfit) return { url: '', authored: false, loop: 'run' };
+  const loop = outfit.clips?.includes('run')
+    ? 'run'
+    : outfit.group === 'demonslayer' && outfit.clips?.includes('Animation')
+      ? 'Animation'
+      : undefined;
   return {
     url: '',
     outfitId: outfit.id,
     authored: true,
-    ...(outfit.clips?.includes('run') && { loop: 'run' }),
+    ...(loop && { loop }),
     ...(outfit.clips && { clips: outfit.clips }),
   };
+}
+
+/**
+ * Every hero's default model as the practice field asks for it, under the model id `hero <id>`,
+ * with the turrets heroes deploy: what the build must carry so no hero shows a stand-in.
+ */
+export function heroModels() {
+  return JSON.stringify(
+    encodeModels(
+      HERO_IDS.flatMap((hero) => {
+        const source = unityHeroModel(hero);
+        return [
+          heroModelSpec('hero ' + hero, hero, source),
+          ...turretModelSpecs([{ hero, outfit: source.outfitId }]),
+        ];
+      }).filter((model, index, all) => all.findIndex(({ id }) => id === model.id) === index),
+    ),
+  );
 }
 
 /**
@@ -60,20 +88,35 @@ export async function open(hero: HeroId = 'hammer', encounter: PracticeEncounter
   let previousHeight = session.height;
   let seconds = 0;
   let hits = { player: false, enemy: false };
+  // Unity tells where the bones the frames asked for stood, as the page's stage driver hears it.
+  const bones = createBonePoses();
 
   return {
     tickRate: session.tickRate,
     rulesVersion: session.rulesVersion,
     stage: JSON.stringify(encodeStage(spec)),
+    /** What the match draws, for the stage to make ready before it starts. */
+    warm: JSON.stringify(
+      encodeWarm(
+        combatWarmSpec([
+          { hero, outfit: model.outfitId ?? null },
+          ...session.combatView.combatants.map(({ hero }) => ({ hero })),
+        ]),
+      ),
+    ),
     /** The stage's report: clip lengths and model boxes the frames are built from. */
     start(report: string) {
       scene = createPracticeScene(
         session,
         decodeReport(JSON.parse(report)),
         model.outfitId,
-        undefined,
+        { bonePoints: bones.bonePoints, enabled: () => true },
         (name) => name,
       );
+    },
+    /** The `Poses` Unity sent back after drawing the last frame. */
+    poses(json: string) {
+      bones.receive(JSON.parse(json));
     },
     frame(subtick: number, dt: number) {
       if (!scene) throw new Error('Start the session with the stage report first');
@@ -89,7 +132,7 @@ export async function open(hero: HeroId = 'hammer', encounter: PracticeEncounter
         dt,
         reducedMotion: false,
       });
-      return JSON.stringify(encodeFrame(frame));
+      return JSON.stringify(encodeFrame(frame, bones.next()));
     },
     hud() {
       const snapshot = session.readSnapshot();

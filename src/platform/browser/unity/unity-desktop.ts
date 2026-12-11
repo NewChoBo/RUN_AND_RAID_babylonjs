@@ -7,7 +7,7 @@ interface WebViewMessages extends EventTarget {
 
 interface StageEvent {
   session: number;
-  kind: 'hello' | 'report' | 'failed';
+  kind: 'hello' | 'report' | 'poses' | 'failed';
   data?: string;
 }
 
@@ -46,6 +46,7 @@ export function startUnityDesktop(
         canvas.dataset.nativeRenderer = 'unity';
         events.hello(message.data);
       } else if (message.kind === 'report') events.report(message.data);
+      else if (message.kind === 'poses') events.poses(message.data);
       else if (message.kind === 'failed') events.failed(message.data || 'Unity stage failed');
     },
     { signal: listener.signal },

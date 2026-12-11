@@ -6,6 +6,7 @@ import type {
 } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
 import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
+import { createBonePoses } from '@run-and-raid/engine-core/runtime/bone-poses.ts';
 import { bindRenderRuntime } from '@run-and-raid/engine-core/runtime/render-loop.ts';
 import {
   decodeHello,
@@ -14,16 +15,17 @@ import {
   encodeModels,
   encodeOptions,
   encodeStage,
+  encodeWarm,
 } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
-import { unityGraphics } from './graphics.ts';
+import { unityFinishes, unityGraphics } from './graphics.ts';
 import type {
   UnityStageEvents,
   UnityStageMessage,
   UnityStageTransport,
 } from './stage-transport.ts';
 
-const capabilities: Capabilities = { finishes: [], poseLayers: true, ...unityGraphics };
+const capabilities: Capabilities = { finishes: unityFinishes, poseLayers: true, ...unityGraphics };
 
 /** Start the Unity player for a canvas and connect its bridge. */
 export type StartUnity = (
@@ -41,7 +43,8 @@ const startUnity: StartUnity = async (canvas, events, pixelRatio, signal) =>
 
 /**
  * Draws the engine contract in the Unity player. Every message crosses the bridge as the wire JSON
- * of `contract/wire.ts`, so the stage answers no bone questions.
+ * of `contract/wire.ts`. Bone questions are answered from the poses Unity sends back after the
+ * frames that asked for them.
  */
 export function createUnityStageDriver(start: StartUnity): EngineDriver<HTMLCanvasElement> {
   return {
@@ -64,6 +67,7 @@ async function openUnityStage(
   let failure: Error | undefined;
   /** Requests waiting for their report, in the order they were sent. */
   const waiting: { resolve(report: AssetReport): void; reject(error: Error): void }[] = [];
+  const bones = createBonePoses();
   let greet!: () => void;
   let refuse!: (error: Error) => void;
   const greeted = new Promise<void>((resolve, reject) => {
@@ -92,6 +96,13 @@ async function openUnityStage(
         request?.resolve(decodeReport(JSON.parse(json)));
       } catch {
         request?.reject(new Error('Unity returned an invalid report'));
+      }
+    },
+    poses(json) {
+      try {
+        bones.receive(JSON.parse(json));
+      } catch {
+        // Poses that cannot be read leave the last ones in place.
       }
     },
     failed: (message) => fail(new Error(message)),
@@ -148,9 +159,12 @@ async function openUnityStage(
     ...runtime,
     load: (spec) => request('stage', JSON.stringify(encodeStage(spec))),
     prepare: (models) => request('models', JSON.stringify(encodeModels(models))),
+    // Unity answers with a report of no models once it has made ready what the match draws.
+    warm: async (spec) => void (await request('warm', JSON.stringify(encodeWarm(spec)))),
     present(frame) {
-      send('frame', JSON.stringify(encodeFrame(frame)));
+      send('frame', JSON.stringify(encodeFrame(frame, bones.next())));
     },
+    bonePoints: bones.bonePoints,
     setOptions(next) {
       options = { ...options, ...next };
       send('options', JSON.stringify(encodeOptions(options)));

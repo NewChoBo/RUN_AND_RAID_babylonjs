@@ -37,8 +37,10 @@ namespace RunAndRaid.UnityHost
             if (!session.PollReady()) return;
             if (stage == null)
             {
-                stage = new UnityStage(host, new StageContract.Options { grading = "medium" });
-                session.Start(stage.Load(JsonUtility.FromJson<StageContract.Stage>(session.Stage)));
+                stage = new UnityStage(host, UnityStage.DefaultOptions());
+                var report = stage.Load(JsonUtility.FromJson<StageContract.Stage>(session.Stage));
+                stage.Warm(JsonUtility.FromJson<StageContract.Warm>(session.Warm));
+                session.Start(report);
                 Debug.Log($"Raid Unity stage ready. rules={session.RulesVersion} tickRate={session.TickRate}");
             }
             if (capturePath != null)
@@ -60,6 +62,7 @@ namespace RunAndRaid.UnityHost
             }
             // Draw between ticks like the web field: subtick interpolation, real-time clips.
             stage.Present(session.Frame(remaining / tickSeconds, Time.unscaledDeltaTime));
+            session.Poses(stage.Poses);
             hud = session.ReadHud();
         }
 
@@ -124,7 +127,7 @@ namespace RunAndRaid.UnityHost
         {
             if (capturePath != null || hud?.combatants == null || hud.combatants.Length < 2) return;
             var hero = hud.combatants[0];
-            GUI.Box(new Rect(12, 12, 220, 27), $"Hammer  {hero.hp:0}/{hero.maxHp:0}       Kills  {hero.kills}");
+            GUI.Box(new Rect(12, 12, 220, 27), $"HP  {hero.hp:0}/{hero.maxHp:0}       Kills  {hero.kills}");
             float skillWidth = Mathf.Min(108, (Screen.width - 20) / 4f);
             for (int i = 0; i < SkillNames.Length && i < (hero.cooldowns?.Length ?? 0); i++)
             {

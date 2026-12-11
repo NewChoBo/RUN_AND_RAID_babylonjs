@@ -25,6 +25,7 @@ const UNITY_STAGE_HOST = 'Stage host';
 const receivers: Readonly<Record<UnityStageMessage, string>> = {
   stage: 'LoadStage',
   models: 'PrepareModels',
+  warm: 'WarmStage',
   frame: 'PresentFrame',
   options: 'SetStageOptions',
 };

@@ -1,6 +1,6 @@
 # 엔진 구조
 
-Babylon과 Babylon Lite가 모든 경기(마차전, 생존전, TPS, 맵 테스트 플레이)를 엔진 계약 `3.0`으로 그린다. 맵 에디터의 편집 화면은 [Babylon 전용 뷰](../../src/platform/browser/rendering/map-editor-view.ts)다. Unity는 해머·슬라임 생존전을 같은 계약의 전송 형식으로 그린다. Three.js 드라이버는 지웠다(태그 `three-driver-final`).
+Babylon과 Babylon Lite가 모든 경기(마차전, 생존전, TPS, 맵 테스트 플레이)를 엔진 계약 `3.1`로 그린다. 맵 에디터의 편집 화면은 [Babylon 전용 뷰](../../src/platform/browser/rendering/map-editor-view.ts)다. Unity는 모든 영웅의 슬라임 생존전 연습장을 같은 계약의 전송 형식으로 그린다. Three.js 드라이버는 지웠다(태그 `three-driver-final`).
 
 ## 원칙
 
@@ -102,18 +102,20 @@ Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면�
 
 ## 드라이버
 
-| 항목       | Babylon                | Babylon Lite                      | Unity                           |
-| ---------- | ---------------------- | --------------------------------- | ------------------------------- |
-| 모드       | 전부                   | 전부                              | 해머·슬라임 생존전              |
-| 계약       | `EngineStage`          | `EngineStage`                     | `EngineStage`, 평탄 스키마 JSON |
-| 전투 FX    | 공용 드로              | 공용 드로(뼈·부위에 붙는 것 빼고) | 공용 드로(무기 궤적 빼고)       |
-| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                          | WebGL 2(Web)                    |
-| 빠진 것    |                        | 기능별 그래픽 설정 전부, 외곽선   | 색 보정 외 그래픽 설정, 마감    |
+드라이버는 엔진에 있는 기능으로 그리고 없는 것만 직접 쓴다. 기능마다 엔진의 기능과 드라이버의 지금 상태는 [엔진 기능 대조표](ENGINE-MATRIX.md)에 있다.
+
+| 항목       | Babylon                | Babylon Lite                    | Unity                           |
+| ---------- | ---------------------- | ------------------------------- | ------------------------------- |
+| 모드       | 전부                   | 전부                            | 슬라임 생존전(모든 영웅)        |
+| 계약       | `EngineStage`          | `EngineStage`                   | `EngineStage`, 평탄 스키마 JSON |
+| 전투 FX    | 공용 드로              | 공용 드로(궤적은 알파 섞기)     | 공용 드로                       |
+| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                        | WebGL 2(Web)                    |
+| 빠진 것    |                        | 기능별 그래픽 설정 전부, 외곽선 | 돌 질감, 금속, 대체 모델 장비   |
 
 - **Babylon**은 [`renderer.ts`](../../packages/engine-driver-babylon/src/renderer.ts)에서 WebGPU를 먼저 열고 실패하면 같은 캔버스에 WebGL을 만든다. 설정의 그래픽 API나 `?renderer=webgpu|webgl`로 고정한다. 직접 쓴 셰이더(마차 전기)는 GLSL과 WGSL 두 벌을 둔다.
-- **Babylon Lite**는 뼈와 부위에 닿지 못해 뼈에 붙는 모양(`ShapeDraw.socket`), `trail`, 부위 조준(`NodeFrame.aims`)을 빼고 그린다. 호프의 포신은 포즈대로 서 있다. 모션 레이어는 Lite의 가중 믹서로 부위별 마스크를 겹쳐 섞는다. 장면의 자동 재생은 쓰지 않는다. WebGPU가 없으면 Babylon으로 실행한다. 메인 스레드 시간은 Babylon의 약 절반, 번들(gzip)은 Babylon 2,026kB 대비 104kB다.
-- **Unity**는 Web(`SendMessage`), Windows(WebView2 위에 UI 번들), PuerTS(에디터 연습장) 세 경로로 계약의 메시지를 받는다. 브라우저 쪽은 [스테이지 드라이버](../../src/platform/browser/unity/stage-driver.ts)가 `StageSpec`·`Frame`·`RenderOptions`를 [평탄 스키마](../../packages/engine-core/src/contract/wire.ts)의 JSON으로 보내고 `Hello`와 `Report`를 받는다. Unity는 응답을 보낸 순서대로 돌려준다. 모델은 `ModelSpec.asset` 이름으로 프로젝트에 넣어 둔 것을 쓰고, 없으면 원기둥으로 대신한다. 다른 프로세스라 `bonePoints`와 무기 날 측정이 없어 무기 궤적(`TrailHead`와 이력)은 빠지고, 영웅 마감, 부위 조준, 텍스처 이동도 적용하지 않는다. 이전 경로(`PracticeView`, `practice-transport.ts`)는 지웠다. 빌드와 드로별 구현은 [Unity 안내](../../engines/unity/README.md)에 있다.
-- **Unreal**은 `engines/unreal`의 플러그인 `RaidStage`가 같은 평탄 스키마 JSON을 줄 단위 TCP나 기록 파일로 받는다. C++ 계약은 [생성기](../../tools/engine/unreal-contract.mjs)가 스키마에서 만들고, 엔진을 모르는 코어가 좌표를 +Z 전방 → +X, +X 오른쪽 → +Y, +Y 위 → +Z, ×100으로 바꿔 장면을 만든다. 두 공간 모두 왼손 좌표계라 축 교환은 회전이고, 피치·롤의 부호와 앞면 삼각형의 감기 순서만 바뀐다. 코어는 [적합성 하네스](../../tools/engine/unreal-conformance.mjs)가 C++ 컴파일러로 빌드해 검사하지만, Unreal API를 쓰는 액터는 아직 컴파일하지 않았고 렌더러 목록에도 없다. 구성과 확인하지 못한 것은 [Unreal 안내](../../engines/unreal/README.md)에 있다.
+- **Babylon Lite**는 뼈를 Lite의 스키닝 행렬(`mesh.skeleton.boneMatrices`)과 GLB 파일에서 읽은 역바인드 행렬로 구해 뼈에 붙는 모양(`ShapeDraw.socket`), 무기 날 측정(`ModelReport.edges`), `bonePoints`, `trail`과 `TrailHead`를 그린다. 부위 조준(`NodeFrame.aims`)은 받침 아래에 둔 회전축 노드로 돌린다. 행렬 계산은 Lite 함수(`multiplyMat4`, `invertMat4`, `composeMat4`, `decomposeMat4`)로 하고, Lite에 없는 점 변환·조준 각·날 측정만 [`rig/`](../../packages/engine-core/src/rig/)의 기준 함수를 부른다. 이 함수와 [수치 벡터](../../tests/fixtures/rig-vectors.json)가 모든 드라이버가 맞출 동작의 정의다. Lite는 관절 노드를 포즈하지 않아서 관절에 매달린 스키닝되지 않은 노드(호프 포탑의 포신)는 관절마다 둔 운반 노드가 포즈를 따라간다. Lite에는 덧셈 섞기가 없어 `ramp`가 있는 궤적(해머의 회전 궤적)도 알파 섞기로 그리고, 색 띠는 정점 색에 구워 넣는다. 모션 레이어는 Lite의 가중 믹서로 부위별 마스크를 겹쳐 섞는다. 장면의 자동 재생은 쓰지 않는다. WebGPU가 없으면 Babylon으로 실행한다. 메인 스레드 시간은 Babylon의 약 절반, 번들(gzip)은 Babylon 2,026kB 대비 104kB다.
+- **Unity**는 Web(`SendMessage`), Windows(WebView2 위에 UI 번들), PuerTS(에디터 연습장) 세 경로로 계약의 메시지를 받는다. 브라우저 쪽은 [스테이지 드라이버](../../src/platform/browser/unity/stage-driver.ts)가 `StageSpec`·`Frame`·`WarmSpec`·`RenderOptions`를 [평탄 스키마](../../packages/engine-core/src/contract/wire.ts)의 JSON으로 보내고 `Hello`와 `Report`를 받는다. Unity는 응답을 보낸 순서대로 돌려준다(`warm`에는 모델 없는 `Report`). 모델은 `ModelSpec.asset` 이름으로 프로젝트에 넣어 둔 것을 쓰고, 없으면 원기둥으로 대신한다. 다른 프로세스라 `bonePoints`는 계약 3.1의 포즈 왕복으로 답한다: 드라이버가 물어본 뼈를 다음 프레임의 `Frame.bones`로 묻고, Unity가 그 프레임을 그린 뒤 뼈의 원점과 뼈 공간 축을 세계 좌표로 담은 `Poses`를 돌려주며, [`bone-poses.ts`](../../packages/engine-core/src/runtime/bone-poses.ts)가 가장 최근 포즈로 점을 옮긴다. 그래서 무기 궤적은 한 프레임 늦은 포즈로 이력을 쌓고, 맨 앞 `TrailHead`는 Unity가 이번 프레임의 뼈에서 바로 그린다. 영웅 마감은 `ModelSpec.finish`의 값(광택 거칠기, 금속 마스크 재질과 이미지)만 읽어 적용하고, Babylon 코드에 있는 대체 모델의 장비와 반사광 세기는 없다. 부위 조준, 텍스처 이동, 불투명도, `flash`, 색조, 그림 입자 텍스처, 그림자·후처리(블룸, 비네트)·안티에일리어싱·윤곽광 설정도 적용한다. 이전 경로(`PracticeView`, `practice-transport.ts`)는 지웠다. 빌드와 드로별 구현은 [Unity 안내](../../engines/unity/README.md)에 있다.
+- **Unreal**은 `engines/unreal`의 플러그인 `RaidStage`가 같은 평탄 스키마 JSON을 줄 단위 TCP나 기록 파일로 받는다. C++ 계약은 [생성기](../../tools/engine/unreal-contract.mjs)가 스키마에서 만들고, 엔진을 모르는 코어가 좌표를 +Z 전방 → +X, +X 오른쪽 → +Y, +Y 위 → +Z, ×100으로 바꿔 장면을 만든다. 두 공간 모두 왼손 좌표계라 축 교환은 회전이고, 피치·롤의 부호와 앞면 삼각형의 감기 순서만 바뀐다. 코어는 [적합성 하네스](../../tools/engine/unreal-conformance.mjs)가 C++ 컴파일러로 빌드해 검사하지만, Unreal API를 쓰는 액터는 `BuildPlugin`으로 컴파일만 했고 에디터에서 실행해 보지 않아 렌더러 목록에 없다. 구성과 확인하지 못한 것은 [Unreal 안내](../../engines/unreal/README.md)에 있다.
 
 로비·상점·설정·HUD는 엔진과 상관없이 하나의 TypeScript/Svelte UI다. 렌더러는 설정에서 고르고, 지원하지 않으면 Babylon으로 실행한다. 생존전은 경기 중 렌더러를 바꿔도 상태가 이어지고, 레이드는 다음 입장부터 적용한다.
 

@@ -10,12 +10,15 @@ namespace RunAndRaid.UnityHost
     /// <summary>
     /// One `ModelSpec` of the stage: the imported model its `asset` names under
     /// Resources/StageModels, or a grey stand-in when the project has no such asset. It measures
-    /// the model once and keeps copies for the nodes that show it.
+    /// the model and the weapon edges the spec asks for once, applies its finish, and keeps copies
+    /// for the nodes that show it.
     /// </summary>
     internal sealed class StageModel : IDisposable
     {
         /// <summary>The base colour of glTF materials and of Unity's own, in the order they are tried.</summary>
         internal static readonly string[] ColorProperties = { "baseColorFactor", "_BaseColor", "_Color" };
+        /// <summary>The base colour image of glTF materials and of Unity's own.</summary>
+        internal static readonly string[] TextureProperties = { "baseColorTexture", "_BaseMap", "_MainTex" };
 
         public string Id => spec.id;
         /// <summary>The spec as JSON: a model asked for again with the same spec is kept.</summary>
@@ -23,12 +26,17 @@ namespace RunAndRaid.UnityHost
         public W.ModelReport Report { get; }
         /// <summary>Whether the project had no asset for the model and shows a stand-in.</summary>
         public bool StandIn => !prefab;
+        /// <summary>The parts the spec's aims bound on a copy, for checks.</summary>
+        public int Aims => made.Count > 0 ? made[0].Aims : 0;
 
         private readonly W.Model spec;
         private readonly GameObject prefab;
         private readonly Transform parent;
         private readonly StageLook look;
         private readonly Material standIn;
+        internal readonly Shader Body;
+        /// <summary>The finish the spec asks for, when the stage applies it.</summary>
+        internal readonly StageFinish Finish;
         /// <summary>Clip names a pose layer can use, mapped to the source take.</summary>
         internal readonly Dictionary<string, string> TakeOf = new();
         internal readonly Dictionary<string, float> Seconds = new();
@@ -40,11 +48,13 @@ namespace RunAndRaid.UnityHost
         private readonly List<StageNode> free = new();
         private readonly List<StageNode> made = new();
 
-        public StageModel(W.Model spec, Transform parent, StageLook look, Shader lit)
+        public StageModel(W.Model spec, Transform parent, StageLook look, Shader lit, Shader body, StageFinish finish)
         {
             this.spec = spec;
             this.parent = parent;
             this.look = look;
+            Body = body;
+            Finish = finish;
             Key = JsonUtility.ToJson(spec);
             prefab = string.IsNullOrEmpty(spec.asset) ? null : Resources.Load<GameObject>("StageModels/" + spec.asset);
             if (!prefab) standIn = new Material(lit) { color = new Color(0.6f, 0.64f, 0.68f), hideFlags = HideFlags.DontSave };
@@ -58,6 +68,9 @@ namespace RunAndRaid.UnityHost
             var box = Measure(first);
             lift = spec.keepOrigin ? 0 : -box.min.y;
             first.Lift(lift);
+            // Edges are measured and parts bound in the pose the model loaded in.
+            var edges = Edges(first.Root, spec.edges ?? Array.Empty<W.EdgeRequest>());
+            first.BindAims(spec.aims);
             first.Show(false);
             free.Add(first);
 
@@ -87,7 +100,7 @@ namespace RunAndRaid.UnityHost
                     halfWidth = box.extents.x,
                     halfDepth = box.extents.z,
                 },
-                edges = Array.Empty<W.BoneEdge>(),
+                edges = edges,
             };
             // Copies for every node that can show the model at once, made before the match.
             for (var i = 1; i < Math.Max(1, spec.instances); i++) free.Add(Make());
@@ -115,6 +128,50 @@ namespace RunAndRaid.UnityHost
             }
         }
 
+        /// <summary>
+        /// The edges of the rigid parts the spec asks for, in each part's bone space: a part is the
+        /// vertices of a skinned body bound to its bone alone, taken to the bone's space by its bind
+        /// pose. The tip is the vertex farthest along the axis and the inner point the vertex nearest
+        /// `innerFraction` of the way there. Unity has no query for this, so the mesh is read.
+        /// </summary>
+        private static W.BoneEdge[] Edges(GameObject root, W.EdgeRequest[] requests)
+        {
+            var edges = new List<W.BoneEdge>();
+            if (requests.Length == 0) return edges.ToArray();
+            var bodies = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (var request in requests)
+            {
+                foreach (var body in bodies)
+                {
+                    var mesh = body.sharedMesh;
+                    if (!mesh || !mesh.isReadable) continue;
+                    var joint = Array.FindIndex(body.bones, bone => bone && PartName(bone.name) == PartName(request.bone));
+                    if (joint < 0) continue;
+                    var weights = mesh.boneWeights;
+                    var positions = mesh.vertices;
+                    var bind = mesh.bindposes[joint];
+                    var vertices = new List<Vector3>();
+                    for (var i = 0; i < positions.Length && i < weights.Length; i++)
+                    {
+                        if (weights[i].boneIndex0 != joint || weights[i].weight0 < 0.99f) continue;
+                        vertices.Add(Wire.BoneSpace(bind.MultiplyPoint3x4(positions[i])));
+                    }
+                    if (vertices.Count == 0) continue;
+                    var along = request.axis == "x" ? 0 : 2;
+                    var tip = vertices[0];
+                    foreach (var point in vertices) if (point[along] > tip[along]) tip = point;
+                    if (tip[along] <= 0) continue;
+                    var target = tip * request.innerFraction;
+                    var inner = vertices[0];
+                    foreach (var point in vertices)
+                        if ((target - point).sqrMagnitude < (target - inner).sqrMagnitude) inner = point;
+                    edges.Add(new W.BoneEdge { bone = request.bone, inner = Wire.Vec3(inner), tip = Wire.Vec3(tip) });
+                    break;
+                }
+            }
+            return edges.ToArray();
+        }
+
         private GameObject Instantiate()
         {
             var root = new GameObject(spec.id);
@@ -125,6 +182,8 @@ namespace RunAndRaid.UnityHost
             if (prefab)
             {
                 UnityEngine.Object.Instantiate(prefab, rig, false);
+                if (Finish != null)
+                    foreach (var renderer in root.GetComponentsInChildren<Renderer>(true)) Finish.Dress(renderer);
                 return root;
             }
             var body = new GameObject("stand-in");
@@ -179,6 +238,7 @@ namespace RunAndRaid.UnityHost
         {
             var node = new StageNode(this, Instantiate(), look);
             node.Lift(lift);
+            node.BindAims(spec.aims);
             node.Show(false);
             made.Add(node);
             return node;
@@ -211,9 +271,14 @@ namespace RunAndRaid.UnityHost
 
         public void Dispose()
         {
-            foreach (var node in made) Wire.Release(node.Root);
+            foreach (var node in made)
+            {
+                node.Dispose();
+                Wire.Release(node.Root);
+            }
             made.Clear();
             free.Clear();
+            Finish?.Dispose();
             Wire.Release(standIn);
         }
     }
@@ -224,6 +289,15 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     internal sealed class StageNode
     {
+        private static readonly int BodyColor = Shader.PropertyToID("_Color");
+        private static readonly int BodyTexture = Shader.PropertyToID("_MainTex");
+        private static readonly int BodyFlash = Shader.PropertyToID("_Flash");
+        private static readonly int BodyFlashAmount = Shader.PropertyToID("_FlashAmount");
+        private static readonly int BodyCutoff = Shader.PropertyToID("_Cutoff");
+        private static readonly int BodyCull = Shader.PropertyToID("_Cull");
+        private static readonly int SrcBlend = Shader.PropertyToID("_SrcBlend");
+        private static readonly int DstBlend = Shader.PropertyToID("_DstBlend");
+
         private readonly StageModel model;
         private readonly Transform rig;
         private readonly Dictionary<string, Transform> parts = new();
@@ -232,9 +306,12 @@ namespace RunAndRaid.UnityHost
         private readonly List<AnimationState> playing = new();
         private readonly List<(Renderer renderer, int index, int property, Color color)> surfaces = new();
         private readonly List<Renderer> renderers = new();
+        /// <summary>Each renderer's own materials, and the plain lit copies that fade, flash or shift.</summary>
+        private readonly List<(Renderer renderer, Material[] own, Material[] body)> bodies = new();
         private readonly MaterialPropertyBlock block = new();
+        private Dictionary<string, StageAim> aims = new();
         private string shownLook = "";
-        private bool shown = true;
+        private bool shown = true, painted;
 
         public GameObject Root { get; }
         public Animation Animation { get; }
@@ -261,6 +338,7 @@ namespace RunAndRaid.UnityHost
                 renderer.receiveShadows = receive;
                 if (renderer is SkinnedMeshRenderer skinned) skinned.updateWhenOffscreen = true;
                 var materials = renderer.sharedMaterials;
+                bodies.Add((renderer, materials, null));
                 for (var i = 0; i < materials.Length; i++)
                 {
                     if (!materials[i]) continue;
@@ -277,12 +355,19 @@ namespace RunAndRaid.UnityHost
 
         public void Lift(float lift) => rig.localPosition = new Vector3(0, lift, 0);
 
+        /// <summary>Hang the parts the spec's aims name from pivots, at rest on the stage's origin.</summary>
+        public void BindAims(W.AimPart[] named) => aims = StageAim.Bind(Root.transform, named);
+
         public void Show(bool visible)
         {
             if (visible == shown) return;
             shown = visible;
             Root.SetActive(visible);
         }
+
+        public bool Shown => shown;
+        /// <summary>The parts the spec's aims bound, for checks.</summary>
+        public int Aims => aims.Count;
 
         public void Place(W.Node node) =>
             Root.transform.SetPositionAndRotation(Wire.Point(node.position), Wire.Turn(node.yaw, node.pitch, node.roll));
@@ -381,27 +466,116 @@ namespace RunAndRaid.UnityHost
             playing.Add(state);
         }
 
-        /// <summary>
-        /// Multiply `tint` into the surface colours and move them toward a flash. A body fading out
-        /// below about a third of its opacity is hidden: the glTF materials have no fade.
-        /// </summary>
-        public void Look(string tint, float opacity, string flashColor, float flashAmount)
+        /// <summary>Turn the parts the aims name toward their targets, after the pose.</summary>
+        public void Aim(W.PartAim[] frame)
         {
-            var key = $"{tint}/{opacity >= 0.35f}/{flashColor}/{flashAmount}";
+            foreach (var (name, part) in aims)
+            {
+                var found = false;
+                foreach (var aim in frame ?? Array.Empty<W.PartAim>())
+                {
+                    if (aim.part != name) continue;
+                    part.Aim(Wire.Point(aim.target));
+                    found = true;
+                    break;
+                }
+                if (!found) part.Rest();
+            }
+        }
+
+        /// <summary>
+        /// Multiply `tint` into the surface colours. A body that fades, flashes or shifts its
+        /// textures is drawn with plain lit copies of its materials (StageBody): its own glTF
+        /// materials have no fade, overlay or offset that every build keeps.
+        /// </summary>
+        public void Look(W.Node node)
+        {
+            var offset = node.textureOffset;
+            var opacity = Mathf.Clamp01(node.opacity);
+            var flashAmount = Mathf.Clamp01(node.flashAmount);
+            var key = $"{node.tint}/{opacity}/{node.flashColor}/{flashAmount}/{offset.u}/{offset.v}";
             if (key == shownLook) return;
             shownLook = key;
-            foreach (var renderer in renderers) renderer.enabled = opacity >= 0.35f;
-            var multiply = string.IsNullOrEmpty(tint) ? Color.white : Wire.Hex(tint);
-            var flash = Wire.Hex(flashColor);
-            foreach (var (renderer, index, property, color) in surfaces)
+            var multiply = string.IsNullOrEmpty(node.tint) ? Color.white : Wire.Hex(node.tint);
+            var paint = opacity < 0.999f || flashAmount > 0 || offset.u != 0 || offset.v != 0;
+            if (!paint)
             {
-                var painted = color * multiply;
-                if (flashAmount > 0) painted = Color.Lerp(painted, flash, Mathf.Clamp01(flashAmount));
-                painted.a = color.a;
-                renderer.GetPropertyBlock(block, index);
-                block.SetColor(property, painted);
-                renderer.SetPropertyBlock(block, index);
+                if (painted)
+                    foreach (var (renderer, own, _) in bodies) renderer.sharedMaterials = own;
+                painted = false;
+                foreach (var (renderer, index, property, color) in surfaces)
+                {
+                    var tinted = color * multiply;
+                    tinted.a = color.a;
+                    renderer.GetPropertyBlock(block, index);
+                    block.SetColor(property, tinted);
+                    renderer.SetPropertyBlock(block, index);
+                }
+                return;
             }
+            var flash = Wire.Hex(node.flashColor);
+            var fade = opacity < 0.999f;
+            for (var b = 0; b < bodies.Count; b++)
+            {
+                var (renderer, own, made) = bodies[b];
+                if (made == null)
+                {
+                    made = new Material[own.Length];
+                    for (var i = 0; i < own.Length; i++) made[i] = BodyOf(own[i]);
+                    bodies[b] = (renderer, own, made);
+                }
+                if (!painted)
+                {
+                    renderer.sharedMaterials = made;
+                    for (var i = 0; i < made.Length; i++) renderer.SetPropertyBlock(null, i);
+                }
+                for (var i = 0; i < made.Length; i++)
+                {
+                    var material = made[i];
+                    var color = BaseColor(own[i]) * multiply;
+                    color.a = BaseColor(own[i]).a * opacity;
+                    material.SetColor(BodyColor, color);
+                    material.SetColor(BodyFlash, flash);
+                    material.SetFloat(BodyFlashAmount, flashAmount);
+                    // V runs down the image in the contract, as in glTF; Unity's runs up.
+                    material.SetTextureOffset(BodyTexture, new Vector2(offset.u, -offset.v));
+                    material.SetFloat(SrcBlend, (float)(fade ? BlendMode.SrcAlpha : BlendMode.One));
+                    material.SetFloat(DstBlend, (float)(fade ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
+                    material.renderQueue = (int)(fade ? RenderQueue.Transparent : RenderQueue.Geometry);
+                }
+            }
+            painted = true;
+        }
+
+        private static Color BaseColor(Material material)
+        {
+            if (!material) return Color.white;
+            foreach (var name in StageModel.ColorProperties)
+                if (material.HasProperty(name)) return material.GetColor(name);
+            return Color.white;
+        }
+
+        private Material BodyOf(Material own)
+        {
+            var body = new Material(model.Body) { hideFlags = HideFlags.DontSave, name = (own ? own.name : "surface") + " body" };
+            if (!own) return body;
+            foreach (var name in StageModel.TextureProperties)
+            {
+                if (!own.HasProperty(name) || !own.GetTexture(name)) continue;
+                body.SetTexture(BodyTexture, own.GetTexture(name));
+                break;
+            }
+            body.SetFloat(BodyCutoff, own.IsKeywordEnabled("_ALPHATEST_ON") && own.HasProperty("alphaCutoff") ? own.GetFloat("alphaCutoff") : -1);
+            body.SetFloat(BodyCull, own.HasProperty("_CullMode") ? own.GetFloat("_CullMode") : (float)CullMode.Back);
+            return body;
+        }
+
+        public void Dispose()
+        {
+            foreach (var (_, _, made) in bodies)
+                if (made != null)
+                    foreach (var material in made) Wire.Release(material);
+            bodies.Clear();
         }
     }
 }
