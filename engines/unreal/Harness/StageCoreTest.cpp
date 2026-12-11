@@ -391,9 +391,11 @@ void CheckMeshes()
     for (const UeVector& p : UnitMesh("rock").Positions) round = round && std::fabs(std::sqrt(DotUe(p, p)) - 100) < 1e-6;
     Record("a block reaches a metre from its middle and a rock's corners are a metre from it", std::fabs(Extent("block") - 100) < 1e-9 && round);
     Record("a disc has a radius of a metre", std::fabs(Extent("disc") - 100) < 1e-9);
-    const MeshData& disc = UnitMesh("disc");
+    const std::string discKey = "disc";
+    const MeshData& disc = UnitMesh(discKey);
     Record("ground marks face up", !disc.Normals.empty() && disc.Normals[0].Z == 1);
-    const MeshData& square = UnitMesh("screen square");
+    const std::string squareKey = "screen square";
+    const MeshData& square = UnitMesh(squareKey);
     Record("camera quads face back toward the camera", !square.Normals.empty() && square.Normals[0].X == -1);
     Record("an unknown unit mesh is empty", UnitMesh("teapot").Triangles.empty());
 }
