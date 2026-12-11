@@ -14,6 +14,7 @@ import type {
 } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { bonePoints } from '@run-and-raid/engine-core/rig/bone-space.ts';
 import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
 import { createDrawPools } from './draws.ts';
 import { loadModel, type LiteModel, type LiteModelInstance } from './models.ts';
@@ -35,9 +36,9 @@ declare module '@run-and-raid/engine-core/contract/driver.ts' {
 }
 
 /**
- * Draws the engine-core contract with Babylon Lite on WebGPU. It cannot reach the bones or parts
- * of a model, so it leaves out shapes on a `ShapeDraw.socket`, trails and `NodeFrame.aims`: a
- * turret's gun stays as its pose left it.
+ * Draws the engine-core contract with Babylon Lite on WebGPU. It reads a model's joints from the
+ * skin matrices Lite's mixer samples (`bones.ts`), for shapes on a `ShapeDraw.socket`, trail heads,
+ * `bonePoints` and weapon edges, and turns the parts `NodeFrame.aims` names on pivots of its own.
  */
 export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
   const capabilities: Capabilities = {
@@ -81,6 +82,8 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
       /** The latest file asked for under each model id. */
       const wanted = new Map<string, string>();
       const nodes = new Map<number, { model: string; instance?: LiteModelInstance }>();
+      /** A joint of the model a shown node of the last frame shows, posed. */
+      const boneOf = (node: number, name: string) => nodes.get(node)?.instance?.bone(name);
       signal.addEventListener(
         'abort',
         () => {
@@ -175,7 +178,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           setFog = addEnvironment(scene, spec.environment);
           placeStatics = await addStatics(engine, scene, spec.statics);
           signal.throwIfAborted();
-          pools = createDrawPools(engine, scene, canvas.ownerDocument);
+          pools = createDrawPools(engine, scene, canvas.ownerDocument, boneOf);
           await pools.loadTextures(spec.textures ?? []);
           signal.throwIfAborted();
           // Lite builds its pipelines here: everything above draws from the first frame.
@@ -217,6 +220,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
               node.roll ?? 0,
             );
             if (node.pose) instance.pose(node.pose);
+            instance.aim(node.aims);
             instance.look(node.tint, node.opacity ?? 1, node.flash);
             instance.shiftTextures(node.textureOffset?.u ?? 0, node.textureOffset?.v ?? 0);
           }
@@ -228,6 +232,10 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           for (const draw of frame.draws) pools?.draw(draw);
           pools?.finish();
           render();
+        },
+        bonePoints(node, name, points) {
+          const world = boneOf(node, name);
+          return world && bonePoints(world, points);
         },
         setOptions(next) {
           options = { ...options, ...next };

@@ -1,16 +1,19 @@
 import {
   addToScene,
+  composeMat4,
   createDynamicTexture,
   createMeshFromData,
   createStandardMaterial,
   createTexture2DFromPixels,
   markMaterialUboDirty,
+  multiplyMat4,
   setMeshVisible,
   setStandardEmissiveTexture,
   setStandardOpacityTexture,
   updateDynamicTexture,
   updateMeshGeometryCapacity,
   type EngineContext,
+  type Mat4,
   type Mesh,
   type SceneContext,
   type StandardMaterialProps,
@@ -48,6 +51,7 @@ import {
   labelPainter,
   labelQuad,
 } from '@run-and-raid/engine-core/runtime/label-painter.ts';
+import { placeNode } from './bones.ts';
 import { srgbRgb } from './colors.ts';
 import { meterParts } from './meter.ts';
 import {
@@ -59,6 +63,7 @@ import {
   type MeshArrays,
 } from './geometry.ts';
 import { setUpTo, setYawPitchRoll } from './rotation.ts';
+import { createTrailPool } from './trails.ts';
 import { createVeilSheet } from './veil.ts';
 
 const ringSegments = 64;
@@ -95,7 +100,13 @@ function centroid(points: readonly Vec3[]): Vec3 {
   return { x: x / points.length, y: y / points.length, z: z / points.length };
 }
 
-export function createDrawPools(engine: EngineContext, scene: SceneContext, document: Document) {
+export function createDrawPools(
+  engine: EngineContext,
+  scene: SceneContext,
+  document: Document,
+  /** Where a bone of a shown node's model stands, for shapes and trails hung on it. */
+  bone: (node: number, name: string) => Mat4 | undefined = () => undefined,
+) {
   function material(lit: boolean, texture?: Texture2D, opaque = false) {
     const made = createStandardMaterial();
     made.backFaceCulling = false;
@@ -316,6 +327,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
   updateDynamicTexture(engine, soft, softCanvas);
   const blobs = pool(groundSquare, false, soft);
   const veil = createVeilSheet(engine, scene);
+  const trails = createTrailPool(engine, scene, bone);
 
   // A health bar is a stack of flat quads, as the canvas meter paints it. Blended quads would be
   // sorted by their centres and cover one another, so the bar is opaque and stacks by depth.
@@ -524,18 +536,43 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     paint(item, ink);
   }
 
-  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink, socket }: ShapeDraw) {
-    // Lite does not reach the bones of its models: a shape hung on one is left out.
-    if (socket) return;
+  function shape(draw: ShapeDraw) {
+    const { shape: kind, center, size, yaw, pitch, roll, surface, ink, socket } = draw;
+    const hook = socket && bone(socket.node, socket.bone);
+    if (socket && !hook) return;
     const item =
       surface === 'flat' || surface === 'shell'
         ? flatShapes[kind].take()
         : surface && surface !== 'lit'
           ? skins[surface].take()
           : shapes[kind].take();
-    item.mesh.position.set(center.x, center.y, center.z);
-    setYawPitchRoll(item.mesh.rotationQuaternion, yaw, pitch, roll);
-    item.mesh.scaling.set(size.x, size.y, size.z);
+    const turn = item.mesh.rotationQuaternion;
+    setYawPitchRoll(turn, yaw, pitch, roll);
+    if (hook) {
+      // In the bone's space, as a child of the bone stands (`rig/bone-space.ts`). A bone's world
+      // matrix mirrors the model (glTF is right-handed); the shapes are symmetric across their own
+      // X, so the mirror is undone there rather than handed to Lite as a negative scale.
+      const [a, b, c] = [hook[0]!, hook[1]!, hook[2]!];
+      const [d, e, f] = [hook[4]!, hook[5]!, hook[6]!];
+      const [g, h, i] = [hook[8]!, hook[9]!, hook[10]!];
+      const mirror = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g) < 0;
+      const local = composeMat4(
+        center.x,
+        center.y,
+        center.z,
+        turn.x,
+        turn.y,
+        turn.z,
+        turn.w,
+        mirror ? -size.x : size.x,
+        size.y,
+        size.z,
+      );
+      placeNode(item.mesh, multiplyMat4(hook, local));
+    } else {
+      item.mesh.position.set(center.x, center.y, center.z);
+      item.mesh.scaling.set(size.x, size.y, size.z);
+    }
     paint(item, ink, surface === 'shell' ? shellOpacity : 1);
   }
 
@@ -573,10 +610,9 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
       else if (item.kind === 'sprite') sprite(item);
       else if (item.kind === 'beam') beam(item);
       else if (item.kind === 'veil') veil.draw(item);
-      // Lite measures no bone edges and answers no bone points, so no frame builder sends it a
-      // trail; one that arrives anyway is left out.
+      else if (item.kind === 'trail') trails.draw(item);
       else if (item.kind === 'label') label(item);
-      else if (item.kind !== 'trail') bar(item);
+      else bar(item);
     },
     /** Hide what this frame did not draw. */
     finish() {
@@ -592,6 +628,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
         blobs,
         barQuads,
         veil,
+        trails,
       ])
         used.finish();
       for (const group of [shapes, flatShapes])

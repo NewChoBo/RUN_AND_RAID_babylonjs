@@ -19,6 +19,7 @@ import {
   type AnimationManager,
   type AssetContainer,
   type EngineContext,
+  type Mat4,
   type Mesh,
   type SceneContext,
   type SceneNode,
@@ -27,7 +28,10 @@ import {
 import type { NodeFrame, PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { ActorBox, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { measureBoneEdges } from '@run-and-raid/engine-core/rig/bone-edges.ts';
+import { createBoneRig, glbChunks, readSkins, skinnedBody, skinOf } from './bones.ts';
 import { linearRgb } from './colors.ts';
+import { createPartAims } from './part-aim.ts';
 import { setYawPitchRoll } from './rotation.ts';
 
 /** One copy of a loaded model in the scene. */
@@ -48,6 +52,13 @@ export interface LiteModelInstance {
   look(tint: string | undefined, opacity: number, flash?: NodeFrame['flash']): void;
   /** Shift every texture of the model by `u` and `v` repeats. */
   shiftTextures(u: number, v: number): void;
+  /** Turn the parts `ModelSpec.aims` names toward their targets, after the pose. */
+  aim(aims: NodeFrame['aims']): void;
+  /**
+   * Where a joint of the model stands in the world as the last pose left it, while the copy is
+   * shown: a matrix that carries points in the joint's own space. Undefined otherwise.
+   */
+  bone(name: string): Mat4 | undefined;
   release(): void;
 }
 
@@ -235,13 +246,8 @@ function surfacesWithTextures(meshes: readonly Mesh[]) {
 
 /** Whether a GLB names files beside it, rather than carrying every buffer and image. */
 function linksFiles(bytes: ArrayBuffer) {
-  const view = new DataView(bytes);
-  if (bytes.byteLength < 20 || view.getUint32(0, true) !== 0x46546c67) return false;
-  const length = view.getUint32(12, true);
-  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, length))) as {
-    images?: { uri?: string }[];
-    buffers?: { uri?: string }[];
-  };
+  const json = glbChunks(bytes)?.json;
+  if (!json) return false;
   return [...(json.images ?? []), ...(json.buffers ?? [])].some(
     ({ uri }) => uri !== undefined && !uri.startsWith('data:'),
   );
@@ -305,7 +311,10 @@ export function poseSamples(
 export async function loadModel(
   engine: EngineContext,
   scene: SceneContext,
-  spec: Pick<ModelSpec, 'url' | 'scale' | 'takes' | 'aliases' | 'masks' | 'keepOrigin'>,
+  spec: Pick<
+    ModelSpec,
+    'url' | 'scale' | 'takes' | 'aliases' | 'masks' | 'keepOrigin' | 'edges' | 'aims'
+  >,
   signal: AbortSignal,
 ): Promise<LiteModel> {
   const url = new URL(spec.url, document.baseURI);
@@ -318,6 +327,7 @@ export async function loadModel(
   signal.throwIfAborted();
   // Lite resolves the files a model links, such as shared textures, only against its address.
   const source = linksFiles(bytes) ? url.href : undefined;
+  const skins = readSkins(bytes);
 
   /** Clip names a pose layer can use, mapped to the source take. */
   const takeOf = new Map<string, string>();
@@ -350,9 +360,25 @@ export async function loadModel(
         if (!spec.takes || spec.takes.includes(name)) takeOf.set(name, name);
       for (const [name, take] of Object.entries(spec.aliases ?? {}))
         if (takeOf.has(take) && !takeOf.has(name)) takeOf.set(name, take);
+      // Weapon edges are measured on the first skinned mesh, as Babylon measures them.
+      const body = meshes.find((mesh) => mesh.skeleton);
+      const skin = body && skinOf(body, skins);
+      const bound = body && skinnedBody(body);
+      const edges =
+        spec.edges?.length && skin && bound
+          ? measureBoneEdges(
+              bound,
+              (bone) => {
+                const index = skin.joints.indexOf(bone);
+                return index < 0 ? undefined : { index, inverseBind: skin.inverseBinds[index]! };
+              },
+              spec.edges,
+            )
+          : {};
       report = {
         clips: [...takeOf].map(([name, take]) => ({ name, seconds: groups.get(take)!.duration })),
         box,
+        ...(Object.keys(edges).length && { edges }),
       };
       // A bone belongs to the first mask that names it, or to the rest of the body.
       regionOf = new Map();
@@ -416,6 +442,14 @@ export async function loadModel(
 
     addToScene(scene, root);
     addToScene(scene, container);
+    // The scene links the file's nodes to their parents as it adds them: only now do they stand
+    // where the model does, ready to carry what moves with a joint or turns toward a point.
+    const nodes: SceneNode[] = [];
+    for (const entity of container.entities)
+      if ('children' in entity) descendants(entity, (node) => nodes.push(node));
+    const makeNode = (name: string) => createTransformNode(name);
+    const joints = createBoneRig(skins, meshes, nodes, makeNode, setParent);
+    const turnParts = createPartAims(nodes, spec.aims, makeNode, setParent);
     const mixer = new ClipMixer(engine, groups);
     let shownTint: string | undefined;
     let shownOpacity = 1;
@@ -443,6 +477,13 @@ export async function loadModel(
       },
       pose(layers) {
         mixer.sample(poseSamples(layers, regions, takeOf, groups, masks));
+        joints?.follow();
+      },
+      aim(aims) {
+        turnParts?.(aims);
+      },
+      bone(name) {
+        return shown ? joints?.world(name) : undefined;
       },
       look(tint, opacity, flash) {
         const flashKey = flash?.amount ? flash.color + flash.amount : undefined;
