@@ -1,149 +1,133 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FreeCamera, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import { wagonCenter } from '../../../src/game/raid/arena/wagon.ts';
 import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
-import { createRaidTeamPings } from '../../../src/platform/browser/babylon/raid/arena/raid-team-pings.ts';
+import { raidPingDraws } from '#presentation/raid/raid-marks.ts';
 
-function setup(t) {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const render = createRaidTeamPings(scene);
-  const mesh = scene.getMeshByName('team ping ground arrow');
-  assert.ok(mesh);
-  return { render, mesh, marker: scene.getMeshByName('team attack request') };
+const camera = { eye: { x: 0, y: 3, z: -8 }, look: { x: 0, y: 1, z: 4 } };
+const arrowColor = '#ffb72f';
+
+function render(view, positions, subtick, slot, barHeight, wagon, wagonHeight) {
+  const draws = raidPingDraws(
+    { view, positions, slot, subtick, wagon, camera },
+    barHeight,
+    wagonHeight,
+  );
+  assert.ok(
+    draws.every((draw) => draw.kind === 'polyline' && draw.offsets?.length === draw.points.length),
+  );
+  return {
+    arrow: draws.filter(({ ink }) => ink.color === arrowColor),
+    blade: draws.filter(({ ink }) => ink.color !== arrowColor),
+  };
 }
 
-test('the focus pointer follows its marked enemy above the health bar, changes targets and clears with the call', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const camera = new FreeCamera('chase', new Vector3(0, 3, -8), scene);
-  scene.activeCamera = camera;
-  camera.getViewMatrix(true);
-  const render = createRaidTeamPings(scene);
-  const marker = scene.getMeshByName('team attack request');
-  const arrow = scene.getMeshByName('team ping ground arrow');
+/** The blade's tip: its lowest point. */
+const bladeTip = (blade) => {
+  const points = blade.flatMap(({ points }) => points);
+  return points.reduce((low, point) => (point.y < low.y ? point : low));
+};
+
+test('the focus pointer follows its marked enemy above the health bar, changes targets and clears with the call', () => {
   const match = new RaidMatch(['hammer', 'rildin', 'magnus', 'kali']);
   const [, , giant, assassin] = match.combatants;
   const positions = match.combatants.map(({ x, z }) => ({ x, z }));
   const barHeight = (slot) => (slot === giant.slot ? 3.2 : 2);
-  function draw(view = match, slot = 0) {
+  const draw = (view = match, slot = 0) =>
     render(view, positions, 0.5, slot, barHeight, wagonCenter(view.tick + 0.5), 5.85);
-  }
-  assert.equal(marker.isEnabled(), false);
-  assert.equal(marker.isPickable, false);
-  assert.equal(marker.billboardMode, Mesh.BILLBOARDMODE_ALL);
+  assert.equal(draw().blade.length, 0);
   assert.ok(match.callTarget(1, 'enemy1'));
-  draw();
-  assert.ok(marker.isEnabled());
-  const restingHeight = marker.position.y;
+  let shown = draw();
+  assert.ok(shown.blade.length > 0);
+  const restingHeight = bladeTip(shown.blade).y;
   assert.ok(restingHeight > barHeight(giant.slot));
-  const nearSize = marker.scaling.x;
+  const top = Math.max(...shown.blade.flatMap(({ points }) => points.map(({ y }) => y)));
+  const nearSize = top - restingHeight;
   positions[giant.slot] = { x: 3, z: 24 };
   giant.jumping = 8;
-  draw();
-  assert.deepEqual(marker.position.asArray(), [3, restingHeight + combatantHeight(giant, 0.5), 24]);
-  assert.equal(marker.scaling.x, nearSize);
-  draw(match, assassin.slot);
-  assert.equal(marker.isEnabled(), false);
+  shown = draw();
+  const tip = bladeTip(shown.blade);
+  assert.equal(tip.x, 3);
+  assert.equal(tip.z, 24);
+  assert.ok(Math.abs(tip.y - (restingHeight + combatantHeight(giant, 0.5))) < 1e-9);
+  const lifted = Math.max(...shown.blade.flatMap(({ points }) => points.map(({ y }) => y)));
+  assert.ok(Math.abs(lifted - tip.y - nearSize) < 1e-9, 'the blade keeps its size');
+  assert.equal(draw(match, assassin.slot).blade.length, 0, 'the other team sees no call');
   assert.ok(match.callTarget(1, 'enemy2'));
-  draw();
-  assert.equal(marker.position.x, positions[assassin.slot].x);
-  assert.ok(marker.position.y < restingHeight);
+  shown = draw();
+  assert.equal(bladeTip(shown.blade).x, positions[assassin.slot].x);
+  assert.ok(bladeTip(shown.blade).y < restingHeight);
   assassin.heroView.concealedUntil = match.tick + 10;
-  draw();
-  assert.equal(marker.isEnabled(), false);
-  assert.equal(arrow.isEnabled(), false);
+  shown = draw();
+  assert.equal(shown.blade.length + shown.arrow.length, 0);
   assassin.heroView.concealedUntil = match.tick;
-  draw();
-  assert.ok(marker.isEnabled());
-  assert.equal(arrow.isEnabled(), false);
+  shown = draw();
+  assert.ok(shown.blade.length > 0);
+  assert.equal(shown.arrow.length, 0);
   assassin.respawn = 30;
-  draw();
-  assert.equal(marker.isEnabled(), false);
+  assert.equal(draw().blade.length, 0);
   assert.ok(match.callTarget(0, 'wagon'));
-  draw();
+  shown = draw();
   const carriage = wagonCenter(match.tick + 0.5);
-  assert.deepEqual(marker.position.asArray(), [carriage.x, 5.85, carriage.z]);
-  assert.equal(arrow.isEnabled(), false);
-  assert.ok(marker.isEnabled());
-  draw({ calls: match.calls, combatants: match.combatants, tick: match.calls[0].until });
-  assert.equal(marker.isEnabled(), false);
+  assert.deepEqual(bladeTip(shown.blade), { x: carriage.x, y: 5.85, z: carriage.z });
+  assert.equal(shown.arrow.length, 0);
+  assert.equal(
+    draw({ calls: match.calls, combatants: match.combatants, tick: match.calls[0].until }).blade
+      .length,
+    0,
+  );
   assert.ok(match.callTarget(1, 'retreat'));
-  draw();
-  assert.equal(marker.isEnabled(), false);
-  assert.ok(arrow.isEnabled());
+  shown = draw();
+  assert.equal(shown.blade.length, 0);
+  assert.ok(shown.arrow.length > 0);
 });
 
-function arrowVertices(mesh) {
-  assert.ok(mesh.isEnabled());
-  const world = mesh.computeWorldMatrix(true);
-  const vertices = mesh.getVerticesData(VertexBuffer.PositionKind);
-  const points = [];
-  for (let i = 0; i < vertices.length; i += 3)
-    points.push(Vector3.TransformCoordinates(Vector3.FromArray(vertices, i), world));
-  return points;
-}
+/** Every corner of the ribbons. */
+const corners = (draws) =>
+  draws.flatMap(({ points, offsets }) =>
+    points.flatMap((point, index) => {
+      const { x, y, z } = offsets[index];
+      return [
+        { x: point.x + x, y: point.y + y, z: point.z + z },
+        { x: point.x - x, y: point.y - y, z: point.z - z },
+      ];
+    }),
+  );
 
-// Measure the visible geometry in metres along and across the requested direction.
-function arrowTip(mesh, origin, target) {
-  const dx = target.x - origin.x;
-  const dz = target.z - origin.z;
-  const length = Math.hypot(dx, dz);
-  const points = arrowVertices(mesh).map((point) => {
-    const x = point.x - origin.x;
-    const z = point.z - origin.z;
-    return { along: (x * dx + z * dz) / length, across: (x * dz - z * dx) / length };
-  });
-  const tip = Math.max(...points.map((point) => point.along));
-  assert.ok(tip > 0);
-  assert.ok(points.every((point) => point.along >= -1e-5));
-  assert.ok(points.some((point) => point.across < -1e-5));
-  assert.ok(points.some((point) => point.across > 1e-5));
-  assert.ok(points.filter((p) => p.along > tip - 1e-5).every((p) => Math.abs(p.across) < 1e-5));
-  return tip;
-}
-
-test('both movement arrows stay in the centre lane as the viewer, sender and wagon change lanes', (t) => {
-  const { render, mesh } = setup(t);
+test('both movement arrows stay in the centre lane as the viewer, sender and wagon change lanes', () => {
   const match = new RaidMatch(['hammer', 'rildin', 'magnus', 'kali']);
   const positions = match.combatants.map(({ x, z }) => ({ x, z }));
-  assert.equal(mesh.isEnabled(), false);
-  assert.equal(mesh.isPickable, false);
   for (const movement of ['advance', 'retreat']) {
     assert.ok(match.callTarget(1, movement));
     let fixed;
     for (const side of [-1, 1]) {
       positions[0] = { x: side * 6.5, z: side * 8 };
       positions[1] = { x: -side * 3, z: side * 2 };
-      render(match, positions, 0, 0, () => 2, { x: -side * 1.8, z: 11 }, 5.85);
-      const points = arrowVertices(mesh);
+      const { arrow } = render(match, positions, 0, 0, () => 2, { x: -side * 1.8, z: 11 }, 5.85);
+      const points = corners(arrow);
       if (fixed) assert.deepEqual(points, fixed);
       fixed = points;
-      const xs = points.map((p) => p.x),
-        zs = points.map((p) => p.z);
+      const xs = points.map((p) => p.x);
+      const zs = points.map((p) => p.z);
       assert.ok(Math.abs(Math.max(...xs) + Math.min(...xs)) < 1e-5);
       assert.ok(Math.max(...zs) < wagonCenter(0).z - WAGON_BODY.halfDepth);
-      arrowTip(mesh, mesh.position, {
-        x: 0,
-        z: mesh.position.z + (movement === 'advance' ? 1 : -1),
-      });
+      // The point is on the middle line, at the end the arrow points to.
+      const far = movement === 'advance' ? Math.max(...zs) : Math.min(...zs);
+      const ends = points.filter((p) => Math.abs(p.z - far) < 1e-5);
+      assert.ok(ends.every((p) => Math.abs(p.x) < 1e-5));
     }
     // Falling while a teammate's call is active keeps the road marker visible.
     match.combatants[0].respawn = 60;
-    render(match, positions, 0, 0, () => 2, wagonCenter(match.tick), 5.85);
-    assert.deepEqual(arrowVertices(mesh), fixed);
+    const { arrow } = render(match, positions, 0, 0, () => 2, wagonCenter(match.tick), 5.85);
+    assert.deepEqual(corners(arrow), fixed);
     match.combatants[0].respawn = 0;
   }
 });
 
-test('each team sees its own replayed call and a fresh round clears a previously visible arrow', (t) => {
-  const { render, mesh, marker } = setup(t);
+test('each team sees its own replayed call and a fresh round clears a previously visible arrow', () => {
   const seats = ['hammer', 'jade', 'rend', 'rime'].map((hero, index) => ({
     actor: index + 1,
     hero,
@@ -155,19 +139,28 @@ test('each team sees its own replayed call and a fresh round clears a previously
   assert.ok(guest.replay(host.advance(1)));
   function draw(round, actor) {
     const { match } = round;
-    render(match, match.combatants, 0, round.slot(actor), () => 2, wagonCenter(match.tick), 5.85);
+    return render(
+      match,
+      match.combatants,
+      0,
+      round.slot(actor),
+      () => 2,
+      wagonCenter(match.tick),
+      5.85,
+    );
   }
   // Both peers accepted the same calls. Only the appropriate visual reaches each allied viewer.
   assert.deepEqual(guest.match.calls, host.match.calls);
-  draw(guest, 3);
-  assert.ok(mesh.isEnabled());
-  assert.equal(marker.isEnabled(), false);
-  draw(guest, 4);
-  assert.equal(mesh.isEnabled(), false);
-  assert.ok(marker.isEnabled());
+  let shown = draw(guest, 3);
+  assert.ok(shown.arrow.length > 0);
+  assert.equal(shown.blade.length, 0);
+  shown = draw(guest, 4);
+  assert.equal(shown.arrow.length, 0);
+  assert.ok(shown.blade.length > 0);
   const rival = guest.match.combatants[guest.slot(1)];
-  assert.equal(marker.position.x, rival.x);
-  assert.equal(marker.position.z, rival.z);
-  draw(new RaidRound(seats), 4);
-  assert.equal(mesh.isEnabled() || marker.isEnabled(), false);
+  const tip = bladeTip(shown.blade);
+  assert.equal(tip.x, rival.x);
+  assert.equal(tip.z, rival.z);
+  shown = draw(new RaidRound(seats), 4);
+  assert.equal(shown.arrow.length + shown.blade.length, 0);
 });

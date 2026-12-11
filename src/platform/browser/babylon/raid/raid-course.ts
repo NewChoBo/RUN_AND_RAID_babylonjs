@@ -12,7 +12,6 @@ import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import {
   RAID_COMBAT_FX,
-  RAID_MARKS,
   RAID_TRAINING,
   type RaidRunnerMark,
   type RaidSceneLocal,
@@ -22,9 +21,7 @@ import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
-import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { setRaidSurfaceMetals } from './arena/raid-surface-light.ts';
-import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
 
@@ -33,19 +30,6 @@ import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
  * runners' models, rings and bars, the scenery and the wagon are the frame's own nodes and draws.
  */
 const sceneOf = (draws: readonly CustomDraw[]) => draws[0]?.local as RaidSceneLocal | undefined;
-
-/** Team pings, and arrows around the local runner that point at the others. */
-const marks: BabylonCustom = ({ scene }) => {
-  const drawPings = createRaidTeamPings(scene);
-  const drawBearings = createRunnerBearings(scene);
-  return (draws) => {
-    const local = sceneOf(draws);
-    if (!local) return;
-    const { view, match, positions, slot, subtick, waitingSeconds, wagon: carriage } = local.frame;
-    drawBearings(view, positions, slot, waitingSeconds === undefined && !match.result, subtick);
-    drawPings(view, positions, subtick, slot, local.barHeight, carriage, local.wagonMarkerHeight);
-  };
-};
 
 const training: BabylonCustom = ({ scene, shadows }) => {
   let gallery: ReturnType<typeof createRaidTrainingGallery> | undefined;
@@ -198,7 +182,6 @@ const combat: BabylonCustom = ({ scene, node, watchLook }) => {
 };
 
 export const raidCustoms: readonly BabylonCustomEntry[] = [
-  [RAID_MARKS, marks],
   [RAID_TRAINING, training],
   [RAID_COMBAT_FX, combat],
 ];

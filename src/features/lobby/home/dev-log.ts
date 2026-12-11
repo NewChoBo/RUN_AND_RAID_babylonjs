@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T15:00+09:00',
+    tag: 'controls',
+    title: 'Babylon Lite도 팀 핑과 방향 화살표를 그립니다',
+    body: '발밑에서 다른 주자를 가리키는 화살표, 전진·후퇴 핑이 도로에 까는 화살표, 공격 요청 대상 위의 칼 표식을 모든 렌더러가 같은 방식으로 그립니다. 이전에는 Babylon만 이 표식을 그렸고, Babylon Lite는 공격 요청 대상 위에 노란 막대만 세웠습니다. 모양과 색, 나타나는 조건은 그대로입니다.',
+  },
+  {
     updatedAt: '2026-12-12T14:00+09:00',
     tag: 'arena',
     title: 'Babylon Lite도 보스 번개를 그립니다',

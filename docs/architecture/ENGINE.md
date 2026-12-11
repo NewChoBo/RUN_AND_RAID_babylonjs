@@ -81,7 +81,7 @@ interface EngineStage {
 
 Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면을 내는 부분은 Unity·Unreal도 코덱만으로 그릴 수 있다.
 
-**남은 `custom`.** Babylon에 일곱 개가 등록돼 있다(`survival.combat`, `aim.lane`, `aim.summon`, `veil`, `raid.marks`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로 그리므로 모든 드라이버에 보인다. 남은 것은 순서대로 공용 어휘·에셋으로 옮긴다: `raid.marks`·`raid.training`·`aim.*`·`veil` → `raid.combat`·`survival.combat`. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
+**남은 `custom`.** Babylon에 여섯 개가 등록돼 있다(`survival.combat`, `aim.lane`, `aim.summon`, `veil`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로, 팀 표식(`raid.marks`: 발밑 방향 화살표, 이동 핑 화살표, 공격 요청 칼)은 `raid-marks.ts`가 모양을 준 리본으로 그리므로 모든 드라이버에 보인다. 남은 것은 순서대로 공용 어휘·에셋으로 옮긴다: `raid.training`·`aim.*`·`veil` → `raid.combat`·`survival.combat`. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
 
 ### 구운 배경
 

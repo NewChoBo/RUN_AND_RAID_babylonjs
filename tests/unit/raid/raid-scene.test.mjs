@@ -10,7 +10,6 @@ import { raidWagonModels } from '#presentation/raid/raid-wagon-rig.ts';
 import {
   RAID_COMBAT_FX,
   RAID_DECOY_NODE,
-  RAID_MARKS,
   RAID_TRAINING,
   createRaidScene,
   raidHeroModel,
@@ -28,7 +27,7 @@ import {
 // Model and texture addresses carry a build revision. A test has none.
 Object.defineProperty(globalThis, '__MODEL_VERSIONS__', { configurable: true, value: {} });
 
-const everything = [RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
+const everything = [RAID_TRAINING, RAID_COMBAT_FX];
 const clips = ['idle', 'run', 'fall', 'death', 'q', 'w', 'e', 'r'].map((name) => ({
   name,
   seconds: 1,
@@ -141,7 +140,8 @@ test('the local ring, team rings and basic reach are told apart, and an aim repl
   assert.equal(new Set(rings).size, 3);
   assert.equal(rings[2], rings[3], 'both rivals share a ring colour');
   assert.notEqual(rings[0], rings[1], 'the local runner is told apart from its ally');
-  const reach = kinds(frame, 'polyline');
+  // The bearing arrows are shaped ribbons; the reach is a plain line.
+  const reach = kinds(frame, 'polyline').filter((line) => !line.offsets);
   assert.equal(reach.length, 1);
   const [origin] = reach[0].points;
   assert.deepEqual([origin.x, origin.z], [match.combatants[0].x, match.combatants[0].z]);
@@ -159,7 +159,7 @@ test('a driver that draws a part itself gets no fallback for it, and any other d
   const full = stage(everything);
   const input = present();
   const own = full.scene.frame(input, null);
-  for (const key of [RAID_MARKS, RAID_COMBAT_FX]) {
+  for (const key of [RAID_COMBAT_FX]) {
     const draw = custom(own.frame, key);
     assert.deepEqual(draw.fallback, [], key);
     assert.equal(draw.local, own.state, key);
