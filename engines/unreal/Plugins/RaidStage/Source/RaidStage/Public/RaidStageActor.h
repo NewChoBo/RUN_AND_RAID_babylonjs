@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+// Whole types, not declarations: the generated code destroys the TUniquePtr members below.
+#include "RaidStageLink.h"
+#include "StageCore.h"
 
 #include "RaidStageActor.generated.h"
 
-class FRaidStageLink;
 class UCameraComponent;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
@@ -16,17 +18,6 @@ class USceneComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 class UTextRenderComponent;
-
-namespace RaidStage
-{
-class IModelSource;
-class IPoseSource;
-class LineReader;
-class Session;
-class Stage;
-struct DrawItem;
-struct MeshData;
-} // namespace RaidStage
 
 /**
  * Draws the engine contract's stage in a level. It takes the bridge's envelopes from a host over

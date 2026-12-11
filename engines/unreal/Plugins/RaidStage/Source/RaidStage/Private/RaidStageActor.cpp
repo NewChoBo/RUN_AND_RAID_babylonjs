@@ -1,7 +1,9 @@
 #include "RaidStageActor.h"
 
 #include "Animation/AnimSequence.h"
+#include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -412,11 +414,11 @@ void ARaidStageActor::ApplyNodes(const RaidStage::Stage& Stage)
 USkeletalMeshComponent* ARaidStageActor::FindSkeletal(int32 Node) const
 {
     if (!Applied) return nullptr;
-    for (const RaidStage::NodeView& View : Applied->Current().Nodes)
+    for (const RaidStage::NodeView& Shown : Applied->Current().Nodes)
     {
-        if (View.Id != Node || !View.Visible) continue;
-        const TArray<FModelCopy>* List = Copies.Find(ToText(View.Model));
-        return List && List->IsValidIndex(View.Copy) ? (*List)[View.Copy].Skeletal : nullptr;
+        if (Shown.Id != Node || !Shown.Visible) continue;
+        const TArray<FModelCopy>* List = Copies.Find(ToText(Shown.Model));
+        return List && List->IsValidIndex(Shown.Copy) ? (*List)[Shown.Copy].Skeletal : nullptr;
     }
     return nullptr;
 }
