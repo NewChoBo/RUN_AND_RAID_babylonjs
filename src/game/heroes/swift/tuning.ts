@@ -8,6 +8,8 @@ export const stats = {
   effectPower: fromLegacyHealth(8),
   radius: 2.6,
 } as const;
+// Vengeance: critical chance in percent for every tenth of health lost.
+export const vengeancePerTenth = 4;
 export const lungeTicks = 6;
 // skill3start's throwing hand swings forward between source frames 7 and 8 at 30 fps.
 export const daggerReleaseTicks = 8;

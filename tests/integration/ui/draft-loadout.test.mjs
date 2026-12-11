@@ -39,8 +39,14 @@ test('skill and draft equipment icons resolve to bundled images for every source
     './assets/raid/characters/magnus/skill-icons/magnus4.png',
   );
   const items = Object.values(equipmentPages).flatMap((page) => page.map((piece) => piece.item));
-  assert.deepEqual([...new Set(items)].sort(), Object.keys(gearIconSources).sort());
-  for (const item of items) {
+  // The original's bow art has not been found yet; its slot shows the item's name.
+  const iconless = ['bow'];
+  assert.deepEqual(
+    [...new Set(items)].filter((item) => !iconless.includes(item)).sort(),
+    Object.keys(gearIconSources).sort(),
+  );
+  for (const item of iconless) assert.equal(gearIcon(item), undefined);
+  for (const item of items.filter((item) => !iconless.includes(item))) {
     const path = gearIcon(item);
     assert.equal(path, './assets/raid/draft/gear-icons/' + item + '.png');
     assert.ok(existsSync(new URL('../../../public/' + path, import.meta.url)), path);

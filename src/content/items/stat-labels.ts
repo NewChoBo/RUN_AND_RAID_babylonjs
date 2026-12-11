@@ -18,6 +18,7 @@ const itemStatLabels = {
   skillDrainPercent: 'statSkillDrain',
   ragePercent: 'statRage',
   regenPercent: 'statRegen',
+  criticalChancePercent: 'statCritical',
 } as const satisfies Record<ItemStat, string>;
 
 /** A bonus as its label key and its signed value, such as `['statArmor', '+18.2']`. */

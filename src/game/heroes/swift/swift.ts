@@ -1,6 +1,13 @@
 import { officialAmount, skillRank } from '../../combat/skill-amount.ts';
 
-import { stats, crossSlash, lungeTicks, daggerReleaseTicks, daggerSpeed } from './tuning.ts';
+import {
+  stats,
+  crossSlash,
+  lungeTicks,
+  daggerReleaseTicks,
+  daggerSpeed,
+  vengeancePerTenth,
+} from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
 
 import { projectile } from '../../combat/skills/skill-effects.ts';
@@ -47,7 +54,6 @@ class Swift implements HeroEvents {
     trackingDagger: null as TrackingDagger | null,
   };
   private quarryUntil = 0;
-  private vengeance = 0;
   aimDagger(c: HeroCombat, target: CombatTarget) {
     this.view.trackingDagger = {
       x: c.self.x,
@@ -96,14 +102,14 @@ class Swift implements HeroEvents {
     dagger.z += dz * fraction;
     dagger.height += dy * fraction;
   }
+  // Vengeance: every tenth of health lost adds 4% critical chance (official guide 5744).
+  passiveStats(combat: HeroCombat) {
+    const { hp } = combat.stats;
+    const tenths = Math.floor((10 * (hp - combat.self.hp)) / hp);
+    return tenths > 0 ? { criticalChancePercent: vengeancePerTenth * tenths } : undefined;
+  }
   onBasicAttack(combat: HeroCombat) {
-    const { hp, basicAttack, cooldown } = combat.stats;
-    this.vengeance += 4 * Math.floor((10 * (hp - combat.self.hp)) / hp);
-    let amount = basicAttack;
-    if (this.vengeance >= 100) {
-      amount *= 2;
-      this.vengeance -= 100;
-    }
+    const { basicAttack: amount, cooldown } = combat.stats;
     const target = this.view.quarry !== null && combat.position(this.view.quarry);
     // Fastest within a metre of the marked target; each metre further loses a tenth of the peak.
     const peak = markHastePercent[skillRank(combat.self.rageLoadout, 2) - 1]! / 100;

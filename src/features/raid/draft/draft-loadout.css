@@ -367,7 +367,11 @@
   gap: var(--gear-slot-gap);
 }
 .draft-gear-items > span {
+  display: grid;
+  place-items: center;
   overflow: hidden;
+  color: #d8cba9;
+  font-size: 11px;
   border: 1px solid #70644e;
   border-radius: 2px;
   background: #211f1c;

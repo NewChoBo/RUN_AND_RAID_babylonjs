@@ -47,4 +47,6 @@ export interface CombatModifiers extends DefenseModifiers {
   readonly skillDrainPercent?: number;
   readonly ragePercent?: number;
   readonly regenPercent?: number;
+  /** Chance of a critical hit, in percent, as a bow gives it. */
+  readonly criticalChancePercent?: number;
 }

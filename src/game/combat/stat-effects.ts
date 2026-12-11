@@ -31,6 +31,11 @@ export interface CombatStatChanges {
   readonly damageTakenPercent?: number;
   /** Basic attacks come this much faster, in percent: +25 shortens the interval by a fifth. */
   readonly attackSpeedPercent?: number;
+  /**
+   * Chance in percent that a basic attack, or a skill that lands as one, is a critical hit and
+   * deals double (docs/architecture/COMBAT.md#치명타).
+   */
+  readonly criticalChancePercent?: number;
 }
 export type CombatStatKey = keyof CombatStatChanges;
 const combatStatKeys = [
@@ -45,6 +50,7 @@ const combatStatKeys = [
   'damageDealtPercent',
   'damageTakenPercent',
   'attackSpeedPercent',
+  'criticalChancePercent',
 ] as const satisfies readonly CombatStatKey[];
 
 /**

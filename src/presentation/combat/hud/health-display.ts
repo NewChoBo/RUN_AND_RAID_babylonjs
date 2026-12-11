@@ -92,18 +92,14 @@ export function combatNumberAge(change: HealthChange, tick: number, tickRate: nu
 }
 
 export function combatNumberStyle(
-  { amount, target, visual, damageType }: HealthChange,
+  { amount, target, visual, damageType, critical }: HealthChange,
   viewer: number,
 ) {
   if (amount > 0) return { kind: 'heal' } as const;
   const kind = target === viewer ? 'taken' : 'dealt';
-  switch (visual) {
-    case 'fire':
-    case 'ice':
-    case 'poison':
-    case 'lightning':
-      return { kind, damage: visual } as const;
-    default:
-      return { kind, damage: damageType ?? (visual === 'magic' ? 'magic' : 'physical') } as const;
-  }
+  const damage =
+    visual === 'fire' || visual === 'ice' || visual === 'poison' || visual === 'lightning'
+      ? visual
+      : (damageType ?? (visual === 'magic' ? 'magic' : 'physical'));
+  return { kind, damage, ...(critical && { critical }) } as const;
 }

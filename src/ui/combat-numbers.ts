@@ -1,4 +1,5 @@
 import { uiIcon } from './icons.ts';
+import { uiText } from './text.ts';
 
 /** One change of health to show: who caused it (a slot, or none) and what took it. */
 interface ShownChange {
@@ -13,6 +14,8 @@ export type CombatNumberLook =
   | {
       readonly kind: 'taken' | 'dealt';
       readonly damage: 'physical' | 'magic' | 'fire' | 'ice' | 'poison' | 'lightning';
+      /** A critical hit: called out and drawn larger. */
+      readonly critical?: boolean;
     };
 
 /** What the caller decides about each change: its age in simulation seconds and its look. */
@@ -71,8 +74,14 @@ export function createCombatNumbers<HealthChange extends ShownChange>(
         if (kind === 'heal') {
           label.textContent = '+' + change.amount;
         } else {
-          const { damage } = style;
+          const { damage, critical } = style;
           label.dataset.damage = damage;
+          if (critical) {
+            label.classList.add('critical');
+            const callout = document.createElement('small');
+            callout.textContent = uiText().critical;
+            label.append(callout);
+          }
           label.append(uiIcon(damage === 'physical' ? 'kill' : `damage-${damage}`));
           if (kind === 'taken') {
             const minus = document.createElement('b');

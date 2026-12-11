@@ -6,6 +6,7 @@ import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import { championDamage, damageTypeOf } from '#content/combat/hero-defenses.ts';
 import { applyDamage, damageAfterDefense, DamageType, scaledDamage } from './damage.ts';
 import { EliminationLog } from './elimination-log.ts';
+import { criticalMultiplier, criticalRoll, isCritical } from './critical.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.ts';
 import { heroDefinition } from '../../heroes/hero-catalog.ts';
@@ -128,7 +129,13 @@ export class CombatHitResolution {
     visual: CombatAttackVisual,
     details: Pick<
       HealthChange,
-      'displayTick' | 'absorbed' | 'damageType' | 'beforeDefense' | 'afterDefense' | 'skill'
+      | 'displayTick'
+      | 'absorbed'
+      | 'damageType'
+      | 'beforeDefense'
+      | 'afterDefense'
+      | 'skill'
+      | 'critical'
     > = {},
   ) {
     if (!amount && !details.absorbed) return;
@@ -218,6 +225,8 @@ export class CombatHitResolution {
       );
     });
     const drained = new Map<Combatant, number>();
+    // How many attacks that could crit each attacker has made this tick, for its next roll.
+    const attacks = new Map<number, number>();
     for (const hit of this.#hits) {
       if (isDeployableHit(hit)) {
         const deployable = this.deploymentOf(hit.target);
@@ -307,12 +316,29 @@ export class CombatHitResolution {
       }
       const scaled = scaledDamage(scaledDamage(hit.amount, dealt), against);
       const raw = scaled === hit.amount ? hit : { ...hit, amount: scaled };
-      const base =
+      const ruled =
         // What an earlier hit left behind is not a fresh attack: the attacker's own hit rules
         // (combos, marks, extensions) do not see it.
         source && outgoing?.onOutgoingHit && !hit.rule?.lingering
           ? outgoing.onOutgoingHit(source, raw, victim)
           : raw.amount;
+      // A basic attack, or a skill that lands as one, can crit a foe or the objective.
+      let critical = false;
+      if (
+        attacker &&
+        !hit.environmental &&
+        !hit.rule?.lingering &&
+        (hit.skill === undefined || hit.rule?.inheritsBasicHit) &&
+        (!victim || victim.team !== attacker.team)
+      ) {
+        const order = attacks.get(attacker.slot) ?? 0;
+        attacks.set(attacker.slot, order + 1);
+        critical = isCritical(
+          criticalRoll(tick, attacker.slot, hit.target, order),
+          modifiers[attacker.slot]!.criticalChancePercent,
+        );
+      }
+      const base = critical ? ruled * criticalMultiplier : ruled;
       const visual = effect?.visual ?? 'lightning';
       if (typeof hit.target !== 'number') {
         if (attacker && this.#rules.objective) {
@@ -323,7 +349,7 @@ export class CombatHitResolution {
             amount,
             damageTypeOf(effect?.damage ?? 'unconfirmed'),
           );
-          this.#record(tick, hit, -damage, visual);
+          this.#record(tick, hit, -damage, visual, critical ? { critical: true } : {});
           if (hit.designated && damage > 0) attacker.lastStrike = hit.target;
         }
         continue;
@@ -362,6 +388,7 @@ export class CombatHitResolution {
       this.#record(tick, hit, damage ? -damage : 0, visual, {
         ...(absorbed > 0 && { absorbed }),
         ...(damageType && { damageType, beforeDefense: base, afterDefense: resisted }),
+        ...(critical && { critical: true as const }),
       });
       if (attacker && hit.designated && damage > 0) attacker.lastStrike = victim.slot;
       chargeRageFromDamage(victim, damage);

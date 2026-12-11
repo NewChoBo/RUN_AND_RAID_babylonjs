@@ -80,6 +80,8 @@ export interface HealthChange extends Readonly<CombatPoint> {
   readonly impact?: 'light' | 'heavy' | 'repeated';
   /** Damage over time an earlier hit left, such as a burn's: not a fresh attack. */
   readonly lingering?: true;
+  /** A critical hit: the attack landed for double. */
+  readonly critical?: true;
   readonly tick: number;
   /** KO recovery is applied with the kill, but the number and crosses arrive with the energy. */
   readonly displayTick?: number;

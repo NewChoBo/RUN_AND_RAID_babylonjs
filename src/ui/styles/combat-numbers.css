@@ -45,6 +45,21 @@
 .combat-numbers .heal {
   color: #88ffaf;
 }
+/* A critical hit: the original's red "Critical" over a larger number. */
+.combat-numbers > .critical {
+  font-size: clamp(20px, 5.2dvh, 33px);
+}
+.combat-numbers .critical small {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 0.1em;
+  color: #ff4f45;
+  font-size: 0.5em;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  -webkit-text-stroke-width: 2px;
+}
 @media (prefers-reduced-motion: reduce) {
   .combat-numbers > span {
     transform: translate(-50%, calc(-100% + var(--row)));

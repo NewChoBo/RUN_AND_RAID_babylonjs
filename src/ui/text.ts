@@ -13,6 +13,8 @@ export interface UiText {
   killTitle(kind: 'kill' | 'assist', count: number): string;
   /** Spoken rage of an ultimate's meter as a whole percent, and whether it can be cast now. */
   rage(percent: number, ready: boolean): string;
+  /** The word over a critical hit's number. */
+  readonly critical: string;
   /** What a screen reader announces for the banner. */
   killAnnouncement(kind: 'kill' | 'assist', title: string, victim: string): string;
 }
@@ -24,6 +26,7 @@ const english: UiText = {
   aim: { instant: 'Instant', direction: 'Dir', ground: 'Point', target: 'Unit' },
   rage: (percent, ready) => `Rage ${percent}%` + (ready ? ' · Ready' : ''),
   killTitle: (kind, count) => (kind === 'assist' ? 'Assist' : `${count} KILL`),
+  critical: 'Critical',
   killAnnouncement: (kind, title, victim) =>
     kind === 'kill' ? `${title} ${victim}` : `${title} · ${victim}`,
 };

@@ -73,7 +73,7 @@ export function createDraftLoadout(changePreference: () => void) {
   const { row: equipment, select: gear } = selectField('equippedGear', 'draft-equipment');
   const examples = document.createElement('optgroup');
   examples.label = t('ui', 'gearExamples');
-  for (const key of ['darkKnight', 'kaikenSet'] as const)
+  for (const key of ['darkKnight', 'valletDrain', 'kaikenSet'] as const)
     examples.append(new Option(t('ui', key), key));
   gear.append(new Option(t('ui', 'empty'), 'empty'), examples);
   const equipped = document.createElement('div');
@@ -234,10 +234,13 @@ export function createDraftLoadout(changePreference: () => void) {
         slot.setAttribute('aria-label', slot.title);
         continue;
       }
-      const image = document.createElement('img');
-      image.alt = '';
-      image.src = gearIcon(piece.item);
-      slot.append(image);
+      const icon = gearIcon(piece.item);
+      if (icon) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = icon;
+        slot.append(image);
+      } else slot.append(t('ui', piece.item));
       const lines = piece.stats.map((bonus) => {
         const [stat, value] = bonusText(bonus);
         return t('ui', stat) + ' ' + value;
