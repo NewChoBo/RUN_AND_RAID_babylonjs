@@ -504,9 +504,9 @@ test('Jade releases five beams and a local burst from the ally carrying the orb'
   const beam = championDamage(near.hero, 'magic', 180);
   const additionalBeam = championDamage(near.hero, 'magic', 63);
   const burst = championDamage(near.hero, 'magic', 180);
-  // The column lands first; the beams leave it 6 ticks later and reach their ends in 15 more.
+  // The column lands first; the beams leave it once it has gathered and then reach their ends.
   assert.equal(near.hp, HEROES.rend.hp - burst);
-  for (let tick = 0; tick < 6 + 15; tick++) match.step();
+  for (let tick = 0; tick < ultimateGatherTicks + ultimateSpreadTicks; tick++) match.step();
   assert.equal(near.hp, HEROES.rend.hp - beam - 2 * additionalBeam - burst);
   assert.equal(between.hp, hp);
   assert.equal(jade.rage, 0);

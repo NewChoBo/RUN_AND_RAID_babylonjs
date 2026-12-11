@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T05:00+09:00',
+    tag: 'runner',
+    title: '번개 부름이 오래 예고한 뒤 터지듯 퍼집니다',
+    body: '번개 부름(R)의 기둥이 제이드 자리에 0.8초 동안 솟아 있고, 그동안 다섯 길이 바닥에 예고됩니다. 이전에는 0.5초였습니다. 그 뒤 기둥은 0.4초 만에 끝까지 터져 나갑니다. 이전에는 1초에 걸쳐 천천히 밀려 나갔습니다. 원작 영상에서도 기둥이 약 0.8초 서 있다가 빠르게 퍼졌습니다.',
+  },
+  {
     updatedAt: '2026-12-12T04:30+09:00',
     tag: 'controls',
     title: '조준된 적 표시와 체력바의 흰 잔상',
