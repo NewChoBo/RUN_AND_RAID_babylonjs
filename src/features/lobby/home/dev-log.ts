@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T00:30+09:00',
+    tag: 'lobby',
+    title: '맵 에디터에서 맵을 파일로 내보내고 가져옵니다',
+    body: '맵 에디터의 내 맵 아래에 내보내기와 가져오기 버튼이 생겼습니다. 내보내기는 지금 맵을 JSON 파일 하나로 받고, 가져오기는 그 파일을 새 맵으로 목록에 더합니다. 이 파일은 렌더러와 상관없는 맵 형식이라 다른 제작 도구도 같은 형식으로 맵을 만들 수 있습니다. 브라우저에 저장된 기존 맵은 그대로 열립니다. 에디터에서 열 수 없는 맵 파일은 안내 문구를 보여 줍니다.',
+  },
+  {
     updatedAt: '2026-12-12T23:30+09:00',
     tag: 'arena',
     title: 'Unity 렌더러도 스킬 효과와 보호막, 체력 막대를 그립니다',

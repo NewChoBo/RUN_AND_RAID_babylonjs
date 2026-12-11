@@ -51,6 +51,7 @@ interface EngineStage {
 - `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`, 부위 조준 `aims`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `veil`, `trail`, `label`). 모든 드라이버가 같은 드로 목록을 받는다.
 - 좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 색은 sRGB 16진수이고 선형 변환은 드라이버가 한다.
 - 정의: [`contract/`](../../packages/engine-core/src/contract/frame.ts). 모드 화면은 드라이버 대신 [`StageSession`](../../packages/engine-core/src/runtime/stage-session.ts)을 쓴다.
+- 맵의 원본은 엔진 중립 [맵 규격](MAP.md)의 문서다. 장면 빌더가 그 배치와 지면 모양으로 `StageSpec`의 모델과 정적 요소를 만든다. 엔진의 장면 파일은 원본이 아니다.
 
 ### 그래픽 설정
 

@@ -1,3 +1,4 @@
+import type { MapAsset } from '#game/terrain/map-document.ts';
 import type { TerrainCollider, TerrainPlacement } from '#game/terrain/terrain.ts';
 import { medievalColliders } from './medieval-colliders.ts';
 
@@ -52,6 +53,24 @@ export type MedievalModel = keyof typeof medievalModels;
 
 export const medievalModelUrl = (model: MedievalModel) => `./assets/terrain/medieval/${model}.glb`;
 
+/** A model as a map document names it. */
+export const medievalAssetId = (model: MedievalModel) => `medieval/${model}`;
+
+/** A model as a map document lists it: its GLB and its footprint. */
+export function medievalAsset(model: MedievalModel): MapAsset {
+  return {
+    id: medievalAssetId(model),
+    uri: medievalModelUrl(model),
+    bounds: { ...medievalModels[model] },
+  };
+}
+
+/** The model a map document's asset id names, if it is one of these. */
+export function medievalModelOf(asset: string): MedievalModel | undefined {
+  const model = asset.startsWith('medieval/') ? asset.slice('medieval/'.length) : '';
+  return Object.hasOwn(medievalModels, model) ? (model as MedievalModel) : undefined;
+}
+
 /**
  * How a model collides when it has no boxes baked from its mesh: `wall` for what nothing passes or
  * stands on, `platform` for what a body can jump onto, `none` for what bodies pass through, always.
@@ -89,8 +108,9 @@ const buildingShare = 0.9;
 
 /**
  * A model placed on a map. `turns`: quarter turns about the vertical, so its footprint stays
- * square to the map. `y`: its base, when it is not the ground under it. `colliders`: the boxes it
- * takes up in metres, in place of its model's own.
+ * square to the map. `yaw`: a turn of the model alone, in radians, in place of `turns`. `y`: its
+ * base, when it is not the ground under it. `colliders`: the boxes it takes up in metres, in place
+ * of its model's own.
  */
 export interface TerrainProp {
   readonly model: MedievalModel;
@@ -98,12 +118,13 @@ export interface TerrainProp {
   readonly z: number;
   readonly scale: number;
   readonly turns?: 0 | 1 | 2 | 3;
+  readonly yaw?: number;
   readonly y?: number;
   readonly colliders?: readonly TerrainCollider[];
 }
 
 /** The yaw a prop's quarter turns give, in radians. */
-export const propYaw = ({ turns = 0 }: TerrainProp) => (turns * Math.PI) / 2;
+export const propYaw = ({ turns = 0, yaw }: TerrainProp) => yaw ?? (turns * Math.PI) / 2;
 
 /** The box a model takes up at `scale`, shrunk to `share` of its footprint, before it turns. */
 export function modelBox(

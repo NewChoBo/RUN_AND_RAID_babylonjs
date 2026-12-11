@@ -8,6 +8,7 @@
 | [공용 전투와 모드](architecture/SHARED.md) | 모드 경계, 지면·시야 계약, 세션, 스킬 정의                 |
 | [전투 규칙](architecture/COMBAT.md)        | 피해 계산, 스킬 입력, 속성, 지형, 시야, 아이템             |
 | [엔진 구조](architecture/ENGINE.md)        | 엔진 계약, 드라이버, 엔진 전용 표현을 데이터로 고르는 방법 |
+| [맵 규격](architecture/MAP.md)             | 엔진 중립 맵 문서, 구역 나누기, 저작 도구의 내보내기       |
 | [FX 표준](architecture/FX.md)              | 효과의 단계, 요소, 불규칙성, 코드에서의 자리               |
 | [전투 사운드](architecture/AUDIO.md)       | 소리 단계, 섞기, 재생                                      |
 | [공용 UI](architecture/UI.md)              | 공통 컴포넌트와 확인 기준                                  |

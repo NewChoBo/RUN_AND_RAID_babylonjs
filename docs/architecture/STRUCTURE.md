@@ -64,7 +64,7 @@ engines/unity/
 public/assets/
 ```
 
-공용 전투 판정은 `src/game/combat/`의 `projectiles/`, `skills/`, `movement/`, `damage/`로, 전투 표현은 `src/presentation/combat/`의 `aim/`, `audio/`, `hud/`, `effects/`로 나눈다. 혼자 조작하는 영웅이 서는 연습 필드는 공용이다([`hero-practice.ts`](../../src/game/session/hero-practice.ts), `src/presentation/field/`, [`practice-fields.ts`](../../src/features/combat/practice-fields.ts)). 생존전은 그 위에 런만 얹는다.
+공용 전투 판정은 `src/game/combat/`의 `projectiles/`, `skills/`, `movement/`, `damage/`로, 전투 표현은 `src/presentation/combat/`의 `aim/`, `audio/`, `hud/`, `effects/`로 나눈다. 혼자 조작하는 영웅이 서는 연습 필드는 공용이다([`hero-practice.ts`](../../src/game/session/hero-practice.ts), `src/presentation/field/`, [`practice-fields.ts`](../../src/features/combat/practice-fields.ts)). 생존전은 그 위에 런만 얹는다. 맵은 엔진 중립 문서로 읽는다. 규격, 읽기·쓰기, 구역 나누기는 `src/game/terrain/`에, 내장 맵과 에셋 목록은 `src/content/terrain/`에 둔다([맵 규격](MAP.md)).
 
 ## 새 모드
 

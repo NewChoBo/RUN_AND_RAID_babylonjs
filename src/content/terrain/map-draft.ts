@@ -1,9 +1,12 @@
 import { courtyard } from './courtyard.ts';
+import { fieldMapDocument, requireFieldMap } from './field-map-document.ts';
 import type { FieldMap } from './field-maps.ts';
 import { medievalModels, propPlacement, type TerrainProp } from './medieval-props.ts';
 import type { TerrainShape } from '#game/terrain/terrain.ts';
 import type { MapScenario } from '#game/session/map-scenario.ts';
 import type { MapStructureSpec } from '#game/structures/map-structures.ts';
+import { emptyMapScenario, type MapDocument, type MapMeta } from '#game/terrain/map-document.ts';
+import { readMapDocument } from '#game/terrain/map-document-io.ts';
 
 /** Model units to metres at 100% in the palette. */
 export const palette = {
@@ -110,14 +113,21 @@ export function readMapPieces(value: unknown): MapPiece[] | undefined {
   }
   return pieces;
 }
-export function draftFieldMap(pieces: readonly MapPiece[], scenario?: MapScenario): FieldMap {
+/**
+ * A draft as a map document: the courtyard's extent and spawn, its blocks as ground shapes and its
+ * models as placements with the bodies the palette gives them. Pieces keep their ids, so an event
+ * that waits for a model's destruction names its structure.
+ */
+export function draftDocument(
+  pieces: readonly MapPiece[],
+  scenario: MapScenario = emptyMapScenario,
+  meta: MapMeta = { id: 'edited-courtyard', name: '' },
+): MapDocument {
   const props: TerrainProp[] = [];
+  const ids: string[] = [];
   const structures: MapStructureSpec[] = [];
-  const battle = scenario?.events.some(({ when }) =>
-    ['kills', 'soleSurvivor', 'destroyed'].includes(when.kind),
-  );
   const watched = new Set(
-    scenario?.events.flatMap(({ when }) => (when.kind === 'destroyed' ? [when.object] : [])),
+    scenario.events.flatMap(({ when }) => (when.kind === 'destroyed' ? [when.object] : [])),
   );
   const shapes: TerrainShape[] = [];
   for (const { id, asset, x, z, scale, side } of pieces) {
@@ -145,19 +155,23 @@ export function draftFieldMap(pieces: readonly MapPiece[], scenario?: MapScenari
           height: size.height * scale,
         });
       }
+      ids.push(id);
       props.push({ model: asset, x, z, scale: palette[asset] * scale });
     }
   }
-  return {
-    spec: { ...courtyard, id: 'edited-courtyard', shapes, placements: props.map(propPlacement) },
-    props,
-    ...(battle && {
-      battle: {
-        elimination: !!scenario?.events.some((e) => e.when.kind === 'soleSurvivor'),
-        structures,
-      },
-    }),
-  };
+  return fieldMapDocument(
+    {
+      spec: { ...courtyard, id: meta.id, shapes, placements: props.map(propPlacement) },
+      props,
+      ...(structures.length && { battle: { elimination: false, structures } }),
+    },
+    { meta, scenario, ids },
+  );
+}
+
+/** The field a draft plays on, read back from its map document. */
+export function draftFieldMap(pieces: readonly MapPiece[], scenario?: MapScenario): FieldMap {
+  return requireFieldMap(readMapDocument(draftDocument(pieces, scenario)));
 }
 
 /** Later ground shapes cover earlier ones, just as in the playable terrain. */

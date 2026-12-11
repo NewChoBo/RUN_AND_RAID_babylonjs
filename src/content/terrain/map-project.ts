@@ -1,5 +1,18 @@
 import type { MapAction, MapEvent, MapScenario } from '#game/session/map-scenario.ts';
-import { mapSize, newMapDraft, readMapDraft, readMapPieces, type MapPiece } from './map-draft.ts';
+import type { MapDocument, MapRead } from '#game/terrain/map-document.ts';
+import {
+  draftBlock,
+  draftDocument,
+  editorSpawn,
+  mapSize,
+  newMapDraft,
+  palette,
+  readMapDraft,
+  readMapPieces,
+  type MapPiece,
+  type PaletteModel,
+} from './map-draft.ts';
+import { medievalModelOf } from './medieval-props.ts';
 
 export interface EditorMap {
   readonly id: string;
@@ -95,4 +108,99 @@ export function readLibrary(raw: string): MapLibrary | undefined {
   }
   if (!maps.some((m) => m.id === data.active)) return;
   return { version: 2, active: data.active, maps };
+}
+
+/** A map of the editor as a map document (docs/architecture/MAP.md). */
+export function editorMapDocument(map: EditorMap): MapDocument {
+  return draftDocument(map.pieces, map.scenario, {
+    id: map.id,
+    name: map.name,
+    view: map.view,
+    generator: 'run-and-raid map editor',
+  });
+}
+
+/** Every block of the courtyard template, which the editor scales into ground shapes. */
+const blockAssets = newMapDraft().map(({ asset }) => asset as number);
+const close = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
+
+/**
+ * The editor map a document holds, when the editor can edit it: the courtyard's extent, ground
+ * shapes that are scaled blocks, and palette models standing unturned on the ground. Blocks come
+ * before models; each keeps its order among its own kind, which is all that layers.
+ */
+export function editorMapFromDocument(doc: MapDocument): MapRead<EditorMap> {
+  const refuse = (error: string): MapRead<EditorMap> => ({ ok: false, error });
+  const { bounds } = doc.space;
+  if (
+    !close(bounds.maxX - bounds.minX, mapSize.x) ||
+    !close(bounds.maxZ - bounds.minZ, mapSize.z) ||
+    bounds.minX !== -bounds.maxX ||
+    bounds.minZ !== -bounds.maxZ
+  )
+    return refuse('$.space.bounds: the editor edits maps of the courtyard size only');
+  const ids = new Set(doc.visual.placements.map(({ id }) => id));
+  const pieces: MapPiece[] = [];
+  for (const [index, shape] of doc.rules.ground.entries()) {
+    // The block it scales least, so it stays within the editor's sizes.
+    let asset: number | undefined,
+      least = Infinity;
+    for (const candidate of blockAssets) {
+      const block = draftBlock(candidate);
+      if (block.kind !== shape.kind || (shape.kind !== 'platform' && shape.kind !== 'wall'))
+        continue;
+      const scale = shape.halfX / block.halfX;
+      const stretch = Math.abs(Math.log(scale));
+      if (
+        stretch < least &&
+        close(shape.halfZ, block.halfZ * scale) &&
+        close(shape.top, block.top * scale)
+      ) {
+        asset = candidate;
+        least = stretch;
+      }
+    }
+    if (asset === undefined)
+      return refuse(`$.rules.ground[${index}]: the editor has no block of this shape`);
+    let id = `block-${index}`;
+    while (ids.has(id)) id += '-';
+    ids.add(id);
+    const block = draftBlock(asset);
+    pieces.push({ id, asset, x: shape.x, z: shape.z, scale: shape.halfX / block.halfX });
+  }
+  const teams = new Map(doc.rules.structures.map(({ body, team }) => [body, team]));
+  for (const [index, placement] of doc.visual.placements.entries()) {
+    const model = medievalModelOf(placement.asset);
+    if (!model || !Object.hasOwn(palette, model) || !placement.ground || placement.yaw !== 0)
+      return refuse(
+        `$.visual.placements[${index}]: the editor places palette models unturned on the ground`,
+      );
+    const asset = model as PaletteModel;
+    const team = placement.body === undefined ? undefined : teams.get(placement.body);
+    pieces.push({
+      id: placement.id,
+      asset,
+      x: placement.position.x,
+      z: placement.position.z,
+      scale: placement.scale / palette[asset],
+      ...(team === 1 && { side: 'attack' as const }),
+    });
+  }
+  const fitted = readMapPieces(pieces);
+  if (!fitted) return refuse('$.visual.placements: the editor cannot place these pieces');
+  const { scenario, spawns } = doc.rules;
+  const spawn = spawns[0]!.position;
+  if (!close(spawn.x, editorSpawn.x) || !close(spawn.z, editorSpawn.z))
+    return refuse('$.rules.spawns[0]: the editor keeps the courtyard spawn');
+  if (
+    !integer(scenario.target, 0, mapLimits.points) ||
+    !integer(scenario.limit, 0, mapLimits.seconds) ||
+    !validMapEvents(scenario.events)
+  )
+    return refuse('$.rules.scenario: the editor cannot hold these rules');
+  const name = (doc.meta.name.trim() || doc.meta.id).slice(0, mapLimits.name);
+  return {
+    ok: true,
+    value: { id: doc.meta.id, name, pieces: fitted, view: doc.meta.view ?? 'quarter', scenario },
+  };
 }

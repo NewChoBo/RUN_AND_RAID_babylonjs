@@ -10,12 +10,15 @@ import {
   type MapPiece,
 } from '#content/terrain/map-draft.ts';
 import {
+  editorMapDocument,
+  editorMapFromDocument,
   initialLibrary,
   newEditorMap,
   readLibrary,
   type EditorMap,
   type MapLibrary,
 } from '#content/terrain/map-project.ts';
+import { readMapDocument, writeMapDocument } from '#game/terrain/map-document-io.ts';
 import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
 import { editorFrame } from '#presentation/terrain/editor-scene.ts';
 import {
@@ -65,6 +68,7 @@ export function openMapEditor(
   let trial: AbortController | undefined;
   let drag: { pointer: number; start: MapPiece[]; dx: number; dz: number } | undefined;
   let modelError = false;
+  let fileError = false;
   const bar = element('header', main);
   bar.className = 'map-editor-bar';
   bar.append(uiButton(t('field', 'exit'), { action: exit, variant: 'compact' }));
@@ -117,6 +121,52 @@ export function openMapEditor(
         switchMap(next);
       },
     }),
+  );
+  // A map leaves and enters as a map document (docs/architecture/MAP.md).
+  const transfer = element('div', files);
+  transfer.className = 'ui-actions map-editor-transfer';
+  const upload = element('input', transfer);
+  upload.type = 'file';
+  upload.hidden = true;
+  upload.accept = '.json,application/json';
+  upload.onchange = async () => {
+    const file = upload.files?.[0];
+    upload.value = '';
+    if (!file) return;
+    let read;
+    try {
+      const doc = readMapDocument(await file.text());
+      read = doc.ok ? editorMapFromDocument(doc.value) : doc;
+    } catch {
+      read = undefined;
+    }
+    if (signal.aborted) return;
+    fileError = !read?.ok;
+    if (!read?.ok) return refresh();
+    const taken = library.maps.some((m) => m.id === read.value.id);
+    const next = taken ? { ...read.value, id: crypto.randomUUID() } : read.value;
+    library = { ...library, maps: [...library.maps, next] };
+    switchMap(next);
+  };
+  transfer.append(
+    uiButton(label('exportMap'), {
+      variant: 'compact',
+      action() {
+        const text = writeMapDocument(editorMapDocument(map), 2);
+        const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        const anchor = element('a', document.body);
+        anchor.hidden = true;
+        anchor.href = url;
+        anchor.download = `${map.name}.map.json`;
+        try {
+          anchor.click();
+        } finally {
+          anchor.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+        }
+      },
+    }),
+    uiButton(label('importMap'), { variant: 'compact', action: () => upload.click() }),
   );
   const rail = element('div', side);
   rail.setAttribute('aria-label', label('workspace'));
@@ -256,6 +306,7 @@ export function openMapEditor(
   message.setAttribute('aria-live', 'polite');
   const current = () => pieces.find((p) => p.id === selected);
   function switchMap(next: EditorMap) {
+    fileError = false;
     map = next;
     pieces = map.pieces;
     selected = armed = undefined;
@@ -389,6 +440,7 @@ export function openMapEditor(
       test.disabled ? label('missingObjective') : '',
       storageFailed ? label('unsaved') : '',
       modelError ? label('modelError') : '',
+      fileError ? label('importError') : '',
     ]
       .filter(Boolean)
       .join(' · ');

@@ -1,5 +1,8 @@
 import type { TerrainSpec } from '#game/terrain/terrain.ts';
 import type { MapStructureSpec } from '#game/structures/map-structures.ts';
+import type { MapDocument } from '#game/terrain/map-document.ts';
+import { readMapDocument } from '#game/terrain/map-document-io.ts';
+import { fieldMapDocument, requireFieldMap } from './field-map-document.ts';
 import type { TerrainProp } from './medieval-props.ts';
 import { medievalVillage, villageProps } from './medieval-village.ts';
 import { provingGround } from './proving-ground.ts';
@@ -19,16 +22,32 @@ export interface FieldMap {
   readonly look?: Partial<Record<'platform' | 'wall' | 'ramp' | 'pit' | 'mire', string>>;
 }
 
-export const fieldMaps = {
-  proving: { spec: provingGround, props: [] },
-  village: {
-    spec: medievalVillage,
-    props: villageProps,
-    // Raised ground is rock: grey-brown cliffs and ramps of packed earth.
-    look: { platform: '#7d7466', ramp: '#8a7a62', wall: '#5d574d' },
-  },
-} as const satisfies Record<string, FieldMap>;
-export type FieldMapId = keyof typeof fieldMaps;
+/**
+ * The shipped maps as map documents (docs/architecture/MAP.md), written from their definitions in
+ * `proving-ground.ts` and `medieval-village.ts`. The game plays what it reads back from these.
+ */
+export const shippedMapDocuments = {
+  proving: fieldMapDocument(
+    { spec: provingGround, props: [] },
+    { meta: { id: provingGround.id, name: 'Proving ground' } },
+  ),
+  village: fieldMapDocument(
+    {
+      spec: medievalVillage,
+      props: villageProps,
+      // Raised ground is rock: grey-brown cliffs and ramps of packed earth.
+      look: { platform: '#7d7466', ramp: '#8a7a62', wall: '#5d574d' },
+    },
+    { meta: { id: medievalVillage.id, name: 'Medieval village' } },
+  ),
+} as const satisfies Record<string, MapDocument>;
+
+export type FieldMapId = keyof typeof shippedMapDocuments;
+
+export const fieldMaps: Readonly<Record<FieldMapId, FieldMap>> = {
+  proving: requireFieldMap(readMapDocument(shippedMapDocuments.proving)),
+  village: requireFieldMap(readMapDocument(shippedMapDocuments.village)),
+};
 export type FieldMapSource = FieldMapId | FieldMap;
 
 export function resolveFieldMap(source?: FieldMapSource): FieldMap | undefined {

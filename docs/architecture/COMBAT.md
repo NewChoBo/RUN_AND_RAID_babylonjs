@@ -99,7 +99,7 @@
 
 ## 지형
 
-규칙은 `src/game/terrain/`, 맵은 `src/content/terrain/`에 있다. 지형이 없는 모드는 높이 0의 무한 평지로 동작한다.
+규칙은 `src/game/terrain/`, 맵은 `src/content/terrain/`에 있다. 맵은 [맵 규격](MAP.md)의 문서로 읽는다. 지형이 없는 모드는 높이 0의 무한 평지로 동작한다.
 
 - 몸의 높이는 서 있는 땅 높이와 공중 높이의 합이다. 질의는 정수 격자와 고정 소수만 쓰고 렌더러 메시에 묻지 않는다.
 - 모양은 `hill`, `platform`, `ramp`, `wall`, `hazard`다. 건물·바위·나무는 충돌 상자(`wall` 또는 `platform`)를 가진 배치물이다.
