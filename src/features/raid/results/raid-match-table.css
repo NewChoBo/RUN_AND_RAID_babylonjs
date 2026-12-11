@@ -6,7 +6,7 @@
 }
 .raid-match-table thead th {
   padding: 0.55em 4px;
-  color: #d6d2c7;
+  color: var(--ui-panel-muted);
   font-size: 0.82em;
   font-weight: 600;
 }
@@ -23,8 +23,8 @@
 }
 .raid-match-table tbody :is(th, td) {
   padding: clamp(2px, 0.65dvh, 5px) 5px;
-  background: #33322f;
-  border-bottom: 1px solid #504d46;
+  background: var(--ui-table-row);
+  border-bottom: 1px solid var(--ui-table-line);
 }
 .raid-match-table tbody tr:first-child > * {
   border-top: 1px solid var(--team);
@@ -45,7 +45,7 @@
   display: block;
 }
 .raid-match-table th[scope='rowgroup'] span {
-  color: #e6e0d4;
+  color: var(--ui-panel-text);
   font-size: 0.86em;
 }
 .raid-match-table th[scope='rowgroup'] strong {
@@ -53,7 +53,7 @@
   font-size: 1.38em;
 }
 .raid-match-table th[scope='rowgroup'] small {
-  color: #cec9c0;
+  color: var(--ui-panel-muted);
   font-size: 0.71em;
 }
 .raid-match-table th[scope='row'] :is(div, .ui-table-row-button) {
@@ -68,8 +68,8 @@
   width: clamp(26px, 8.5dvh, 48px);
   aspect-ratio: 1;
   overflow: hidden;
-  border: 1px solid #b9aa8c;
-  background: #201f1c;
+  border: 1px solid var(--ui-portrait-frame);
+  background: var(--ui-portrait-back);
 }
 .raid-result-face img {
   position: absolute;
@@ -79,7 +79,7 @@
   max-width: none;
 }
 .raid-match-table th[scope='row'] small {
-  color: #fbe19b;
+  color: var(--ui-room-label);
   font-size: 0.75em;
 }
 .raid-match-table td {

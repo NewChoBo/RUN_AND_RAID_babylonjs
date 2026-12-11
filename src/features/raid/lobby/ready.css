@@ -9,9 +9,9 @@
   max-width: 65%;
   min-height: clamp(26px, 8dvh, 40px);
   padding: 0.2em 0.42em;
-  color: #fff5df;
-  background: #28231eea;
-  border: 1px solid #ac9473;
+  color: var(--ui-panel-text);
+  background: color-mix(in srgb, var(--ui-room-well) 92%, transparent);
+  border: 1px solid var(--ui-panel-line);
   border-radius: 4px;
   font: 600 clamp(11px, 2.8dvh, 15px) var(--font-ui);
 }
@@ -51,11 +51,11 @@ body.raid-mode :is(#game, .raid-render-surface) {
   pointer-events: none;
 }
 #overlay {
-  background: linear-gradient(125deg, #352e28, #1d1c1d 76%);
+  background: var(--ui-room);
   overflow: auto;
   min-height: 0;
-  color: #f8f0de;
-  --line: #736550;
+  color: var(--ui-panel-text);
+  --line: var(--ui-room-line);
 }
 #overlay:not([data-draft]) {
   position: absolute;
@@ -160,14 +160,14 @@ body.raid-mode :is(#game, .raid-render-surface) {
 }
 #overlay .raid-lobby {
   min-width: 0;
-  background: linear-gradient(#403b36, #292627);
+  background: var(--ui-room-panel);
   border: 1px solid var(--line);
 }
 #overlay .raid-lobby > h2 {
   margin: 0;
   padding: 0.3em 0.65em;
   background: var(--ui-heading-raised);
-  color: #352d23;
+  color: var(--ui-heading-raised-text);
   font: 800 clamp(0.9rem, 1.5vw, 1.15rem)/1.35 var(--font-ui);
 }
 .raid-pick-profile {
@@ -180,7 +180,7 @@ body.raid-mode :is(#game, .raid-render-surface) {
   width: 100%;
   height: clamp(64px, 18vh, 200px);
   margin: auto;
-  background: radial-gradient(ellipse at bottom, #665643, transparent 70%);
+  background: radial-gradient(ellipse at bottom, var(--ui-portrait-glow), transparent 70%);
 }
 #overlay .raid-pick-profile p {
   margin: 0.3em 0;
@@ -206,13 +206,13 @@ body.raid-mode :is(#game, .raid-render-surface) {
   min-width: 0;
   max-width: 100%;
   padding: 0.35em 0.5em;
-  background: #242221;
-  border: 1px solid #998974;
-  color: #fff4da;
+  background: var(--ui-panel-recessed);
+  border: 1px solid var(--ui-panel-line);
+  color: var(--ui-panel-text);
 }
 /* Room buttons without a shared variant are raised. Any class rule and every shared control win. */
 :where(#overlay) button:where(:not(.ui-button)) {
-  border: 1px solid #a08e73;
+  border: 1px solid var(--ui-control-raised-border);
   border-radius: var(--ui-control-radius);
   color: var(--ui-control-raised-text);
   background: var(--ui-control-raised);
@@ -222,9 +222,9 @@ body.raid-mode :is(#game, .raid-render-surface) {
   opacity: 0.55;
 }
 #overlay .raid-pick-grid button[aria-pressed='true'] {
-  background: #68482e;
-  color: white;
-  border: 2px solid #e8bf70;
+  background: var(--ui-panel-selected);
+  color: var(--ui-panel-text);
+  border: 2px solid var(--ui-panel-accent);
 }
 #overlay .raid-lobby output:empty {
   display: none;
@@ -237,7 +237,7 @@ body.raid-mode :is(#game, .raid-render-surface) {
 }
 #overlay details summary {
   cursor: pointer;
-  color: #f3d292;
+  color: var(--ui-link);
 }
 #overlay .raid-draft p,
 #overlay .raid-draft h3 {

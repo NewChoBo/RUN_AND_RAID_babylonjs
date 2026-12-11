@@ -85,12 +85,11 @@ body:has(.raid-ending[open]) .raid-respawn {
   max-height: 100%;
   min-height: 0;
   overflow: hidden;
-  border: 2px solid #827c70;
-  border-radius: 5px;
-  background: #292826;
-  box-shadow:
-    0 2px 12px #0009,
-    inset 0 0 0 2px #3d3b36;
+  border: 2px solid var(--ui-card-line);
+  border-radius: var(--ui-dialog-radius);
+  background: var(--ui-card);
+  box-shadow: var(--ui-card-shadow);
+  backdrop-filter: var(--ui-panel-blur);
 }
 .raid-result header {
   isolation: isolate;
@@ -102,8 +101,8 @@ body:has(.raid-ending[open]) .raid-respawn {
   min-height: clamp(52px, 17dvh, 100px);
   padding: 4px clamp(10px, 2.4vw, 26px);
   overflow: hidden;
-  background: #212120;
-  border-bottom: 2px solid #595650;
+  background: var(--ui-card-head);
+  border-bottom: 2px solid var(--ui-card-head-line);
 }
 .raid-result header img,
 .raid-result header::after {
@@ -130,7 +129,7 @@ body:has(.raid-ending[open]) .raid-respawn {
   );
 }
 .raid-result header > strong {
-  color: #eee6d3;
+  color: var(--ui-panel-text);
 }
 .raid-result header > div {
   display: grid;
@@ -139,7 +138,7 @@ body:has(.raid-ending[open]) .raid-respawn {
 }
 .raid-result header small,
 .raid-result footer > span {
-  color: #d7d0bf;
+  color: var(--ui-panel-muted);
 }
 .raid-result time {
   font-size: 1.3em;
@@ -167,15 +166,13 @@ body:has(.raid-ending[open]) .raid-respawn {
 .raid-result footer :is(button, a) {
   min-height: 44px;
   padding: 4px clamp(8px, 2vw, 25px);
-  border: 1px solid #9d978b;
-  border-radius: 4px;
-  background: linear-gradient(#68665f, #47453f);
-  color: white;
-  box-shadow:
-    inset 0 1px #fffa,
-    inset 0 -2px #0003;
+  border: 1px solid var(--ui-card-button-line);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-card-button);
+  color: var(--ui-card-button-text);
+  box-shadow: var(--ui-card-button-bevel);
   font: 700 1em var(--font-ui);
-  text-shadow: 0 1px 2px #000b;
+  text-shadow: var(--ui-control-emboss);
 }
 .raid-result footer a:not([hidden]) {
   display: inline-flex;
@@ -183,8 +180,9 @@ body:has(.raid-ending[open]) .raid-respawn {
   text-decoration: none;
 }
 .raid-result footer .raid-result-lobby {
-  border-color: #ed7050;
-  background: linear-gradient(#d94a2c, #a9291c);
+  border-color: var(--ui-control-primary-border);
+  background: var(--ui-control-primary);
+  color: var(--ui-control-primary-text);
 }
 .raid-result button:focus-visible {
   outline: 2px solid var(--ui-focus-ring);

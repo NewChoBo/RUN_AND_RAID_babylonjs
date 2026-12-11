@@ -12,8 +12,8 @@
   padding: max(2dvh, var(--safe-top)) max(2dvw, var(--safe-right)) max(1.5dvh, var(--safe-bottom))
     max(2dvw, var(--safe-left));
   overflow: hidden;
-  color: #f6f1e8;
-  background: #242321;
+  color: var(--ui-panel-text);
+  background: var(--ui-room-well);
   container-type: size;
 }
 #arena-loading[open] {
@@ -22,7 +22,7 @@
   row-gap: 1.2dvh;
 }
 #arena-loading::backdrop {
-  background: #211e1a;
+  background: var(--ui-room-well);
 }
 .loading-stage {
   display: grid;
@@ -89,9 +89,9 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto minmax(2.1em, 16%);
   text-align: center;
-  border: 1px solid #666159;
+  border: 1px solid var(--ui-room-line);
   border-top: 2px solid var(--team-color);
-  background: #292826;
+  background: var(--ui-panel);
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -146,10 +146,10 @@
   align-self: stretch;
   display: grid;
   place-items: center;
-  border-top: 1px solid #514d49;
+  border-top: 1px solid var(--ui-room-line);
   font-size: clamp(10px, min(1.7cqw, 3.5cqh), 22px);
   font-weight: 650;
-  color: #c6c1ba;
+  color: var(--ui-panel-muted);
 }
 .match-card[data-state='ready'] .match-status {
   color: #9cdd91;
@@ -162,14 +162,14 @@
   width: min(100%, 190cqh);
   height: 6px;
   border-radius: 3px;
-  background: #3a3631;
+  background: var(--ui-progress-track);
   overflow: hidden;
 }
 .loading-progress-fill {
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, #c9964f, #f0cf8a);
+  background: var(--ui-progress-fill);
   transform: scaleX(var(--loading-progress, 0));
   transform-origin: left;
   transition: transform 0.3s ease-out;
@@ -194,7 +194,7 @@
 }
 .loading-status {
   flex: none;
-  color: #e0cfad;
+  color: var(--ui-panel-muted);
   font-variant-numeric: tabular-nums;
 }
 .loading-tip {
@@ -202,7 +202,7 @@
   min-width: 0;
   block-size: 2.6em;
   margin-inline: auto;
-  color: #dfd9ce;
+  color: var(--ui-panel-muted);
   line-height: 1.3;
   text-wrap: pretty;
   overflow: hidden;
@@ -210,15 +210,15 @@
   -webkit-line-clamp: 2;
 }
 .loading-tip strong {
-  color: #e8c386;
+  color: var(--ui-panel-accent);
 }
 .loading-cancel {
   flex: none;
   min-height: 38px;
   padding: 0.2em 0.7em;
-  border: 1px solid #887a68;
-  border-radius: 3px;
-  background: #302d29;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-control);
   color: inherit;
   font: inherit;
 }

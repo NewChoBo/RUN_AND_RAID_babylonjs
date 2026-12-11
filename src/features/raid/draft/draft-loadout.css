@@ -1,8 +1,8 @@
 ﻿/* Original pick window: roster and ranks on the left, portrait and equipment on the right. */
 #runner-picker {
   --picker-gap: 3px;
-  --picker-metal: #71685a;
-  --picker-strip: linear-gradient(#403d39, #302e2b);
+  --picker-metal: var(--ui-room-line);
+  --picker-strip: var(--ui-room-panel);
   --picker-control: 44px;
   width: min(calc(100dvw - 12px), 168dvh, 900px);
   height: min(calc(100dvh - 10px), 540px);
@@ -11,15 +11,15 @@
   margin: auto;
   padding: var(--picker-gap);
   overflow: hidden;
-  border: 2px ridge #b2a58e;
-  border-radius: 5px;
-  background: #242322;
-  color: #f6efdf;
+  border: var(--ui-dialog-border);
+  border-radius: var(--ui-dialog-radius);
+  background: var(--ui-room-well);
+  color: var(--ui-panel-text);
   font: 600 clamp(12px, 2.8dvh, 15px)/1.2 var(--font-ui);
 }
 #runner-picker::backdrop,
 .draft-character-details::backdrop {
-  background: #080807b5;
+  background: var(--ui-backdrop);
 }
 #runner-picker[open] {
   display: grid;
@@ -36,7 +36,7 @@
 }
 .picker-roster {
   grid-template-rows: auto minmax(0, 1fr);
-  background: #282726;
+  background: var(--ui-room-well);
 }
 .picker-roster-body {
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -79,8 +79,8 @@
   padding: 0;
   overflow: hidden;
   aspect-ratio: 1;
-  border: 1px solid #82786b;
-  background: #262b31;
+  border: 1px solid var(--ui-panel-line);
+  background: var(--ui-panel-recessed);
 }
 #runner-picker .raid-pick-grid img {
   position: absolute;
@@ -91,7 +91,7 @@
   pointer-events: none;
 }
 #runner-picker .picker-roster button[aria-pressed='true'] {
-  border: 2px solid #f3d076;
+  border: 2px solid var(--ui-panel-accent);
   box-shadow: 0 0 0 1px #423623;
 }
 #runner-picker .raid-pick-grid small {
@@ -111,7 +111,7 @@
   text-align: center;
 }
 .draft-ranks header span {
-  color: #e1cfa5;
+  color: var(--ui-panel-muted);
 }
 .rank-slots {
   display: grid;
@@ -120,7 +120,7 @@
   align-items: center;
   justify-items: center;
   padding: 1px;
-  background: #302e2c;
+  background: var(--ui-room-well);
 }
 .rank-slots > div {
   display: grid;
@@ -147,9 +147,9 @@
   width: 89%;
   aspect-ratio: 1;
   object-fit: cover;
-  border: 1px solid #a59677;
+  border: 1px solid var(--ui-panel-line);
   border-radius: 50%;
-  background: #23282a;
+  background: var(--ui-panel-recessed);
 }
 .rank-icon b {
   position: absolute;
@@ -167,15 +167,15 @@
   min-width: 0;
   padding: 0;
   border: 0;
-  color: #f5e7cc;
+  color: var(--ui-panel-text);
   background: transparent;
 }
 .rank-slots .ui-icon-button svg {
   box-sizing: content-box;
   padding: 4px;
-  border: 1px solid #786f60;
+  border: 1px solid var(--ui-room-line);
   border-radius: 3px;
-  background: linear-gradient(#534e47, #37332f);
+  background: var(--ui-room-chip);
 }
 #runner-picker .rank-slots .ui-icon-button:disabled {
   opacity: 0.25;
@@ -189,7 +189,7 @@
 }
 #runner-picker .draft-kit {
   padding: 4px;
-  background: #39352f;
+  background: var(--ui-panel);
 }
 #runner-picker .draft-kit .raid-pick-skills {
   display: grid;
@@ -218,7 +218,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--picker-metal);
-  background: #34312e;
+  background: var(--ui-panel);
 }
 #runner-picker .picker-preview .raid-pick-profile > img {
   display: block;
@@ -286,10 +286,10 @@
   max-width: 100%;
   padding: 0 4px;
   font: inherit;
-  color: #f8f2e3;
-  background: #423e37;
-  border: 1px solid #796e5f;
-  border-radius: 3px;
+  color: var(--ui-panel-text);
+  background: var(--ui-control);
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
   text-overflow: ellipsis;
 }
 #runner-picker .draft-appearance {
@@ -313,8 +313,8 @@
   white-space: nowrap;
 }
 .draft-appearance option {
-  color: #f6efdf;
-  background: #34312e;
+  color: var(--ui-panel-text);
+  background: var(--ui-panel-recessed);
 }
 #runner-picker .draft-rank-info {
   position: absolute;
@@ -345,7 +345,7 @@
   grid-template-rows: calc(2 * var(--gear-slot-size) + var(--gear-slot-gap));
   gap: 4px;
   padding: 2px 4px;
-  background: #2e2b28;
+  background: var(--ui-panel);
 }
 #runner-picker .draft-gear ul {
   display: block;
@@ -370,11 +370,11 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  color: #d8cba9;
+  color: var(--ui-panel-muted);
   font-size: 11px;
-  border: 1px solid #70644e;
+  border: 1px solid var(--ui-room-line);
   border-radius: 2px;
-  background: #211f1c;
+  background: var(--ui-panel-recessed);
 }
 .draft-gear-items img {
   display: block;
@@ -402,7 +402,7 @@
   max-height: calc(100dvh - 20px);
 }
 #overlay .draft-character-details .ui-dialog-header > h2 {
-  color: #352d23;
+  color: var(--ui-heading-raised-text);
 }
 #overlay .draft-character-details .hero-stat-loadout ul {
   display: flex;
@@ -426,7 +426,7 @@
   display: block;
 }
 .draft-character-details a {
-  color: #f5d899;
+  color: var(--ui-link);
 }
 @media (pointer: fine) {
   #runner-picker {

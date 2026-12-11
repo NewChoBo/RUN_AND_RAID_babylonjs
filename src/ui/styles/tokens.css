@@ -46,6 +46,17 @@
   --ui-heading-raised-text: #352d23;
   --ui-scrollbar-thumb: #9b886d;
   --ui-scrollbar-track: transparent;
+  /* A range slider and the hairline between setting rows. */
+  --ui-slider-track: #302e2a;
+  --ui-slider-line: #887e71;
+  --ui-slider-well: inset 0 2px 2px #171612;
+  --ui-slider-thumb: linear-gradient(#fcfaf4, #b6b1a6 50%, #777268);
+  --ui-slider-thumb-border: #332e29;
+  --ui-slider-thumb-shadow: inset 0 0 0 1px #d7d1c8, 0 1px 2px #15120f;
+  --ui-rule: #938c795e;
+  /* A loading bar. */
+  --ui-progress-track: #3a3631;
+  --ui-progress-fill: linear-gradient(90deg, #c9964f, #f0cf8a);
 
   /* The lobby's top bar: its tiles, the current one, and the play button. */
   --ui-bar: linear-gradient(#100f11, #292827);
@@ -104,6 +115,29 @@
   --ui-win-text: #b9e99f;
   --ui-loss-text: #ffaca0;
 
+  /* The match room: its page, panels, wells for chat and notices, and quick-chat chips. */
+  --ui-room: linear-gradient(125deg, #352e28, #1d1c1d 76%);
+  --ui-room-panel: linear-gradient(#403b36, #292627);
+  --ui-room-line: #736550;
+  --ui-room-well: #252321;
+  --ui-room-chip: linear-gradient(#534a3e, #39332d);
+  --ui-room-chip-text: #fff0d7;
+  --ui-room-label: #eccc86;
+  --ui-control-raised-border: #a08e73;
+  --ui-portrait-glow: #665643;
+  --ui-seat-frame: 2px ridge #a79e89;
+
+  /* A card shown over the match, as the result: its frame, title strip and footer buttons. */
+  --ui-card: #292826;
+  --ui-card-line: #827c70;
+  --ui-card-shadow: 0 2px 12px #0009, inset 0 0 0 2px #3d3b36;
+  --ui-card-head: #212120;
+  --ui-card-head-line: #595650;
+  --ui-card-button: linear-gradient(#68665f, #47453f);
+  --ui-card-button-line: #9d978b;
+  --ui-card-button-text: #fff;
+  --ui-card-button-bevel: inset 0 1px #fffa, inset 0 -2px #0003;
+
   /* Menu buttons of the match menu. */
   --ui-menu: linear-gradient(#3c5b64, #29434b);
   --ui-menu-border: #78969c;
@@ -154,6 +188,15 @@
   --ui-heading-raised: linear-gradient(90deg, #ffffff12, #ffffff03);
   --ui-heading-raised-text: #eef2f8;
   --ui-scrollbar-thumb: #3a4558;
+  --ui-slider-track: #1a2130;
+  --ui-slider-line: #2f394b;
+  --ui-slider-well: none;
+  --ui-slider-thumb: linear-gradient(135deg, #ffd27a, #f4a63c);
+  --ui-slider-thumb-border: #ffe2a6;
+  --ui-slider-thumb-shadow: 0 1px 4px #0009;
+  --ui-rule: #ffffff12;
+  --ui-progress-track: #ffffff14;
+  --ui-progress-fill: linear-gradient(90deg, #f4a63c, #ffd27a);
 
   --ui-bar: linear-gradient(#0b0e14f5, #0b0e14d9);
   --ui-bar-line: #ffffff14;
@@ -206,6 +249,27 @@
   --ui-portrait-back: #0d121a;
   --ui-win-text: #5fe0a0;
   --ui-loss-text: #ff8a7a;
+
+  --ui-room: var(--ui-page);
+  --ui-room-panel: #131924f2;
+  --ui-room-line: #ffffff1a;
+  --ui-room-well: #0d121a;
+  --ui-room-chip: #1a2130;
+  --ui-room-chip-text: #eef2f8;
+  --ui-room-label: #ffc45c;
+  --ui-control-raised-border: transparent;
+  --ui-portrait-glow: #ffc45c2e;
+  --ui-seat-frame: 2px solid #ffffff1f;
+
+  --ui-card: #131924f2;
+  --ui-card-line: #ffffff1f;
+  --ui-card-shadow: 0 24px 64px #000a;
+  --ui-card-head: #0d121a;
+  --ui-card-head-line: #ffffff14;
+  --ui-card-button: #1a2130;
+  --ui-card-button-line: #2f394b;
+  --ui-card-button-text: #eef2f8;
+  --ui-card-button-bevel: none;
 
   --ui-menu: #1a2130;
   --ui-menu-border: #2f394b;
