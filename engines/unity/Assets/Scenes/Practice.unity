@@ -130,7 +130,7 @@ GameObject:
   - component: {fileID: 622562602}
   - component: {fileID: 622562601}
   m_Layer: 0
-  m_Name: Practice host
+  m_Name: Stage host
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d0782358e7e893b469814638e1c322bf, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::RunAndRaid.UnityHost.PracticeStage
+  m_EditorClassIdentifier: Assembly-CSharp::RunAndRaid.UnityHost.StageHost
 --- !u!4 &622562602
 Transform:
   m_ObjectHideFlags: 0

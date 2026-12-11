@@ -1,7 +1,6 @@
 import { practiceRenderers } from './battle-renderer.ts';
 import { createFieldRenderHost } from './field-render-host.ts';
-import { openPracticeRenderer } from './practice-renderer.ts';
-import type { PracticeViewSource } from './practice-view.ts';
+import { openPracticeRenderer, type PracticeViewSource } from './practice-renderer.ts';
 
 export function createPracticeRenderHost(
   surface: HTMLElement,

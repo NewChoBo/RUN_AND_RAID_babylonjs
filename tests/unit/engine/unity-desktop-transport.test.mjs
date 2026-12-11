@@ -16,22 +16,22 @@ test('desktop Unity stage messages are scoped to their scene and released on abo
 
   const controller = new AbortController();
   const canvas = { dataset: {} };
-  const events = { started: t.mock.fn(), models: t.mock.fn(), failed: t.mock.fn() };
+  const events = { hello: t.mock.fn(), report: t.mock.fn(), failed: t.mock.fn() };
   const transport = startUnityDesktop(canvas, events, controller.signal);
   const messages = () => webview.postMessage.mock.calls.map(({ arguments: [message] }) => message);
   const { session } = messages()[0];
   const notify = (kind, data, id = session) =>
     webview.dispatchEvent(new MessageEvent('message', { data: { session: id, kind, data } }));
 
-  notify('started', undefined, session + 1);
-  assert.equal(events.started.mock.callCount(), 0);
-  notify('started');
-  transport.configure('{"fieldSize":200}');
-  notify('models', '{"heroHeight":2}');
-  transport.draw('{"actors":[]}');
-  assert.equal(events.started.mock.callCount(), 1);
-  assert.deepEqual(events.models.mock.calls[0].arguments, ['{"heroHeight":2}']);
+  notify('hello', '{"version":"3.0"}', session + 1);
+  assert.equal(events.hello.mock.callCount(), 0);
+  notify('hello', '{"version":"3.0"}');
   assert.equal(canvas.dataset.nativeRenderer, 'unity');
+  transport.send('stage', '{"version":"3.0"}');
+  notify('report', '{"models":[]}');
+  transport.send('frame', '{"nodes":[]}');
+  assert.equal(events.hello.mock.callCount(), 1);
+  assert.deepEqual(events.report.mock.calls[0].arguments, ['{"models":[]}']);
   controller.abort();
   await transport.close();
   notify('failed', 'previous scene');
@@ -39,6 +39,6 @@ test('desktop Unity stage messages are scoped to their scene and released on abo
   assert.equal(canvas.dataset.nativeRenderer, undefined);
   assert.deepEqual(
     messages().map(({ kind }) => kind),
-    ['open', 'configure', 'frame', 'close'],
+    ['open', 'stage', 'frame', 'close'],
   );
 });

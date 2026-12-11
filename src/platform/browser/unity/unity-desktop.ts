@@ -1,3 +1,4 @@
+import type { StageSignal } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { UnityStageEvents, UnityStageTransport } from './stage-transport.ts';
 
 interface WebViewMessages extends EventTarget {
@@ -6,7 +7,7 @@ interface WebViewMessages extends EventTarget {
 
 interface StageEvent {
   session: number;
-  kind: 'started' | 'models' | 'failed';
+  kind: 'hello' | 'report' | 'failed';
   data?: string;
 }
 
@@ -15,7 +16,7 @@ let nextSession = 0;
 export function startUnityDesktop(
   canvas: HTMLCanvasElement,
   events: UnityStageEvents,
-  signal: AbortSignal,
+  signal: StageSignal,
 ): UnityStageTransport {
   signal.throwIfAborted();
   const webview = (window as Window & { chrome?: { webview?: WebViewMessages } }).chrome?.webview;
@@ -24,7 +25,7 @@ export function startUnityDesktop(
   const listener = new AbortController();
   let closed = false;
 
-  const send = (kind: string, data?: string) => webview.postMessage({ session, kind, data });
+  const post = (kind: string, data?: string) => webview.postMessage({ session, kind, data });
   const abort = () => void close().catch(() => undefined);
 
   async function close() {
@@ -33,32 +34,28 @@ export function startUnityDesktop(
     listener.abort();
     signal.removeEventListener('abort', abort);
     delete canvas.dataset.nativeRenderer;
-    send('close');
+    post('close');
   }
 
   webview.addEventListener(
     'message',
     (event) => {
       const message = (event as MessageEvent<StageEvent>).data;
-      if (message?.session !== session) return;
-      if (message.kind === 'started') events.started();
-      else if (message.kind === 'models' && typeof message.data === 'string') {
+      if (message?.session !== session || typeof message.data !== 'string') return;
+      if (message.kind === 'hello') {
         canvas.dataset.nativeRenderer = 'unity';
-        events.models(message.data);
-      } else if (message.kind === 'failed') events.failed(message.data ?? 'Unity stage failed');
+        events.hello(message.data);
+      } else if (message.kind === 'report') events.report(message.data);
+      else if (message.kind === 'failed') events.failed(message.data || 'Unity stage failed');
     },
     { signal: listener.signal },
   );
   signal.addEventListener('abort', abort, { once: true });
   try {
-    send('open');
+    post('open');
   } catch (error) {
     abort();
     throw error;
   }
-  return {
-    configure: (json) => send('configure', json),
-    draw: (json) => send('frame', json),
-    close,
-  };
+  return { send: post, close };
 }

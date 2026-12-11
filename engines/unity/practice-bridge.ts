@@ -1,15 +1,22 @@
+import type { Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import {
+  decodeReport,
+  encodeFrame,
+  encodeStage,
+} from '@run-and-raid/engine-core/runtime/wire-codec.ts';
+import {
+  conformanceFrame,
+  conformanceStage,
+} from '@run-and-raid/engine-core/testing/conformance.ts';
 import { createHeroPractice } from '#game/session/hero-practice.ts';
-import type { PracticeInput } from '#game/session/practice-session.ts';
-import { createPracticeFrames } from '#presentation/field/practice-frame.ts';
-import {
-  encodePracticeFrame,
-  practiceEngineStage,
-} from '#presentation/field/practice-transport.ts';
+import type { PracticeEncounter, PracticeInput } from '#game/session/practice-session.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
+import type { HeroModelSource } from '#presentation/actors/hero-model.ts';
+import { heroLegMask, LEGS_MASK } from '#presentation/actors/hero-rig.ts';
+import { createPracticeScene, practiceStageSpec } from '#presentation/field/practice-scene.ts';
 import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
-import {
-  createPracticeModelMotion,
-  type PracticeMotionMetadata,
-} from '#presentation/field/practice-model-motion.ts';
 
 interface UnityInput {
   right: number;
@@ -24,41 +31,69 @@ interface UnityInput {
 }
 
 /**
- * Native Unity host: the TS session runs inside PuerTS. Unity steps it at the session tick
- * rate and reads one shared engine frame per rendered frame, as the web host does.
+ * The hero's default outfit, as the page names it. Unity loads the model by its asset name, so
+ * the file's address is left empty.
  */
-export async function open(models?: PracticeMotionMetadata) {
-  const session = await createHeroPractice('hammer', 'slime');
-  const stage = practiceEngineStage();
-  const frames = createPracticeFrames(session, createPracticeModelMotion(stage.heroScale, models));
+function unityHeroModel(hero: HeroId): HeroModelSource {
+  const outfit = battleOutfit(hero, hero + '/default');
+  if (!outfit) return { url: '', authored: false, loop: 'run' };
+  return {
+    url: '',
+    outfitId: outfit.id,
+    authored: true,
+    ...(outfit.clips?.includes('run') && { loop: 'run' }),
+    ...(outfit.clips && { clips: outfit.clips }),
+  };
+}
+
+/**
+ * The editor's and the standalone player's own session: the TS practice runs inside PuerTS and
+ * hands Unity the same contract messages the page sends. Unity loads `stage`, answers with its
+ * report, steps the session at its tick rate and draws one `frame` per rendered frame.
+ */
+export async function open(hero: HeroId = 'hammer', encounter: PracticeEncounter = 'slime') {
+  const session = await createHeroPractice(hero, encounter);
+  const model = unityHeroModel(hero);
+  const spec = practiceStageSpec(hero, encounter, model, session.map, session.run?.pool);
+  let scene: ReturnType<typeof createPracticeScene> | undefined;
   let previous = session.position;
   let previousHeight = session.height;
   let seconds = 0;
   let hits = { player: false, enemy: false };
-  const configuration = JSON.stringify({
-    ...stage,
+
+  return {
     tickRate: session.tickRate,
     rulesVersion: session.rulesVersion,
-  });
-
-  function frame(subtick: number, dt: number) {
-    seconds += dt;
-    const position = session.position;
-    const delta = { x: position.x - previous.x, z: position.z - previous.z };
-    const snapshot = session.readSnapshot();
-    return JSON.stringify({
-      ...encodePracticeFrame(
-        frames({
-          position: { x: previous.x + delta.x * subtick, z: previous.z + delta.z * subtick },
-          delta,
-          height: previousHeight + (session.height - previousHeight) * subtick,
-          seconds,
-          subtick,
-          dt,
-          reducedMotion: false,
-        }),
-      ),
-      hud: {
+    stage: JSON.stringify(encodeStage(spec)),
+    /** The stage's report: clip lengths and model boxes the frames are built from. */
+    start(report: string) {
+      scene = createPracticeScene(
+        session,
+        decodeReport(JSON.parse(report)),
+        model.outfitId,
+        undefined,
+        (name) => name,
+      );
+    },
+    frame(subtick: number, dt: number) {
+      if (!scene) throw new Error('Start the session with the stage report first');
+      seconds += dt;
+      const position = session.position;
+      const delta = { x: position.x - previous.x, z: position.z - previous.z };
+      const { frame } = scene({
+        position: { x: previous.x + delta.x * subtick, z: previous.z + delta.z * subtick },
+        delta,
+        height: previousHeight + (session.height - previousHeight) * subtick,
+        seconds,
+        subtick,
+        dt,
+        reducedMotion: false,
+      });
+      return JSON.stringify(encodeFrame(frame));
+    },
+    hud() {
+      const snapshot = session.readSnapshot();
+      return JSON.stringify({
         tick: snapshot.tick,
         combatants: snapshot.combatants.map((runner, slot) => ({
           ...runner,
@@ -66,14 +101,8 @@ export async function open(models?: PracticeMotionMetadata) {
         })),
         playerTookHit: hits.player,
         enemyTookHit: hits.enemy,
-      },
-    });
-  }
-
-  return {
-    configuration,
-    frame,
-    read: () => frame(0, 0),
+      });
+    },
     step(input: UnityInput) {
       const { x, z } = session.position;
       // Without a cursor on the field, send no aim, as the web field does.
@@ -100,5 +129,113 @@ export async function open(models?: PracticeMotionMetadata) {
       return JSON.stringify({ tick, height, ...hits });
     },
     releaseControls: () => session.releaseControls(),
+  };
+}
+
+/** The hero model of the conformance scene, with the leg mask its layered pose names. */
+const conformanceModel: ModelSpec = {
+  id: 'hero',
+  url: '',
+  asset: 'hammer',
+  scale: 1,
+  masks: { [LEGS_MASK]: heroLegMask },
+};
+
+/**
+ * The shared conformance scene with the kinds it leaves out: a label, a trail, a fog veil, a
+ * patterned skin, a turned and a patterned disc, a wide and a shaped line and a shape on a bone.
+ */
+export function conformance(seconds = 0) {
+  const base = conformanceFrame(conformanceModel, seconds, { tint: '#ffd0d0' });
+  const extra: Draw[] = [
+    {
+      kind: 'label',
+      anchor: { x: -5, y: 2.2, z: 3 },
+      size: 0.4,
+      lines: [[{ text: 'Unity', color: '#ffffff' }], [{ text: 'stage', color: '#ffd24d' }]],
+      outline: '#101010',
+    },
+    {
+      kind: 'trail',
+      rows: [0, 1, 2, 3].map((row) => ({
+        inner: { x: -1 + row * 0.5, y: 0.6, z: 4.5 },
+        outer: { x: -1 + row * 0.5, y: 1.4, z: 4.8 },
+        alpha: 1 - row / 4,
+        along: row / 3,
+      })),
+      innerColor: '#ffffff',
+      outerColor: '#4db8ff',
+      innerOpacity: 0.9,
+      outerOpacity: 0.3,
+      roughness: 0.5,
+    },
+    {
+      kind: 'veil',
+      minX: 6,
+      minZ: -6,
+      cell: 1,
+      columns: 3,
+      rows: 3,
+      color: '#000000',
+      heights: new Float32Array(9),
+      shade: Float32Array.from({ length: 9 }, (_, index) => index / 8),
+      version: 1,
+    },
+    {
+      kind: 'shape',
+      shape: 'sphere',
+      center: { x: -2.5, y: 1, z: 4.5 },
+      size: { x: 1, y: 1, z: 1 },
+      yaw: 0,
+      surface: 'facets',
+      ink: { color: '#4dff88', opacity: 0.7, blend: 'add' },
+    },
+    {
+      kind: 'disc',
+      center: { x: 2.5, y: 0.06, z: 4.5 },
+      radius: 0.8,
+      yaw: 0.6,
+      ink: { color: '#ffd24d', opacity: 0.8, pattern: 'burst', roughness: 0.5, blend: 'add' },
+    },
+    {
+      kind: 'polyline',
+      points: [
+        { x: -6, y: 0.06, z: -5.5 },
+        { x: -3, y: 0.06, z: -5 },
+        { x: 0, y: 0.06, z: -5.5 },
+      ],
+      closed: false,
+      width: 0.3,
+      ink: { color: '#c44dff', opacity: 0.8 },
+    },
+    {
+      kind: 'polyline',
+      points: [
+        { x: 1, y: 0.06, z: -5.5 },
+        { x: 3, y: 0.06, z: -5.5 },
+      ],
+      offsets: [
+        { x: 0, y: 0, z: 0.1 },
+        { x: 0, y: 0, z: 0.4 },
+      ],
+      closed: false,
+      width: 0,
+      ink: { color: '#4db8ff', opacity: 0.8 },
+    },
+    {
+      kind: 'shape',
+      shape: 'box',
+      center: { x: 0, y: 0, z: 0 },
+      size: { x: 0.2, y: 0.2, z: 0.2 },
+      yaw: 0,
+      surface: 'flat',
+      ink: { color: '#ff4d4d', opacity: 1 },
+      socket: { node: 0, bone: 'Bip001 R Hand' },
+    },
+  ];
+  const frame: Frame = { ...base, draws: [...base.draws, ...extra] };
+  return {
+    stage: JSON.stringify(encodeStage(conformanceStage(conformanceModel))),
+    frame: JSON.stringify(encodeFrame(frame)),
   };
 }

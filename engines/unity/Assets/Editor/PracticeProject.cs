@@ -13,12 +13,16 @@ namespace RunAndRaid.UnityEditorHost
     public static class PracticeProject
     {
         private const string ScenePath = "Assets/Scenes/Practice.unity";
+        private const string HostName = "Stage host";
 
         public static void Prepare()
         {
-            foreach (var model in new[] { "Hammer", "Slime" })
+            // Every model the stage can name by its asset, imported with legacy clips for pose layers.
+            var models = Directory.GetFiles("Assets/Resources/StageModels", "*.glb");
+            if (models.Length == 0) throw new InvalidOperationException("No stage models. Run setup.ps1.");
+            foreach (var file in models)
             {
-                var path = $"Assets/Resources/PracticeModels/{model}.glb";
+                var path = file.Replace('\\', '/');
                 var importer = AssetImporter.GetAtPath(path);
                 if (!importer) throw new InvalidOperationException($"Missing model importer for {path}");
                 var settings = new SerializedObject(importer);
@@ -36,76 +40,125 @@ namespace RunAndRaid.UnityEditorHost
             }
             // Babylon's PBR characters and Three's renderer both light in linear space.
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
-            const string groundPath = "Assets/Resources/PracticeGround.png";
-            if (AssetImporter.GetAtPath(groundPath) is TextureImporter ground &&
-                (ground.anisoLevel != 8 || ground.wrapMode != TextureWrapMode.Repeat || !ground.sRGBTexture))
+            foreach (var file in Directory.GetFiles("Assets/Resources/StageTextures", "*.png"))
             {
-                ground.anisoLevel = 8;
-                ground.wrapMode = TextureWrapMode.Repeat;
-                ground.sRGBTexture = true;
-                ground.SaveAndReimport();
+                if (AssetImporter.GetAtPath(file.Replace('\\', '/')) is not TextureImporter texture ||
+                    (texture.anisoLevel == 8 && texture.wrapMode == TextureWrapMode.Repeat && texture.sRGBTexture)) continue;
+                texture.anisoLevel = 8;
+                texture.wrapMode = TextureWrapMode.Repeat;
+                texture.sRGBTexture = true;
+                texture.SaveAndReimport();
             }
             if (!File.Exists(ScenePath))
             {
                 Directory.CreateDirectory("Assets/Scenes");
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                new GameObject("Practice host").AddComponent<PracticeStage>();
+                new GameObject(HostName).AddComponent<StageHost>();
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new InvalidOperationException("Could not save the practice scene.");
             }
-            EditorSceneManager.OpenScene(ScenePath);
+            var opened = EditorSceneManager.OpenScene(ScenePath);
+            // The page sends its messages to this object by name.
+            var host = UnityEngine.Object.FindAnyObjectByType<StageHost>();
+            if (!host) throw new InvalidOperationException("The practice scene has no StageHost.");
+            if (host.name != HostName)
+            {
+                host.name = HostName;
+                EditorSceneManager.SaveScene(opened);
+            }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             Verify();
         }
 
+        /// <summary>
+        /// Run the TS practice in PuerTS and draw its contract frames with the stage the page drives:
+        /// movement, a jump and both hit directions, every frame presented without an exception,
+        /// then the conformance scene, which must make a draw of every kind.
+        /// </summary>
         public static void Verify()
         {
-            PracticeContract.Clip[] Clips(string model)
+            using var script = new PracticeScript(Resources.Load<TextAsset>("RaidPractice"));
+            script.WaitReady(10);
+            var host = new GameObject("Stage check");
+            UnityStage stage = null, scene = null;
+            try
             {
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/PracticeModels/{model}.glb");
-                var clips = new System.Collections.Generic.List<PracticeContract.Clip>();
-                foreach (AnimationState state in asset.GetComponentInChildren<Animation>())
-                    clips.Add(new PracticeContract.Clip { name = state.name, length = state.length });
-                return clips.ToArray();
-            }
-            var models = new PracticeContract.Models { hero = Clips("Hammer"), slime = Clips("Slime"), heroHeight = 3.4f };
-            using var session = new PracticeSessionHost(Resources.Load<TextAsset>("RaidPractice"), models);
-            var wait = Stopwatch.StartNew();
-            while (!session.PollReady())
-            {
-                if (wait.Elapsed.TotalSeconds > 10)
-                    throw new TimeoutException("TS practice session did not start.");
-            }
+                stage = new UnityStage(host, new StageContract.Options { grading = "medium" });
+                var report = stage.Load(JsonUtility.FromJson<StageContract.Stage>(script.Stage));
+                var models = new System.Collections.Generic.Dictionary<string, StageContract.ModelReport>();
+                foreach (var model in report.models) models[model.id] = model;
+                foreach (var id in new[] { "hero", "slime" })
+                    if (!models.TryGetValue(id, out var model) || model.clips.Length == 0)
+                        throw new InvalidOperationException($"Stage model {id} did not load with clips.");
+                script.Start(report);
 
-            var initial = session.Frame(0, 0);
-            var start = initial.hud.tick;
-            bool jumped = false, playerHit = false, enemyHit = false, layered = false;
-            PracticeContract.Frame frame = initial;
-            for (int n = 0; n < 150; n++)
-            {
-                var step = session.Step(new PracticeSessionHost.InputFrame
+                var initial = script.ReadHud();
+                var start = initial.tick;
+                bool jumped = false, playerHit = false, enemyHit = false, layered = false;
+                var kinds = new System.Collections.Generic.HashSet<string>();
+                var draws = 0;
+                var shown = 0;
+                for (int n = 0; n < 150; n++)
                 {
-                    forward = n < 4 ? 1 : 0,
-                    jump = n == 4,
-                    skill = n == 65 ? "q" : "",
-                });
-                if (step.tick != start + n + 1)
-                    throw new InvalidOperationException("Host did not advance one TypeScript tick.");
-                jumped |= step.height > 0;
-                playerHit |= step.player;
-                enemyHit |= step.enemy;
-                frame = session.Frame(0.5f, 1f / 60);
-                var hero = frame.actors[0];
-                if (string.IsNullOrEmpty(hero.body.clip)) throw new InvalidOperationException($"Hero has no clip at tick {step.tick}.");
-                layered |= !string.IsNullOrEmpty(hero.legs.clip);
-            }
+                    var step = script.Step(new PracticeScript.InputFrame
+                    {
+                        forward = n < 4 ? 1 : 0,
+                        jump = n == 4,
+                        skill = n == 65 ? "q" : "",
+                    });
+                    if (step.tick != start + n + 1)
+                        throw new InvalidOperationException("Host did not advance one TypeScript tick.");
+                    jumped |= step.height > 0;
+                    playerHit |= step.player;
+                    enemyHit |= step.enemy;
+                    var frame = script.Frame(0.5f, 1f / 60);
+                    stage.Present(frame);
+                    var hero = Array.Find(frame.nodes, node => node.model == "hero");
+                    if (!hero.posed || hero.pose.Length == 0) throw new InvalidOperationException($"Hero has no pose at tick {step.tick}.");
+                    layered |= Array.Exists(hero.pose, layer => !string.IsNullOrEmpty(layer.mask));
+                    shown = Math.Max(shown, stage.Shown);
+                    foreach (var (kind, count) in stage.Counts)
+                    {
+                        kinds.Add(kind);
+                        draws += count;
+                    }
+                }
+                var hud = script.ReadHud();
+                if (hud.combatants[0].z <= initial.combatants[0].z || !jumped || !playerHit || !enemyHit)
+                    throw new InvalidOperationException($"Practice QA failed. jump={jumped}, playerHit={playerHit}, enemyHit={enemyHit}");
+                if (stage.Frames != 150 || shown < 2 || draws == 0)
+                    throw new InvalidOperationException($"Stage QA failed. frames={stage.Frames}, nodes={shown}, draws={draws}");
 
-            if (frame.hud.combatants[0].z <= initial.hud.combatants[0].z || !jumped || !playerHit || !enemyHit)
-                throw new InvalidOperationException($"Practice QA failed. jump={jumped}, playerHit={playerHit}, enemyHit={enemyHit}");
-            UnityEngine.Debug.Log($"Raid Unity practice PASS. rules={session.Rules.rulesVersion} tickRate={session.Rules.tickRate} ticks={frame.hud.tick} " +
-                $"heroClips={models.hero.Length} slimeClips={models.slime.Length} layeredLegs={layered} colorSpace={PlayerSettings.colorSpace} " +
-                "movement, jump, shared frames and both combat directions verified.");
+                var conformance = script.ConformanceScene(0.3f);
+                scene = new UnityStage(host, new StageContract.Options { grading = "medium" });
+                scene.Load(JsonUtility.FromJson<StageContract.Stage>(conformance.stage));
+                scene.Present(JsonUtility.FromJson<StageContract.Frame>(conformance.frame));
+                var missing = new System.Collections.Generic.List<string>();
+                foreach (var kind in DrawKinds)
+                    if (!scene.Counts.TryGetValue(kind, out var count) || count == 0) missing.Add(kind);
+                if (missing.Count > 0 || scene.Shown != 1)
+                    throw new InvalidOperationException($"Conformance QA failed. missing=[{string.Join(",", missing)}] nodes={scene.Shown}");
+
+                var practiceKinds = new System.Collections.Generic.List<string>(kinds);
+                practiceKinds.Sort(StringComparer.Ordinal);
+                UnityEngine.Debug.Log($"Raid Unity practice PASS. rules={script.RulesVersion} tickRate={script.TickRate} ticks={hud.tick} " +
+                    $"heroClips={models["hero"].clips.Length} slimeClips={models["slime"].clips.Length} layeredLegs={layered} " +
+                    $"frames={stage.Frames} nodes={shown} draws={draws} kinds=[{string.Join(",", practiceKinds)}] " +
+                    $"conformance={DrawKinds.Length}/{DrawKinds.Length} colorSpace={PlayerSettings.colorSpace} " +
+                    "contract frames, movement, jump and both combat directions verified.");
+            }
+            finally
+            {
+                scene?.Dispose();
+                stage?.Dispose();
+                UnityEngine.Object.DestroyImmediate(host);
+            }
         }
+
+        private static readonly string[] DrawKinds =
+        {
+            "rings", "discs", "sectors", "polylines", "shapes", "sprites", "beams", "bars", "blobs", "veils", "trails", "labels",
+        };
 
         public static void BuildWindows()
         {

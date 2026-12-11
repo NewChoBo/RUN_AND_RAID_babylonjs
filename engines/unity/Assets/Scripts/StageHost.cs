@@ -1,33 +1,36 @@
 using System;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using W = RunAndRaid.UnityHost.StageContract;
 
 namespace RunAndRaid.UnityHost
 {
     /// <summary>
-    /// Unity draws stage frames requested by the shared app. Standalone diagnostics use
-    /// the fixture instead of starting a browser UI.
+    /// Receives the engine contract's messages and answers them. The page sends them with
+    /// SendMessage, the desktop window through <see cref="StageDesktopHost"/>; without either, the
+    /// editor and standalone builds run the practice session themselves with <see cref="PracticeFixture"/>.
     /// </summary>
-    public sealed class PracticeStage : MonoBehaviour
+    public sealed class StageHost : MonoBehaviour
     {
+        private UnityStage stage;
         private PracticeFixture fixture;
-        private PracticeScene scene;
+        private W.Options options;
         private bool external, focused = true;
         private string failure, capturePath;
         private int captureTicks;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-        private PracticeDesktopHost desktop;
+        private StageDesktopHost desktop;
 #endif
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern int RaidHostAttached();
-        [DllImport("__Internal")] private static extern void RaidHostStarted();
-        [DllImport("__Internal")] private static extern void RaidHostModels(string json);
+        [DllImport("__Internal")] private static extern void RaidHostHello(string json);
+        [DllImport("__Internal")] private static extern void RaidHostReport(string json);
         [DllImport("__Internal")] private static extern void RaidHostFailed(string message);
 #else
         private static int RaidHostAttached() => 0;
-        private static void RaidHostStarted() { }
-        private static void RaidHostModels(string json) { }
+        private static void RaidHostHello(string json) { }
+        private static void RaidHostReport(string json) { }
         private static void RaidHostFailed(string message) { }
 #endif
 
@@ -47,7 +50,7 @@ namespace RunAndRaid.UnityHost
                 {
                     external = true;
                     Application.runInBackground = true;
-                    desktop = PracticeDesktopHost.Open();
+                    desktop = StageDesktopHost.Open();
                     return;
                 }
 #endif
@@ -58,50 +61,68 @@ namespace RunAndRaid.UnityHost
                     // The page keeps keyboard focus, shortcuts and the HUD.
                     WebGLInput.captureAllKeyboardInput = false;
 #endif
-                    RaidHostStarted();
+                    Answer("hello", JsonUtility.ToJson(UnityStage.Hello()));
                     return;
                 }
-                scene = new PracticeScene(gameObject, PracticeLook.Read());
-                fixture = new PracticeFixture(scene, capturePath, captureTicks);
+                fixture = new PracticeFixture(gameObject, capturePath, captureTicks);
                 fixture.FocusChanged(focused);
             }
             catch (Exception error) { Fail(error); }
         }
 
-        /// <summary>Build the stage from the shared configuration and report the models.</summary>
-        public void Configure(string json)
+        /// <summary>A new session: close the last stage and say what this build draws.</summary>
+        internal void Open()
+        {
+            CloseStage();
+            Answer("hello", JsonUtility.ToJson(UnityStage.Hello()));
+        }
+
+        /// <summary>The `Options` message. It applies to the open stage and to the next one.</summary>
+        public void SetStageOptions(string json)
         {
             try
             {
-                var rules = JsonUtility.FromJson<PracticeContract.Configuration>(json);
-                CloseScene();
-                scene = new PracticeScene(gameObject, PracticeLook.Read(rules.look));
-                scene.Configure(rules);
-                var models = JsonUtility.ToJson(scene.Models);
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-                if (desktop != null)
-                {
-                    desktop.Post("models", models);
-                    return;
-                }
-#endif
-                RaidHostModels(models);
+                options = JsonUtility.FromJson<W.Options>(json);
+                stage?.SetOptions(options);
             }
             catch (Exception error) { Fail(error); }
         }
 
-        /// <summary>Draw one frame computed by the page.</summary>
-        public void ApplyFrame(string json)
+        /// <summary>The `Stage` message: build it and answer with its `Report`.</summary>
+        public void LoadStage(string json)
         {
-            if (failure != null || scene == null) return;
-            try { scene.Draw(JsonUtility.FromJson<PracticeContract.Frame>(json)); }
+            try
+            {
+                CloseStage();
+                stage = new UnityStage(gameObject, options);
+                Answer("report", JsonUtility.ToJson(stage.Load(JsonUtility.FromJson<W.Stage>(json))));
+            }
             catch (Exception error) { Fail(error); }
         }
 
-        internal void CloseScene()
+        /// <summary>The `Models` message: load them into the stage and answer with their `Report`.</summary>
+        public void PrepareModels(string json)
         {
-            scene?.Dispose();
-            scene = null;
+            try
+            {
+                if (stage == null) throw new InvalidOperationException("Models arrived before their stage.");
+                Answer("report", JsonUtility.ToJson(stage.Prepare(JsonUtility.FromJson<W.Models>(json))));
+            }
+            catch (Exception error) { Fail(error); }
+        }
+
+        /// <summary>The `Frame` message: draw it.</summary>
+        public void PresentFrame(string json)
+        {
+            if (failure != null || stage == null) return;
+            try { stage.Present(JsonUtility.FromJson<W.Frame>(json)); }
+            catch (Exception error) { Fail(error); }
+        }
+
+        public void CloseStage()
+        {
+            stage?.Dispose();
+            stage = null;
             failure = null;
         }
 
@@ -147,6 +168,19 @@ namespace RunAndRaid.UnityHost
             else fixture?.DrawHud();
         }
 
+        private void Answer(string kind, string json)
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (desktop != null)
+            {
+                desktop.Post(kind, json);
+                return;
+            }
+#endif
+            if (kind == "hello") RaidHostHello(json);
+            else RaidHostReport(json);
+        }
+
         private void Fail(Exception error)
         {
             failure = error.Message;
@@ -154,7 +188,7 @@ namespace RunAndRaid.UnityHost
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             if (desktop != null)
             {
-                desktop.Post("failed", error.Message);
+                desktop.Post("failed", error.ToString());
                 return;
             }
 #endif
@@ -167,7 +201,7 @@ namespace RunAndRaid.UnityHost
             desktop?.Dispose();
 #endif
             fixture?.Dispose();
-            scene?.Dispose();
+            stage?.Dispose();
         }
     }
 }

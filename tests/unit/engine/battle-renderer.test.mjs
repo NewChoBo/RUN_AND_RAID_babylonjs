@@ -12,7 +12,7 @@ test('raid selects a supported engine and falls back to Babylon for Unity', () =
   assert.equal(raidEngine('babylon-lite').renderer, 'babylon-lite');
   assert.notEqual(raidEngine('babylon-lite').openRaidStage, babylon.openRaidStage);
   assert.deepEqual(raidEngine('unity'), babylon);
-  assert.equal(typeof practiceEngine('unity').createView, 'function');
+  assert.equal(typeof practiceEngine('unity').driver, 'function');
 });
 
 test('Unity probes its build only for the supported survival encounter', async (t) => {

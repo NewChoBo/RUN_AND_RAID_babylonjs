@@ -3,36 +3,43 @@ using UnityEngine;
 
 namespace RunAndRaid.UnityHost
 {
-    /// <summary>Standalone diagnostics for the editor, WebGL demo and deterministic captures.</summary>
+    /// <summary>
+    /// Standalone diagnostics for the editor, a player without a page and deterministic captures:
+    /// the TS practice session runs in PuerTS and its contract frames are drawn by the same stage
+    /// the page drives.
+    /// </summary>
     internal sealed class PracticeFixture : IDisposable
     {
         private static readonly string[] SkillNames = { "Slam", "Leap", "Spin", "Throw" };
-        private readonly PracticeSessionHost.InputFrame input = new() { auto = true };
-        private readonly PracticeSessionHost session;
-        private readonly PracticeScene scene;
+        private readonly PracticeScript.InputFrame input = new() { auto = true };
+        private readonly PracticeScript session;
+        private readonly GameObject host;
         private readonly string capturePath;
         private readonly int captureTicks;
-        private PracticeContract.Frame frame;
+        private UnityStage stage;
+        private PracticeScript.Hud hud;
         private bool paused;
         private float remaining;
         private int captureFrames = -1;
+        private StageContract.Frame captured;
 
-        public PracticeFixture(PracticeScene scene, string capturePath, int captureTicks)
+        public PracticeFixture(GameObject host, string capturePath, int captureTicks)
         {
-            this.scene = scene;
+            this.host = host;
             this.capturePath = capturePath;
             this.captureTicks = captureTicks;
-            session = new PracticeSessionHost(Resources.Load<TextAsset>("RaidPractice"), scene.Models);
+            session = new PracticeScript(Resources.Load<TextAsset>("RaidPractice"));
         }
 
         public void Update()
         {
             if (paused) return;
             if (!session.PollReady()) return;
-            if (scene.Rules == null)
+            if (stage == null)
             {
-                scene.Configure(session.Rules);
-                Debug.Log($"Raid Unity stage ready. rules={session.Rules.rulesVersion} tickRate={session.Rules.tickRate}");
+                stage = new UnityStage(host, new StageContract.Options { grading = "medium" });
+                session.Start(stage.Load(JsonUtility.FromJson<StageContract.Stage>(session.Stage)));
+                Debug.Log($"Raid Unity stage ready. rules={session.RulesVersion} tickRate={session.TickRate}");
             }
             if (capturePath != null)
             {
@@ -41,7 +48,7 @@ namespace RunAndRaid.UnityHost
             }
 
             ReadControls();
-            var tickSeconds = 1f / session.Rules.tickRate;
+            var tickSeconds = 1f / session.TickRate;
             remaining = Mathf.Min(remaining + Time.unscaledDeltaTime, 5 * tickSeconds);
             while (remaining >= tickSeconds)
             {
@@ -52,8 +59,8 @@ namespace RunAndRaid.UnityHost
                 input.skill = "";
             }
             // Draw between ticks like the web field: subtick interpolation, real-time clips.
-            frame = session.Frame(remaining / tickSeconds, Time.unscaledDeltaTime);
-            scene.Draw(frame);
+            stage.Present(session.Frame(remaining / tickSeconds, Time.unscaledDeltaTime));
+            hud = session.ReadHud();
         }
 
         /// <summary>Deterministic still for visual comparison: N idle ticks, then one frame.</summary>
@@ -62,12 +69,12 @@ namespace RunAndRaid.UnityHost
             if (captureFrames < 0)
             {
                 for (var n = 0; n < captureTicks; n++) session.Step(input);
-                frame = session.Frame(0, (float)captureTicks / session.Rules.tickRate);
-                scene.Draw(frame);
+                captured = session.Frame(0, (float)captureTicks / session.TickRate);
+                stage.Present(captured);
                 captureFrames = 0;
                 return;
             }
-            scene.Draw(frame);
+            stage.Present(captured);
             captureFrames++;
             if (captureFrames == 3)
             {
@@ -88,7 +95,7 @@ namespace RunAndRaid.UnityHost
             if (Input.GetKeyDown(KeyCode.Alpha2)) input.skill = "w";
             if (Input.GetKeyDown(KeyCode.Alpha3)) input.skill = "e";
             if (Input.GetKeyDown(KeyCode.Alpha4)) input.skill = "r";
-            var ray = scene.View.ScreenPointToRay(Input.mousePosition);
+            var ray = stage.View.ScreenPointToRay(Input.mousePosition);
             input.aimWorld = new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance);
             if (input.aimWorld)
             {
@@ -115,13 +122,13 @@ namespace RunAndRaid.UnityHost
 
         public void DrawHud()
         {
-            if (capturePath != null || frame?.hud?.combatants == null || frame.hud.combatants.Length < 2) return;
-            var hero = frame.hud.combatants[0];
+            if (capturePath != null || hud?.combatants == null || hud.combatants.Length < 2) return;
+            var hero = hud.combatants[0];
             GUI.Box(new Rect(12, 12, 220, 27), $"Hammer  {hero.hp:0}/{hero.maxHp:0}       Kills  {hero.kills}");
             float skillWidth = Mathf.Min(108, (Screen.width - 20) / 4f);
-            for (int i = 0; i < SkillNames.Length; i++)
+            for (int i = 0; i < SkillNames.Length && i < (hero.cooldowns?.Length ?? 0); i++)
             {
-                float seconds = (float)hero.cooldowns[i] / session.Rules.tickRate;
+                float seconds = (float)hero.cooldowns[i] / session.TickRate;
                 string cooldown = seconds > 0 ? $"  {seconds:0.0}s" : "";
                 GUI.Box(new Rect((Screen.width - 4 * skillWidth) / 2 + i * skillWidth,
                     Screen.height - 57, skillWidth - 3, 28), $"{i + 1}  {SkillNames[i]}{cooldown}");
@@ -130,6 +137,10 @@ namespace RunAndRaid.UnityHost
                 $"WASD Move  ·  Space Jump  ·  Click Attack  ·  Tab Auto {(input.auto ? "On" : "Off")}");
         }
 
-        public void Dispose() => session.Dispose();
+        public void Dispose()
+        {
+            stage?.Dispose();
+            session.Dispose();
+        }
     }
 }

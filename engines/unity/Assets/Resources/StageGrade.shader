@@ -1,6 +1,6 @@
 // Final grade with the shared battle levels: exposure, contrast, saturation, optional ACES and
 // vignette, in the same order as Babylon's image processing.
-Shader "Hidden/RunAndRaid/PracticeGrade"
+Shader "Hidden/RunAndRaid/StageGrade"
 {
     Properties { _MainTex ("Source", 2D) = "white" {} }
     SubShader

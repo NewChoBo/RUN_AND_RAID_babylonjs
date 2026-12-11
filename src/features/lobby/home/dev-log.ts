@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T23:30+09:00',
+    tag: 'arena',
+    title: 'Unity 렌더러도 스킬 효과와 보호막, 체력 막대를 그립니다',
+    body: '연습장을 Unity 렌더러로 열면 스킬 장판, 충격파, 보호막, 체력 막대와 피해 숫자가 Babylon과 같은 자리에 같은 모양으로 보입니다. Unity에서는 아직 무기 잔상, 지면 균열 무늬와 일부 피격 섬광이 보이지 않습니다.',
+  },
+  {
     updatedAt: '2026-12-12T23:00+09:00',
     tag: 'arena',
     title: 'Babylon Lite에서도 호프 포탑과 훈련장 진열대가 보입니다',

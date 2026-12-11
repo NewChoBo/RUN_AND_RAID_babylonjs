@@ -38,7 +38,9 @@ const budgets = {
   // is left is the FX lab's own view, the hero finishes and the model previews.
   babylon: { game: 10, content: 11, presentation: 9 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
-  unity: { game: 0, content: 0, presentation: 2 },
+  // presentation went from 2 to 0 when the Unity player became a stage driver: it carries the
+  // contract's wire messages and no longer builds the practice field's own frame.
+  unity: { game: 0, content: 0, presentation: 0 },
 };
 
 const source = new URL('../../../src/', import.meta.url);

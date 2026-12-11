@@ -1,6 +1,5 @@
 import type { Capabilities, EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { GraphicsFeature } from '@run-and-raid/engine-core/contract/options.ts';
-import type { CreatePracticeView } from './practice-view.ts';
 
 /** A graphics setting of the settings screen. */
 export type GraphicsSettingKey = GraphicsFeature | 'resolution' | 'fpsLimit' | 'api';
@@ -19,9 +18,7 @@ export type LoadStageDriver = () => Promise<EngineDriver<HTMLCanvasElement>>;
 
 export interface PracticeEngine {
   /** The engine's stage driver. The practice field opens the shared stage on it. */
-  readonly driver?: LoadStageDriver;
-  /** An engine that has not moved onto a stage driver draws practice frames itself. */
-  readonly createView?: CreatePracticeView;
+  readonly driver: LoadStageDriver;
   readonly supports?: (hero: string, encounter: string) => boolean | Promise<boolean>;
 }
 

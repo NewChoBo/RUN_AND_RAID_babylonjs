@@ -1,4 +1,9 @@
-import type { UnityStageEvents, UnityStageTransport } from './stage-transport.ts';
+import type { StageSignal } from '@run-and-raid/engine-core/contract/driver.ts';
+import type {
+  UnityStageEvents,
+  UnityStageMessage,
+  UnityStageTransport,
+} from './stage-transport.ts';
 
 /** Unity WebGL output of engines/unity, served next to the app by Vite (see tools/build/unity-web.js). */
 export const UNITY_WEB_BUILD = './unity/survival/';
@@ -14,6 +19,15 @@ type CreateUnityInstance = (
   config: Record<string, unknown>,
   onProgress?: (progress: number) => void,
 ) => Promise<UnityInstance>;
+
+/** The scene object that receives the wire messages, and its method for each. */
+const UNITY_STAGE_HOST = 'Stage host';
+const receivers: Readonly<Record<UnityStageMessage, string>> = {
+  stage: 'LoadStage',
+  models: 'PrepareModels',
+  frame: 'PresentFrame',
+  options: 'SetStageOptions',
+};
 
 let available: Promise<boolean> | undefined;
 /** The web app offers Unity only when the engine build has been produced and deployed. */
@@ -54,7 +68,7 @@ export async function startUnityWeb(
   canvas: HTMLCanvasElement,
   host: UnityStageEvents,
   devicePixelRatio: number,
-  signal: AbortSignal,
+  signal: StageSignal,
   onProgress?: (progress: number) => void,
 ): Promise<UnityStageTransport> {
   const create = await loadUnityLoader();
@@ -83,8 +97,7 @@ export async function startUnityWeb(
     signal.throwIfAborted();
   }
   return {
-    configure: (json) => instance.SendMessage('Practice host', 'Configure', json),
-    draw: (json) => instance.SendMessage('Practice host', 'ApplyFrame', json),
+    send: (kind, json) => instance.SendMessage(UNITY_STAGE_HOST, receivers[kind], json),
     close: () => instance.Quit(),
   };
 }

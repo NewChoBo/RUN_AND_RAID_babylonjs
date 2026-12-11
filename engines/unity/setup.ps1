@@ -35,15 +35,27 @@ foreach ($package in $packages) {
     if ($LASTEXITCODE -or !(Test-Path -LiteralPath $packageJson)) { throw "Package extraction failed: $archive" }
 }
 
-$modelsPath = Join-Path $projectPath 'Assets/Resources/PracticeModels'
+# The stage loads a model by its `ModelSpec.asset` and a ground texture by its `textureAsset`.
+$resources = Join-Path $projectPath 'Assets/Resources'
+foreach ($old in @('PracticeModels', 'PracticeModels.meta', 'PracticeGround.png', 'PracticeGround.png.meta')) {
+    $oldPath = Join-Path $resources $old
+    if (Test-Path -LiteralPath $oldPath) { Remove-Item -LiteralPath $oldPath -Recurse -Force }
+}
+$modelsPath = Join-Path $resources 'StageModels'
 New-Item -Path $modelsPath -ItemType Directory -Force | Out-Null
-Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/raid/characters/hammer/models/hammer-default.glb') -Destination (Join-Path $modelsPath 'Hammer.glb')
-Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/monsters/green-blob.glb') -Destination (Join-Path $modelsPath 'Slime.glb')
+Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/raid/characters/hammer/models/hammer-default.glb') -Destination (Join-Path $modelsPath 'hammer.glb')
+Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/monsters/green-blob.glb') -Destination (Join-Path $modelsPath 'slime.glb')
 # Unity cannot import WebP. Decode the web ground texture once into a lossless PNG.
+$texturesPath = Join-Path $resources 'StageTextures'
+New-Item -Path $texturesPath -ItemType Directory -Force | Out-Null
 $groundSource = Join-Path $repoPath 'public/assets/raid/arena/textures/rock_pitted_mossy_diff_1k.webp'
-$groundTarget = Join-Path $projectPath 'Assets/Resources/PracticeGround.png'
+$groundTarget = Join-Path $texturesPath 'ground.png'
 if (!(Test-Path -LiteralPath $groundTarget) -or (Get-Item -LiteralPath $groundSource).LastWriteTimeUtc -gt (Get-Item -LiteralPath $groundTarget).LastWriteTimeUtc) {
-    uv run --no-project --python 3.13 --with pillow==13.0.0 python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], optimize=True)" $groundSource $groundTarget
+    # uv reports downloads on stderr; its exit status says whether the conversion worked.
+    & {
+        $ErrorActionPreference = 'Continue'
+        uv run --no-project --python 3.13 --with pillow==13.0.0 python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], optimize=True)" $groundSource $groundTarget
+    }
     if ($LASTEXITCODE) { throw 'Ground texture conversion failed. Install uv: https://docs.astral.sh/uv/' }
 }
 

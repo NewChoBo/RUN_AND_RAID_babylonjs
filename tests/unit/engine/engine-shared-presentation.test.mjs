@@ -20,10 +20,6 @@ import {
   createPracticeFrames,
   PRACTICE_POSE_TRANSITION,
 } from '#presentation/field/practice-frame.ts';
-import {
-  encodePracticeFrame,
-  practiceEngineStage,
-} from '#presentation/field/practice-transport.ts';
 
 const rect = { left: 10, top: 20, width: 1280, height: 720 };
 const close = (actual, expected, message) =>
@@ -242,57 +238,3 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
   assert.equal(target.bar, undefined);
   assert.equal(target.barHeight, practiceTarget.box.head);
 });
-
-test('JSON hosts receive the survival frame with every field present', () => {
-  const practice = new HeroPractice('hammer', 'slime');
-  const clips = { has: () => true, duration: () => 1 };
-  const frames = createPracticeFrames(practice, { hero: clips, heroHeight: 2.28, slime: clips });
-  const input = {
-    position: practice.position,
-    delta: { x: 0, z: 0 },
-    height: 0,
-    seconds: 1.5,
-    dt: 1 / 60,
-    subtick: 0.5,
-    reducedMotion: false,
-  };
-  const frame = frames(input);
-  const flat = encodePracticeFrame(frame);
-  assert.equal(flat.actors[0].body.clip, 'idle');
-  assert.equal(flat.actors[0].legs.clip, '');
-  assert.equal(flat.actors[0].fade.weight, 0);
-  assert.equal(flat.actors[0].hasYaw, true);
-  assert.deepEqual(
-    flat.actors.map(({ ally, barHeight, barWidth, barThickness }) => ({
-      ally,
-      barHeight,
-      barWidth,
-      barThickness,
-    })),
-    [
-      { ally: true, barHeight: 2.28 + 0.31, barWidth: 1.48, barThickness: 0.22 },
-      { ally: false, barHeight: 1.5, barWidth: 1.1, barThickness: 0.16 },
-    ],
-  );
-  assert.equal(flat.aim.color, '');
-  assert.deepEqual(flat.aim.lines, []);
-  assert.deepEqual(flat.tell, { x: 0, z: 0, opacity: 0, radius: 0 });
-  assert.deepEqual(flat.camera, frame.camera);
-  assert.deepEqual(JSON.parse(JSON.stringify(flat)), flat);
-
-  const stage = practiceEngineStage();
-  const leap = practice.previewSkill(1, { x: 3, z: 4 });
-  const aimed = encodePracticeFrame(frames({ ...input, dt: 0, aim: leap }));
-  assert.equal(aimed.aim.lines[0].id, stage.aimPolylines[0].id);
-  assert.equal(stage.aimPolylines[0].points.length, 25);
-  const { position, yaw, length } = aimed.aim.lines[0];
-  close(position.x + Math.sin(yaw) * length, leap.landingImpact.x, 'leap end x');
-  close(position.z + Math.cos(yaw) * length, leap.landingImpact.z, 'leap end z');
-  assert.equal(stage.terrain.length, (stage.subdivisions + 1) ** 2);
-  assert.ok(stage.props.length > 0);
-  close(stage.lighting.levels.sunIntensity, weakSun(), 'stage uses the weak web default');
-});
-
-function weakSun() {
-  return battleLightingLevels(FIELD_LIGHTING, 0.3).sunIntensity;
-}

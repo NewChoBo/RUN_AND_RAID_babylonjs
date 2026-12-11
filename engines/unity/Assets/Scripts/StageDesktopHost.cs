@@ -6,9 +6,9 @@ using UnityEngine;
 
 namespace RunAndRaid.UnityHost
 {
-    // WebView2 owns the same UI and TypeScript session as the browser. This host moves
-    // scene messages to Unity's main thread and leaves all game input in the shared UI.
-    internal sealed class PracticeDesktopHost : IDisposable
+    // WebView2 owns the same UI and TypeScript session as the browser. This host moves the
+    // engine contract's messages to Unity's main thread and leaves all game input in the shared UI.
+    internal sealed class StageDesktopHost : IDisposable
     {
         [Serializable]
         private sealed class Message
@@ -25,17 +25,17 @@ namespace RunAndRaid.UnityHost
 
         private int activeSession;
 
-        public static PracticeDesktopHost Open()
+        public static StageDesktopHost Open()
         {
             var assets = Path.Combine(Application.streamingAssetsPath, "Ui");
             if (!File.Exists(Path.Combine(assets, "index.html")))
                 throw new InvalidOperationException("The shared UI bundle is missing. Rebuild with setup.ps1 -BuildWindows.");
             if (RaidUiStart(assets, Path.Combine(Application.persistentDataPath, "WebView2")) == 0)
                 throw new InvalidOperationException("Could not start the shared UI window.");
-            return new PracticeDesktopHost();
+            return new StageDesktopHost();
         }
 
-        public void Poll(PracticeStage stage)
+        public void Poll(StageHost host)
         {
             string latestFrame = null;
             for (int i = 0; i < 120; i++)
@@ -51,29 +51,38 @@ namespace RunAndRaid.UnityHost
                 {
                     latestFrame = null;
                     activeSession = message.session;
-                    stage.CloseScene();
-                    Post("started");
+                    host.Open();
+                    continue;
                 }
-                else if (message.session == activeSession)
+                if (message.session != activeSession) continue;
+                switch (message.kind)
                 {
-                    switch (message.kind)
-                    {
-                        case "configure":
-                            latestFrame = null;
-                            stage.Configure(message.data);
-                            break;
-                        case "frame":
-                            latestFrame = message.data;
-                            break;
-                        case "close":
-                            latestFrame = null;
-                            activeSession = 0;
-                            stage.CloseScene();
-                            break;
-                    }
+                    case "options":
+                        host.SetStageOptions(message.data);
+                        break;
+                    case "stage":
+                        // Frames sent for the last stage do not belong to this one.
+                        latestFrame = null;
+                        host.LoadStage(message.data);
+                        break;
+                    case "models":
+                        // Frames before the models were made for nodes that may not exist yet.
+                        if (latestFrame != null) host.PresentFrame(latestFrame);
+                        latestFrame = null;
+                        host.PrepareModels(message.data);
+                        break;
+                    case "frame":
+                        // Only the newest frame of a poll is drawn.
+                        latestFrame = message.data;
+                        break;
+                    case "close":
+                        latestFrame = null;
+                        activeSession = 0;
+                        host.CloseStage();
+                        break;
                 }
             }
-            if (latestFrame != null) stage.ApplyFrame(latestFrame);
+            if (latestFrame != null) host.PresentFrame(latestFrame);
         }
 
         public void Post(string kind, string data = "") => RaidUiPost(JsonUtility.ToJson(

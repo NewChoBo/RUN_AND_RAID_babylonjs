@@ -1,8 +1,9 @@
 /.dependencies/
 /Assets/Resources/RaidPractice.bytes*
-/Assets/Resources/PracticeModels/
-/Assets/Resources/PracticeModels.meta
-/Assets/Resources/PracticeGround.png*
+/Assets/Resources/StageModels/
+/Assets/Resources/StageModels.meta
+/Assets/Resources/StageTextures/
+/Assets/Resources/StageTextures.meta
 /Assets/Gen/
 /Assets/Gen.meta
 /Assets/Plugins/x86_64/
