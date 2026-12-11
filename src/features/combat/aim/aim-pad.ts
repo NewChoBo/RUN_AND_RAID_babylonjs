@@ -10,9 +10,12 @@ export type AimFeedback = CombatAim & {
   targetLabel?: string;
   limitedCursor?: AimPoint;
 };
+/** Whether the aim found nothing to cast at: no target picked, or none near an instant chain. */
 export function missedAimTarget({ kind, status }: Pick<CombatAim, 'kind' | 'status'>) {
   return (
-    (kind === 'target' || kind === 'ward') && (status === 'needTarget' || status === 'outOfRange')
+    ((kind === 'target' || kind === 'ward') &&
+      (status === 'needTarget' || status === 'outOfRange')) ||
+    (kind === 'pulse' && status === 'needTarget')
   );
 }
 export function aimFeedback(aim: AimFeedback) {

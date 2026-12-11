@@ -111,6 +111,8 @@ export interface CombatRead {
   ally(slot: number): CombatantView | undefined;
   /** The enemies inside an area, at the heights its kind reaches: a burst when not given. */
   enemies(center: CombatPoint, radius: number, reach?: AreaReach): CombatTarget[];
+  /** The living allies inside an area, this combatant among them. */
+  allies(center: CombatPoint, radius: number): number[];
   opponentCount(center: CombatPoint, radius: number): number;
   isObjective(target: CombatTarget): boolean;
   damageTargets(center: CombatPoint, radius: number, reach?: AreaReach): DamageTarget[];
@@ -155,7 +157,7 @@ export interface HeroCombat extends CombatRead {
     phase?: CombatAction['phase'],
     detail?: Pick<
       CombatAction,
-      'lines' | 'lineTicks' | 'followUp' | 'comboStep' | 'facing' | 'motionImpact'
+      'lines' | 'lineTicks' | 'carriedBy' | 'followUp' | 'comboStep' | 'facing' | 'motionImpact'
     >,
   ): CombatAction;
   recordAreaImpact(skill: Skill, center: CombatPoint, radius: number): void;
@@ -213,7 +215,6 @@ export interface HeroCombat extends CombatRead {
   deliverAt(attack: TargetedSkillHit): void;
   strikeArea(cast: ResolvedCast, attack: AreaAttack): void;
   heal(ally: number, amount: number, skill?: Skill): void;
-  allies(center: CombatPoint, radius: number): number[];
   controlImmune(): boolean;
   barrier(ally: number, amount: number, ticks: number, skill: Skill): void;
   guardControl(ally: number, ticks: number): void;

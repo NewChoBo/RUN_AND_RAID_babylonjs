@@ -34,6 +34,8 @@ interface AimContext {
 
 export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimContext) {
   let keyboardSkill: Skill | null = null;
+  /** An instant chain whose key is held down: it shows its links and casts when let go. */
+  let heldChain: Skill | null = null;
   let cursor: AimPoint | null = null;
   let pointerId: number | null = null;
   let interruptionsAtStart = 0;
@@ -55,7 +57,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
   }
 
   function resetKeyboard() {
-    keyboardSkill = null;
+    keyboardSkill = heldChain = null;
     pointerId = null;
     awaitingHost = false;
   }
@@ -64,6 +66,14 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     resetKeyboard();
     context.hud.aimPad.close();
     context.course.showAim(null);
+  }
+
+  /** Cast an instant skill, or say there is nothing near for it to strike. */
+  function castInstant(skill: Skill) {
+    const { match, slot, hud } = context;
+    if (missedAimTarget(match.previewSkill(slot, skill, null)))
+      hud.showFeedback(t('aim', 'noTarget'));
+    else context.submit({ skill });
   }
 
   function clearInterrupted() {
@@ -203,6 +213,10 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
   });
 
   function refreshKeyboard() {
+    if (heldChain !== null) {
+      context.course.showAim(context.match.previewSkill(context.slot, heldChain, null));
+      return;
+    }
     if (keyboardSkill === null) return;
     context.hud.showSkillAim(
       preview(keyboardSkill, cursor ?? { clientX: innerWidth / 2, clientY: innerHeight / 2 }),
@@ -298,9 +312,9 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     },
     drag,
     /** Whether a preview is on screen that the moving course has to follow. */
-    previewing: () => activeSkill() !== null || drag.aiming,
+    previewing: () => activeSkill() !== null || heldChain !== null || drag.aiming,
     refresh() {
-      if (keyboardSkill !== null) refreshKeyboard();
+      if (keyboardSkill !== null || heldChain !== null) refreshKeyboard();
       else if (drag.aiming) drag.refresh();
       else context.hud.aimPad.refresh();
     },
@@ -308,9 +322,17 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
       if (!begin(skill)) return;
       const { match, slot, hud } = context;
       if (heroSkillAimKind(match.combatants[slot]!.hero, skill) !== 'pulse') keyboardSkill = skill;
-      else context.submit({ skill });
+      else if (match.previewSkill(slot, skill, null).links) heldChain = skill;
+      else castInstant(skill);
       hud.update(match, keyboardSkill, slot);
       refreshKeyboard();
+    },
+    release(skill: Skill) {
+      if (heldChain !== skill) return;
+      heldChain = null;
+      context.course.showAim(null);
+      if (context.playing && !context.blocked) castInstant(skill);
+      context.hud.update(context.match, keyboardSkill, context.slot);
     },
     repeat(skill: Skill) {
       if (!context.playing || activeSkill() !== null || context.blocked) return;

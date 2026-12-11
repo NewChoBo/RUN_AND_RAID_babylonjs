@@ -2,6 +2,7 @@ import { officialAmount, skillAmount, skillRank } from '../../combat/skill-amoun
 import { slow } from '../../combat/crowd-control.ts';
 import {
   chainHopRadius,
+  chainHops,
   dischargeHastePercent,
   dischargeRadius,
   lightningAffinity,
@@ -22,7 +23,13 @@ import {
 import { planarDistance as distance } from '../../../shared/math.ts';
 import { authoredCombatHz, authoredTicksAtRate } from '../../session/tick-time.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
-import type { CombatPoint, CombatTarget, DamageTarget, Skill } from '../../combat/combat-state.ts';
+import type {
+  CombatLink,
+  CombatPoint,
+  CombatTarget,
+  DamageTarget,
+  Skill,
+} from '../../combat/combat-state.ts';
 
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;
 const point = ({ x, z }: CombatPoint) => ({ x, z });
@@ -42,7 +49,9 @@ interface Chain {
 }
 interface Beams {
   readonly skill: Skill;
-  readonly origin: CombatPoint;
+  /** Who carries the column while it gathers: it stands on them, and the beams leave from there. */
+  readonly carrier: number;
+  origin: CombatPoint;
   readonly directions: readonly { dx: number; dz: number }[];
   readonly length: number;
   readonly power: number;
@@ -52,6 +61,50 @@ interface Beams {
   readonly startTick: number;
   /** How far the pillars had moved by the last tick, in metres. */
   reached: number;
+}
+
+/**
+ * The body the chain leaps to next from `from`: one it has not struck before it, an enemy before
+ * an ally, the nearer first. It leaves `current` behind.
+ */
+function nextLink(
+  read: CombatRead,
+  from: CombatPoint,
+  current: CombatTarget,
+  visited: ReadonlySet<CombatTarget>,
+) {
+  const candidates = [
+    ...read
+      .enemies(from, chainHopRadius)
+      .map((id) => ({ id, enemy: true, pos: read.position(id, from)! })),
+    ...read.allies(from, chainHopRadius).map((id) => ({ id, enemy: false, pos: read.ally(id)! })),
+  ].filter((candidate) => candidate.id !== current);
+  candidates.sort(
+    (a, b) =>
+      Number(visited.has(a.id)) - Number(visited.has(b.id)) ||
+      Number(b.enemy) - Number(a.enemy) ||
+      distance(from, a.pos) - distance(from, b.pos),
+  );
+  return candidates[0];
+}
+
+/** The links a chain cast now would leap along, if everyone stood still while it did. */
+function chainLinks(read: CombatRead) {
+  const start = carrier(read);
+  const visited = new Set<CombatTarget>([start.slot]);
+  const links: CombatLink[] = [];
+  let current: CombatTarget = start.slot;
+  let from = point(start);
+  for (let hop = 0; hop < chainHops; hop++) {
+    const next = nextLink(read, from, current, visited);
+    if (!next) break;
+    const to = point(next.pos);
+    links.push({ from, to, ...(next.enemy && { strikes: true }) });
+    visited.add(next.id);
+    current = next.id;
+    from = to;
+  }
+  return links;
 }
 
 /** Half the width of a beam's pillar: what it hits to either side of its line. */
@@ -86,19 +139,7 @@ class Jade implements HeroEvents {
       (typeof current === 'number' ? c.ally(current) : undefined) ??
       c.position(current, chain.from);
     const from = link ? point(link) : chain.from;
-    const candidates = [
-      ...c
-        .enemies(from, chainHopRadius)
-        .map((id) => ({ id, enemy: true, pos: c.position(id, from)! })),
-      ...c.allies(from, chainHopRadius).map((id) => ({ id, enemy: false, pos: c.ally(id)! })),
-    ].filter((candidate) => candidate.id !== current);
-    candidates.sort(
-      (a, b) =>
-        Number(visited.has(a.id)) - Number(visited.has(b.id)) ||
-        Number(b.enemy) - Number(a.enemy) ||
-        distance(from, a.pos) - distance(from, b.pos),
-    );
-    const next = candidates[0];
+    const next = nextLink(c, from, current, visited);
     if (!next) {
       this.chain = null;
       return;
@@ -115,14 +156,26 @@ class Jade implements HeroEvents {
     chain.from = to;
     chain.hops++;
     chain.nextTick = c.tick() + authoredTicksAtRate(chainHopTicks, c.tickRate);
-    if (chain.hops >= 4) this.chain = null;
+    if (chain.hops >= chainHops) this.chain = null;
   }
   /** Hit what each beam's front has passed over since the last tick. */
   #grow(c: HeroCombat, beams: Beams) {
     const hold = authoredTicksAtRate(ultimateGatherTicks, c.tickRate);
     const spread = Math.max(1, authoredTicksAtRate(ultimateSpreadTicks, c.tickRate));
     const grown = c.tick() - beams.startTick - hold;
-    if (grown <= 0) return;
+    if (grown <= 0) {
+      // The column rides its carrier until it parts; a carrier knocked out leaves it standing.
+      const carrier = c.ally(beams.carrier);
+      if (carrier) beams.origin = point(carrier);
+      // On its last tick together the pillars set off from here, and move out from the next.
+      if (grown === 0)
+        c.record(beams.skill, beams.origin, 'ground', {
+          lines: this.#lines(beams),
+          lineTicks: spread,
+          followUp: true,
+        });
+      return;
+    }
     const reach = (beams.length * Math.min(grown, spread)) / spread;
     // A beam is a pillar moving out along its line: it hits what it passes, not what steps onto
     // the line behind it.
@@ -147,6 +200,21 @@ class Jade implements HeroEvents {
     }
     beams.reached = reach;
     if (grown >= spread) this.beams = null;
+  }
+  #lines({ origin, directions, length }: Beams) {
+    return directions.map(({ dx, dz }) => ({
+      from: origin,
+      to: { x: origin.x + dx * length, z: origin.z + dz * length },
+    }));
+  }
+  beginBeams(c: HeroCombat, beams: Beams) {
+    this.beams = beams;
+    // The column lands on the carrier and gathers there, moving with them, before it parts.
+    c.record(beams.skill, beams.origin, 'ground', {
+      lines: this.#lines(beams),
+      lineTicks: authoredTicksAtRate(ultimateGatherTicks, c.tickRate),
+      carriedBy: beams.carrier,
+    });
   }
 }
 
@@ -195,6 +263,7 @@ export const jade = defineHero('jade', {
       kind: 'pulse',
       origin: carrier,
       attack: noAttack,
+      links: chainLinks,
       apply(c, cast, state) {
         const current = carrier(c).slot;
         const chain = {
@@ -224,8 +293,9 @@ export const jade = defineHero('jade', {
           const angle = heading + (degrees * Math.PI) / 180;
           return { dx: Math.sin(angle), dz: Math.cos(angle) };
         });
-        state.beams = {
+        state.beginBeams(c, {
           skill: cast.skill,
+          carrier: carrier(c).slot,
           origin,
           directions,
           length,
@@ -234,13 +304,6 @@ export const jade = defineHero('jade', {
           hit: new Set<DamageTarget>(),
           startTick: c.tick(),
           reached: 0,
-        };
-        c.record(cast.skill, origin, 'ground', {
-          lines: directions.map(({ dx, dz }) => ({
-            from: origin,
-            to: { x: origin.x + dx * length, z: origin.z + dz * length },
-          })),
-          lineTicks: authoredTicksAtRate(ultimateGatherTicks + ultimateSpreadTicks, c.tickRate),
         });
       },
     },

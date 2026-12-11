@@ -16,6 +16,8 @@ interface BattleKeyActions {
   chat(): void;
   ping(): void;
   cast(skill: Skill): void;
+  /** A skill key was let go: an instant chain held to show its links casts now. */
+  release(skill: Skill): void;
   repeat(skill: Skill): void;
 }
 
@@ -66,6 +68,8 @@ export function bindRaidBattleKeys(
   });
   window.addEventListener('keyup', (event) => {
     if (event.code === jump) actions.jump(false);
+    const skill = RAID_SHORTCUTS.skills.findIndex((binding) => binding === event.code);
+    if (skill >= 0) actions.release(skill as Skill);
     actions.releaseMove(event.code);
   });
 }

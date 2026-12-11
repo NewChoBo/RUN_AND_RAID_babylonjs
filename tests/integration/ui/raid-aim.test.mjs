@@ -604,3 +604,32 @@ test('the ring on a named target follows that target as it is drawn', () => {
   const extent = draws.find((draw) => draw.kind === 'ring' && draw.center.y < 0.1);
   assert.deepEqual([extent.center.x, extent.center.z], [caster.x, caster.z]);
 });
+
+test('an instant chain previews each leap it would make and rings what it would strike', () => {
+  const match = new RaidMatch(['jade', 'hammer', 'rend', 'bastion']);
+  const [jade, ally, rival, other] = match.combatants;
+  Object.assign(jade, { x: 0, z: 0 });
+  Object.assign(ally, { x: 0, z: 3 });
+  Object.assign(rival, { x: 0, z: 6 });
+  Object.assign(other, { x: 0, z: -30 });
+  const aim = match.previewSkill(0, 2, null);
+  assert.equal(aim.status, 'ready');
+  const draws = aimGuideDraws(aim);
+  const leaps = draws.filter((draw) => draw.kind === 'polyline' && draw.points.length === 2);
+  assert.ok(leaps.length >= 2);
+  assert.deepEqual(
+    leaps.slice(0, 2).map(({ points: [from, to] }) => [from.z, to.z]),
+    [
+      [0, 3],
+      [3, 6],
+    ],
+  );
+  // The relay through the ally is fainter than the leap that strikes.
+  assert.ok(leaps[0].ink.opacity < leaps[1].ink.opacity);
+  const marks = draws.filter((draw) => draw.kind === 'ring' && draw.center.z === 6);
+  assert.equal(marks.length, 1);
+  // With no enemy within reach the guide turns red and marks nothing.
+  rival.z = 30;
+  const empty = aimGuideDraws(match.previewSkill(0, 2, null));
+  assert.equal(empty.filter((draw) => draw.kind === 'ring' && draw.radius === 0.5).length, 0);
+});

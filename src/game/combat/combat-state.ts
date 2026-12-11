@@ -98,6 +98,13 @@ export interface LeapPath {
   readonly clear: number;
   readonly canLand: boolean;
 }
+/** A stroke between two bodies, such as one leap of a chain. */
+export interface CombatLink {
+  readonly from: CombatPoint;
+  readonly to: CombatPoint;
+  /** The link ends on an enemy it strikes, not on an ally it only passes through. */
+  readonly strikes?: true;
+}
 export interface CombatAim {
   kind: SkillKind;
   /** The skill being aimed, so a guide can show what it sets down. */
@@ -117,6 +124,8 @@ export interface CombatAim {
   areaSector?: { yaw: number; halfAngle: number };
   selfDashEnd?: CombatPoint;
   blinkEnd?: CombatPoint;
+  /** The links a chain would leap along if cast now, from bodies where they stand. */
+  links?: readonly CombatLink[];
   /** Combatant's bounded landing position in the host's coordinate frame at cast time. */
   landing?: CombatPoint;
   /** Leap impact in the host's coordinate frame on arrival. */
@@ -173,6 +182,11 @@ export interface CombatAction {
   readonly lines?: readonly { from: CombatPoint; to: CombatPoint }[];
   /** How many ticks after the action its lines still act, for readers that draw them. */
   readonly lineTicks?: number;
+  /**
+   * The combatant whose body carries the lines while they gather: readers move them with it until
+   * they set off. Where they set off from is a follow-up action's.
+   */
+  readonly carriedBy?: number;
   /** A later part of an earlier cast, such as the next hop of a chain: seen and heard, not posed. */
   readonly followUp?: true;
   readonly id: number;

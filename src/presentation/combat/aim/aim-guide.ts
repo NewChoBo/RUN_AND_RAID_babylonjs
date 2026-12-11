@@ -108,6 +108,7 @@ const extentInk = { color: '#b9dafa', opacity: 1 };
 const ringThickness = 0.065;
 const heights = { extent: 0.09, footprint: 0.12, field: 0.085, arrival: 0.12, flight: 0.15 };
 const arrivalRadius = 0.42;
+const linkRadius = 0.5;
 
 /** Move a guide draw across the ground. */
 function shifted(draw: Draw, dx: number, dz: number, groundAt?: GroundAt): Draw {
@@ -301,6 +302,24 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>, surface: boolean): Draw
       ink: { color: style.color, opacity: 0.18 },
     });
   if (style.arrival) onCombatantRing(ring(style.arrival, heights.arrival, arrivalRadius));
+  // A chain shows each leap it would make, and rings what it would strike once each.
+  const struck = new Set<string>();
+  for (const link of aim.links ?? []) {
+    const strikes = link.strikes && aim.status === 'ready';
+    draws.push({
+      kind: 'polyline',
+      points: [
+        { x: link.from.x, y: heights.flight, z: link.from.z },
+        { x: link.to.x, y: heights.flight, z: link.to.z },
+      ],
+      closed: false,
+      width: strikes ? 0.1 : 0.06,
+      ink: { color: style.color, opacity: strikes ? 1 : 0.55 },
+    });
+    const key = link.to.x + '/' + link.to.z;
+    if (strikes && !struck.has(key)) draws.push(ring(link.to, heights.arrival, linkRadius));
+    struck.add(key);
+  }
   for (const pose of aim.leapPath ? [] : style.lines) {
     const shape = aimPolylines.find(({ id }) => id === pose.id)!;
     const sin = Math.sin(pose.yaw);

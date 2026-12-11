@@ -513,6 +513,59 @@ test('Jade releases five beams and a local burst from the ally carrying the orb'
   assert.equal(jade.rage, 0);
 });
 
+test('the Jade R column rides its carrier while it gathers and parts from where they are', () => {
+  const match = new RaidMatch(['jade', 'hammer', 'rend', 'bastion']);
+  const [jade, ally, left, moved] = match.combatants;
+  for (const r of match.combatants) Object.assign(r, { basic: 90, brake: 0.4, appliedBrake: 0.4 });
+  Object.assign(jade, { x: -3, z: -9 });
+  Object.assign(ally, { x: 0, z: 0 });
+  // One rival waits where the column landed, the other where its carrier will be.
+  Object.assign(left, { x: 0, z: 0.1 });
+  Object.assign(moved, { x: 6, z: 0.1 });
+  assert.ok(match.cast(0, 0, 1));
+  jade.rage = 100;
+  assert.ok(match.cast(0, 3));
+  const cast = match.actions.at(-1);
+  assert.equal(cast.carriedBy, ally.slot);
+  const burst = championDamage(left.hero, 'magic', 180);
+  match.step();
+  assert.equal(left.hp, HEROES.rend.hp - burst);
+  ally.x = 6;
+  const hp = moved.hp;
+  for (let tick = 0; tick < ultimateGatherTicks; tick++) match.step();
+  const release = match.actions.find((cue) => cue.skill === 3 && cue.followUp);
+  assert.ok(release);
+  assert.ok(release.lines.every((l) => l.from.x === 6 && Math.abs(l.from.z) < 1e-9));
+  for (let tick = 0; tick < ultimateSpreadTicks; tick++) match.step();
+  assert.ok(moved.hp < hp);
+  // The beams left from the carrier, far from where the column first landed.
+  assert.ok(left.hp >= HEROES.rend.hp - burst);
+});
+
+test('Jade E needs an enemy its chain would strike, and previews the links it would leap', () => {
+  const match = new RaidMatch(['jade', 'hammer', 'rend', 'bastion']);
+  const [jade, ally, rival, other] = match.combatants;
+  Object.assign(jade, { x: 0, z: 0 });
+  Object.assign(ally, { x: 0, z: 3 });
+  Object.assign(rival, { x: 0, z: 30 });
+  Object.assign(other, { x: 0, z: -30 });
+  // Only an ally is near: nothing to strike, so the chain does not go out.
+  const alone = match.previewSkill(0, 2, null);
+  assert.equal(alone.status, 'needTarget');
+  assert.ok(alone.links.every((link) => !link.strikes));
+  assert.equal(match.cast(0, 2), false);
+  assert.equal(jade.cooldowns[2], 0);
+  // Through the ally it reaches a rival: the preview shows the relay and the strike.
+  rival.z = 6;
+  const aim = match.previewSkill(0, 2, null);
+  assert.equal(aim.status, 'ready');
+  assert.deepEqual(aim.links.slice(0, 2), [
+    { from: { x: 0, z: 0 }, to: { x: 0, z: 3 } },
+    { from: { x: 0, z: 3 }, to: { x: 0, z: 6 }, strikes: true },
+  ]);
+  assert.ok(match.cast(0, 2));
+});
+
 test('a Jade R pillar hits what it passes, not what steps onto its line behind it', () => {
   const match = new RaidMatch(['jade', 'hammer', 'rend', 'bastion']);
   const [jade, ally, behind, ahead] = match.combatants;

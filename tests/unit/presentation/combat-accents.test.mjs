@@ -1092,9 +1092,8 @@ test('Jade R pillars stand together, then part and move out upright, as wide as 
   const [jade] = match.combatants;
   jade.rage = 100;
   assert.ok(match.cast(0, 3));
-  const cue = match.actions.find((action) => action.slot === 0 && action.skill === 3);
-  assert.equal(cue.lines.length, 5);
-  const origin = cue.lines[0].from;
+  const cast = match.actions.find((action) => action.slot === 0 && action.skill === 3);
+  assert.equal(cast.lines.length, 5);
   const drawn = () =>
     combatAccentDraws({
       view: match,
@@ -1111,21 +1110,23 @@ test('Jade R pillars stand together, then part and move out upright, as wide as 
     drawn().filter(
       ({ kind, width, from }) => kind === 'beam' && width === style.width && from.y < 0.1,
     );
-  // Together on the start, they are one pillar: nothing else stands there. The five ways they
-  // will go already show on the ground, as wide as they hit, out to their ends.
+  // Together on Jade, they are one pillar: nothing else stands there. The five ways they will go
+  // already show on the ground, as wide as they hit, out to their ends.
   match.step();
   const together = pillarsNow();
   assert.equal(together.length, 1);
-  assert.deepEqual([together[0].from.x, together[0].from.z], [origin.x, origin.z]);
+  assert.deepEqual([together[0].from.x, together[0].from.z], [jade.x, jade.z]);
   const paths = drawn().filter(({ kind, width }) => kind === 'polyline' && width === style.width);
   assert.equal(paths.length, 5);
   for (const { points } of paths) {
     const [from, to] = points;
-    assert.deepEqual([from.x, from.z], [origin.x, origin.z]);
+    assert.ok(Math.hypot(from.x - jade.x, from.z - jade.z) < 1e-9);
     assert.ok(Math.abs(Math.hypot(to.x - from.x, to.z - from.z) - ultimateReach) < 1e-6);
   }
-  // Halfway out, each stands upright halfway along its line.
+  // Halfway out, each stands upright halfway along its line, from where Jade stood as they parted.
   for (let i = 1; i < style.holdTicks + style.extendTicks / 2; i++) match.step();
+  const cue = match.actions.find((action) => action.skill === 3 && action.followUp);
+  const origin = cue.lines[0].from;
   const halfway = pillarsNow();
   assert.equal(halfway.length, 5);
   for (const { from, to } of halfway) {
@@ -1161,6 +1162,42 @@ test('Jade R pillars stand together, then part and move out upright, as wide as 
   );
   assert.equal(draws.filter(({ kind }) => kind === 'ring').length, 0);
   assert.equal(draws.filter(({ kind }) => kind === 'polyline').length, 0);
+});
+
+test('the Jade R column moves with its carrier while it gathers and parts from there', async () => {
+  const { jadeFx } = await import('#content/combat/hero-fx/jade.ts');
+  const style = jadeFx.skills.r.pillarLanes;
+  const match = new RaidMatch(['jade', 'hammer', 'longshot', 'flare']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [jade] = match.combatants;
+  jade.rage = 100;
+  assert.ok(match.cast(0, 3));
+  const origin = { ...match.actions.findLast((action) => action.skill === 3).lines[0].from };
+  const pillars = () =>
+    combatAccentDraws({
+      view: match,
+      subtick: 0,
+      positions: match.combatants,
+      height: () => 0,
+      camera,
+      reducedMotion: false,
+      groundTick: match.tick,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    }).filter(({ kind, width, from }) => kind === 'beam' && width === style.width && from.y < 0.1);
+  match.step();
+  // Jade steps aside while the column gathers: it stands on Jade, not where it landed.
+  jade.x = origin.x + 2;
+  const gathering = pillars();
+  assert.equal(gathering.length, 1);
+  assert.ok(Math.abs(gathering[0].from.x - jade.x) < 1e-9);
+  // Once they part, all five leave from where Jade stood then, one drawing of them.
+  for (let i = 1; i < style.holdTicks + style.extendTicks / 2; i++) match.step();
+  const parted = pillars();
+  assert.equal(parted.length, 5);
+  const from = match.actions.find((action) => action.skill === 3 && action.followUp).lines[0].from;
+  assert.ok(Math.abs(from.x - (origin.x + 2)) < 0.05);
+  for (const pillar of parted)
+    assert.ok(Math.hypot(pillar.from.x - from.x, pillar.from.z - from.z) > 1);
 });
 
 test('a guard held with a blade is strokes in front of the body, never a shell around it', async () => {

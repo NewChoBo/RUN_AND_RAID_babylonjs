@@ -85,6 +85,7 @@
 2. 마지막 입력 하나만 든다. 실행할 때 조준을 다시 검사한다.
 3. 쿨타임이 더 남았거나 자원이 모자라거나 기절·혼란·침묵 중이면 바로 거부한다.
 4. 0.25초 넘게 남은 충전은 다른 스킬이 끊는다. 후딜은 `castRecoveryTicks`가 없으면 끊을 수 있다.
+5. 연쇄처럼 몸에서 몸으로 튀는 즉시 스킬은 `links`로 지금 튈 길을 낸다. 길 어디에도 맞을 적이 없으면 조준이 `needTarget`이 되어 시전되지 않는다. 키보드는 키를 누르고 있는 동안, 드래그 조준은 버튼을 누르고 있는 동안 그 길을 보여 주고 뗄 때 시전한다.
 
 터치 조작은 설정에서 **조준 패드**(버튼을 누르면 패드가 열린다)와 **드래그 조준**(버튼이 스틱이 된다. 탭은 스마트 시전) 중 고른다. 계산은 [`drag-aim.ts`](../../src/presentation/combat/aim/drag-aim.ts), 수치는 [`aim-controls.ts`](../../src/content/combat/aim-controls.ts), 제스처는 [`combat-skill-gestures.ts`](../../src/ui/combat-skill-gestures.ts)에 있다.
 

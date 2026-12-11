@@ -16,6 +16,8 @@ export const novaRadius = 0.6;
 export const ultimateReach = 8;
 // Chain Lightning moves on a beat: one hop now, then one every this many ticks at 30 Hz.
 export const chainHopTicks = 6;
+// How many leaps a chain makes. It needs an enemy among them to be cast at all.
+export const chainHops = 4;
 // Call Lightning: five pillars rise together on the nova first while their paths show on the
 // ground, then burst out at an even pace, hitting what they pass. In the original (p8T0apEb8d0,
 // 4:16) the column stood about 0.8 s before parting; the quick spread is from play videos the

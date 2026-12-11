@@ -425,6 +425,7 @@ export function prepareRaid(
     chat: openChat,
     ping: aim.ping,
     cast: aim.cast,
+    release: aim.release,
     repeat: aim.repeat,
   });
   window.addEventListener('blur', onInputLost);

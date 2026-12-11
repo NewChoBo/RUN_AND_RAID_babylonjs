@@ -32,10 +32,19 @@ export interface SkillDragAimHost<Id> extends DragAimSource<Id> {
 export function createSkillDragAim<Id>(host: SkillDragAimHost<Id>) {
   const aim = createDragAim(host);
   let held: { skill: Skill; dx: number; dy: number; width: number } | null = null;
+  /** An instant skill whose button is held down: a chain shows where it would leap. */
+  let pressed: Skill | null = null;
   let guiding = false;
 
   /** Draw what the held stick aims at now. The hero and its targets move under a still thumb. */
   function preview() {
+    if (pressed !== null) {
+      const shown = host.canPress(pressed) ? host.inspect(pressed, { point: null }) : null;
+      if (shown?.links) host.show(shown);
+      else if (guiding) host.show(null);
+      guiding = !!shown?.links;
+      return null;
+    }
     const stick =
       held && host.canPress(held.skill) ? readAimStick(held.dx, held.dy, held.width) : null;
     if (stick) host.show(host.inspect(held!.skill, aim.stick(held!.skill, stick)));
@@ -61,6 +70,7 @@ export function createSkillDragAim<Id>(host: SkillDragAimHost<Id>) {
 
   function drop() {
     held = null;
+    pressed = null;
     if (guiding) host.show(null);
     guiding = false;
   }
@@ -71,9 +81,17 @@ export function createSkillDragAim<Id>(host: SkillDragAimHost<Id>) {
     get aiming() {
       return guiding;
     },
-    /** The stick of `skill`'s button. An instant skill has none: it is only tapped. */
+    /**
+     * The stick of `skill`'s button. An instant skill is only tapped: it does not move, and while
+     * it is held down a chain shows the links it would leap along until it is lifted.
+     */
     stick(skill: Skill): SkillStickActions | undefined {
-      if (host.kind(skill) === 'pulse') return undefined;
+      if (host.kind(skill) === 'pulse') {
+        drop();
+        pressed = skill;
+        preview();
+        return { move: () => null, release: drop, cancel: drop };
+      }
       return {
         move(dx, dy, width) {
           // Until the thumb leaves the dead zone this is still a tap.
@@ -92,6 +110,7 @@ export function createSkillDragAim<Id>(host: SkillDragAimHost<Id>) {
     },
     /** A tap: cast at the last target, the nearest one, or where the hero faces. */
     tap(skill: Skill) {
+      drop();
       fire(skill, aim.tap(skill));
     },
     refresh: preview,

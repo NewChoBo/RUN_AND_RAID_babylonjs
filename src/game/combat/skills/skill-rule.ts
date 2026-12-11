@@ -1,6 +1,7 @@
 import type { CombatRead, DashOptions, HeroCombat } from '../../heroes/hero-definition.ts';
 import type { SkillAimKind } from './skill-input.ts';
 import type {
+  CombatLink,
   CombatPoint,
   CombatantView,
   CombatTarget,
@@ -43,6 +44,11 @@ interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   /** Additional caster travel, for attacks with recoil, a charge or a backstep. */
   readonly selfDash?: (read: CombatRead, cast: ResolvedCast) => SelfDash | undefined;
   readonly origin?: (read: CombatRead) => CombatPoint;
+  /**
+   * The links a chain cast would leap along now, shown while aiming. A chain that would strike no
+   * enemy has nothing to cast at: the aim then needs a target.
+   */
+  readonly links?: (read: CombatRead) => readonly CombatLink[];
 }
 interface RangedSkill<K extends SkillAimKind, A extends SkillAttack> extends SkillDefinition<K, A> {
   readonly range: number;

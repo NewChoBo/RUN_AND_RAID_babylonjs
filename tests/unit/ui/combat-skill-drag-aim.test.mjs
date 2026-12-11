@@ -19,6 +19,7 @@ function mountDragAim(overrides = {}) {
   const log = { casts: [], shown: [], feedback: [] };
   let enemies = [{ id: 7, x: 0, z: 5 }];
   let status = 'ready';
+  let links;
   const drag = createSkillDragAim({
     enabled: () => true,
     kind: (skill) => ['target', 'field', 'direction', 'pulse'][skill],
@@ -37,6 +38,7 @@ function mountDragAim(overrides = {}) {
       range: 8,
       radius: 0,
       distance: null,
+      ...(skill === 3 && links && { links }),
     }),
     show: (aim) => log.shown.push(aim && aim.status),
     cast(skill, request) {
@@ -51,8 +53,34 @@ function mountDragAim(overrides = {}) {
     log,
     clearEnemies: () => (enemies = []),
     setStatus: (next) => (status = next),
+    setLinks: (next) => (links = next),
   };
 }
+
+test('an instant chain held down shows its links until it is lifted', () => {
+  const { drag, log, setLinks } = mountDragAim();
+  // An instant skill with nothing to preview shows no guide while held.
+  drag.stick(3);
+  assert.deepEqual(log.shown, []);
+  drag.tap(3);
+  assert.equal(log.casts.length, 1);
+  // A chain shows where it would leap as soon as it is held, and keeps it there while held.
+  setLinks([{ from: origin, to: { x: 0, z: 3 }, strikes: true }]);
+  const stick = drag.stick(3);
+  assert.equal(log.shown.at(-1), 'ready');
+  assert.equal(drag.aiming, true);
+  drag.refresh();
+  assert.equal(log.shown.at(-1), 'ready');
+  // Lifted on the button it casts and the guide goes; slid off and cancelled, it only goes.
+  drag.tap(3);
+  assert.equal(log.casts.length, 2);
+  assert.equal(log.shown.at(-1), null);
+  assert.equal(drag.aiming, false);
+  drag.stick(3);
+  stick.cancel();
+  assert.equal(log.shown.at(-1), null);
+  assert.equal(log.casts.length, 2);
+});
 
 test('a stick dragged out and brought back to the centre casts nothing', () => {
   const { drag, log } = mountDragAim();
@@ -106,10 +134,10 @@ test('a tap casts at the dragged target, and says so when a placed skill has no 
   stick.release(travel, 0, width);
   assert.equal(log.casts.length, 2);
   assert.equal(log.feedback.length, 3);
-  // A direction skill still fires where the hero faces, and an instant one has no stick.
+  // A direction skill still fires where the hero faces, and an instant one's stick never moves.
   drag.tap(2);
   assert.ok(Math.abs(log.casts[2].point.z - 8) < 1e-9);
-  assert.equal(drag.stick(3), undefined);
+  assert.equal(drag.stick(3).move(0, -travel, width), null);
   drag.tap(3);
   assert.deepEqual(log.casts[3], { skill: 3, point: null });
 });

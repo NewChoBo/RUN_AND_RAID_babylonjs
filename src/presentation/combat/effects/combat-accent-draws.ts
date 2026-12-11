@@ -813,10 +813,26 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const style = skillFx(action.skillId)?.pillarLanes;
     const lines = action.lines;
     if (!style || !combatant || !lines?.length) continue;
-    const age = ((now - action.tick) * authoredCombatHz) / combatant.tickRate;
+    const hold = style.holdTicks ?? 0;
+    let age = ((now - action.tick) * authoredCombatHz) / combatant.tickRate;
+    // While they gather the pillars stand on their carrier and move with them. Once they part, a
+    // follow-up of the cast draws them from where the carrier stood then.
+    let dx = 0,
+      dz = 0;
+    if (action.carriedBy !== undefined) {
+      if (age >= hold) continue;
+      const carrier = view.combatants[action.carriedBy];
+      if (carrier && !carrier.respawn) {
+        const at = positions[carrier.slot] ?? carrier;
+        dx = at.x - lines[0]!.from.x;
+        dz = at.z - lines[0]!.from.z;
+      }
+    } else if (action.followUp) age += hold;
     const lanes = samplePillarLanes(style, action.id + 23, age, lines.length);
     if (!lanes) continue;
-    for (const [index, { from, to }] of lines.entries()) {
+    for (const [index, line] of lines.entries()) {
+      const from = { x: line.from.x + dx, z: line.from.z + dz };
+      const to = { x: line.to.x + dx, z: line.to.z + dz };
       const x = from.x + (to.x - from.x) * lanes.reach;
       const z = from.z + (to.z - from.z) * lanes.reach;
       // The way ahead shows on the ground until the pillar has passed.

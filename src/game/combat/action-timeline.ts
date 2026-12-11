@@ -165,6 +165,7 @@ export class CombatActionTimeline {
       CombatAction,
       | 'lines'
       | 'lineTicks'
+      | 'carriedBy'
       | 'followUp'
       | 'comboStep'
       | 'basicSpeed'

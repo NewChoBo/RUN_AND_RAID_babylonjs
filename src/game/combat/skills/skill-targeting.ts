@@ -125,6 +125,8 @@ export function resolveSkill(
     status = 'needTarget';
   else if (kind === 'ward' && (typeof target !== 'number' || !combat.canShield(target, range)))
     status = 'needTarget';
+  const links = available ? rule.links?.(combat) : undefined;
+  if (status === 'ready' && links && !links.some((link) => link.strikes)) status = 'needTarget';
   // Immediate attacks and target-bound fields reuse the preview's targets on cast.
   const immediate =
     (attack.kind === 'field' && !!attack.hit && !attack.hitDelayTicks) ||
@@ -252,6 +254,7 @@ export function resolveSkill(
           }
         : undefined,
     blinkEnd,
+    ...(links?.length && { links }),
     count: enemies?.length,
     allies:
       point &&
