@@ -1,7 +1,7 @@
 /**
  * Anonymous play counts for the public build: visits, the screens and modes opened, and the time
- * spent in each. Nothing leaves the browser until the player agrees; until then events wait in
- * memory. A random id kept in local storage tells returning players apart; nothing else about the
+ * spent in each. Counting is off until the player agrees, and nothing from before the answer is
+ * kept or sent. A random id kept in local storage tells returning players apart; nothing else about the
  * player is sent. docs/SERVER.md#이용-통계
  */
 
@@ -10,8 +10,6 @@ const consentKey = 'run-and-raid.stats.consent';
 const endpoint = './api/event';
 /** A full queue is sent at once rather than waiting for the page to hide. */
 const batchSize = 10;
-/** Events kept while the player has not answered; older ones are dropped first. */
-const maxWaiting = 50;
 
 /** The player's answer to the consent question. */
 export type PlayStatsConsent = 'granted' | 'denied' | 'unanswered';
@@ -60,6 +58,8 @@ export function createPlayStats({ storage, send, now, mobile, privacyControl }: 
   let screen: string | undefined;
   let since = 0;
   let hidden = false;
+  /** The page load, counted when the player agrees on this page. */
+  let pageVisit: PlayStatsEvent | undefined;
   function consent(): PlayStatsConsent {
     if (privacyControl) return 'denied';
     const answer = readStorage(storage, consentKey);
@@ -76,10 +76,9 @@ export function createPlayStats({ storage, send, now, mobile, privacyControl }: 
   }
 
   function flush() {
-    const answer = consent();
-    if (answer === 'unanswered' || !queue.length) return;
+    if (!queue.length) return;
     const events = queue.splice(0);
-    if (answer !== 'granted') return;
+    if (!enabled()) return;
     try {
       send(JSON.stringify({ visitor: visitor(), mobile, events }));
     } catch {
@@ -88,11 +87,9 @@ export function createPlayStats({ storage, send, now, mobile, privacyControl }: 
   }
 
   function push(event: PlayStatsEvent) {
-    const answer = consent();
-    if (answer === 'denied') return;
+    if (!enabled()) return;
     queue.push(event);
-    if (answer === 'unanswered') queue.splice(0, queue.length - maxWaiting);
-    else if (queue.length >= batchSize) flush();
+    if (queue.length >= batchSize) flush();
   }
 
   /** Records the time spent on the open screen since the clock last started. */
@@ -105,7 +102,8 @@ export function createPlayStats({ storage, send, now, mobile, privacyControl }: 
   return {
     /** Counts one page load, on the screen it opened. */
     visit(first: string, detail?: string) {
-      push({ kind: 'visit', screen: first, ...(detail ? { detail } : {}) });
+      pageVisit = { kind: 'visit', screen: first, ...(detail ? { detail } : {}) };
+      push(pageVisit);
     },
     /** The player moved to `next`; the previous screen's time is recorded. */
     enter(next: string) {
@@ -136,12 +134,23 @@ export function createPlayStats({ storage, send, now, mobile, privacyControl }: 
     enabled,
     /** Whether the player should still be asked. */
     needsConsent: () => consent() === 'unanswered',
-    /** Records the player's answer. Refusing drops waiting events and forgets the id. */
+    /**
+     * Records the player's answer. Agreeing starts counting from now with this page's visit and
+     * open screen. Refusing drops unsent events and forgets the id.
+     */
     setEnabled(on: boolean) {
+      const was = enabled();
       writeStorage(storage, consentKey, on ? 'granted' : 'denied');
-      if (on) return;
-      queue.length = 0;
-      writeStorage(storage, visitorKey, null);
+      if (!on) {
+        queue.length = 0;
+        writeStorage(storage, visitorKey, null);
+        return;
+      }
+      if (was || !enabled()) return;
+      if (pageVisit) push(pageVisit);
+      if (screen === undefined) return;
+      since = now();
+      push({ kind: 'enter', screen });
     },
     /** Whether the browser's own privacy signal keeps counting off. */
     blockedByBrowser: () => privacyControl === true,

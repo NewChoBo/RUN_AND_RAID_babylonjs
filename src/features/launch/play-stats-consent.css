@@ -1,0 +1,16 @@
+.play-stats-consent {
+  width: min(36rem, calc(100vw - 2rem));
+}
+.play-stats-consent .ui-dialog-message > p {
+  margin: 0 0 0.6rem;
+}
+.play-stats-consent .ui-dialog-message > p:last-child {
+  margin: 0.6rem 0 0;
+}
+.play-stats-items tbody :is(th, td) {
+  white-space: normal;
+  vertical-align: top;
+}
+.play-stats-items tbody th {
+  white-space: nowrap;
+}

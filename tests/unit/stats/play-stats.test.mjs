@@ -94,21 +94,30 @@ test('the same visitor id is kept across pages and forgotten when counting is tu
   assert.notEqual(sent[2].visitor, id);
 });
 
-test('nothing is sent before the player agrees, and agreeing sends what waited', () => {
+test('nothing is counted before the player agrees; agreeing starts from now', () => {
   const { stats, sent, advance } = counter({ consent: null });
   assert.equal(stats.needsConsent(), true);
-  stats.visit('title');
+  assert.equal(stats.enabled(), false, 'counting is off by default');
+  stats.visit('title', 'babylon');
   stats.enter('title');
   advance(3000);
+  stats.enter('home');
+  stats.count('raid-match', 'solo');
+  advance(2000);
   stats.visibility(true);
-  for (let index = 0; index < 60; index++) stats.count('raid-match', 'solo');
+  stats.flush();
   assert.equal(sent.length, 0);
 
+  stats.visibility(false);
   stats.setEnabled(true);
   assert.equal(stats.needsConsent(), false);
-  stats.flush();
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].events.length, 50, 'only the latest events wait in memory');
+  advance(4000);
+  stats.visibility(true);
+  assert.deepEqual(sent[0].events, [
+    { kind: 'visit', screen: 'title', detail: 'babylon' },
+    { kind: 'enter', screen: 'home' },
+    { kind: 'time', screen: 'home', seconds: 4 },
+  ]);
 });
 
 test('declining drops waiting events and sends nothing later', () => {

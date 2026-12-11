@@ -200,7 +200,14 @@
   grid-template-columns: auto auto;
 }
 .settings-play-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: end;
+  gap: 4px 12px;
+}
+.settings-footer .settings-credits-link {
+  grid-column: 2;
 }
 :is(#settings-status, #settings-language-note, #settings-renderer-note) {
   margin: 0;

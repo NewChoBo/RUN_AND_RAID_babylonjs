@@ -26,7 +26,7 @@ Photon 경기는 방장 브라우저가 경기 시계를 진행하고 `RaidAutho
 
 공개판 Worker([`play-stats-worker.ts`](../src/platform/server/stats/play-stats-worker.ts))는 `/api/*` 요청만 받는다. 다른 경로는 정적 빌드가 그대로 응답한다([Wrangler 설정](../wrangler.jsonc)). `/api/event`가 받은 이벤트는 Workers Analytics Engine의 `run_and_raid_events` 데이터셋에 쌓인다. 무료 플랜 한도는 하루 기록 10만 건, 조회 1만 건이다.
 
-브라우저([`play-stats.ts`](../src/platform/browser/stats/play-stats.ts))는 Cloudflare 공개 빌드에서만 센다. 개발 서버, Unity 셸, `VITE_PLAY_STATS=off`로 만든 빌드(GitHub Pages)는 보내지 않는다. 처음 들어온 플레이어에게 수집 동의를 묻고([`play-stats-consent.ts`](../src/features/launch/play-stats-consent.ts)), 동의하기 전에는 아무것도 보내지 않는다. 답하기 전의 이벤트는 메모리에 최근 50개까지만 두었다가 동의하면 보내고, 거부하면 버린다. 답하지 않고 닫으면 다음 방문에 다시 묻는다. 설정의 "익명 이용 통계 보내기"로 답을 바꿀 수 있고, 끄면 방문자 번호도 지운다. 브라우저가 Global Privacy Control을 보내면 묻지 않고 세지 않는다.
+브라우저([`play-stats.ts`](../src/platform/browser/stats/play-stats.ts))는 Cloudflare 공개 빌드에서만 센다. 개발 서버, Unity 셸, `VITE_PLAY_STATS=off`로 만든 빌드(GitHub Pages)는 보내지 않는다. 처음 들어온 플레이어에게 보낼 항목을 표로 보여 주고 수집 동의를 묻는다([`play-stats-consent.ts`](../src/features/launch/play-stats-consent.ts)). 기본값은 비동의다. 답하기 전에는 아무것도 세거나 보내지 않고, 동의한 순간의 방문과 열린 화면부터 센다. 답하지 않고 닫으면 다음 방문에 다시 묻는다. 설정의 "익명 이용 통계 보내기"로 답을 바꾸고 "수집 항목 보기"로 같은 표를 다시 볼 수 있다. 거부하면 보내지 않은 이벤트와 방문자 번호를 지운다. 브라우저가 Global Privacy Control을 보내면 묻지 않고 세지 않는다. 항목이 바뀌면 동의 창의 표도 함께 고친다.
 
 이벤트는 모아 두었다가 탭이 숨겨질 때나 10개가 차면 `sendBeacon`으로 보낸다. 전송이 실패하거나 브라우저가 거절해도 오류를 내지 않고 버린다. 방문자는 이 브라우저의 `localStorage`에 둔 임의 번호로만 구분한다.
 

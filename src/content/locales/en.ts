@@ -872,7 +872,26 @@ export const en = {
     playStats: 'Send anonymous usage stats',
     playStatsConsentTitle: 'Usage stats',
     playStatsConsentPrompt:
-      'To improve the game, may we collect anonymous counts of visits, the screens and modes you play, and time spent? You are told apart only by a random id stored in this browser; no name or account details are collected. Nothing is sent until you agree, and you can change this in Settings at any time.',
+      'To improve the game, may we collect the anonymous information below? Nothing is counted or sent until you agree.',
+    playStatsConsentChange:
+      'You can change your answer at any time with "Send anonymous usage stats" in Settings.',
+    playStatsItems: 'Collected information',
+    playStatsShowItems: 'What is collected',
+    playStatsItemVisit: 'Visit',
+    playStatsItemVisitValue: 'The screen the game opened on and the renderer in use',
+    playStatsItemScreen: 'Screens and modes',
+    playStatsItemScreenValue:
+      'Names of the screens and modes opened, and the raid match type (solo, online, tutorial)',
+    playStatsItemTime: 'Time spent',
+    playStatsItemTimeValue: 'Seconds spent on each screen, not counting time the tab is hidden',
+    playStatsItemDevice: 'Device',
+    playStatsItemDeviceValue: 'Mobile or desktop',
+    playStatsItemCountry: 'Country',
+    playStatsItemCountryValue: 'The country code of the connection. IP addresses are not stored',
+    playStatsItemVisitor: 'Visitor id',
+    playStatsItemVisitorValue: 'A random id made in this browser, deleted if you decline',
+    playStatsItemNotSent: 'Never sent',
+    playStatsItemNotSentValue: 'Name, account, IP address, chat, controls, match contents',
     playStatsAgree: 'Agree',
     playStatsDecline: 'Decline',
     playStatsNote:
