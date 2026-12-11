@@ -9,6 +9,7 @@
     battleRenderers,
     type BattleRenderer,
   } from '../../platform/browser/device/battle-settings.ts';
+  import { webgpuSupported } from '../../platform/browser/rendering/webgpu-support.ts';
   import UiButton from '../../ui/UiButton.svelte';
   import BattleSettings from './BattleSettings.svelte';
   import type { SettingsSession } from './settings.ts';
@@ -35,6 +36,9 @@
   let rendererPending = $state(false);
   let rendererError = $state(false);
   let session = $state.raw<SettingsSession>();
+  /** Lite draws only on WebGPU, so it is offered where the browser can start WebGPU. */
+  let webgpu = $state(false);
+  void webgpuSupported().then((supported) => (webgpu = supported));
 
   function updateDisplay() {
     fullscreen = Boolean(display.fullscreenElement);
@@ -190,9 +194,11 @@
         onchange={(event) => void changeRenderer(event.currentTarget.value)}
       >
         <option value="babylon" disabled={!rendererAllowed('babylon')}>Babylon.js</option>
-        <option value="babylon-lite" disabled={!rendererAllowed('babylon-lite')}>
-          Babylon Lite (WebGPU)
-        </option>
+        {#if webgpu || renderer === 'babylon-lite'}
+          <option value="babylon-lite" disabled={!webgpu || !rendererAllowed('babylon-lite')}>
+            Babylon Lite (WebGPU)
+          </option>
+        {/if}
         <option value="unity" disabled={!rendererAllowed('unity')}>Unity</option>
         <option value="unreal" disabled>Unreal Engine</option>
       </select>

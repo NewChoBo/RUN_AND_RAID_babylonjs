@@ -67,3 +67,10 @@ test('the stage on screen is known until it closes, and its interface is remembe
 test('presets leave the resolution to its own setting', () => {
   assert.equal('resolutionScale' in graphicsPreset({ quality: 'low', strength: 'off' }), false);
 });
+
+test('WebGPU is reported missing where the browser offers no adapter', async () => {
+  const { webgpuSupported } =
+    await import('../../../src/platform/browser/rendering/webgpu-support.ts');
+  assert.equal(await webgpuSupported(), false);
+  assert.equal(webgpuSupported(), webgpuSupported());
+});

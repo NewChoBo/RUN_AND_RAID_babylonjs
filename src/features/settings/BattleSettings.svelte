@@ -38,6 +38,7 @@
   } from '../../platform/browser/device/battle-settings.ts';
   import { rendererGraphics } from '../../platform/browser/rendering/battle-renderer.ts';
   import type { GraphicsSettingKey } from '../../platform/browser/rendering/battle-engine.ts';
+  import { webgpuSupported } from '../../platform/browser/rendering/webgpu-support.ts';
   import {
     drawnApi,
     observeActiveStage,
@@ -129,7 +130,11 @@
   /** The battle on screen, whose renderer applies the settings now. */
   let stage = $state.raw<ActiveStage>();
   const drawing = $derived(stage?.renderer ?? renderer);
+  /** Whether this browser can start WebGPU. Unknown until asked; WebGPU stays hidden till then. */
+  let webgpu = $state(false);
   const support = $derived(rendererGraphics(drawing));
+  /** The interfaces the renderer offers that this browser can start. */
+  const apis = $derived(support.apis.filter((api) => api !== 'webgpu' || webgpu));
   /** Whether a change to `key` waits for the next match. */
   const waits = (key: GraphicsSettingKey) => !!stage && support.onOpen.includes(key);
   /** The interface the renderer last drew with, to tell when WebGPU fell back on WebGL. */
@@ -159,11 +164,12 @@
   });
   /** The API to show: one the renderer cannot use shows as automatic. */
   const shownApi = $derived(
-    graphics.api !== 'auto' && support.apis.includes(graphics.api) ? graphics.api : 'auto',
+    graphics.api !== 'auto' && apis.includes(graphics.api) ? graphics.api : 'auto',
   );
   const apiNote = $derived.by((): TranslationKey<'ui'> => {
     if (support.apis.length === 0) return 'graphicsUnsupported';
-    if (graphics.api === 'webgpu' && drawnWith === 'webgl') return 'graphicsApiFallback';
+    // Where the browser has no WebGPU the choice is hidden; a saved one draws with WebGL quietly.
+    if (graphics.api === 'webgpu' && webgpu && drawnWith === 'webgl') return 'graphicsApiFallback';
     return stage ? 'graphicsNextMatch' : 'graphicsApiNote';
   });
 
@@ -179,6 +185,7 @@
     receivePreferences(devicePreferences.get());
     const stopGraphics = observeGraphicsSettings((next) => (graphics = next));
     const stopStage = observeActiveStage((next) => (stage = next));
+    void webgpuSupported().then((supported) => (webgpu = supported));
     const resize = () => (display = readScreen());
     addEventListener('resize', resize);
     const stopMusic = observeMusicVolume((volume) => (music = volume));
@@ -362,13 +369,13 @@
           class="ui-field"
           id={`${prefix}-graphics-api`}
           value={shownApi}
-          disabled={support.apis.length === 0}
+          disabled={apis.length === 0}
           aria-describedby={`${prefix}-graphics-api-note`}
           onchange={(event) => setGraphicsApi(event.currentTarget.value as GraphicsApi | 'auto')}
         >
           <option value="auto">{t('ui', 'graphicsApiAuto')}</option>
-          {#each graphicsApis as api (api)}
-            <option value={api} disabled={!support.apis.includes(api)}>{apiLabels[api]}</option>
+          {#each graphicsApis.filter((api) => apis.includes(api)) as api (api)}
+            <option value={api}>{apiLabels[api]}</option>
           {/each}
         </select>
       </label>
