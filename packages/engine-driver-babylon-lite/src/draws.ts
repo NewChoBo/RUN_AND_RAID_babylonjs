@@ -409,7 +409,9 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     paint(item, ink);
   }
 
-  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink }: ShapeDraw) {
+  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink, socket }: ShapeDraw) {
+    // Lite does not reach the bones of its models: a shape hung on one is left out.
+    if (socket) return;
     const item =
       surface === 'flat' || surface === 'shell'
         ? flatShapes[kind].take()

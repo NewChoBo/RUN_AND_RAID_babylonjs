@@ -163,6 +163,28 @@ test('a veil crosses with its cells, ground heights and shade', () => {
   assert.deepEqual(back, plain);
 });
 
+test('a shape hung on a bone crosses with its node and bone', () => {
+  const flame = {
+    kind: 'shape',
+    shape: 'cone',
+    center: { x: -0.2, y: 0, z: 0.23 },
+    size: { x: 0.2, y: 0.7, z: 0.2 },
+    yaw: 1.5,
+    pitch: 1.2,
+    surface: 'flat',
+    ink: { color: '#7bdcff', opacity: 1 },
+    socket: { node: 2, bone: 'Backbone' },
+  };
+  const wire = encodeFrame({ ...conformanceFrame(), draws: [flame] });
+  assert.equal(wire.shapes[0].socketNode, 2);
+  assert.equal(wire.shapes[0].socketBone, 'Backbone');
+  assert.deepEqual(decodeFrame(JSON.parse(JSON.stringify(wire))).draws, [flame]);
+  const loose = { ...flame, socket: undefined };
+  delete loose.socket;
+  const [back] = decodeFrame(encodeFrame({ ...conformanceFrame(), draws: [loose] })).draws;
+  assert.equal(back.socket, undefined);
+});
+
 test('absent node and draw fields cross as their stand-in values and come back absent', () => {
   const frame = {
     camera: { eye: { x: 0, y: 5, z: -5 }, look: { x: 0, y: 0, z: 0 } },

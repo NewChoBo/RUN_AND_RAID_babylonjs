@@ -301,7 +301,15 @@ export function createBabylonDriver(
           loaded = {
             handles: stageHandles,
             setPose,
-            pools: createDrawPools(scene, shadows, () => contactEnabled),
+            pools: createDrawPools(
+              scene,
+              shadows,
+              () => contactEnabled,
+              (node, name) =>
+                nodes
+                  .get(node)
+                  ?.instance.container.transformNodes.find((bone) => bone.name === name),
+            ),
             placeStatics,
             shadows,
             fog: environment.fog,

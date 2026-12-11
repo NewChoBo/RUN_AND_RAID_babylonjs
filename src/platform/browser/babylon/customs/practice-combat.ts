@@ -7,7 +7,6 @@ import {
   PRACTICE_HERO_MODEL,
   type PracticeCombatLocal,
 } from '#presentation/field/practice-scene.ts';
-import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import type {
   BabylonCustom,
   BabylonCustomEntry,
@@ -16,8 +15,8 @@ import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 
 /**
- * What Babylon still draws from the match itself: the hero's attachments and blade trail, and
- * every combat effect. The models are posed by the frame's nodes before this runs.
+ * What Babylon still draws from the match itself: the hero's blade trail and every combat
+ * effect. The models are posed by the frame's nodes before this runs.
  * It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE.md#검증).
  */
@@ -29,8 +28,6 @@ const draw: BabylonCustom = async ({ scene, model }) => {
   // Attachments follow the hero without turning with it.
   const anchor = new TransformNode(hero + ' actor', scene);
   const bladeTrail = createSwordAfterimage(hero, container.meshes, playTrailLook);
-  const attachments = createHeroAttachments(scene, hero, anchor);
-  attachments?.wear?.(container.transformNodes, outfit);
   let shown: PracticeCombatLocal | undefined;
   let effects: ReturnType<typeof createCombatEffects> | undefined;
   const options: Parameters<typeof createCombatEffects>[1] = {
@@ -61,7 +58,6 @@ const draw: BabylonCustom = async ({ scene, model }) => {
     const combatant = combatView.combatants[source.playerSlot]!;
     anchor.position.set(position.x, position.y, position.z);
     anchor.setEnabled(player.visible);
-    attachments?.draw(combatant, now, position, player.visible);
     bladeTrail?.draw(
       state.swing,
       now,

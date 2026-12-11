@@ -136,6 +136,18 @@ export interface ShapeDraw {
   /** `lit` when absent. */
   readonly surface?: ShapeSurface;
   readonly ink: Ink;
+  /**
+   * Hangs the shape on a bone of a node's model, so it moves with the pose: `center`, `size` and
+   * the turn are then in the bone's own space and units. A driver that cannot reach the bone leaves
+   * the shape out.
+   */
+  readonly socket?: ShapeSocket;
+}
+
+/** A bone of the model a node shows, by the bone's name. */
+export interface ShapeSocket {
+  readonly node: number;
+  readonly bone: string;
 }
 
 /** A quad that faces the camera, centred on `center`. `rotation` turns it in the screen plane. */

@@ -37,6 +37,7 @@ export const wireSchema = {
   Disc: { center: 'Vec3', radius: 'float', ink: 'Ink' },
   Sector: { center: 'Vec3', yaw: 'float', halfAngle: 'float', radius: 'float', ink: 'Ink' },
   Polyline: { points: 'Vec3[]', offsets: 'Vec3[]', closed: 'bool', width: 'float', ink: 'Ink' },
+  // socketBone: '' hangs the shape on no bone.
   Shape: {
     shape: 'string',
     center: 'Vec3',
@@ -46,6 +47,8 @@ export const wireSchema = {
     roll: 'float',
     surface: 'string',
     ink: 'Ink',
+    socketNode: 'int',
+    socketBone: 'string',
   },
   Sprite: { center: 'Vec3', width: 'float', height: 'float', rotation: 'float', ink: 'Ink' },
   Beam: { from: 'Vec3', to: 'Vec3', width: 'float', ink: 'Ink' },

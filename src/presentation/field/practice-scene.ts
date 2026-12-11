@@ -38,6 +38,7 @@ import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
 import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
+import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts';
 import { combatDecoyStyle, sampleCombatDecoy } from '../combat/effects/status/decoy.ts';
 import { createActorPoses } from '../actors/actor-poses.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
@@ -711,6 +712,22 @@ export function createPracticeScene(
           ),
         });
     }
+    // What the hero keeps with it: an orb, a jet's flames, a ring at its range.
+    if (caster && hero?.visible)
+      draws.push(
+        ...heroAttachmentDraws(
+          [
+            {
+              combatant: caster,
+              at: hero.position,
+              node: source.playerSlot,
+              outfit,
+              showRange: true,
+            },
+          ],
+          now,
+        ),
+      );
     // Protections stand around the bodies that are shown, turned as they face.
     draws.push(
       ...barrierShellDraws(

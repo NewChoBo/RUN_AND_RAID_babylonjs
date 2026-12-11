@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "2.1";
+        public const string Version = "2.2";
 
         [Serializable]
         public struct Vec3
@@ -108,6 +108,8 @@ namespace RunAndRaid.UnityHost
             public float yaw, pitch, roll;
             public string surface;
             public Ink ink;
+            public int socketNode;
+            public string socketBone;
         }
 
         [Serializable]

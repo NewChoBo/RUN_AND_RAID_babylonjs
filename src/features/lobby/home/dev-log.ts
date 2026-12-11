@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T18:00+09:00',
+    tag: 'runner',
+    title: 'Babylon Lite도 앨리스의 구슬과 어비스의 사거리 고리를 그립니다',
+    body: '앨리스 곁을 도는 빛 구슬과 어비스 발밑의 점선 사거리 고리가 Babylon Lite에서도 보입니다. 호프가 제트로 뜰 때의 불꽃은 Babylon에서 전처럼 배낭 노즐에 붙어 나옵니다.',
+  },
+  {
     updatedAt: '2026-12-12T17:30+09:00',
     tag: 'runner',
     title: 'Babylon Lite 연습장에서도 프리지아 분신이 보입니다',

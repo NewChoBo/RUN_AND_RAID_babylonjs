@@ -145,6 +145,8 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
           roll: draw.roll ?? 0,
           surface: draw.surface ?? 'lit',
           ink: inkOut(draw.ink),
+          socketNode: draw.socket?.node ?? -1,
+          socketBone: draw.socket?.bone ?? '',
         });
       else if (draw.kind === 'sprite')
         wire.sprites.push({
@@ -227,15 +229,18 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
         ...(offsets?.length && { offsets }),
         ink: inkIn(ink),
       })),
-      ...wire.shapes.map(({ ink, shape, pitch, roll, surface, ...rest }): Draw => ({
-        kind: 'shape',
-        shape: shape as Shape,
-        ...rest,
-        ...(pitch && { pitch }),
-        ...(roll && { roll }),
-        ...(surface !== 'lit' && { surface: surface as ShapeSurface }),
-        ink: inkIn(ink),
-      })),
+      ...wire.shapes.map(
+        ({ ink, shape, pitch, roll, surface, socketNode, socketBone, ...rest }): Draw => ({
+          kind: 'shape',
+          shape: shape as Shape,
+          ...rest,
+          ...(pitch && { pitch }),
+          ...(roll && { roll }),
+          ...(surface !== 'lit' && { surface: surface as ShapeSurface }),
+          ink: inkIn(ink),
+          ...(socketBone && { socket: { node: socketNode, bone: socketBone } }),
+        }),
+      ),
       ...wire.sprites.map(({ ink, ...sprite }): Draw => ({
         kind: 'sprite',
         ...sprite,

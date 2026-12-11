@@ -13,6 +13,7 @@ import {
   VertexData,
   type LinesMesh,
   type Scene,
+  type TransformNode,
 } from '@babylonjs/core';
 import type {
   BarDraw,
@@ -140,6 +141,8 @@ export function createDrawPools(
   scene: Scene,
   shadows: SunShadows | undefined,
   contactEnabled = () => false,
+  /** The bone a socketed shape hangs on, if the node shows a model that has it. */
+  bone: (node: number, name: string) => TransformNode | undefined = () => undefined,
 ) {
   const pools: { finish(): void }[] = [];
   const veil = createVeilSheet(scene);
@@ -566,8 +569,11 @@ export function createDrawPools(
     paint(item.material, ink);
   }
 
-  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink }: ShapeDraw) {
+  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink, socket }: ShapeDraw) {
+    const hook = socket && bone(socket.node, socket.bone);
+    if (socket && !hook) return;
     const place = (mesh: Mesh) => {
+      mesh.parent = hook ?? null;
       mesh.position.set(center.x, center.y, center.z);
       mesh.rotation.set(pitch ?? 0, yaw, roll ?? 0);
       mesh.scaling.set(size.x, size.y, size.z);

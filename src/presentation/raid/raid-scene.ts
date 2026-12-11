@@ -28,6 +28,7 @@ import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
+import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts';
 import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/hud/fuel-gauge.ts';
 import {
   damageTrail,
@@ -529,6 +530,24 @@ export function createRaidScene(host: RaidSceneHost) {
         };
       }
 
+      // What each runner keeps with it: an orb, a jet's flames, a ring at its range.
+      draws.push(
+        ...heroAttachmentDraws(
+          marks.flatMap((mark) => {
+            if (!mark || mark.slot === dummySlot) return [];
+            return [
+              {
+                combatant: view.combatants[mark.slot]!,
+                at: mark.position,
+                node: models.get(mark.hero)?.authored ? mark.node : undefined,
+                outfit: outfits[mark.slot],
+                showRange: mark.ringed,
+              },
+            ];
+          }),
+          view.tick + subtick,
+        ),
+      );
       // Protections stand around the runners that are shown. A corpse has none.
       draws.push(
         ...barrierShellDraws(
