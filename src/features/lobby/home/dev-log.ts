@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T14:30+09:00',
+    tag: 'lobby',
+    title: 'WebGPU로 그리기',
+    body: 'Babylon.js 렌더러가 WebGPU를 지원하는 브라우저에서는 WebGPU로 그립니다. WebGPU를 쓸 수 없는 브라우저와 기기에서는 예전처럼 WebGL로 그리고, 화면은 같습니다. 레이드 보스의 전기 장판도 WebGPU용 셰이더를 따로 갖춰 추가로 받는 파일이 없습니다.',
+  },
+  {
     updatedAt: '2026-12-11T02:00+09:00',
     tag: 'arena',
     title: '증강 카드 뽑기',

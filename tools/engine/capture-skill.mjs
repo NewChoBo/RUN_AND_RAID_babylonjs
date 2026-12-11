@@ -5,7 +5,8 @@
 // The hero leads a two-against-two raid line-up, casts at the nearest rival after a second, and a
 // frame is saved every `every` ticks. `before.png` is the frame before the cast. `<hero>-x` casts
 // nothing: the same ticks without the skill, to subtract what the scene does by itself. Frames go to
-// output/playwright/skill-fx/<hero>-<key>-<renderer>/.
+// output/playwright/skill-fx/<hero>-<key>-<renderer>/. `--webgpu=1` asks the renderer for WebGPU and
+// adds `-webgpu` to the folder.
 import console from 'node:console';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, delimiter, join, resolve } from 'node:path';
@@ -21,12 +22,13 @@ for (const value of process.argv.slice(2)) {
   else slots.push(value);
 }
 const { renderer } = options;
+const webgpu = options.webgpu === '1';
 const frames = Number(options.frames);
 const every = Number(options.every);
 const keys = ['q', 'w', 'e', 'r'];
 if (!slots.length || slots.some((slot) => !/^[a-z]+-[qwerx]$/.test(slot))) {
   console.error(
-    'usage: capture-skill.mjs <hero>-<q|w|e|r|x>... [--renderer=] [--frames=] [--every=]',
+    'usage: capture-skill.mjs <hero>-<q|w|e|r|x>... [--renderer=] [--frames=] [--every=] [--webgpu=1]',
   );
   process.exit(1);
 }
@@ -62,7 +64,11 @@ const rivals = ['abyss', 'longshot', 'jade', 'hammer'];
 try {
   for (const slot of slots) {
     const [hero, key] = slot.split('-');
-    const folder = resolve(root, 'output/playwright/skill-fx', `${slot}-${renderer}`);
+    const folder = resolve(
+      root,
+      'output/playwright/skill-fx',
+      `${slot}-${renderer}${webgpu ? '-webgpu' : ''}`,
+    );
     mkdirSync(folder, { recursive: true });
     const page = await browser.newPage({
       viewport: { width: 640, height: 360 },
@@ -80,7 +86,11 @@ try {
           'canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>',
       }),
     );
-    await page.goto(server.resolvedUrls.local[0] + 'engine-baseline.html?capture=1');
+    await page.goto(
+      server.resolvedUrls.local[0] +
+        'engine-baseline.html?capture=1' +
+        (webgpu ? '&renderer=webgpu' : ''),
+    );
     await page.evaluate(async () => void (await import('/@vite/env')));
     const opened = await page.evaluate(
       async ([renderer, heroes, nearRival]) => {

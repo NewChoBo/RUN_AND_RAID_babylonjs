@@ -18,9 +18,15 @@ export interface StageViewOptions {
   readonly lookOff: string;
   /** Comma-separated candidates to enable for a lighting comparison. */
   readonly lookTrial?: string;
-  /** Ask a renderer that can for WebGPU, and fail rather than fall back. */
-  readonly webgpu: boolean;
+  /**
+   * The graphics interface a renderer that has a choice draws with. `auto` tries WebGPU first and
+   * falls back on WebGL; `webgpu` and `webgl` insist, for comparison.
+   */
+  readonly api: 'auto' | 'webgpu' | 'webgl';
 }
+
+const rendererApi = (asked: string | null): StageViewOptions['api'] =>
+  asked === 'webgpu' || asked === 'webgl' ? asked : 'auto';
 
 /** Device and debug choices for a renderer, read from settings and the page address. */
 export function stageViewOptions(): StageViewOptions {
@@ -32,15 +38,15 @@ export function stageViewOptions(): StageViewOptions {
     // ?raidLookOff=materials,ground switches look features off for comparison.
     lookOff: params.get('raidLookOff') ?? '',
     lookTrial: params.get('lookTrial') ?? '',
-    // ?renderer=webgpu asks for WebGPU where the engine has it.
-    webgpu: params.get('renderer') === 'webgpu',
+    // ?renderer=webgpu or ?renderer=webgl insists on one interface where the engine has both.
+    api: rendererApi(params.get('renderer')),
   };
 }
 
 /** The options a stage driver draws with, as the device settings stand now. */
 export function stageRenderOptions(
   canvas: HTMLCanvasElement,
-  { quality, strength, capture, lookOff, lookTrial, webgpu }: StageViewOptions,
+  { quality, strength, capture, lookOff, lookTrial, api }: StageViewOptions,
   reducedMotion: boolean,
   previous?: RenderOptions,
   fpsLimit: number | null = null,
@@ -65,7 +71,7 @@ export function stageRenderOptions(
             .filter(Boolean)
             .map((name) => 'trial-' + name)
         : []),
-      webgpu && 'webgpu',
+      api !== 'auto' && api,
     ]
       .filter(Boolean)
       .join(','),

@@ -1,25 +1,36 @@
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { bindRenderRuntime } from '@run-and-raid/engine-core/runtime/render-loop.ts';
 
+/**
+ * The graphics interface to draw with. `auto` draws with WebGPU and falls back on WebGL where
+ * WebGPU cannot start; `webgpu` and `webgl` insist, and fail rather than fall back.
+ */
+export type GraphicsApi = 'auto' | 'webgpu' | 'webgl';
+
 export interface RendererChoice {
   fpsLimit?: number | null;
   /** Keep the drawing buffer readable for screenshots. */
   capture: boolean;
-  /** Draw with WebGPU, and fail rather than fall back when it cannot start. */
-  webgpu: boolean;
+  api: GraphicsApi;
 }
 
-/** The renderer the page address asks for: `?capture=1` and `?renderer=webgpu`. */
-export function addressRendererChoice(): Pick<RendererChoice, 'capture' | 'webgpu'> {
+/** The interface the page address asks for: `?renderer=webgpu` or `?renderer=webgl`. */
+export function addressGraphicsApi(): GraphicsApi {
+  const asked = new URLSearchParams(location.search).get('renderer');
+  return asked === 'webgpu' || asked === 'webgl' ? asked : 'auto';
+}
+
+/** The renderer the page address asks for: `?capture=1` and `?renderer=`. */
+export function addressRendererChoice(): Pick<RendererChoice, 'capture' | 'api'> {
   const params = new URLSearchParams(location.search);
-  return { capture: params.get('capture') === '1', webgpu: params.get('renderer') === 'webgpu' };
+  return { capture: params.get('capture') === '1', api: addressGraphicsApi() };
 }
 
 export async function createRenderRuntime(
   canvas: HTMLCanvasElement,
-  { fpsLimit = null, capture, webgpu }: RendererChoice,
+  { fpsLimit = null, capture, api }: RendererChoice,
 ) {
-  const engine = await createRenderer(canvas, webgpu, capture);
+  const engine = await createRenderer(canvas, api, capture);
   if (fpsLimit !== null) engine.maxFPS = fpsLimit;
   const runtime = bindRenderRuntime(
     (frame) => engine.runRenderLoop(frame),
@@ -31,18 +42,24 @@ export async function createRenderRuntime(
 
 async function createRenderer(
   canvas: HTMLCanvasElement,
-  webgpu: boolean,
+  api: GraphicsApi,
   preserveDrawingBuffer: boolean,
 ) {
-  if (webgpu) {
+  if (api !== 'webgl') {
     try {
       const { createWebGpuRenderer } = await import('./webgpu-renderer.ts');
       return await createWebGpuRenderer(canvas, true);
     } catch (cause) {
-      // Keep the driver failure as the cause; startup localizes the recovery prompt.
-      const error = new Error('WebGPU renderer initialization failed', { cause });
-      error.name = 'WebGPUInitializationError';
-      throw error;
+      if (api === 'auto') {
+        // Without an adapter or a device the canvas has no WebGPU context yet, so WebGL can
+        // still take it.
+        console.warn('WebGPU could not start; drawing with WebGL.', cause);
+      } else {
+        // Keep the driver failure as the cause; startup localizes the recovery prompt.
+        const error = new Error('WebGPU renderer initialization failed', { cause });
+        error.name = 'WebGPUInitializationError';
+        throw error;
+      }
     }
   }
   return new Engine(canvas, true, {

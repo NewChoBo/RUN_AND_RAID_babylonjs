@@ -260,6 +260,9 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 | 레이드 계약      | `EngineStage`           | `EngineStage`                         | 없음                          |
 | 레이드 조준·선택 | 세션과 공용 조준 도우미 | 세션과 공용 조준 도우미               | 없음                          |
 | 전투 FX          | 전체(`custom`)          | 공용 드로우 리스트와 레이드 대체 표현 | 공격 예고와 피격 색           |
+| 그래픽 API       | WebGPU, 없으면 WebGL 2  | WebGPU만                              | WebGL 2(Web)                  |
+
+Babylon은 [`renderer.ts`](../../packages/engine-driver-babylon/src/renderer.ts)에서 WebGPU를 먼저 연다. 어댑터나 장치를 얻지 못하면 캔버스에 WebGPU 문맥이 생기기 전이므로 같은 캔버스에 WebGL 엔진을 만든다. `?renderer=webgpu`와 `?renderer=webgl`은 한쪽을 고집하고 실패하면 폴백하지 않는다. 게임의 셰이더는 모두 WGSL로 그려 WebGPU에서도 GLSL 번역기(glslang·twgsl, 약 2.6MB)를 받지 않는다. 직접 쓴 셰이더는 [마차 전기](../../src/platform/browser/babylon/raid/arena/raid-counter-visual.ts) 하나이고 GLSL과 WGSL 두 벌을 둔다. 렌더 루프 밖에서 그리는 `present`는 스스로 프레임을 열고 닫아 WebGPU가 명령을 제출한다.
 
 파일·줄·import 수는 [로드맵의 현재 규모](ENGINE-ROADMAP.md#진행-상황)에 있다. Unity 쪽 C#은 1,701줄이고 그중 생성한 `StageContract.cs` 368줄은 Unity 호스트가 아직 쓰지 않는다(2026-12-04).
 

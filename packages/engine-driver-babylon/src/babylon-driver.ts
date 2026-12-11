@@ -13,7 +13,7 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
 import { createBattleLighting, type BattleLook, type WatchBattleLook } from './battle-lighting.ts';
 import { observeBattleResolution } from './battle-resolution.ts';
-import { createRenderRuntime } from './renderer.ts';
+import { createRenderRuntime, type GraphicsApi } from './renderer.ts';
 import { createSceneCamera } from './scene-camera.ts';
 import { createSunShadows, type SunShadows } from './sun-shadows.ts';
 import { createDrawPools } from './draws.ts';
@@ -74,6 +74,12 @@ export interface BabylonDriverParts {
 
 const vector = ({ x, y, z }: Vec3) => new Vector3(x, y, z);
 
+/** The debug flags `webgpu` and `webgl` insist on one interface; without them WebGPU is tried first. */
+function graphicsApiOf(debug: string): GraphicsApi {
+  const flags = debug.split(',');
+  return flags.includes('webgpu') ? 'webgpu' : flags.includes('webgl') ? 'webgl' : 'auto';
+}
+
 /**
  * The Babylon stage driver. It places and poses models and draws primitives. A model is loaded
  * once for each of its `ModelSpec.instances`, and each instance is shown by one node.
@@ -98,7 +104,7 @@ export function createBabylonDriver(
       const { engine, runtime } = await createRenderRuntime(canvas, {
         fpsLimit: options.fpsLimit,
         capture: options.capture,
-        webgpu: options.debug.split(',').includes('webgpu'),
+        api: graphicsApiOf(options.debug),
       });
       const scene = new Scene(engine);
       function dispose() {
@@ -342,7 +348,12 @@ export function createBabylonDriver(
             custom.draws.length = 0;
           }
           loaded.pools.finish();
+          // Outside the render loop a frame opens and closes itself: WebGPU submits its work only
+          // when a frame ends.
+          const looping = engine.activeRenderLoops.length > 0;
+          if (!looping) engine.beginFrame();
           scene.render();
+          if (!looping) engine.endFrame();
         },
         setOptions(next) {
           const previous = options;
