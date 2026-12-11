@@ -29,7 +29,7 @@ import type { PracticeEncounter } from '#game/session/practice-session.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { monsterWarningDraws } from '../actors/monster-warning-draws.ts';
 import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
-import { summonPreviewDraws } from '../combat/aim/summon-preview.ts';
+import { summonModelSpecs, summonPreviewFrame } from '../combat/aim/summon-preview.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
@@ -285,6 +285,7 @@ export function practiceStageSpec(
   const { mapSize, frustumPadding, depthBias, normalBias, darkness } = FIELD_LIGHTING.shadow;
   const models: ModelSpec[] = [
     heroModelSpec(PRACTICE_HERO_MODEL, hero, model),
+    ...summonModelSpecs([{ hero, outfit: model.outfitId }]),
     ...(map ? propModels(map.props) : []),
   ];
   if (encounter === 'slime' || encounter === 'map-battle')
@@ -723,15 +724,19 @@ export function createPracticeScene(
           target,
           state.groundAt,
         ),
-        ...summonPreviewDraws({
-          aim: state.aim,
-          hero: caster?.hero,
-          outfit: caster?.slot === source.playerSlot ? outfit : undefined,
-          casterOnScreen: caster && state.actors[caster.slot]?.position,
-          groundAt: state.groundAt,
-          reducedMotion: state.reducedMotion,
-        }),
       );
+      const hologram = summonPreviewFrame({
+        aim: state.aim,
+        hero: caster?.hero,
+        outfit: caster?.slot === source.playerSlot ? outfit : undefined,
+        casterOnScreen: caster && state.actors[caster.slot]?.position,
+        groundAt: state.groundAt,
+        reducedMotion: state.reducedMotion,
+        seconds: state.seconds,
+        model: (id) => report.models[id],
+      });
+      nodes.push(...hologram.nodes);
+      draws.push(...hologram.draws);
     }
     const local: PracticeCombatLocal = { source, state };
     const effects = {

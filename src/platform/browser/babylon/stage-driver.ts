@@ -1,7 +1,6 @@
 import { visionVeil } from './customs/veil.ts';
 import { heroFinish } from './customs/hero-finish.ts';
 import { practiceCombat } from './customs/practice-combat.ts';
-import { summonPreview } from './customs/summon-preview.ts';
 import { createBabylonDriver } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 
 /**
@@ -9,11 +8,11 @@ import { createBabylonDriver } from '@run-and-raid/engine-driver-babylon/babylon
  * is made with each stage, so each mode has a driver with only its own.
  */
 export const babylonStageDriver = createBabylonDriver({
-  customs: [practiceCombat, visionVeil, summonPreview],
+  customs: [practiceCombat, visionVeil],
   finishes: [heroFinish],
 });
 
 export const babylonFieldDriver = createBabylonDriver({
-  customs: [summonPreview],
+  customs: [],
   finishes: [heroFinish],
 });

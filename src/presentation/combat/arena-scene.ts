@@ -10,7 +10,7 @@ import { DAYLIGHT_PROBE, FIELD_LIGHTING } from '#content/terrain/field-lighting.
 import { terrainStatics } from '../terrain/terrain-statics.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 import { aimGuideDraws } from './aim/aim-guide.ts';
-import { summonPreviewDraws } from './aim/summon-preview.ts';
+import { summonModelSpecs, summonPreviewFrame } from './aim/summon-preview.ts';
 import { aimedCombatant, aimTargetMarkDraws } from './aim/target-mark.ts';
 import { combatEffectDraws } from './effects/combat-effect-draws.ts';
 import { combatAccentDraws } from './effects/combat-accent-draws.ts';
@@ -41,9 +41,12 @@ export function arenaStageSpec(
         max: { x: game.map.sizeX / 2 + 1, y: 6, z: game.map.sizeZ / 2 + 1 },
       },
     },
-    models: [...counts].map(([hero, instances]) =>
-      heroModelSpec(hero, hero, modelSource(hero), { instances }),
-    ),
+    models: [
+      ...[...counts].map(([hero, instances]) =>
+        heroModelSpec(hero, hero, modelSource(hero), { instances }),
+      ),
+      ...summonModelSpecs(game.players),
+    ],
     statics: [
       {
         kind: 'ground',
@@ -176,7 +179,17 @@ export function createArenaScene(
       const body = { position: actors[i]!.position, top };
       return aimTargetMarkDraws(picked, body, camera, seconds, reducedMotion);
     };
-    if (aim)
+    if (aim) {
+      const hologram = summonPreviewFrame({
+        aim,
+        hero: local.hero,
+        casterOnScreen: focus,
+        groundAt: game.terrain.groundAt,
+        reducedMotion,
+        seconds,
+        model: (id) => report.models[id],
+      });
+      nodes.push(...hologram.nodes);
       draws.push(
         ...aimGuideDraws(
           aim,
@@ -185,14 +198,9 @@ export function createArenaScene(
           game.terrain.groundAt,
         ),
         ...markedTarget(aim),
-        ...summonPreviewDraws({
-          aim,
-          hero: local.hero,
-          casterOnScreen: focus,
-          groundAt: game.terrain.groundAt,
-          reducedMotion,
-        }),
+        ...hologram.draws,
       );
+    }
     return { camera, nodes, draws };
   };
 }

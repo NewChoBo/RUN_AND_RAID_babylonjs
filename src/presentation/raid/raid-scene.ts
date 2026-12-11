@@ -48,7 +48,7 @@ import { raidArenaModels, raidArenaNodes } from './raid-arena-scenery.ts';
 import { raidWagonMarkerHeight, raidWagonModels, raidWagonNodes } from './raid-wagon-rig.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
 import { raidAimGuideDraws } from './raid-aim.ts';
-import { summonPreviewDraws } from '../combat/aim/summon-preview.ts';
+import { createSummonModels, summonPreviewFrame } from '../combat/aim/summon-preview.ts';
 import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
 import type { RaidFrameSample, RaidPresentationFrame } from './raid-presentation.ts';
 import {
@@ -216,6 +216,7 @@ export function createRaidScene(host: RaidSceneHost) {
   const ownEffects = own(RAID_COMBAT_FX);
 
   const models = new Map<HeroId, HeroModel>();
+  const summons = createSummonModels((specs) => host.prepare(specs));
   /** Ask for a hero's model. One that is held or on its way is not asked for again. */
   function want(hero: HeroId, outfit: string | undefined, combatants = 1, retry = false) {
     // A hero with a decoy shows a second copy of itself.
@@ -380,6 +381,7 @@ export function createRaidScene(host: RaidSceneHost) {
         }
         // A model that could not be loaded gets another try with each match.
         const model = want(hero, outfits[slot], sharing.get(hero), newMatch);
+        summons.want(hero, outfits[slot]);
         const actor = actorFor(slot, hero);
         const loaded = model.loaded;
         if (actor.model !== (loaded && model)) {
@@ -540,15 +542,17 @@ export function createRaidScene(host: RaidSceneHost) {
       if (aim) {
         draws.push(...raidAimGuideDraws(aim, input));
         const caster = view.combatants.find(({ x, z }) => x === aim.origin.x && z === aim.origin.z);
-        draws.push(
-          ...summonPreviewDraws({
-            aim,
-            hero: caster?.hero,
-            outfit: caster && input.outfits[caster.slot],
-            casterOnScreen: caster && input.positions[caster.slot],
-            reducedMotion: input.reducedMotion,
-          }),
-        );
+        const hologram = summonPreviewFrame({
+          aim,
+          hero: caster?.hero,
+          outfit: caster && input.outfits[caster.slot],
+          casterOnScreen: caster && input.positions[caster.slot],
+          reducedMotion: input.reducedMotion,
+          seconds: input.frameTick / RAID_HZ,
+          model: summons.model,
+        });
+        nodes.push(...hologram.nodes);
+        draws.push(...hologram.draws);
       }
 
       const state: RaidSceneLocal = {

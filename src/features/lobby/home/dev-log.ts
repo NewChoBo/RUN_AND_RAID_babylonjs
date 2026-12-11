@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T16:00+09:00',
+    tag: 'runner',
+    title: 'Babylon Lite도 호프 포탑 홀로그램을 보여 줍니다',
+    body: '호프가 포탑 스킬을 조준할 때 포탑이 설 자리에 보이는 홀로그램을 모든 렌더러가 같은 방식으로 그립니다. 포탑 모델이 한 색으로 비치고, 둘레의 껍질을 주사선이 타고 오르며, 밝은 띠가 아래에서 위로 훑습니다. 이전에는 Babylon만 홀로그램을 그렸고, Babylon Lite는 발밑 고리만 그렸습니다. 놓을 수 없는 자리에서는 그대로 붉게 바뀝니다.',
+  },
+  {
     updatedAt: '2026-12-12T15:30+09:00',
     tag: 'controls',
     title: 'Babylon Lite도 채운 조준 화살표를 그립니다',
