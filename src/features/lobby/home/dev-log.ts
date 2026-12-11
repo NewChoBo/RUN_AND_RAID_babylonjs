@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T11:00+09:00',
+    tag: 'lobby',
+    title: 'Babylon Lite의 공격 모션',
+    body: 'Babylon Lite 렌더러에서 주자가 공격하거나 스킬을 쓸 때 몸이 한 자세로 굳던 문제를 고쳤습니다. 이제 상체가 휘두르는 동안 하체는 계속 달리고, 모션이 바뀔 때 부드럽게 넘어갑니다.',
+  },
+  {
     updatedAt: '2026-12-12T10:30+09:00',
     tag: 'arena',
     title: '보호막이 모두 구형이 됩니다',

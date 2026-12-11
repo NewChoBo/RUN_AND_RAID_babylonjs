@@ -98,16 +98,16 @@ Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면�
 
 ## 드라이버
 
-| 항목       | Babylon                | Babylon Lite                                      | Unity                            |
-| ---------- | ---------------------- | ------------------------------------------------- | -------------------------------- |
-| 모드       | 전부                   | 전부                                              | 해머·슬라임 생존전               |
-| 계약       | `EngineStage`          | `EngineStage`                                     | `PracticeView`, 평면 JSON        |
-| 전투 FX    | 공용 + `custom`        | 공용 드로와 대체 표현                             | 공격 예고와 피격 색              |
-| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                                          | WebGL 2(Web)                     |
-| 빠진 것    |                        | 기능별 그래픽 설정 전부, 모션 레이어 혼합, 외곽선 | 계약 1.0, 색 보정 외 그래픽 설정 |
+| 항목       | Babylon                | Babylon Lite                    | Unity                            |
+| ---------- | ---------------------- | ------------------------------- | -------------------------------- |
+| 모드       | 전부                   | 전부                            | 해머·슬라임 생존전               |
+| 계약       | `EngineStage`          | `EngineStage`                   | `PracticeView`, 평면 JSON        |
+| 전투 FX    | 공용 + `custom`        | 공용 드로와 대체 표현           | 공격 예고와 피격 색              |
+| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                        | WebGL 2(Web)                     |
+| 빠진 것    |                        | 기능별 그래픽 설정 전부, 외곽선 | 계약 1.0, 색 보정 외 그래픽 설정 |
 
 - **Babylon**은 [`renderer.ts`](../../packages/engine-driver-babylon/src/renderer.ts)에서 WebGPU를 먼저 열고 실패하면 같은 캔버스에 WebGL을 만든다. 설정의 그래픽 API나 `?renderer=webgpu|webgl`로 고정한다. 직접 쓴 셰이더(마차 전기)는 GLSL과 WGSL 두 벌을 둔다.
-- **Babylon Lite**는 `custom`을 등록하지 않는다. WebGPU가 없으면 Babylon으로 실행한다. 메인 스레드 시간은 Babylon의 약 절반, 번들(gzip)은 Babylon 2,026kB 대비 104kB다.
+- **Babylon Lite**는 `custom`을 등록하지 않는다. 모션 레이어는 Lite의 가중 믹서로 부위별 마스크를 겹쳐 섞는다. 장면의 자동 재생은 쓰지 않는다. WebGPU가 없으면 Babylon으로 실행한다. 메인 스레드 시간은 Babylon의 약 절반, 번들(gzip)은 Babylon 2,026kB 대비 104kB다.
 - **Unity**는 Web(`SendMessage`), Windows(WebView2 위에 UI 번들), PuerTS(에디터 연습장) 세 경로로 프레임을 받는다. 빌드는 [Unity 안내](../../engines/unity/README.md)에 있다. 계약 1.0으로 옮기면 이전 경로([`practice-frame.ts`](../../src/presentation/field/practice-frame.ts), [`practice-transport.ts`](../../src/presentation/field/practice-transport.ts))를 지운다.
 - **Unreal**은 아직 없다. 좌표는 +Z 전방 → +X, +X 오른쪽 → +Y, +Y 위 → +Z, ×100으로 바꾼다.
 

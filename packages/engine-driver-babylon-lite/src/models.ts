@@ -1,9 +1,13 @@
 import {
   AnimationGroupMaskMode,
+  addAnimationGroup,
   addToScene,
+  clearAnimationManager,
   createAnimationGroupMask,
+  createAnimationManager,
   createTransformNode,
-  goToFrame,
+  enableAnimationBlending,
+  updateAnimationManager,
   markMaterialUboDirty,
   loadGltf,
   removeFromScene,
@@ -11,6 +15,8 @@ import {
   setMeshVisible,
   setParent,
   type AnimationGroup,
+  type AnimationGroupMask,
+  type AnimationManager,
   type AssetContainer,
   type EngineContext,
   type Mesh,
@@ -31,8 +37,8 @@ export interface LiteModelInstance {
   show(visible: boolean): void;
   place(x: number, y: number, z: number, yaw: number, pitch: number, roll: number): void;
   /**
-   * Sample pose layers. Lite evaluates one clip at a time, so each bone region takes the layer
-   * that shows most of it; weights below that pick the clip but do not mix.
+   * Sample pose layers. Each layer blends over the layers below it with its weight, on the bones
+   * of its mask or on every bone, as Babylon's pose sampler does; a bone no layer moves rests.
    */
   pose(layers: readonly PoseLayer[]): void;
   /** Multiply `tint` into the surface colours and scale the opacity. */
@@ -51,6 +57,85 @@ export interface LiteModel {
   /** Hide a copy and keep it for the next node that shows this model. */
   give(instance: LiteModelInstance): void;
   release(): void;
+}
+
+/**
+ * The clips of one model copy, mixed on its bones by Lite's weighted mixer. A group has one time
+ * and one mask, so a clip that shows in two layers or two bone regions at once is sampled by
+ * copies of its group; the copies share the clip's keys.
+ *
+ * Owning the groups keeps the scene from ticking them itself: left to it, the first clip of every
+ * file would be sampled again each frame over the pose, and each sample would put every bone it
+ * does not move back to rest, so only the last region posed would show.
+ */
+class ClipMixer {
+  readonly #manager: AnimationManager;
+  readonly #groups: ReadonlyMap<string, AnimationGroup>;
+  readonly #copies = new Map<string, AnimationGroup[]>();
+  readonly #inUse: AnimationGroup[] = [];
+
+  constructor(engine: EngineContext, groups: ReadonlyMap<string, AnimationGroup>) {
+    this.#manager = createAnimationManager({ engine });
+    enableAnimationBlending(this.#manager);
+    this.#groups = groups;
+    for (const group of groups.values()) this.#own(group);
+  }
+
+  #own(group: AnimationGroup) {
+    group.isPlaying = false;
+    group.loopAnimation = false;
+    (group as { _stopped?: boolean })._stopped = true;
+    addAnimationGroup(this.#manager, group);
+  }
+
+  /** The `index`th group sampling `take` this frame. */
+  #group(take: string, index: number) {
+    let copies = this.#copies.get(take);
+    if (!copies) this.#copies.set(take, (copies = [this.#groups.get(take)!]));
+    while (copies.length <= index) {
+      const source = this.#groups.get(take)!;
+      // A copy before the manager knew the source: the manager's own fields are not shared.
+      const copy = { ...source } as AnimationGroup & Record<string, unknown>;
+      for (const key of Object.keys(copy)) if (key.startsWith('_animation')) delete copy[key];
+      this.#own(copy);
+      copies.push(copy);
+    }
+    return copies[index]!;
+  }
+
+  /**
+   * Sample each `(take, seconds, mask, weight)` together. Weights on a bone that add to less than
+   * one leave the rest of it at rest.
+   */
+  sample(
+    samples: readonly {
+      take: string;
+      seconds: number;
+      mask: AnimationGroupMask | undefined;
+      weight: number;
+    }[],
+  ) {
+    for (const group of this.#inUse) (group as { _stopped?: boolean })._stopped = true;
+    this.#inUse.length = 0;
+    const used = new Map<string, number>();
+    for (const { take, seconds, mask, weight } of samples) {
+      const index = used.get(take) ?? 0;
+      used.set(take, index + 1);
+      const group = this.#group(take, index);
+      group.currentTime = ((group as { _startTime?: number })._startTime ?? 0) + seconds;
+      group.mask = mask;
+      // The mixer passes a lone group at full weight to the clip's own sampler, which would put
+      // the other regions' bones back to rest; a weight a hair under one keeps every group mixed.
+      group.weight = Math.min(weight, 1 - 1e-6);
+      (group as { _stopped?: boolean })._stopped = false;
+      this.#inUse.push(group);
+    }
+    updateAnimationManager(this.#manager, 0);
+  }
+
+  release() {
+    clearAnimationManager(this.#manager);
+  }
 }
 
 function descendants(node: SceneNode, visit: (node: SceneNode) => void) {
@@ -165,6 +250,55 @@ interface Surface {
   readonly base: readonly number[];
 }
 
+/**
+ * What each layer shows of each bone region: its weight, less what the layers above it cover
+ * there. A layer over the whole body is sampled once with no mask where every region sees it
+ * the same; otherwise once per region it shows on.
+ */
+export function poseSamples(
+  layers: readonly PoseLayer[],
+  regions: readonly string[],
+  takeOf: ReadonlyMap<string, string>,
+  groups: ReadonlyMap<string, Pick<AnimationGroup, 'duration'>>,
+  masks: ReadonlyMap<string, AnimationGroupMask>,
+) {
+  const masked = regions.length > 1;
+  const shares = layers.map(() => regions.map(() => 0));
+  for (const [r, region] of regions.entries()) {
+    let showing = 1;
+    for (let index = layers.length - 1; index >= 0 && showing > 0.001; index--) {
+      const layer = layers[index]!;
+      if (layer.weight <= 0 || !takeOf.has(layer.clip)) continue;
+      if (layer.mask !== undefined && layer.mask !== region) continue;
+      shares[index]![r] = layer.weight * showing;
+      showing *= 1 - Math.min(1, layer.weight);
+    }
+  }
+  const samples: {
+    take: string;
+    seconds: number;
+    mask: AnimationGroupMask | undefined;
+    weight: number;
+  }[] = [];
+  for (const [index, layer] of layers.entries()) {
+    const take = takeOf.get(layer.clip);
+    if (take === undefined) continue;
+    const duration = groups.get(take)!.duration;
+    const seconds = layer.loop
+      ? Math.max(0, layer.seconds) % (duration || 1)
+      : Math.max(0, Math.min(layer.seconds, duration));
+    const share = shares[index]!;
+    if (!masked || share.every((weight) => weight === share[0])) {
+      if (share[0]! > 0) samples.push({ take, seconds, mask: undefined, weight: share[0]! });
+      continue;
+    }
+    for (const [r, region] of regions.entries())
+      if (share[r]! > 0)
+        samples.push({ take, seconds, mask: masks.get(region), weight: share[r]! });
+  }
+  return samples;
+}
+
 export async function loadModel(
   engine: EngineContext,
   scene: SceneContext,
@@ -203,11 +337,7 @@ export async function loadModel(
       if ('children' in entity && !entity.parent) setParent(entity, rig);
     const meshes = meshesOf(container);
     const groups = new Map<string, AnimationGroup>();
-    for (const group of container.animationGroups ?? []) {
-      group.isPlaying = false;
-      group.loopAnimation = false;
-      groups.set(group.name, group);
-    }
+    for (const group of container.animationGroups ?? []) groups.set(group.name, group);
 
     if (!report) {
       const rest = restBox(meshes, spec.scale);
@@ -283,10 +413,12 @@ export async function loadModel(
 
     addToScene(scene, root);
     addToScene(scene, container);
+    const mixer = new ClipMixer(engine, groups);
     let shownTint: string | undefined;
     let shownOpacity = 1;
     let shown = true;
     const release = () => {
+      mixer.release();
       removeFromScene(scene, container);
       removeFromScene(scene, root);
       releases.delete(release);
@@ -306,30 +438,7 @@ export async function loadModel(
         setYawPitchRoll(root.rotationQuaternion, yaw, pitch, roll);
       },
       pose(layers) {
-        for (const region of regions) {
-          let best: PoseLayer | undefined;
-          let bestShare = 0;
-          let showing = 1;
-          for (let index = layers.length - 1; index >= 0 && showing > 0.001; index--) {
-            const layer = layers[index]!;
-            if (layer.mask !== undefined && layer.mask !== region) continue;
-            if (!takeOf.has(layer.clip)) continue;
-            const share = layer.weight * showing;
-            showing *= 1 - layer.weight;
-            if (share > bestShare) {
-              best = layer;
-              bestShare = share;
-            }
-          }
-          if (!best) continue;
-          const group = groups.get(takeOf.get(best.clip)!)!;
-          const seconds = best.loop
-            ? Math.max(0, best.seconds) % (group.duration || 1)
-            : Math.max(0, Math.min(best.seconds, group.duration));
-          group.mask = regions.length > 1 ? masks.get(region) : undefined;
-          group.weight = 1;
-          goToFrame(group, seconds * (group.frameRate ?? 60), engine);
-        }
+        mixer.sample(poseSamples(layers, regions, takeOf, groups, masks));
       },
       look(tint, opacity) {
         if (tint === shownTint && opacity === shownOpacity) return;
