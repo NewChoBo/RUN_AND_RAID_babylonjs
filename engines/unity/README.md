@@ -37,19 +37,19 @@ Unity 생존전의 현재 지원 조합은 슬라임 연습장의 모든 영웅�
 
 ## 스테이지
 
-| 파일                      | 역할                                                                                      |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| `StageHost.cs`            | 씬의 `Stage host` 오브젝트. 페이지·데스크톱·에디터 세션의 메시지를 받아 스테이지에 넘긴다 |
-| `UnityStage.cs`           | 카메라, 렌즈, 빛과 단계, 그림자, 안개, 색 보정, 노드와 드로를 프레임마다 적용한다         |
-| `StageModels.cs`          | `ModelSpec.asset` 이름의 모델과 복사본, 포즈 레이어, 무기 날 측정, 색조·투명도·번쩍임     |
-| `StageAim.cs`             | 부위 조준. 부위를 받침 축에 걸고 `Quaternion.LookRotation`으로 좌우, 이어 위아래로 돌린다 |
-| `StageFinish.cs`          | 영웅 마감(`ModelSpec.finish`의 값): 광택 거칠기와 금속 마스크                             |
-| `StageImages.cs`          | 잉크가 이름으로 부르는 그림 입자 이미지(`Resources/StageImages`)                          |
-| `StageGrade.cs`           | 색 보정, 블룸, 비네트(`OnRenderImage`)                                                    |
-| `StageStatics.cs`         | 지면(정점 색, 높이, 텍스처)과 바위·블록 인스턴스                                          |
-| `StageDraws.cs`           | 열두 드로 종류의 풀. 쓰지 않은 항목은 프레임 끝에 숨긴다                                  |
-| `StageMeshes.cs`          | 계약의 기본 도형(Babylon Lite의 `geometry.ts`와 같은 치수)과 리본·띠·부채꼴 메시          |
-| `StageMasks.cs`           | 빛 무늬, 붓 결, 보호막 무늬, 체력 막대를 코어의 화가와 같은 식으로 굽는다                 |
+| 파일                      | 역할                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `StageHost.cs`            | 씬의 `Stage host` 오브젝트. 페이지·데스크톱·에디터 세션의 메시지를 받아 스테이지에 넘긴다                                                                    |
+| `UnityStage.cs`           | 카메라, 렌즈, 빛과 단계, 그림자, 안개, 색 보정, 노드와 드로를 프레임마다 적용한다                                                                            |
+| `StageModels.cs`          | `ModelSpec.asset` 이름의 모델과 복사본, 포즈 레이어, 무기 날 측정, 색조·투명도·번쩍임                                                                        |
+| `StageAim.cs`             | 부위 조준. 부위를 받침 축에 걸고 `Quaternion.LookRotation`으로 좌우, 이어 위아래로 돌린다                                                                    |
+| `StageFinish.cs`          | 영웅 마감(`ModelSpec.finish`의 값): 광택 거칠기와 금속 마스크                                                                                                |
+| `StageImages.cs`          | 잉크가 이름으로 부르는 그림 입자 이미지(`Resources/StageImages`)                                                                                             |
+| `StageGrade.cs`           | 색 보정, 블룸, 비네트(`OnRenderImage`)                                                                                                                       |
+| `StageStatics.cs`         | 지면(정점 색, 높이, 텍스처)과 바위·블록 인스턴스                                                                                                             |
+| `StageDraws.cs`           | 열두 드로 종류의 풀. 쓰지 않은 항목은 프레임 끝에 숨긴다                                                                                                     |
+| `StageMeshes.cs`          | 계약의 기본 도형(Babylon Lite의 `geometry.ts`와 같은 치수)과 리본·띠·부채꼴 메시                                                                             |
+| `StageMasks.cs`           | 빛 무늬, 붓 결, 보호막 무늬, 체력 막대를 코어의 화가와 같은 식으로 굽는다                                                                                    |
 | `Resources/Stage*.shader` | 빛을 받는 표면(`StageLit`), 무광 잉크(`StageInk`), 껍질(`StageShell`), 궤적(`StageTrail`), 흐려지고 번쩍이는 모델(`StageBody`), 색 보정과 블룸(`StageGrade`) |
 
 포즈 레이어는 레거시 `Animation`의 상태를 클립·뼈 영역·쓰임마다 하나씩 두고, Babylon Lite의 `poseSamples`처럼 위 레이어가 덮은 만큼 아래 레이어의 가중치를 줄여 샘플한다. `Ink.add`는 더하기 혼합으로, 나머지 잉크는 알파 혼합으로 그린다. `Ink.texture`는 `Warm`·`Stage`가 나열한 이미지를 쓰고(밝기 마스크는 밝기를 빛의 양으로, 알파 이미지는 그림 그대로), 없는 이미지(침묵 아이콘 SVG)는 `pattern`으로 그린다.
