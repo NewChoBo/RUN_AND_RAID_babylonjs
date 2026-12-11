@@ -42,8 +42,12 @@ export interface LiteModelInstance {
 
 export interface LiteModel {
   readonly report: ModelReport;
+  /** A copy put back or made ahead, if one is ready now. Taking it starts making the next. */
+  take(): LiteModelInstance | undefined;
   /** A new copy. Each copy owns its geometry, materials and clips. */
   instance(): Promise<LiteModelInstance>;
+  /** Hide a copy and keep it for the next node that shows this model. */
+  give(instance: LiteModelInstance): void;
   release(): void;
 }
 
@@ -294,20 +298,43 @@ export async function loadModel(
   }
 
   const first = await instance();
-  // The first copy is kept for the report and handed to the first node.
-  let spare: LiteModelInstance | undefined = first;
   first.show(false);
+  // Copies put back by nodes that left, and one made ahead, so a node that appears takes one
+  // without parsing the model while the match runs.
+  const free: LiteModelInstance[] = [first];
+  let making: Promise<void> | undefined;
+  let released = false;
+  function makeAhead() {
+    if (free.length || making || released || signal.aborted) return;
+    making = instance()
+      .then((made) => {
+        made.show(false);
+        if (released) made.release();
+        else free.push(made);
+      })
+      .catch(() => {})
+      .finally(() => {
+        making = undefined;
+      });
+  }
   return {
     report: report!,
+    take() {
+      const ready = free.pop();
+      makeAhead();
+      return ready;
+    },
     async instance() {
-      if (spare) {
-        const made = spare;
-        spare = undefined;
-        return made;
-      }
-      return instance();
+      return free.pop() ?? instance();
+    },
+    give(made) {
+      made.show(false);
+      if (released) made.release();
+      else free.push(made);
     },
     release() {
+      released = true;
+      free.length = 0;
       // Each release removes itself, which a Set's iteration allows.
       for (const release of releases) release();
     },

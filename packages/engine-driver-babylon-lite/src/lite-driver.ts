@@ -96,25 +96,35 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
         }
       }
 
-      /** The copy a node shows. A copy that is still loading shows from a later frame. */
+      /** Put a node's copy back with its model for the next node that shows it. */
+      function leave(id: number) {
+        const shown = nodes.get(id);
+        if (!shown) return;
+        nodes.delete(id);
+        if (shown.instance) models.get(shown.model)?.model.give(shown.instance);
+      }
+
+      /** The copy a node shows. A copy that is still being made shows from a later frame. */
       function nodeFor(id: number, model: string) {
         const shown = nodes.get(id);
         if (shown?.model === model) return shown.instance;
-        shown?.instance?.release();
+        leave(id);
         const held = models.get(model);
-        if (!held) {
-          nodes.delete(id);
-          return;
-        }
-        const entry: { model: string; instance?: LiteModelInstance } = { model };
+        if (!held) return;
+        const ready = held.model.take();
+        const entry: { model: string; instance?: LiteModelInstance } = { model, instance: ready };
         nodes.set(id, entry);
-        held.model
-          .instance()
-          .then((instance) => {
-            if (signal.aborted || nodes.get(id) !== entry) instance.release();
-            else entry.instance = instance;
-          })
-          .catch(() => nodes.delete(id));
+        if (!ready)
+          held.model
+            .instance()
+            .then((instance) => {
+              if (signal.aborted || nodes.get(id) !== entry) held.model.give(instance);
+              else entry.instance = instance;
+            })
+            .catch(() => {
+              if (nodes.get(id) === entry) nodes.delete(id);
+            });
+        return ready;
       }
 
       /** Load one model under its id. A stage that is still loading passes its failure on. */
@@ -194,8 +204,8 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           const live = new Set<number>();
           for (const node of frame.nodes) {
             const instance = nodeFor(node.id, node.model);
-            if (!instance) continue;
             live.add(node.id);
+            if (!instance) continue;
             instance.show(node.visible);
             if (!node.visible) continue;
             instance.place(
@@ -209,8 +219,10 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
             if (node.pose) instance.pose(node.pose);
             instance.look(node.tint, node.opacity ?? 1);
           }
-          // A frame is a full snapshot: a node it leaves out is not shown.
-          for (const [id, { instance }] of nodes) if (!live.has(id)) instance?.show(false);
+          // A frame is a full snapshot: a node it leaves out is gone, and its copy waits for
+          // the next node that shows the same model.
+          // Deleting the entry being visited is safe in a Map's iteration.
+          for (const id of nodes.keys()) if (!live.has(id)) leave(id);
           pools?.begin(frame.camera);
           paint(frame.draws);
           pools?.finish();
