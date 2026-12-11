@@ -14,9 +14,9 @@ export interface TakePlayer {
   play(request: SoundRequest & { readonly sound: string }): boolean;
   /**
    * Load these sounds' takes. Resolves once they are fetched, and decoded if the browser already
-   * allows audio; a take that fails to load is left out.
+   * allows audio; a take that fails to load is left out. Resolves to whether every file arrived.
    */
-  prepare(sounds: readonly string[]): Promise<void>;
+  prepare(sounds: readonly string[]): Promise<boolean>;
 }
 
 /**
@@ -27,18 +27,23 @@ export function createCombatAudio(play: Play, tickRate: number, takes?: TakePlay
   const sounds = createCombatSounds(tickRate, Math.random);
   /**
    * Each hero's loading, shared by everyone who asks for it, so a second caller waits for the
-   * same takes rather than resolving before they have loaded. A failed load is forgotten, to be
-   * asked for again.
+   * same takes rather than resolving before they have loaded. A load that failed or left a take
+   * out is forgotten, to be asked for again; the match does not wait for it.
    */
   const loading = new Map<HeroId, Promise<void>>();
 
   function prepareHero(player: TakePlayer, hero: HeroId) {
     let load = loading.get(hero);
     if (!load) {
-      load = player.prepare(heroSoundIds(hero)).catch((error: unknown) => {
-        loading.delete(hero);
-        throw error;
-      });
+      load = player.prepare(heroSoundIds(hero)).then(
+        (complete) => {
+          if (!complete) loading.delete(hero);
+        },
+        (error: unknown) => {
+          loading.delete(hero);
+          throw error;
+        },
+      );
       loading.set(hero, load);
     }
     return load;

@@ -57,11 +57,12 @@ test('a replay seek discards historical sounds and retains pending release and h
 test('every caller of a hero waits for its takes, and a failed load is asked for again', async () => {
   const pending = [];
   let fail = false;
+  let complete = true;
   const takes = {
     play: () => false,
     prepare: () =>
       new Promise((resolve, reject) =>
-        pending.push(() => (fail ? reject(new Error('x')) : resolve())),
+        pending.push(() => (fail ? reject(new Error('x')) : resolve(complete))),
       ),
   };
   const audio = createCombatAudio(() => {}, 30, takes);
@@ -91,4 +92,15 @@ test('every caller of a hero waits for its takes, and a failed load is asked for
   assert.equal(pending.length, 1);
   pending.shift()();
   await retried;
+
+  // A load that left a take out resolves, so the match goes on, but is asked for again.
+  complete = false;
+  const partial = audio.prepareHeroes(['flare']);
+  pending.shift()();
+  await partial;
+  complete = true;
+  const again = audio.prepareHeroes(['flare']);
+  assert.equal(pending.length, 1);
+  pending.shift()();
+  await again;
 });

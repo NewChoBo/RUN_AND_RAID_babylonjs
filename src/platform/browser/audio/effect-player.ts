@@ -127,7 +127,11 @@ export function createCombatEffectPlayer<Extra extends string = never>(
           if (!response.ok) throw new Error(`Audio request failed: ${response.status}`);
           return response.arrayBuffer();
         })
-        .catch(() => undefined);
+        .catch(() => {
+          // A failed request is forgotten, so a later match asks for the file again.
+          if (takeFiles.get(file) === data) takeFiles.delete(file);
+          return undefined;
+        });
       takeFiles.set(file, data);
     }
     return data;
@@ -157,8 +161,9 @@ export function createCombatEffectPlayer<Extra extends string = never>(
   const takes: TakePlayer = {
     async prepare(sounds) {
       const files = sounds.flatMap((sound) => (soundTakes[sound] ?? []).map(({ file }) => file));
-      await Promise.all(files.map(fetchTake));
+      const fetched = await Promise.all(files.map(fetchTake));
       if (context) await loadTakes(context);
+      return fetched.every((bytes) => bytes !== undefined);
     },
     play(request) {
       const percent = audioVolume();
