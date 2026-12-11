@@ -47,9 +47,9 @@ test('the runner ground ring projects at about 70% for direction and placement a
     };
   }
   const running = projectRing();
-  assert.ok(Math.abs(running.foot - 0.75) < 0.015);
+  assert.ok(Math.abs(running.foot - 0.72) < 0.015);
   assert.ok(Math.abs(running.horizon - 0.31) < 0.015);
-  assert.ok(Math.abs(running.width - 0.1) < 0.005);
+  assert.ok(Math.abs(running.width - 0.104) < 0.005);
   assert.deepEqual(projectRing('pulse'), running);
   for (const kind of ['direction', 'leap', 'field']) {
     const frame = projectRing(kind);

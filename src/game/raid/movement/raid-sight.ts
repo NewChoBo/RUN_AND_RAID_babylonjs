@@ -7,7 +7,7 @@ const halfSlope = Math.tan(RAID_CAMERA.fov / 2);
 
 export type RaidCameraRig = Readonly<{ height: number; distance: number; pitch: number }>;
 
-const chaseRig: RaidCameraRig = { height: 4.05, distance: 8.6, pitch: (10.9 * Math.PI) / 180 };
+const chaseRig: RaidCameraRig = { height: 3.63, distance: 8.34, pitch: (10.9 * Math.PI) / 180 };
 const groundAimRig: RaidCameraRig = { height: 4.53, distance: 12.6, pitch: (16 * Math.PI) / 180 };
 const selectionRig: RaidCameraRig = { ...chaseRig, height: 4.48, distance: 17.1 };
 

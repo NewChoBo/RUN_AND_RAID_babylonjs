@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T22:00+09:00',
+    tag: 'arena',
+    title: '마차전 추격 카메라 거리',
+    body: '마차전에서 평소 달릴 때의 카메라를 주자 뒤 8.6m, 높이 4.05m에서 8.34m, 3.63m로 당겼습니다. 주자가 조금 더 크게 보이고 발밑 링이 화면 위쪽으로 올라옵니다. 조준할 때 물러나는 거리는 그대로입니다.',
+  },
+  {
     updatedAt: '2026-12-11T18:00+09:00',
     tag: 'arena',
     title: '레이드 협곡을 모델로',

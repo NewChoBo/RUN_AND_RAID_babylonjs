@@ -52,7 +52,7 @@ test('the shared raid frame holds the camera and road at the verdict while effec
   assert.equal(frame.roadTick, match.tick + 0.25);
   presentation.showAim({ kind: 'target', origin: match.combatants[0], target: 'wagon' });
   presentation.render(match, 0, 0.25, 0, []);
-  assert.ok(Math.abs(frame.camera.eye.z - chase.eye.z + 8.5) < 1e-9);
+  assert.ok(Math.abs(frame.camera.eye.z - chase.eye.z + 8.76) < 1e-9);
   assert.equal(frame.camera.eye.y, 4.48);
 
   const final = terminal(match, { result: { reason: 'destruction', winner: 0 } });
