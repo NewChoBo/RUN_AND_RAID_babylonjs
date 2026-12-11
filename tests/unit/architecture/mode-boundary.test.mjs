@@ -47,11 +47,12 @@ const sharedFolders = {
     'navigation',
     'performance',
     'rendering',
+    'stats',
     'storage',
     'unity',
   ],
   'platform/photon': ['arena'],
-  'platform/server': [],
+  'platform/server': ['stats'],
 };
 
 const source = new URL('../../../src/', import.meta.url);

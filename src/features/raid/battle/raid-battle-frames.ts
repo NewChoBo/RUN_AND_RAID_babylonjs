@@ -11,6 +11,7 @@ import { devicePreferences as device } from '../../../platform/browser/device/pr
 import { RenderFps } from '../../../platform/browser/performance/render-fps.ts';
 import { saveRaidRecord } from '../../../platform/browser/storage/raid/raid-history.ts';
 import { clearRaidResume } from '../../../platform/browser/storage/raid/raid-resume.ts';
+import { countPlay } from '../../../platform/browser/stats/play-stats.ts';
 import { playableViewport } from '../../launch/viewport-limit.ts';
 import { closeLoadingScreen } from '../loading/loading-screen.ts';
 import type { RaidBattleScreen } from './raid-battle-screen.ts';
@@ -292,6 +293,7 @@ export function createRaidBattleFrames(
       elapsed -= waiting;
       audio.count(0);
       battle.phase = 'playing';
+      countPlay('raid-match', battle.round ? 'online' : battle.tutorial ? 'tutorial' : 'solo');
       hud.showStartCountdown(0);
       updatePauseControls();
       if (!battle.round) input.move();

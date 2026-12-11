@@ -15,6 +15,10 @@ import { installSettings } from '../features/settings/settings.ts';
 import { createMusicPlayer } from '../platform/browser/audio/music-player.ts';
 import { bindAudioUnlock } from '../platform/browser/audio/effect-player.ts';
 import { installViewportLimit } from '../features/launch/viewport-limit.ts';
+import { installPlayStats, type PlayStats } from '../platform/browser/stats/play-stats.ts';
+import { unityDesktop } from '../platform/browser/rendering/native-shell.ts';
+import { battleRenderer } from '../platform/browser/device/battle-settings.ts';
+import { askPlayStatsConsent } from '../features/launch/play-stats-consent.ts';
 import { modes } from './modes.ts';
 
 const music = createMusicPlayer();
@@ -52,6 +56,7 @@ const play = document.querySelector<HTMLAnchorElement>('a.play')!;
 let fieldSession: AbortController | undefined;
 let routeGeneration = 0;
 let activeReplay: string | null = null;
+let stats: PlayStats | undefined;
 const lobbyRoutes: Record<
   string,
   | 'ready'
@@ -77,10 +82,14 @@ function enterMatch(replayId: string | null, generation: number, hash: string) {
   return match.enter(replayId, () => routeGeneration === generation && location.hash === hash);
 }
 
+function screenOf(hash: string) {
+  return replayIdFromHash(hash) !== null ? 'replay' : (lobbyRoutes[hash] ?? 'home');
+}
+
 function route(openReadyMenu = true) {
   const hash = location.hash;
   const replayId = replayIdFromHash(hash);
-  const screen = replayId !== null ? 'replay' : (lobbyRoutes[hash] ?? 'home');
+  const screen = screenOf(hash);
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
   const generation = ++routeGeneration;
   const leavingMatch = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
@@ -95,6 +104,7 @@ function route(openReadyMenu = true) {
   match.closeMenu();
   activeReplay = replayId;
   lobby.dataset.screen = screen;
+  stats?.enter(screen);
   lobby.hidden = field;
   document.body.classList.toggle('raid-mode', screen === 'ready' || screen === 'replay');
   overlay.hidden = screen !== 'ready';
@@ -175,6 +185,10 @@ play.addEventListener('click', (event) => {
   void enterMatch(null, routeGeneration, location.hash);
 });
 export function openInitialRoute() {
+  // Only the Cloudflare build has the endpoint. The dev server, the Unity shell and builds made
+  // with `VITE_PLAY_STATS=off` (GitHub Pages) send nothing.
+  if (import.meta.env.PROD && !unityDesktop && import.meta.env.VITE_PLAY_STATS !== 'off')
+    stats = installPlayStats(location.hash ? screenOf(location.hash) : 'title', battleRenderer());
   window.addEventListener('hashchange', () => route());
   const resume = match.storedResume();
   const offerResume = () => resume?.offer();
@@ -187,7 +201,9 @@ export function openInitialRoute() {
       replaceGameUrl(url);
     }
     route();
-    if (canOfferResume) offerResume();
+    void askPlayStatsConsent(stats).then(() => {
+      if (canOfferResume) offerResume();
+    });
   } else {
     titleReady = showTitleScreen(() => {
       const url = new URL(location.href);
@@ -195,7 +211,7 @@ export function openInitialRoute() {
       replaceGameUrl(url);
       route();
       play.focus({ preventScroll: true });
-      offerResume();
+      void askPlayStatsConsent(stats).then(offerResume);
     });
   }
   installSettings(() => match.matchmaking);

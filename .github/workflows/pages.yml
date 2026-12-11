@@ -28,6 +28,8 @@ jobs:
         env:
           VITE_ARENA_MAX_TEAM_SIZE: ${{ vars.VITE_ARENA_MAX_TEAM_SIZE }}
           VITE_PHOTON_APP_ID: ${{ vars.VITE_PHOTON_APP_ID }}
+          # Pages has no Worker to receive play stats.
+          VITE_PLAY_STATS: 'off'
       - name: Verify public assets and compiled entry
         working-directory: dist
         run: |

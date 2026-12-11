@@ -10,6 +10,7 @@
     type BattleRenderer,
   } from '../../platform/browser/device/battle-settings.ts';
   import { webgpuSupported } from '../../platform/browser/rendering/webgpu-support.ts';
+  import { playStats } from '../../platform/browser/stats/play-stats.ts';
   import UiButton from '../../ui/UiButton.svelte';
   import BattleSettings from './BattleSettings.svelte';
   import type { SettingsSession } from './settings.ts';
@@ -28,6 +29,8 @@
   let language: HTMLSelectElement;
   let battleSettings: ReturnType<typeof BattleSettings>;
   let fullscreen = $state(false);
+  const stats = playStats();
+  let statsOn = $state(stats?.enabled() ?? false);
   let fullscreenEnabled = $state(false);
   let switching = $state(false);
   let languageDeferred = $state(false);
@@ -234,6 +237,21 @@
       <option value="en" lang="en">English</option>
     </select>
   </div>
+  {#if stats}
+    <label class="settings-row settings-play-stats" title={t('ui', 'playStatsNote')}>
+      <span>{t('ui', 'playStats')}</span>
+      <input
+        type="checkbox"
+        id="settings-play-stats"
+        checked={statsOn}
+        disabled={stats.blockedByBrowser()}
+        onchange={(event) => {
+          stats.setEnabled(event.currentTarget.checked);
+          statsOn = stats.enabled();
+        }}
+      />
+    </label>
+  {/if}
   <a
     class="settings-credits-link"
     href="./assets/licenses/project.html"

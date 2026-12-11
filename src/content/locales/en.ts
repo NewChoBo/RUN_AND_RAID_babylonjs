@@ -869,6 +869,14 @@ export const en = {
     battleSounds: 'Combat sounds',
     backgroundMusic: 'Background music',
     copyrightAndLicenses: 'Copyright and licenses',
+    playStats: 'Send anonymous usage stats',
+    playStatsConsentTitle: 'Usage stats',
+    playStatsConsentPrompt:
+      'To improve the game, may we collect anonymous counts of visits, the screens and modes you play, and time spent? You are told apart only by a random id stored in this browser; no name or account details are collected. Nothing is sent until you agree, and you can change this in Settings at any time.',
+    playStatsAgree: 'Agree',
+    playStatsDecline: 'Decline',
+    playStatsNote:
+      'Counts visits, the screens and modes opened, and time spent, under a random id for this browser only.',
     showMatchPerformance: 'Show FPS and ping',
     hitCameraShake: 'Camera shake on heavy hits',
     invertLookY: 'Invert TPS vertical aim',

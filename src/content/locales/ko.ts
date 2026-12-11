@@ -868,6 +868,13 @@ export const ko = {
     battleSounds: '전투 효과음',
     backgroundMusic: '배경음악',
     copyrightAndLicenses: '저작권 및 라이선스',
+    playStats: '익명 이용 통계 보내기',
+    playStatsConsentTitle: '이용 통계 수집 동의',
+    playStatsConsentPrompt:
+      '게임을 개선하기 위해 방문 수, 플레이한 화면과 모드, 머문 시간을 익명으로 수집해도 될까요? 이 브라우저에 저장한 임의 번호로만 구분하고 이름이나 계정 정보는 받지 않습니다. 동의하기 전에는 아무것도 보내지 않으며, 설정에서 언제든 바꿀 수 있습니다.',
+    playStatsAgree: '동의',
+    playStatsDecline: '거부',
+    playStatsNote: '방문 수, 연 화면과 모드, 머문 시간을 이 브라우저의 임의 번호로만 셉니다.',
     showMatchPerformance: 'FPS와 핑 표시',
     hitCameraShake: '강타 시 화면 흔들림',
     invertLookY: 'TPS 상하 조준 반전',

@@ -199,6 +199,9 @@
 .settings-footer .settings-row {
   grid-template-columns: auto auto;
 }
+.settings-play-stats {
+  justify-content: end;
+}
 :is(#settings-status, #settings-language-note, #settings-renderer-note) {
   margin: 0;
   color: #e6d5b8;
