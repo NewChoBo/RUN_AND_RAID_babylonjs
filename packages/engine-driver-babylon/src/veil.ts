@@ -1,23 +1,22 @@
-import { Color3, Mesh, StandardMaterial, VertexBuffer, VertexData } from '@babylonjs/core';
 import {
-  VEIL,
-  veilOf,
-  type VeilLocal,
-  type VeilParams,
-} from '@run-and-raid/engine-core/contract/veil.ts';
-import type {
-  BabylonCustom,
-  BabylonCustomEntry,
-} from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
+  Color3,
+  Mesh,
+  StandardMaterial,
+  VertexBuffer,
+  VertexData,
+  type Scene,
+} from '@babylonjs/core';
+import type { VeilDraw } from '@run-and-raid/engine-core/contract/frame.ts';
 
 /** How far above the ground the veil lies, so it never fights the ground for depth. */
 const lift = 0.1;
 
 /**
- * The fog of war as a sheet draped over the ground: one vertex at each cell centre, as dark as the
- * cell's shade. Where the ground steps up to a ledge or a wall the sheet climbs with it.
+ * The veil draw: a sheet with one vertex at each cell centre, as dark as the cell's shade. Where
+ * the ground steps up to a ledge or a wall the sheet climbs with it. The sheet is built again only
+ * for another grid, and its shade uploaded only when it changed.
  */
-const draw: BabylonCustom = ({ scene }) => {
+export function createVeilSheet(scene: Scene) {
   const material = new StandardMaterial('vision veil', scene);
   material.disableLighting = true;
   material.backFaceCulling = false;
@@ -29,12 +28,16 @@ const draw: BabylonCustom = ({ scene }) => {
   material.diffuseColor = Color3.Black();
   material.specularColor = Color3.Black();
   material.ambientColor = Color3.Black();
-  let sheet: { mesh: Mesh; heights: Float32Array; colors: Float32Array; version: number } | null =
-    null;
+  let sheet: {
+    mesh: Mesh;
+    heights: VeilDraw['heights'];
+    colors: Float32Array;
+    version: number;
+  } | null = null;
+  let drawn = false;
 
-  function build({ minX, minZ, cell, columns, rows, color }: VeilParams, { heights }: VeilLocal) {
+  function build({ minX, minZ, cell, columns, rows, heights }: VeilDraw) {
     sheet?.mesh.dispose();
-    material.emissiveColor = Color3.FromHexString(color);
     const count = columns * rows;
     const positions = new Float32Array(count * 3);
     for (let id = 0; id < count; id++) {
@@ -67,22 +70,23 @@ const draw: BabylonCustom = ({ scene }) => {
     sheet = { mesh, heights, colors, version: -1 };
   }
 
-  return (draws) => {
-    const veil = draws.map(veilOf).find((found) => !!found);
-    if (!veil) {
-      sheet?.mesh.setEnabled(false);
-      return;
-    }
-    const { params, local } = veil;
-    if (!sheet || sheet.heights !== local.heights) build(params, local);
-    const current = sheet!;
-    current.mesh.setEnabled(true);
-    if (current.version === local.version) return;
-    current.version = local.version;
-    const { colors } = current;
-    for (let id = 0; id < local.shade.length; id++) colors[id * 4 + 3] = local.shade[id]!;
-    current.mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
+  return {
+    draw(veil: VeilDraw) {
+      if (!sheet || sheet.heights !== veil.heights) build(veil);
+      const current = sheet!;
+      drawn = true;
+      current.mesh.setEnabled(true);
+      material.emissiveColor = Color3.FromHexString(veil.color);
+      if (current.version === veil.version) return;
+      current.version = veil.version;
+      const { colors } = current;
+      for (let id = 0; id < veil.shade.length; id++) colors[id * 4 + 3] = veil.shade[id]!;
+      current.mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
+    },
+    /** Hide the sheet when this frame drew no veil. */
+    finish() {
+      if (!drawn) sheet?.mesh.setEnabled(false);
+      drawn = false;
+    },
   };
-};
-
-export const visionVeil: BabylonCustomEntry = [VEIL, draw];
+}

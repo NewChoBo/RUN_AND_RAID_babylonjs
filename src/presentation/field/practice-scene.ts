@@ -36,7 +36,6 @@ import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
 import { fuelGaugeDraws } from '../combat/hud/fuel-gauge.ts';
 import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
 import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
-import { VEIL } from '@run-and-raid/engine-core/contract/veil.ts';
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import { practiceCameraLens } from './practice-camera.ts';
@@ -579,8 +578,6 @@ export function createPracticeScene(
   const models = practiceModels(report);
   const frames = createPracticeFrames(source, models);
   const ownEffects = capabilities?.custom.includes(PRACTICE_COMBAT_FX) ?? false;
-  // A driver that lays the fog over the ground draws it in the scene; others get the screen layer.
-  const drawsVeil = capabilities?.custom.includes(VEIL) ?? false;
   let veil: ({ grid: SightGrid; radius: number } & ReturnType<typeof createVeil>) | null = null;
   const homing = createFxHomingSampler(
     (combatant, fraction) => source.positionAfter(combatant, fraction),
@@ -599,7 +596,7 @@ export function createPracticeScene(
   return (input: PracticeFrameInput): { frame: Frame; state: PracticeFrame } => {
     const built = frames(input);
     const sight = source.vision && source.sight;
-    const veiled = drawsVeil && !!sight;
+    const veiled = !!sight;
     // The scene's own fog replaces the screen layer.
     const state: PracticeFrame = veiled ? { ...built, fog: undefined } : built;
     const faded = fadeProps(

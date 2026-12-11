@@ -3,7 +3,6 @@ import test from 'node:test';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
 import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { createVeil, veilLook } from '../../../src/presentation/vision/veil.ts';
-import { veilOf } from '../../../packages/engine-core/src/contract/veil.ts';
 
 await loadHeroes(['hammer']);
 
@@ -24,8 +23,10 @@ const cellOf = (grid, x, z) =>
 test('the veil is clear where the side sees, dim where it saw, dark where it never looked', () => {
   const { hero, grid } = walked(5);
   const veil = createVeil(grid, 9);
-  const { local } = veilOf(veil.draw([hero], 1 / 60, true));
-  const shade = (x, z) => local.shade[cellOf(grid, x, z)];
+  const drawn = veil.draw([hero], 1 / 60, true);
+  assert.equal(drawn.kind, 'veil');
+  assert.equal(drawn.heights, grid.heights, 'the sheet stands on the ground of the grid');
+  const shade = (x, z) => drawn.shade[cellOf(grid, x, z)];
   assert.equal(shade(0, 5), 0);
   assert.ok(Math.abs(shade(0, -12) - veilLook.before) < 1e-6, 'the way walked');
   assert.ok(Math.abs(shade(25, 25) - veilLook.never) < 1e-6, 'far ground');
@@ -40,7 +41,7 @@ test('cell edges are softened and the veil eases between shades', () => {
   veil.draw([hero], 1 / 60, true);
   // A seen cell beside never-seen ground is softened, not a hard step.
   const step = [...grid.state].findIndex((s, id) => s === 0 && grid.state[id + 1] === 2);
-  const { local } = veilOf(veil.draw([hero], 1 / 60, true));
+  const local = veil.draw([hero], 1 / 60, true);
   assert.ok(step >= 0);
   assert.ok(local.shade[step] < veilLook.never && local.shade[step + 1] > 0);
   // Walking on, newly seen ground lightens over a few frames, not at once.
@@ -48,16 +49,19 @@ test('cell edges are softened and the veil eases between shades', () => {
   void grid.update([hero], hero.team);
   const ahead = cellOf(grid, 0, 5 + 10.5);
   const before = local.shade[ahead];
-  veil.draw([hero], 1 / 60, false);
+  let { version } = veil.draw([hero], 1 / 60, false);
   const after = local.shade[ahead];
   assert.ok(after < before && after > 0, `${before} -> ${after}`);
-  const version = local.version;
-  for (let i = 0; i < 120; i++) veil.draw([hero], 1 / 60, false);
-  assert.ok(local.version > version);
-  const settled = local.version;
+  const eased = version;
+  for (let i = 0; i < 120; i++) ({ version } = veil.draw([hero], 1 / 60, false));
+  assert.ok(version > eased);
+  const settled = version;
   veil.draw([hero], 1 / 60, false);
-  veil.draw([hero], 1 / 60, false);
-  assert.equal(local.version, settled, 'a settled veil stops asking to be uploaded');
+  assert.equal(
+    veil.draw([hero], 1 / 60, false).version,
+    settled,
+    'a settled veil stops asking to be uploaded',
+  );
 });
 
 test('a body in ground the side does not see is hidden, and fades back in', async () => {

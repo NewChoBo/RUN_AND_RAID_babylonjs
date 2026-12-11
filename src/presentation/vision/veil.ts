@@ -1,5 +1,4 @@
-import type { CustomDraw } from '@run-and-raid/engine-core/contract/frame.ts';
-import { veilDraw, type VeilParams } from '@run-and-raid/engine-core/contract/veil.ts';
+import type { VeilDraw } from '@run-and-raid/engine-core/contract/frame.ts';
 
 /** What one side sees, cell by cell: the part of a vision grid the veil reads. */
 export interface VeilGrid {
@@ -48,8 +47,7 @@ export function createVeil(grid: SightGrid, radius: number) {
   const base = new Float32Array(count);
   const target = new Float32Array(count);
   const rowsOf = new Float32Array(count);
-  const params: VeilParams = { minX, minZ, cell, columns, rows, color: veilLook.color };
-  const local = { heights: grid.heights, shade, version: 0 };
+  let version = 0;
   let gridVersion = -1;
   let started = false;
   let settled = false;
@@ -109,7 +107,7 @@ export function createVeil(grid: SightGrid, radius: number) {
       eyes: readonly { readonly x: number; readonly z: number }[],
       dt: number,
       reducedMotion: boolean,
-    ): CustomDraw {
+    ): VeilDraw {
       if (grid.version !== gridVersion) {
         gridVersion = grid.version;
         soften();
@@ -126,9 +124,21 @@ export function createVeil(grid: SightGrid, radius: number) {
         moved = true;
       }
       started = true;
-      if (moved || !settled) local.version++;
+      if (moved || !settled) version++;
       settled = !moved;
-      return veilDraw(params, local);
+      const { heights } = grid;
+      return {
+        kind: 'veil',
+        minX,
+        minZ,
+        cell,
+        columns,
+        rows,
+        color: veilLook.color,
+        heights,
+        shade,
+        version,
+      };
     },
   };
 }

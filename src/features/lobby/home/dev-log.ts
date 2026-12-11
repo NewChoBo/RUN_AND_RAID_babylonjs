@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T16:30+09:00',
+    tag: 'arena',
+    title: 'Babylon Lite도 땅에 깔리는 안개를 그립니다',
+    body: '연습장에서 안개를 켜면 Babylon Lite도 Babylon처럼 땅 위에 안개를 깝니다. 지금 보이는 곳은 맑고, 본 적 있는 곳은 어둑하고, 본 적 없는 곳은 어둡습니다. 안개는 턱과 벽을 따라 올라갑니다. 이전에는 Babylon Lite가 화면 위에 덧씌운 안개만 그렸습니다.',
+  },
+  {
     updatedAt: '2026-12-12T16:00+09:00',
     tag: 'runner',
     title: 'Babylon Lite도 호프 포탑 홀로그램을 보여 줍니다',

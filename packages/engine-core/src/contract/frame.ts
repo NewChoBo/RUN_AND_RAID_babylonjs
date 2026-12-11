@@ -185,6 +185,34 @@ export interface BlobDraw {
 }
 
 /**
+ * A sheet laid over the ground of a grid, darker in some cells than others, such as the fog of
+ * war. A corner of the sheet stands over each cell centre, a little above the ground there, and
+ * takes the cell's `shade` of `color`; the sheet climbs where the ground steps up. It is drawn
+ * before every other see-through draw, so effects on seen ground show over it, and is never hidden
+ * by far ground behind it.
+ */
+export interface VeilDraw {
+  readonly kind: 'veil';
+  /** Cell (c, r) has its centre at (minX + (c + 0.5) * cell, minZ + (r + 0.5) * cell). */
+  readonly minX: number;
+  readonly minZ: number;
+  readonly cell: number;
+  readonly columns: number;
+  readonly rows: number;
+  /** sRGB hex. */
+  readonly color: string;
+  /**
+   * Ground height at each cell centre, index r * columns + c (rows from -Z to +Z). A driver may
+   * keep the sheet it built while the same array comes back.
+   */
+  readonly heights: ArrayLike<number>;
+  /** How dark each cell is, from 0 (clear) to 1 (`color`), same index. */
+  readonly shade: ArrayLike<number>;
+  /** Rises each time `shade` changes. A driver may upload `shade` again only then. */
+  readonly version: number;
+}
+
+/**
  * Something only some drivers can draw. A driver without an implementation for `key` draws
  * `fallback` instead.
  */
@@ -210,6 +238,7 @@ export type Draw =
   | BeamDraw
   | BarDraw
   | BlobDraw
+  | VeilDraw
   | CustomDraw;
 
 /** How far a static of the stage has moved this frame from where the stage put it. */

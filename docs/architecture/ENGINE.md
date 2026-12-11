@@ -47,7 +47,7 @@ interface EngineStage {
 ```
 
 - `StageSpec`: 렌즈, 환경(배경, 안개, 조명, 그림자, 색 보정), 모델, 정적 요소.
-- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `custom`).
+- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `veil`, `custom`).
 - 좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 색은 sRGB 16진수이고 선형 변환은 드라이버가 한다.
 - 정의: [`contract/`](../../packages/engine-core/src/contract/frame.ts). 모드 화면은 드라이버 대신 [`StageSession`](../../packages/engine-core/src/runtime/stage-session.ts)을 쓴다.
 
@@ -81,7 +81,7 @@ interface EngineStage {
 
 Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면을 내는 부분은 Unity·Unreal도 코덱만으로 그릴 수 있다.
 
-**남은 `custom`.** Babylon에 네 개가 등록돼 있다(`survival.combat`, `veil`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로, 팀 표식(`raid.marks`: 발밑 방향 화살표, 이동 핑 화살표, 공격 요청 칼)은 `raid-marks.ts`가, 비행 경로 화살표(`aim.lane`)는 `aim-guide.ts`가 모양을 준 리본으로 그린다. 소환 홀로그램(`aim.summon`)은 `summon-preview.ts`가 모델을 스테이지에 올려 한 색으로 칠한 노드(`flash`, `opacity`)와 껍질·주사선 드로로 그린다. 모두 모든 드라이버에 보인다. 남은 것은 순서대로 공용 어휘·에셋으로 옮긴다: `veil`(격자 시트를 그리는 드로 종류를 계약에 더한다) → `raid.combat`·`survival.combat` → `raid.training`. 훈련장 진열대는 전투 FX로 효과를 보여 주므로 `raid.combat` 뒤에 옮긴다. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
+**남은 `custom`.** Babylon에 세 개가 등록돼 있다(`survival.combat`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로, 팀 표식(`raid.marks`: 발밑 방향 화살표, 이동 핑 화살표, 공격 요청 칼)은 `raid-marks.ts`가, 비행 경로 화살표(`aim.lane`)는 `aim-guide.ts`가 모양을 준 리본으로 그린다. 소환 홀로그램(`aim.summon`)은 `summon-preview.ts`가 모델을 스테이지에 올려 한 색으로 칠한 노드(`flash`, `opacity`)와 껍질·주사선 드로로 그린다. 전장의 안개는 계약 2.1에서 더한 `veil` 드로(격자 칸마다 어둡기를 가진 시트)로 그린다. 모두 모든 드라이버에 보인다. 남은 것은 순서대로 공용 어휘·에셋으로 옮긴다: `raid.combat`·`survival.combat` → `raid.training`. 훈련장 진열대는 전투 FX로 효과를 보여 주므로 `raid.combat` 뒤에 옮긴다. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
 
 ### 구운 배경
 

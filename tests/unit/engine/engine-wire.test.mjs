@@ -141,6 +141,28 @@ test('a custom draw the engine cannot draw crosses as its fallback', () => {
   assert.deepEqual(encodeFrame(local, ['live']).customs, [{ key: 'live', parameters: '{"a":1}' }]);
 });
 
+test('a veil crosses with its cells, ground heights and shade', () => {
+  const veil = {
+    kind: 'veil',
+    minX: -2,
+    minZ: -1,
+    cell: 1,
+    columns: 2,
+    rows: 2,
+    color: '#050907',
+    heights: Float32Array.of(0, 0.5, 1, 1.5),
+    shade: Float32Array.of(0, 0.25, 0.5, 1),
+    version: 7,
+  };
+  const plain = { ...veil, heights: [0, 0.5, 1, 1.5], shade: [0, 0.25, 0.5, 1] };
+  const wire = encodeFrame({ ...conformanceFrame(), draws: [veil] });
+  assert.equal(wire.veils.length, 1);
+  assert.deepEqual({ kind: 'veil', ...wire.veils[0] }, plain);
+  // A bridge carries plain JSON.
+  const [back] = decodeFrame(JSON.parse(JSON.stringify(wire))).draws;
+  assert.deepEqual(back, plain);
+});
+
 test('absent node and draw fields cross as their stand-in values and come back absent', () => {
   const frame = {
     camera: { eye: { x: 0, y: 5, z: -5 }, look: { x: 0, y: 0, z: 0 } },

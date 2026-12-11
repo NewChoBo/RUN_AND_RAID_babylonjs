@@ -38,6 +38,7 @@ import {
   lightRoughnessLevel,
 } from '@run-and-raid/engine-core/runtime/light-mask.ts';
 import type { SunShadows } from './sun-shadows.ts';
+import { createVeilSheet } from './veil.ts';
 import { createBarQuad } from './bar-quad.ts';
 
 const ringSegments = 64;
@@ -137,6 +138,8 @@ export function createDrawPools(
   contactEnabled = () => false,
 ) {
   const pools: { finish(): void }[] = [];
+  const veil = createVeilSheet(scene);
+  pools.push(veil);
   const pooled = <T extends Pooled>(make: (index: number) => T) => {
     const made = pool(make);
     pools.push(made);
@@ -582,6 +585,7 @@ export function createDrawPools(
       else if (item.kind === 'shape') shape(item);
       else if (item.kind === 'sprite') sprite(item);
       else if (item.kind === 'beam') beam(item);
+      else if (item.kind === 'veil') veil.draw(item);
       else bar(item);
     },
     /** Hide what this frame did not draw. */

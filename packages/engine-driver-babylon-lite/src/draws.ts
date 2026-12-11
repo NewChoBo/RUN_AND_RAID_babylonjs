@@ -46,6 +46,7 @@ import {
   type MeshArrays,
 } from './geometry.ts';
 import { setUpTo, setYawPitchRoll } from './rotation.ts';
+import { createVeilSheet } from './veil.ts';
 
 const ringSegments = 64;
 const discSegments = 48;
@@ -244,6 +245,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
   const soft = createDynamicTexture(engine, 32, 32);
   updateDynamicTexture(engine, soft, softCanvas);
   const blobs = pool(groundSquare, false, soft);
+  const veil = createVeilSheet(engine, scene);
 
   // A health bar is a stack of flat quads, as the canvas meter paints it. Blended quads would be
   // sorted by their centres and cover one another, so the bar is opaque and stacks by depth.
@@ -438,6 +440,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
       else if (item.kind === 'shape') shape(item);
       else if (item.kind === 'sprite') sprite(item);
       else if (item.kind === 'beam') beam(item);
+      else if (item.kind === 'veil') veil.draw(item);
       else bar(item);
     },
     /** Hide what this frame did not draw. */
@@ -452,6 +455,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
         beams,
         blobs,
         barQuads,
+        veil,
       ])
         used.finish();
       for (const group of [shapes, flatShapes])

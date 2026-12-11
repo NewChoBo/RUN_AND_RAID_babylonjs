@@ -94,6 +94,7 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
     beams: [] as Wire<'Beam'>[],
     bars: [] as Wire<'Bar'>[],
     blobs: [] as Wire<'Blob'>[],
+    veils: [] as Wire<'Veil'>[],
     customs: [] as Wire<'Custom'>[],
     statics: [...(frame.statics ?? [])],
     fogged: !!frame.fog,
@@ -169,6 +170,18 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
           top: draw.accents?.top ?? '',
           bottom: draw.accents?.bottom ?? [],
         });
+      else if (draw.kind === 'veil')
+        wire.veils.push({
+          minX: draw.minX,
+          minZ: draw.minZ,
+          cell: draw.cell,
+          columns: draw.columns,
+          rows: draw.rows,
+          color: draw.color,
+          heights: Array.from(draw.heights),
+          shade: Array.from(draw.shade),
+          version: draw.version,
+        });
       else if (custom.includes(draw.key))
         wire.customs.push({ key: draw.key, parameters: JSON.stringify(draw.params) });
       else add(draw.fallback);
@@ -236,6 +249,7 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
         ink: inkIn(ink),
         ...(contact >= 0 && { contact }),
       })),
+      ...wire.veils.map((veil): Draw => ({ kind: 'veil', ...veil })),
       ...wire.customs.map(({ key, parameters }): Draw => ({
         kind: 'custom',
         key,

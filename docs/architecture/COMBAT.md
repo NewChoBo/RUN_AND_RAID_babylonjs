@@ -112,7 +112,7 @@
 - 다른 편의 몸은 자기 편 몸 하나라도 반경 안에 있고 눈높이(1.5m)에서 대상(1m)까지의 선이 막히지 않으면 보인다([`vision.ts`](../../src/game/vision/vision.ts)).
 - 땅의 시야는 편마다 0.5m 격자([`vision-grid.ts`](../../src/game/vision/vision-grid.ts))에 지금 보임·전에 봄·본 적 없음으로 기록한다.
 - 벽 너머는 평타·대상 지정의 목표가 되지 않는다.
-- 안개는 연습장에서만 켜고 끈다(반경 9m, 기본 꺼짐). 그리기만 바꾸고 판정은 바꾸지 않는다. 장막은 엔진 코어의 [`veil`](../../packages/engine-core/src/contract/veil.ts)로 그린다.
+- 안개는 연습장에서만 켜고 끈다(반경 9m, 기본 꺼짐). 그리기만 바꾸고 판정은 바꾸지 않는다. 장막은 엔진 코어 계약의 `veil` 드로([frame.ts](../../packages/engine-core/src/contract/frame.ts)의 `VeilDraw`)로 그리며, 모든 드라이버가 그린다.
 
 ## 아이템
 
