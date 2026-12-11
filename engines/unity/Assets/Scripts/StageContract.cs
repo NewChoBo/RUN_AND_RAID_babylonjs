@@ -52,6 +52,8 @@ namespace RunAndRaid.UnityHost
             public PoseLayer[] pose;
             public string tint;
             public float opacity;
+            public string flashColor;
+            public float flashAmount;
             public Uv textureOffset;
         }
 

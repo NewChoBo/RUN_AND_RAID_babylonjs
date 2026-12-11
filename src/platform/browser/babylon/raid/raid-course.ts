@@ -6,7 +6,6 @@ import type {
 import type { LoadedBabylonModel } from '@run-and-raid/engine-driver-babylon/models.ts';
 import type { CustomDraw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
-import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
@@ -16,7 +15,6 @@ import {
   RAID_HAZARD,
   RAID_MARKS,
   RAID_TRAINING,
-  RAID_WAGON,
   type RaidRunnerMark,
   type RaidSceneLocal,
 } from '#presentation/raid/raid-scene.ts';
@@ -29,45 +27,14 @@ import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { setRaidSurfaceMetals } from './arena/raid-surface-light.ts';
 import { createRaidTeamPings } from './arena/raid-team-pings.ts';
-import { createRaidWagonVisual, raidWagonMarkerHeight } from './arena/raid-wagon-visual.ts';
 import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
 
 /**
  * What Babylon draws of the raid course itself, from the scene the frame was built from. The
- * runners' models, rings and bars are the frame's own nodes and draws.
+ * runners' models, rings and bars, the scenery and the wagon are the frame's own nodes and draws.
  */
 const sceneOf = (draws: readonly CustomDraw[]) => draws[0]?.local as RaidSceneLocal | undefined;
-
-const wagon: BabylonCustom = async ({ scene, shadows, watchLook }) => {
-  const visual = createRaidWagonVisual(scene, watchLook, shadows);
-  watchLook(({ metals }) => setRaidSurfaceMetals(scene, metals));
-  // The course loads with its wagon whole, not filling in after the match starts.
-  await visual.loadCommander().catch(() => {
-    // Keep the temporary rig if the optional asset cannot be loaded.
-  });
-  let shown: boolean | undefined;
-  return (draws) => {
-    const local = sceneOf(draws);
-    const active = !!local?.frame.wagonActive;
-    if (shown !== active) visual.setVisible((shown = active));
-    if (!local || !active) return;
-    const { view, wagon: carriage, roadTick, frameTick, wagonHitAge, wreckTicks } = local.frame;
-    const { reducedMotion, waitingSeconds } = local.frame;
-    const flash = Math.max(0, 1 - wagonHitAge / 3) * (reducedMotion ? 0.22 : 0.65);
-    visual.draw(carriage, roadTick, flash, wreckTicks, reducedMotion);
-    visual.drawCommander(wreckTicks === undefined ? frameTick : roadTick, view.hazard, {
-      reducedMotion,
-      idleTick:
-        wreckTicks !== undefined
-          ? roadTick
-          : waitingSeconds === undefined
-            ? frameTick
-            : waitingSeconds * RAID_HZ,
-      hitAge: wagonHitAge - (wreckTicks === undefined ? 0 : frameTick - roadTick),
-    });
-  };
-};
 
 const hazard: BabylonCustom = ({ scene }) => {
   const draw = createRaidCounterVisual(scene);
@@ -88,7 +55,7 @@ const marks: BabylonCustom = ({ scene }) => {
     if (!local) return;
     const { view, match, positions, slot, subtick, waitingSeconds, wagon: carriage } = local.frame;
     drawBearings(view, positions, slot, waitingSeconds === undefined && !match.result, subtick);
-    drawPings(view, positions, subtick, slot, local.barHeight, carriage, raidWagonMarkerHeight);
+    drawPings(view, positions, subtick, slot, local.barHeight, carriage, local.wagonMarkerHeight);
   };
 };
 
@@ -200,7 +167,9 @@ type CombatWarm = Parameters<ReturnType<typeof createCombatEffects>['warm']>[0] 
  * It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE.md#검증).
  */
-const combat: BabylonCustom = ({ scene, node }) => {
+const combat: BabylonCustom = ({ scene, node, watchLook }) => {
+  // What the heroes wield shines as the metals setting asks.
+  watchLook(({ metals }) => setRaidSurfaceMetals(scene, metals));
   const wears = new Map<HeroId, ReturnType<typeof createHeroWear>>();
   /** The wear of the hero each slot plays in the frame being drawn. */
   const worn: (ReturnType<typeof createHeroWear> | undefined)[] = [];
@@ -241,7 +210,6 @@ const combat: BabylonCustom = ({ scene, node }) => {
 };
 
 export const raidCustoms: readonly BabylonCustomEntry[] = [
-  [RAID_WAGON, wagon],
   [RAID_HAZARD, hazard],
   [RAID_MARKS, marks],
   [RAID_TRAINING, training],

@@ -218,7 +218,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
               node.roll ?? 0,
             );
             if (node.pose) instance.pose(node.pose);
-            instance.look(node.tint, node.opacity ?? 1);
+            instance.look(node.tint, node.opacity ?? 1, node.flash);
             instance.shiftTextures(node.textureOffset?.u ?? 0, node.textureOffset?.v ?? 0);
           }
           // A frame is a full snapshot: a node it leaves out is gone, and its copy waits for

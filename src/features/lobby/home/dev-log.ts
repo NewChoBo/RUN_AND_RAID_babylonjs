@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T12:00+09:00',
+    tag: 'lobby',
+    title: 'Babylon Lite도 공성 마차를 그립니다',
+    body: '공성 마차와 지휘관을 부품별 모델로 구워, 어느 렌더러에서나 같은 마차가 보입니다. 이전에는 Babylon만 마차를 직접 만들어 그렸고, Babylon Lite는 상자로 된 대체 마차를 그렸습니다. 도로의 흔들림, 바퀴 회전, 지휘관의 몸짓과 번개 빛, 피격 번쩍임, 부서질 때의 연출은 그대로입니다. 깃발과 지팡이 끈은 이제 천이 물결치는 대신 통째로 흔들립니다.',
+  },
+  {
     updatedAt: '2026-12-12T11:00+09:00',
     tag: 'lobby',
     title: 'Babylon Lite의 공격 모션',

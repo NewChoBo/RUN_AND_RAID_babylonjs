@@ -4,16 +4,15 @@ import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss
 import { wagonHeading } from '#game/raid/arena/wagon.ts';
 import { RaidMatch } from '#game/raid/raid-match.ts';
 import { RAID_ARENA_SCENERY } from '#content/raid/arena/scenery.ts';
-import { raidWagonDraws } from '#presentation/raid/raid-arena-draws.ts';
 import { raidArenaModels, raidArenaNodes } from '#presentation/raid/raid-arena-scenery.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
+import { raidWagonModels } from '#presentation/raid/raid-wagon-rig.ts';
 import {
   RAID_COMBAT_FX,
   RAID_DECOY_NODE,
   RAID_HAZARD,
   RAID_MARKS,
   RAID_TRAINING,
-  RAID_WAGON,
   createRaidScene,
   raidHeroModel,
   raidStageSpec,
@@ -30,7 +29,7 @@ import {
 // Model and texture addresses carry a build revision. A test has none.
 Object.defineProperty(globalThis, '__MODEL_VERSIONS__', { configurable: true, value: {} });
 
-const everything = [RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
+const everything = [RAID_HAZARD, RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
 const clips = ['idle', 'run', 'fall', 'death', 'q', 'w', 'e', 'r'].map((name) => ({
   name,
   seconds: 1,
@@ -81,7 +80,8 @@ function presenter(match, reducedMotion = false) {
 }
 
 /** The nodes a frame shows besides the course's scenery. */
-const actors = (frame) => frame.nodes.filter(({ model }) => !model.startsWith('raid.arena.'));
+/** The runners' nodes: every node but the scenery's and the wagon's. */
+const actors = (frame) => frame.nodes.filter(({ model }) => !/^raid\.(arena|wagon)\./.test(model));
 const kinds = (frame, kind) => frame.draws.filter((draw) => draw.kind === kind);
 const custom = (frame, key) =>
   frame.draws.find((draw) => draw.kind === 'custom' && draw.key === key);
@@ -154,40 +154,40 @@ test('the local ring, team rings and basic reach are told apart, and an aim repl
   assert.ok(kinds(aimed, 'ring').length > 4, 'the landing footprint is drawn');
 });
 
-test('a driver that draws a part itself gets no fallback for it, and any other driver gets all of them', async () => {
+test('a driver that draws a part itself gets no fallback for it, and any other driver gets all of them', () => {
   const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
   const present = presenter(match);
   const full = stage(everything);
   const input = present();
   const own = full.scene.frame(input, null);
-  for (const key of [RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_COMBAT_FX]) {
+  for (const key of [RAID_HAZARD, RAID_MARKS, RAID_COMBAT_FX]) {
     const draw = custom(own.frame, key);
     assert.deepEqual(draw.fallback, [], key);
     assert.equal(draw.local, own.state, key);
   }
   assert.equal(own.frame.statics, undefined);
   assert.deepEqual(raidStageSpec().statics, []);
-  assert.deepEqual(raidStageSpec().models, raidArenaModels());
+  assert.deepEqual(raidStageSpec().models, [...raidArenaModels(), ...raidWagonModels()]);
   assert.equal(custom(own.frame, RAID_TRAINING), undefined, 'a match has no training ground');
 
-  // Every driver draws the same scenery from the stage's models.
+  // Every driver draws the same scenery and wagon from the stage's models.
   const plain = stage([]);
-  const scenery = (frame) => frame.nodes.filter(({ model }) => model.startsWith('raid.arena.'));
-  assert.deepEqual(scenery(plain.scene.frame(input, null).frame), scenery(own.frame));
+  const scenery = (frame) =>
+    frame.nodes.filter(({ model }) => /^raid\.(arena|wagon)\./.test(model));
+  const shown = scenery(plain.scene.frame(input, null).frame);
+  assert.deepEqual(shown, scenery(own.frame));
   assert.equal(plain.scene.frame(input, null).frame.statics, undefined);
-  // The plain wagon carries a stand-in rider until the commander's model loads.
-  const commander = plain.asked.find(({ id }) => !id.startsWith('raid.hero.'));
-  assert.ok(commander);
-  const before = plain.scene.frame(input, null).frame;
-  const wagon = custom(before, RAID_WAGON).fallback;
-  assert.deepEqual(wagon, raidWagonDraws(input, true));
-  assert.ok(!before.nodes.some(({ model }) => model === commander.id));
-  await plain.load();
-  const after = plain.scene.frame(input, null).frame;
-  assert.deepEqual(custom(after, RAID_WAGON).fallback, raidWagonDraws(input, false));
-  assert.equal(wagon.length - custom(after, RAID_WAGON).fallback.length, 1);
-  const rider = after.nodes.find(({ model }) => model === commander.id);
-  assert.ok(rider && Math.abs(rider.yaw - wagonHeading(input.roadTick)) < 1e-9);
+  assert.ok(
+    !plain.asked.some(({ id }) => !id.startsWith('raid.hero.')),
+    'the wagon loads with the stage',
+  );
+  const chassis = shown.find(({ model }) => model === 'raid.wagon.chassis');
+  assert.ok(chassis && Math.abs(chassis.yaw - wagonHeading(input.roadTick)) < 1e-9);
+  for (const { id } of raidWagonModels())
+    assert.ok(
+      shown.some((node) => node.model === id),
+      id,
+    );
 });
 
 test('a model that fails to load is asked for again with the next match or when it is prepared', async () => {

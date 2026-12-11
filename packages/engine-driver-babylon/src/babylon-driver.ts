@@ -359,6 +359,7 @@ export function createBabylonDriver(
             place.rotation.set(node.pitch ?? 0, node.yaw, node.roll ?? 0);
             if (node.pose) instance.pose(node.pose);
             instance.look(node.tint, node.opacity ?? 1);
+            instance.flash(node.flash);
             instance.shiftTextures(node.textureOffset?.u ?? 0, node.textureOffset?.v ?? 0);
           }
           // A frame is a full snapshot: an instance no node shows is out of sight.

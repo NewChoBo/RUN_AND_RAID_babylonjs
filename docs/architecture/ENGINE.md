@@ -47,7 +47,7 @@ interface EngineStage {
 ```
 
 - `StageSpec`: 렌즈, 환경(배경, 안개, 조명, 그림자, 색 보정), 모델, 정적 요소.
-- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `textureOffset`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `custom`).
+- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `custom`).
 - 좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 색은 sRGB 16진수이고 선형 변환은 드라이버가 한다.
 - 정의: [`contract/`](../../packages/engine-core/src/contract/frame.ts). 모드 화면은 드라이버 대신 [`StageSession`](../../packages/engine-core/src/runtime/stage-session.ts)을 쓴다.
 
@@ -81,7 +81,7 @@ interface EngineStage {
 
 Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면을 내는 부분은 Unity·Unreal도 코덱만으로 그릴 수 있다.
 
-**남은 `custom`.** Babylon에 아홉 개가 등록돼 있다(`survival.combat`, `aim.lane`, `aim.summon`, `veil`, `raid.wagon`, `raid.hazard`, `raid.marks`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 순서대로 공용 어휘·에셋으로 옮긴다: `raid.wagon` → `raid.hazard` → `raid.marks`·`raid.training`·`aim.*`·`veil` → `raid.combat`·`survival.combat`. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
+**남은 `custom`.** Babylon에 여덟 개가 등록돼 있다(`survival.combat`, `aim.lane`, `aim.summon`, `veil`, `raid.hazard`, `raid.marks`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 순서대로 공용 어휘·에셋으로 옮긴다: `raid.hazard` → `raid.marks`·`raid.training`·`aim.*`·`veil` → `raid.combat`·`survival.combat`. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
 
 ### 구운 배경
 
@@ -90,6 +90,8 @@ Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면�
 - `ModelSpec.keepOrigin`: 세계 좌표로 만든 배경을 파일 원점에 세운다.
 - `ModelSpec.shadows`, `ModelSpec.fog`: 그림자를 드리우거나 받는지, 안개에서 뺄지.
 - `NodeFrame.textureOffset`: 텍스처를 민다(폭포). V는 glTF처럼 아래로 커진다.
+- 공성 마차와 지휘관은 움직이는 부품마다 GLB 하나다([부품 빌더](../../tools/assets/raid-arena/wagon-pieces.ts), `bake-raid-arena.mjs wagon`). 부품은 자기 축을 원점에 두고, [마차 리그](../../src/presentation/raid/raid-wagon-rig.ts)가 치수([`wagon-rig.ts`](../../src/content/raid/arena/wagon-rig.ts))로 흔들림, 바퀴 회전, 지휘관 몸짓, 파괴 연출을 계산해 노드로 넘긴다. 천(깃발, 지팡이 끈)은 쉬는 모양으로 굽고 기둥을 축으로 흔든다.
+- `NodeFrame.flash`: 표면을 한 색 쪽으로 칠한다(마차 피격의 흰 번쩍임, 지팡이 띠의 번개 빛). Babylon은 덧칠(overlay)로, Lite는 기본색을 그 색 쪽으로 섞어 그린다.
 - 돌 재질은 룩 프로필 마감 `surfaces.classic`을 단다. Babylon은 이 마감으로 PBR 재질을 Standard 재질로 바꾼다. 마감이 없는 드라이버는 GLB 재질을 그린다.
 
 ## 애니메이션

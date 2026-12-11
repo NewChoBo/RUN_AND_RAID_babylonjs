@@ -1,10 +1,11 @@
 // Bake the raid course scenery into GLB models under public/assets/raid/arena/, beside the
 // textures they link: Babylon's loader refuses a texture address that climbs out of the folder.
 //
-//   npx -y -p playwright node tools/assets/bake-raid-arena.mjs
+//   npx -y -p playwright node tools/assets/bake-raid-arena.mjs [arena|wagon]
 //
-// The scenery is built by tools/assets/raid-arena/arena-pieces.ts in a browser page and exported
-// with the Babylon glTF serializer. Change the builder and bake again to change the course.
+// With `arena` or `wagon`, only the scenery or only the siege wagon's parts are baked. The
+// scenery is built by tools/assets/raid-arena/arena-pieces.ts and the wagon by wagon-pieces.ts in
+// a browser page and exported with the Babylon glTF serializer. Change a builder and bake again.
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -187,10 +188,10 @@ try {
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }),
   );
   await page.goto(server.resolvedUrls.local[0] + 'bake.html');
-  const { files, colors } = await page.evaluate(async () => {
+  const { files, colors } = await page.evaluate(async (only) => {
     const { bakeRaidArena } = await import('/tools/assets/raid-arena/bake-page.ts');
-    return bakeRaidArena();
-  });
+    return bakeRaidArena(only);
+  }, process.argv[2]);
   mkdirSync(out, { recursive: true });
   for (const [name, base64] of Object.entries(files)) {
     const bytes = linkWebpImages(Buffer.from(base64, 'base64'), colors);

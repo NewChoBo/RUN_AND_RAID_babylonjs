@@ -13,7 +13,7 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 // Baked scenery links WebP textures and keeps painted surfaces unlit.
 import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp.js';
 import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_unlit.js';
-import type { PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { NodeFrame, PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { WatchBattleLook } from './battle-lighting.ts';
@@ -36,6 +36,8 @@ export interface BabylonModel {
   pose(layers: readonly PoseLayer[]): void;
   /** Multiply `tint` into the surface colours and scale the opacity. */
   look(tint: string | undefined, opacity: number): void;
+  /** Paint the surfaces toward `flash.color` by `flash.amount`. */
+  flash(flash: NodeFrame['flash']): void;
   /** Shift every texture of the model by `u` and `v` repeats. */
   shiftTextures(u: number, v: number): void;
 }
@@ -111,6 +113,25 @@ function modelLook(meshes: () => readonly AbstractMesh[]) {
   };
 }
 
+/** An overlay over a model's meshes, as a struck body flashes. */
+function modelFlash(meshes: () => readonly AbstractMesh[]) {
+  let shownColor: string | undefined;
+  let shownAmount = 0;
+  return (flash: NodeFrame['flash']) => {
+    const amount = flash?.amount ?? 0;
+    const color = amount > 0 ? flash!.color : shownColor;
+    if (amount === shownAmount && color === shownColor) return;
+    const overlay = color === undefined ? undefined : Color3.FromHexString(color);
+    for (const mesh of meshes()) {
+      mesh.renderOverlay = amount > 0;
+      mesh.overlayAlpha = amount;
+      if (overlay) mesh.overlayColor.copyFrom(overlay);
+    }
+    shownAmount = amount;
+    shownColor = color;
+  };
+}
+
 /**
  * Load a model, stand it on a node and measure it. The box is the model's meshes in their bind
  * pose after every scale above them, so a rig a finish adds counts.
@@ -152,6 +173,7 @@ export async function loadModel(
     watchLook: watch,
     pose: sampler.pose,
     look: modelLook(() => node.getChildMeshes()),
+    flash: modelFlash(() => node.getChildMeshes()),
     shiftTextures: textureShift(() => node.getChildMeshes()),
   };
   finish?.prepare?.(model);

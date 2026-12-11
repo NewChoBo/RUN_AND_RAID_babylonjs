@@ -12,12 +12,6 @@ import { raidSunShadowProfile } from '../../fixtures/raid-sun-shadow-profile.ts'
 import { createDrawPools } from '@run-and-raid/engine-driver-babylon/draws.ts';
 import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { actorShadow } from '#presentation/combat/actor-shadow.ts';
-import { observeGraphicsSettings } from '../../../src/platform/browser/device/battle-settings.ts';
-import { createRaidWagonVisual } from '../../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
-
-/** The device settings as the look a scene is drawn with. */
-const watchLook = (apply) =>
-  observeGraphicsSettings(({ detail }) => apply({ ...detail, debug: '' }));
 
 test('the high-quality sun follows visible models and releases its render target at lower quality', (t) => {
   const engine = new NullEngine();
@@ -26,7 +20,6 @@ test('the high-quality sun follows visible models and releases its render target
   engine.getCaps().maxTextureSize = 4096;
   const light = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
   const shadows = createSunShadows(light, raidSunShadowProfile());
-  createRaidWagonVisual(scene, watchLook, shadows);
   const runner = new TransformNode('runner', scene);
   const placeholder = MeshBuilder.CreateBox('loading body', {}, scene);
   const model = MeshBuilder.CreateBox('runner skin', {}, scene);
@@ -53,12 +46,6 @@ test('the high-quality sun follows visible models and releases its render target
   }
   assert.ok(generator.usePoissonSampling, 'devices without comparison samplers use Poisson');
   assert.ok(generator.normalBias > 0, 'solid surfaces can receive self-shadowing');
-  assert.equal(names().filter((name) => name === 'iron wheel').length, 4);
-  for (const name of ['wagon deck plank', 'wagon red banner', 'commander staff cloth']) {
-    assert.ok(names().includes(name), name);
-    assert.ok(scene.getMeshByName(name).receiveShadows, name);
-  }
-  assert.ok(names().includes('commander mask'));
   assert.ok(names().includes('loading body'));
   shadows.setShadowMeshes(runner, cast);
   shadows.setShadowMeshes(runner, cast);

@@ -24,7 +24,7 @@ import {
   type SceneNode,
   type TransformNode,
 } from '@babylonjs/lite';
-import type { PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { NodeFrame, PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { ActorBox, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { linearRgb } from './colors.ts';
@@ -41,8 +41,11 @@ export interface LiteModelInstance {
    * of its mask or on every bone, as Babylon's pose sampler does; a bone no layer moves rests.
    */
   pose(layers: readonly PoseLayer[]): void;
-  /** Multiply `tint` into the surface colours and scale the opacity. */
-  look(tint: string | undefined, opacity: number): void;
+  /**
+   * Multiply `tint` into the surface colours and scale the opacity. A flash moves the colours
+   * toward its own, without the bright overlay a full engine lays over the shading.
+   */
+  look(tint: string | undefined, opacity: number, flash?: NodeFrame['flash']): void;
   /** Shift every texture of the model by `u` and `v` repeats. */
   shiftTextures(u: number, v: number): void;
   release(): void;
@@ -416,6 +419,7 @@ export async function loadModel(
     const mixer = new ClipMixer(engine, groups);
     let shownTint: string | undefined;
     let shownOpacity = 1;
+    let shownFlash: string | undefined;
     let shown = true;
     const release = () => {
       mixer.release();
@@ -440,19 +444,24 @@ export async function loadModel(
       pose(layers) {
         mixer.sample(poseSamples(layers, regions, takeOf, groups, masks));
       },
-      look(tint, opacity) {
-        if (tint === shownTint && opacity === shownOpacity) return;
+      look(tint, opacity, flash) {
+        const flashKey = flash?.amount ? flash.color + flash.amount : undefined;
+        if (tint === shownTint && opacity === shownOpacity && flashKey === shownFlash) return;
         const tintRgb = tint ? linearRgb(tint) : undefined;
+        const flashRgb = flashKey ? linearRgb(flash!.color) : undefined;
         for (const surface of surfaces) {
           const color = [...surface.base];
-          if (tintRgb)
-            for (let channel = 0; channel < 3; channel++) color[channel]! *= tintRgb[channel]!;
+          for (let channel = 0; channel < 3; channel++) {
+            if (tintRgb) color[channel]! *= tintRgb[channel]!;
+            if (flashRgb) color[channel]! += (flashRgb[channel]! - color[channel]!) * flash!.amount;
+          }
           surface.material[surface.key] = color;
           markMaterialUboDirty(surface.material as never);
         }
         if (opacity !== shownOpacity) for (const mesh of meshes) setMeshOpacity(mesh, opacity);
         shownTint = tint;
         shownOpacity = opacity;
+        shownFlash = flashKey;
       },
       shiftTextures(u, v) {
         if (u === shiftedU && v === shiftedV) return;

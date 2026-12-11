@@ -42,15 +42,9 @@ import {
   turnOf,
   yawRotation,
 } from '../rendering/turn.ts';
-import {
-  RAID_COMMANDER_MODEL,
-  raidCommanderModel,
-  raidCommanderNode,
-  raidHazardDraws,
-  raidPingDraws,
-  raidWagonDraws,
-} from './raid-arena-draws.ts';
+import { raidHazardDraws, raidPingDraws } from './raid-arena-draws.ts';
 import { raidArenaModels, raidArenaNodes } from './raid-arena-scenery.ts';
+import { raidWagonMarkerHeight, raidWagonModels, raidWagonNodes } from './raid-wagon-rig.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
 import { raidAimGuideDraws } from './raid-aim.ts';
 import { summonPreviewDraws } from '../combat/aim/summon-preview.ts';
@@ -66,8 +60,6 @@ import {
  * Keys of the custom draws of the raid stage. A driver that registers one draws that part of
  * the course itself, from `RaidSceneLocal`; any other driver draws the fallback.
  */
-/** The siege wagon and its commander. */
-export const RAID_WAGON = 'raid.wagon';
 /** The boss's lightning on the road. */
 export const RAID_HAZARD = 'raid.hazard';
 /** Team pings and the bearings of runners out of view. */
@@ -110,6 +102,8 @@ export interface RaidSceneLocal {
   readonly combatants: readonly (RaidRunnerMark | undefined)[];
   /** The height of everything over a runner's head, shown or not. */
   barHeight(slot: number): number;
+  /** How high above the road a mark over the wagon floats. */
+  readonly wagonMarkerHeight: number;
 }
 
 /** The model id of a hero. Every runner of that hero is a node of it. */
@@ -170,7 +164,7 @@ export function raidStageSpec(): StageSpec {
       },
       fog: { color: fog.color, start: fog.startMetres, end: fog.endMetres },
     },
-    models: raidArenaModels(),
+    models: [...raidArenaModels(), ...raidWagonModels()],
     statics: [],
   };
 }
@@ -221,7 +215,6 @@ function runnerTurn(yaw: number, pitch: number, roll: number) {
  */
 export function createRaidScene(host: RaidSceneHost) {
   const own = (key: string) => host.capabilities.custom.includes(key);
-  const ownWagon = own(RAID_WAGON);
   const ownHazard = own(RAID_HAZARD);
   const ownMarks = own(RAID_MARKS);
   const ownTraining = own(RAID_TRAINING);
@@ -268,17 +261,6 @@ export function createRaidScene(host: RaidSceneHost) {
       );
     return entry;
   }
-
-  let commander: MotionClips | undefined;
-  if (!ownWagon)
-    void host.prepare([raidCommanderModel()]).then(
-      (report) => {
-        const model = report.models[RAID_COMMANDER_MODEL];
-        if (model) commander = clipTable(model.clips);
-      },
-      // The wagon keeps its stand-in rider.
-      () => undefined,
-    );
 
   const actors: (RunnerActor | undefined)[] = [];
   function actorFor(slot: number, hero: HeroId) {
@@ -577,6 +559,7 @@ export function createRaidScene(host: RaidSceneHost) {
       const state: RaidSceneLocal = {
         frame: input,
         combatants: marks,
+        wagonMarkerHeight: raidWagonMarkerHeight,
         barHeight(slot) {
           if (slot === dummySlot) return raidTrainingDummy.barHeight;
           const runner = view.combatants[slot];
@@ -591,12 +574,7 @@ export function createRaidScene(host: RaidSceneHost) {
         local: state,
       });
       nodes.push(...raidArenaNodes(focus.z, input.roadTick, input.frameTick));
-      if (ownWagon) draws.push(custom(RAID_WAGON, []));
-      else {
-        const rider = commander && raidCommanderNode(input, commander);
-        if (rider) nodes.push(rider);
-        draws.push(custom(RAID_WAGON, raidWagonDraws(input, !rider)));
-      }
+      nodes.push(...raidWagonNodes(input));
       draws.push(custom(RAID_HAZARD, ownHazard ? [] : raidHazardDraws(input)));
       draws.push(custom(RAID_MARKS, ownMarks ? [] : raidPingDraws(input)));
       if (view.training) draws.push(custom(RAID_TRAINING, []));

@@ -31,6 +31,11 @@ export interface NodeFrame {
   readonly tint?: string;
   readonly opacity?: number;
   /**
+   * Paints the model's surfaces toward `color` (sRGB hex) by `amount` from 0 to 1, as a struck
+   * body flashes white or a part glows.
+   */
+  readonly flash?: { readonly color: string; readonly amount: number };
+  /**
    * Shifts every texture of the model by this many repeats along U and V, as water flows. V runs
    * down the image, as in glTF.
    */

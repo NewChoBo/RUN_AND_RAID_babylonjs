@@ -51,6 +51,8 @@ function nodeOut(node: NodeFrame): Wire<'Node'> {
     pose: (node.pose ?? []).map((layer) => ({ ...layer, mask: layer.mask ?? '' })),
     tint: node.tint ?? '',
     opacity: node.opacity ?? 1,
+    flashColor: node.flash?.color ?? '',
+    flashAmount: node.flash?.amount ?? 0,
     textureOffset: node.textureOffset ?? { u: 0, v: 0 },
   };
 }
@@ -69,6 +71,7 @@ function nodeIn(node: Wire<'Node'>): NodeFrame {
     }),
     ...(node.tint && { tint: node.tint }),
     ...(node.opacity !== 1 && { opacity: node.opacity }),
+    ...(node.flashAmount && { flash: { color: node.flashColor, amount: node.flashAmount } }),
     ...((node.textureOffset.u || node.textureOffset.v) && { textureOffset: node.textureOffset }),
   };
 }

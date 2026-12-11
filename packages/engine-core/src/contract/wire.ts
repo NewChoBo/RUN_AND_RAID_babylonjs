@@ -13,7 +13,7 @@ export const wireSchema = {
   Camera: { eye: 'Vec3', look: 'Vec3' },
   // mask: '' is the whole body.
   PoseLayer: { clip: 'string', seconds: 'float', loop: 'bool', weight: 'float', mask: 'string' },
-  // tint: '' is none. textureOffset: 0, 0 is none.
+  // tint: '' is none. flashAmount: 0 is no flash. textureOffset: 0, 0 is none.
   Node: {
     id: 'int',
     model: 'string',
@@ -26,6 +26,8 @@ export const wireSchema = {
     pose: 'PoseLayer[]',
     tint: 'string',
     opacity: 'float',
+    flashColor: 'string',
+    flashAmount: 'float',
     textureOffset: 'Uv',
   },
   // pattern: '' is none. roughness: -1 is unset.

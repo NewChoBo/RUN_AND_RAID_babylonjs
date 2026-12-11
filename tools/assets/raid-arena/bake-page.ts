@@ -1,17 +1,23 @@
-// Runs in a page served by the Vite dev server: builds the course scenery and exports each model.
+// Runs in a page served by the Vite dev server: builds the course scenery and the siege wagon and
+// exports each model.
 import { Engine, Scene, StandardMaterial, type Node } from '@babylonjs/core';
 import { GLTF2Export } from '@babylonjs/serializers/glTF/2.0/index.js';
 import { raidArenaPieces } from './arena-pieces.ts';
+import { raidWagonPieces } from './wagon-pieces.ts';
 
 /**
  * Every baked model as base64 GLB bytes, by file name, and the linear diffuse colour of each lit
- * material by name, with whether it is matte.
+ * material by name, with whether it is matte. `only` bakes the scenery or the wagon alone.
  */
-export async function bakeRaidArena() {
+export async function bakeRaidArena(only?: 'arena' | 'wagon') {
   const canvas = document.createElement('canvas');
   const engine = new Engine(canvas, false, { preserveDrawingBuffer: true });
   const scene = new Scene(engine);
-  const pieces = raidArenaPieces(scene);
+  const pieces: Record<string, readonly Node[]> = {};
+  if (only !== 'wagon') Object.assign(pieces, raidArenaPieces(scene));
+  if (only !== 'arena')
+    for (const [part, nodes] of Object.entries(await raidWagonPieces(scene)))
+      pieces['raid-wagon-' + part] = nodes;
   await scene.whenReadyAsync();
   const files: Record<string, string> = {};
   for (const [name, meshes] of Object.entries(pieces)) {
