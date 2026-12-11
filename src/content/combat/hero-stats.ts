@@ -57,10 +57,19 @@ const hpOffsets: Partial<Record<ChartHero, number>> = {
   kali: 30,
 };
 
+// Health read off the original's bar where a clear measurement leaves its grade by more than the
+// error of one pixel: one division is 200 (docs/ORIGINAL.md#주자). Hammer showed 6.35–6.45
+// divisions on the developers' 960×720 stream, less a skin's 20. Alice showed 4.9 unequipped at
+// 720p, and a 122 hit took 12.3% of her bar.
+const measuredHp: Partial<Record<ChartHero, number>> = {
+  hammer: 1260,
+  alice: 980,
+};
+
 function rated(hero: ChartHero, { hp, attack, speed, range }: HeroChartGrades) {
   return {
     reach: basicReach[range],
-    hp: health[hp] + (hpOffsets[hero] ?? 0),
+    hp: measuredHp[hero] ?? health[hp] + (hpOffsets[hero] ?? 0),
     basicAttack: basicAttackOverrides[hero] ?? basicDamage[attack],
     cooldown: attackIntervalTicks[speed],
   };

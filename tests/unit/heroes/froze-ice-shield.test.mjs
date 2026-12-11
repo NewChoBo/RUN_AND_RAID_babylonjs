@@ -52,11 +52,11 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
   hammer.z = -21.5;
   advanceTo(match, 16);
   assert.equal(flare.hp, 954);
-  assert.equal(hammer.hp, 1220);
+  assert.equal(hammer.hp, 1260);
   froze.z = -20;
   advanceTo(match, 31);
   assert.equal(flare.hp, 954);
-  assert.equal(hammer.hp, 1205);
+  assert.equal(hammer.hp, 1245);
 });
 
 test('basics and physical skills leave the guard up, expiry is silent, and a knockout ends the blades', () => {

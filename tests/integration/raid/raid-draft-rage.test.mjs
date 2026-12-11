@@ -166,8 +166,8 @@ test('equipment and skill ranks use the same values on both room peers and in th
   assert.ok(guest.replay(host.advance(1)));
   for (const { match } of [host, guest]) {
     const runner = match.combatants[0];
-    assert.equal(runner.stats.hp, 1353.5);
-    assert.equal(healthMeter(runner, 1).max, 1353.5);
+    assert.equal(runner.stats.hp, 1393.5);
+    assert.equal(healthMeter(runner, 1).max, 1393.5);
     assert.equal(runner.stats.basicAttack, 141.65);
     assert.equal(runner.cooldownDurations[0], 150);
   }
@@ -178,7 +178,7 @@ test('equipment and skill ranks use the same values on both room peers and in th
   const replay = await createRaidReplayPlayer(JSON.parse(JSON.stringify(tape)));
   replay.seek(1);
   assert.equal(replay.match.combatants[0].cooldownDurations[0], 150);
-  assert.equal(replay.match.combatants[0].stats.hp, 1353.5);
+  assert.equal(replay.match.combatants[0].stats.hp, 1393.5);
   replay.seek(tape.durationTicks);
   assert.deepEqual(replay.match.damage, guest.match.damage);
 });

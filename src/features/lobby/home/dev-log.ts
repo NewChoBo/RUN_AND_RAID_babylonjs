@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T07:00+09:00',
+    tag: 'runner',
+    title: '해머와 앨리스의 체력',
+    body: '원작 영상의 체력바 칸 수(한 칸 200)를 주자별로 다시 맞춰 보았습니다. 해머는 1220에서 1260으로, 앨리스는 950에서 980으로 올립니다. 해머는 개발사 방송에서 스킨 체력을 빼고 6.3칸, 앨리스는 장비 없이 4.9칸이었습니다. 다른 주자는 측정값이 지금 체력과 오차 안에서 맞거나, 체력 장비가 섞여 있거나, 화질이 낮아 그대로 둡니다.',
+  },
+  {
     updatedAt: '2026-12-12T06:00+09:00',
     tag: 'arena',
     title: '치명타',
