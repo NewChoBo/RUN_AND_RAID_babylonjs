@@ -23,7 +23,15 @@ interface CoursePreparation {
   prepareSounds?: (heroes: readonly HeroId[]) => Promise<void>;
 }
 
-export function createRaidCourseLoader(canvas: HTMLCanvasElement, onResize: () => void) {
+/**
+ * Loads the raid course onto a canvas and prepares each match on it. `engine` picks how the
+ * course opens on a renderer; tests pass their own.
+ */
+export function createRaidCourseLoader(
+  canvas: HTMLCanvasElement,
+  onResize: () => void,
+  { engine = raidEngine }: { engine?: typeof raidEngine } = {},
+) {
   let course: RaidStage | undefined;
   let loading: { controller: AbortController; ready: Promise<RaidStage> } | undefined;
 
@@ -36,7 +44,7 @@ export function createRaidCourseLoader(canvas: HTMLCanvasElement, onResize: () =
       // A cancelled attempt must release the canvas before creating its replacement.
       await previous?.catch(() => undefined);
       signal.throwIfAborted();
-      const { renderer, openRaidStage } = raidEngine(battleRenderer());
+      const { renderer, openRaidStage } = engine(battleRenderer());
       // The input canvas keeps focus and pointer capture. Each renderer owns its graphics context.
       const surface = canvas.ownerDocument.createElement('canvas');
       surface.className = 'raid-render-surface';
@@ -106,6 +114,8 @@ export function createRaidCourseLoader(canvas: HTMLCanvasElement, onResize: () =
       if (!isCurrent()) return;
       if (trainingHero) {
         await arena.prepareRunner(trainingHero);
+        // Every await below can outlive the attempt: a cancelled one touches nothing more.
+        if (!isCurrent()) return;
         steps?.runnerReady();
         await Promise.all([
           track('effects', arena.warmMatch(heroes.map((hero) => ({ hero })))),
@@ -117,17 +127,21 @@ export function createRaidCourseLoader(canvas: HTMLCanvasElement, onResize: () =
         const models = Promise.all(
           roster.map(async (seat) => {
             const available = await arena.prepareRunner(seat.hero, seat.outfit?.id);
+            if (!isCurrent()) return;
             modelPrepared?.(seat.slot, available);
             steps?.runnerReady();
           }),
         ).then(() =>
-          Promise.all([
-            track(
-              'effects',
-              arena.warmMatch(roster.map(({ hero, outfit }) => ({ hero, outfit: outfit?.id }))),
-            ),
-            sounds,
-          ]),
+          // A cancelled attempt has disposed the arena: nothing is left to warm.
+          !isCurrent()
+            ? undefined
+            : Promise.all([
+                track(
+                  'effects',
+                  arena.warmMatch(roster.map(({ hero, outfit }) => ({ hero, outfit: outfit?.id }))),
+                ),
+                sounds,
+              ]),
         );
         // Leave the guest time to steer even when the room has already scheduled the start.
         const startsAt = roundStartsAt();
@@ -150,6 +164,7 @@ export function createRaidCourseLoader(canvas: HTMLCanvasElement, onResize: () =
           ),
         ]);
       }
+      if (!isCurrent()) return;
       steps?.complete();
       return arena;
     } finally {
