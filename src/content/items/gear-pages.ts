@@ -1,22 +1,22 @@
-import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import type { StatBonus } from '#game/items/item-stats.ts';
 
 /**
  * Named sets of four pieces of gear with fixed values, as the wagon chase's pick screen offers
- * them. They become sets of item instances once items have their own definitions
+ * them. The pick screen already shows item values in the original units (a sword adds about 10
+ * attack, a staff 17.6 power), so they are not converted from remake units. They become sets of item instances once items have their own definitions
  * (docs/architecture/COMBAT.md#아이템).
  */
 export const equipmentPages = {
   empty: [],
   darkKnight: [
-    { item: 'sword', stats: [['basicAttack', fromLegacyHealth(8.65)]] },
+    { item: 'sword', stats: [['basicAttack', 8.65]] },
     { item: 'necklace', stats: [['magicPenetrationPercent', 27]] },
     { item: 'helmet', stats: [['regenPercent', 17]] },
-    { item: 'armor', stats: [['hp', fromLegacyHealth(93.5)]] },
+    { item: 'armor', stats: [['hp', 93.5]] },
   ],
   kaikenSet: [
     { item: 'shield', stats: [['armor', 18.2]] },
-    { item: 'staff', stats: [['power', fromLegacyHealth(16.8)]] },
+    { item: 'staff', stats: [['power', 16.8]] },
     { item: 'cloak', stats: [['magicResistance', 19.5]] },
     {
       item: 'earring',

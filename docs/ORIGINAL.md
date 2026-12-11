@@ -41,31 +41,51 @@
 - 승리·패배 문구는 추격 시점과 HUD를 유지한 채 약 2.5초 떴다.
 - 보스 공격 패턴은 약 네 단계이고 참가자 평균 점수로 난도를 조정했다(5월 25일).
 - 마차는 6월 10일에 물리 방어가 소폭 올랐다. 복각판은 영상에서 역산한 물리 피해 9.5% 감소를 쓴다.
+- 적 주자가 쓰러져 있는 동안 상대 팀 점수 옆에 `BOSS DMG 15%`가 떴고, 부활하면 사라졌다(5월 17~18일 개발사 방송). 복각판은 쓰러진 적 한 명당 마차 피해 +15%를 준다.
+- 마차에 꽂힌 평타 표시값: 무장비 롱샷 43(6월 28일, 쿨타임 책 4권), 흡혈발렛(공격력 +20.2) 롱샷 61(5월 18일), 검(+8.65)을 든 릴딘 52(6월 28일). 방어 적용 전 무장비 평타는 롱샷·릴딘 모두 50 안팎이다.
+
+## 장비
+
+픽창의 장비 수치는 원작 단위다. 5월 17~18일 개발사 방송의 장비 묶음 다섯 개는 아래 합계를 보였다. 파란 테두리는 희귀, 분홍은 영웅, 주황은 전설 등급으로 보인다. 같은 시기 스킨 옵션은 체력 20, 공격력 1.88, 방어력·마법 저항 3.75, 마법력 3, 방어 관통 4.8%, 마법 관통 6%, 공격 속도 1.5%였고 6월 17일에 두 배가 됐다.
+
+| 묶음     | 구성                    | 합계                                                                  |
+| -------- | ----------------------- | --------------------------------------------------------------------- |
+| 극딜발렛 | 검(희귀)·검·창·활       | 공격력 19.7, 공속 8.3%, 치명타 8.6%, 마법력 17.6                      |
+| 흡혈발렛 | 검(희귀)·검·활·목걸이   | 공격력 20.2, 공속 8.3%, 치명타 8.6%, 평타 흡혈 12.2%, 스킬 흡혈 9.36% |
+| 물방발렛 | 검(희귀)·활·방패·창     | 방어력 22, 공격력 9.6, 공속 8.3%, 치명타 8.6%, 마법력 17.6            |
+| 마방발렛 | 검(희귀)·창·망토·활     | 마법 저항 21.5, 공격력 9.6, 공속 8.3%, 치명타 8.6%, 마법력 17.6       |
+| 관통발렛 | 검(희귀)·목걸이·장갑·활 | 방어 관통 28.4%, 공격력 9.6, 공속 8.3%, 치명타 8.6%, 평타·스킬 흡혈   |
+
+치명타는 복각판에 아직 없다.
+
 - 화면 배치: 양 팀 막대와 시간은 위쪽 중앙, 이동 패드는 왼쪽 아래, 점프와 기술은 오른쪽 아래. 핑은 느낌표를 위·아래·좌·우로 밀어 전진·후진·적 집중 신호를 보냈다.
 
 ## 영상
 
-| 영상                                                        | 내용                       |
-| ----------------------------------------------------------- | -------------------------- |
-| [eLLz8hqIJwU](https://www.youtube.com/watch?v=eLLz8hqIJwU)  | 카이켄 경기                |
-| [EaEP6Gz9U6U](https://www.youtube.com/watch?v=EaEP6Gz9U6U)  | 카이켄 미러전              |
-| [jSlFzUSup7s](https://www.youtube.com/watch?v=jSlFzUSup7s)  | 스위프트 경기              |
-| [-hAwkMhU1wQ](https://www.youtube.com/watch?v=-hAwkMhU1wQ)  | 해머 경기, 대기실과 픽창   |
-| [-Fh_uNWDOps](https://www.youtube.com/watch?v=-Fh_uNWDOps)  | 타이틀, 해머·드리즈 패배   |
-| [7hIH4F02Ags](https://www.youtube.com/watch?v=7hIH4F02Ags)  | 프로즈 시점                |
-| [nPybwaB1OBk](https://www.youtube.com/watch?v=nPybwaB1OBk)  | 9월 커스텀 경기, 보스 전기 |
-| [NlktXbpbRLs](https://www.youtube.com/watch?v=NlktXbpbRLs)  | 보스 전기와 기둥           |
-| [eHL7Gk8tbgA](https://www.youtube.com/watch?v=eHL7Gk8tbgA)  | 발렛 시점                  |
-| [TE4sssa6bNE](https://www.youtube.com/watch?v=TE4sssa6bNE)  | 테레사 시점                |
-| [RggZbGW3Aao](https://www.youtube.com/watch?v=RggZbGW3Aao)  | 릴딘 경기                  |
-| [OIz9KlrOhVg](https://www.youtube.com/watch?v=OIz9KlrOhVg)  | 칼리 경기                  |
-| [N9XFgfg-YP8](https://www.youtube.com/watch?v=N9XFgfg-YP8)  | 호프 시점                  |
-| [8LiKT3r3Ksg](https://www.youtube.com/watch?v=8LiKT3r3Ksg)  | 호프 무장비 1대1           |
-| [14SXy2o1HjQ](https://www.youtube.com/watch?v=14SXy2o1HjQ)  | 어비스 무장비 1대1         |
-| [QNW6ouZCRxw](https://www.youtube.com/watch?v=QNW6ouZCRxw)  | 앨리스 1대1                |
-| [p8T0apEb8d0](https://www.youtube.com/watch?v=p8T0apEb8d0)  | 제이드                     |
-| [RcAu-\_BsHQM](https://www.youtube.com/watch?v=RcAu-_BsHQM) | 마차 피해 표시             |
-| [amkpAtZ4i2s](https://www.youtube.com/watch?v=amkpAtZ4i2s)  | 개발사 방송(롱샷)          |
+| 영상                                                        | 내용                            |
+| ----------------------------------------------------------- | ------------------------------- |
+| [eLLz8hqIJwU](https://www.youtube.com/watch?v=eLLz8hqIJwU)  | 카이켄 경기                     |
+| [EaEP6Gz9U6U](https://www.youtube.com/watch?v=EaEP6Gz9U6U)  | 카이켄 미러전                   |
+| [jSlFzUSup7s](https://www.youtube.com/watch?v=jSlFzUSup7s)  | 스위프트 경기                   |
+| [-hAwkMhU1wQ](https://www.youtube.com/watch?v=-hAwkMhU1wQ)  | 해머 경기, 대기실과 픽창        |
+| [-Fh_uNWDOps](https://www.youtube.com/watch?v=-Fh_uNWDOps)  | 타이틀, 해머·드리즈 패배        |
+| [7hIH4F02Ags](https://www.youtube.com/watch?v=7hIH4F02Ags)  | 프로즈 시점                     |
+| [nPybwaB1OBk](https://www.youtube.com/watch?v=nPybwaB1OBk)  | 9월 커스텀 경기, 보스 전기      |
+| [NlktXbpbRLs](https://www.youtube.com/watch?v=NlktXbpbRLs)  | 보스 전기와 기둥                |
+| [eHL7Gk8tbgA](https://www.youtube.com/watch?v=eHL7Gk8tbgA)  | 발렛 시점                       |
+| [TE4sssa6bNE](https://www.youtube.com/watch?v=TE4sssa6bNE)  | 테레사 시점                     |
+| [RggZbGW3Aao](https://www.youtube.com/watch?v=RggZbGW3Aao)  | 릴딘 경기                       |
+| [OIz9KlrOhVg](https://www.youtube.com/watch?v=OIz9KlrOhVg)  | 칼리 경기                       |
+| [N9XFgfg-YP8](https://www.youtube.com/watch?v=N9XFgfg-YP8)  | 호프 시점                       |
+| [8LiKT3r3Ksg](https://www.youtube.com/watch?v=8LiKT3r3Ksg)  | 호프 무장비 1대1                |
+| [14SXy2o1HjQ](https://www.youtube.com/watch?v=14SXy2o1HjQ)  | 어비스 무장비 1대1              |
+| [QNW6ouZCRxw](https://www.youtube.com/watch?v=QNW6ouZCRxw)  | 앨리스 1대1                     |
+| [p8T0apEb8d0](https://www.youtube.com/watch?v=p8T0apEb8d0)  | 제이드                          |
+| [RcAu-\_BsHQM](https://www.youtube.com/watch?v=RcAu-_BsHQM) | 마차 피해 표시                  |
+| [amkpAtZ4i2s](https://www.youtube.com/watch?v=amkpAtZ4i2s)  | 개발사 방송 5/18 1부(장비 묶음) |
+| [kCttzTtPo3g](https://www.youtube.com/watch?v=kCttzTtPo3g)  | 개발사 방송 5/18 2부            |
+| [yzJf3Kxgv4s](https://www.youtube.com/watch?v=yzJf3Kxgv4s)  | 개발사 방송 5/17 1부            |
+| [fnM19NWlndY](https://www.youtube.com/watch?v=fnM19NWlndY)  | 개발사 방송 5/17 2부            |
 
 본인 시점 녹화본 블로그: [플레어](https://m.blog.naver.com/skyj0814123/220151973852), [앨리스](https://m.blog.naver.com/skyj0814123/220183222452), [프리지아](https://m.blog.naver.com/skyj0814123/220134702070), [발렛](https://m.blog.naver.com/skyj0814123/220169524051).
 

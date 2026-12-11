@@ -234,7 +234,7 @@ test('Magnus gains two seconds of barrier scaled to max HP when switching either
   }
 
   assert.equal(changeStance([]), 72);
-  assert.equal(changeStance([{ gear: 'darkKnight' }]), 112);
+  assert.equal(changeStance([{ gear: 'darkKnight' }]), 76);
 });
 
 test('Steadfast adds armor per living rival within three metres and excludes the wagon', () => {
