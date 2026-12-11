@@ -7,8 +7,10 @@ import {
 } from '../combat/combat-terrain.ts';
 import { heroRegeneration } from '#content/combat/regeneration.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
-import { createFlowField, type FlowField } from '../terrain/flow-field.ts';
+import { createFlowField, type FlowField, type FlowHints } from '../terrain/flow-field.ts';
 import { placementNear } from '../terrain/placement.ts';
+import { MapRegions, spawnPlace } from '../terrain/map-regions.ts';
+import { SeededRandom } from './random.ts';
 import type { VisionRules } from '../vision/vision.ts';
 import { buildTerrain } from '../terrain/build-terrain.ts';
 import { resolveFieldMap, type FieldMapSource } from '#content/terrain/field-maps.ts';
@@ -115,6 +117,8 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
   readonly run: Run | undefined;
   /** The way monsters find to the player over ground with obstacles. */
   #field: FlowField | undefined;
+  /** What the map tells the way-finding beyond its terrain. */
+  readonly #hints: FlowHints | undefined;
   readonly structures?: MapStructures;
 
   /**
@@ -155,9 +159,10 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
         ? new MapStructures(battle.structures, ground, fieldMap?.spec.placements ?? [])
         : undefined;
     const radius = 0.5;
+    const hints = fieldMap?.navigation;
     const field =
       ground && (encounter === 'slime' || encounter === 'run' || battle)
-        ? createFlowField(ground, { radius })
+        ? createFlowField(ground, { radius, hints })
         : undefined;
     const tickRate = FIELD_TICK_RATE;
     const running = encounter === 'run';
@@ -167,8 +172,17 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
     const start = fieldMap?.spec.spawn ?? { x: 0, z: 0 };
     const place = battle && ground ? placementNear(ground, radius) : undefined;
     const fitSpawn = (p: FieldPoint) => place?.(p, { next: () => 0 }) ?? p;
+    // A map that places the other side (team 1) starts them there, in turn; else around the player.
+    const opponents = fieldMap?.spawns?.filter((spawn) => spawn.team === 1) ?? [];
+    const regions = new MapRegions(fieldMap?.regions ?? []);
+    const draw = new SeededRandom(seed);
     const enemies = battle
-      ? mapOpponentOffsets.map((p) => fitSpawn({ x: start.x + p.x, z: start.z + p.z }))
+      ? mapOpponentOffsets.map((p, i) =>
+          opponents.length
+            ? (spawnPlace(opponents[i % opponents.length]!, regions, () => draw.next(), fitSpawn) ??
+              fitSpawn(start))
+            : fitSpawn({ x: start.x + p.x, z: start.z + p.z }),
+        )
       : running
         ? reserve.map(() => ({ x: 0, z: 0 }))
         : encounter === 'slime'
@@ -300,6 +314,7 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
     this.encounter = encounter;
     this.map = source;
     this.#field = field;
+    this.#hints = hints;
     this.structures = structures;
     if (match instanceof FieldMatch)
       run = rules!.start({
@@ -347,7 +362,7 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
   }
   protected override afterStep() {
     if (this.terrain && this.structures?.settle(this.terrain))
-      this.#field = createFlowField(this.terrain, { radius: 0.5 });
+      this.#field = createFlowField(this.terrain, { radius: 0.5, hints: this.#hints });
     this.run?.afterStep();
   }
   get mapBattleState(): MapBattleState | undefined {

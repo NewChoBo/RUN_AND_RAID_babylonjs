@@ -21,9 +21,12 @@ import {
   MapFormatError,
 } from './map-document-io.ts';
 import {
+  bodyBoxes,
+  colliderSets,
   mapDocumentFormat,
   mapDocumentVersion,
   type MapBody,
+  type MapColliderSet,
   type MapDocument,
   type MapPlacement,
   type MapPoint,
@@ -34,7 +37,9 @@ import { placedCollider, type TerrainShape } from './terrain.ts';
 
 export const mapSectorsFormat = 'run-and-raid.map-sectors';
 export const mapSectorFormat = 'run-and-raid.map-sector';
-export const mapSectorsVersion = 1;
+export const mapSectorsVersion = 2;
+/** Version 1 sectors had no collider sets in their shared rules; they read as they are. */
+export const mapSectorsOldest = 1;
 
 /** A document's fields without its format tag: what a manifest shares with every sector. */
 export type MapDocumentFields = Omit<MapDocument, 'format' | 'version'>;
@@ -101,10 +106,10 @@ const around = (x: number, z: number, halfX: number, halfZ = halfX): MapRect => 
   maxZ: z + halfZ,
 });
 
-function bodyExtent(body: MapBody): MapRect {
+function bodyExtent(body: MapBody, sets: ReadonlyMap<string, MapColliderSet>): MapRect {
   let extent = around(body.position.x, body.position.z, 0);
   const placement = { x: body.position.x, z: body.position.z, turns: body.turns, colliders: [] };
-  for (const box of body.boxes) {
+  for (const box of bodyBoxes(body, sets)) {
     const placed = placedCollider(placement, box, 0);
     extent = union(extent, around(placed.x, placed.z, placed.halfX, placed.halfZ));
   }
@@ -158,12 +163,13 @@ export function splitMapDocument(
     b.extent = union(b.extent, around(shape.x, shape.z, shape.halfX, shape.halfZ));
   });
   const bodySquare = new Map<string, number>();
+  const sets = colliderSets(doc.rules);
   doc.rules.bodies.forEach((body, index) => {
     const key = square(body.position);
     bodySquare.set(body.id, key);
     const b = bucket(key);
     b.bodies.push([index, body]);
-    b.extent = union(b.extent, bodyExtent(body));
+    b.extent = union(b.extent, bodyExtent(body, sets));
   });
   doc.visual.placements.forEach((placement, index) => {
     const linked = placement.body === undefined ? undefined : bodySquare.get(placement.body);
@@ -263,7 +269,7 @@ function readOrder(
 /** Read a sector manifest from JSON text or a parsed value. */
 export function readMapSectorManifest(json: unknown): MapRead<MapSectorManifest> {
   return readSafely(() => {
-    const v = readHeader(parsed(json), mapSectorsFormat, mapSectorsVersion);
+    const v = readHeader(parsed(json), mapSectorsFormat, mapSectorsVersion, mapSectorsOldest);
     const shared = readDocumentFields(fields(v.shared, '$.shared'));
     for (const [key, items] of [
       ['visual.placements', shared.visual.placements],
@@ -298,7 +304,7 @@ export function readMapSectorManifest(json: unknown): MapRead<MapSectorManifest>
 /** Read one sector file from JSON text or a parsed value. */
 export function readMapSector(json: unknown): MapRead<MapSector> {
   return readSafely(() => {
-    const v = readHeader(parsed(json), mapSectorFormat, mapSectorsVersion);
+    const v = readHeader(parsed(json), mapSectorFormat, mapSectorsVersion, mapSectorsOldest);
     const ground = list(v.ground, '$.ground', readShape);
     const bodies = list(v.bodies, '$.bodies', readBody);
     const placements = list(v.placements, '$.placements', readPlacement);

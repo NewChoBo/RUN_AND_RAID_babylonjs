@@ -14,7 +14,12 @@ import type { MapScenario } from '../session/map-scenario.ts';
 import type { TerrainCollider, TerrainShape } from './terrain.ts';
 
 export const mapDocumentFormat = 'run-and-raid.map';
-export const mapDocumentVersion = 1;
+export const mapDocumentVersion = 2;
+/**
+ * The oldest version a reader still takes. Version 1 had no collider sets, navigation areas or
+ * events naming regions, so it reads as it is.
+ */
+export const mapDocumentOldest = 1;
 
 /** A rectangle on the ground plane, by its edges, in metres. */
 export interface MapRect {
@@ -109,24 +114,52 @@ export interface MapVisual {
 export type MapBox = TerrainCollider;
 
 /**
+ * One box of a collider set, as numbers: `[x, z, halfX, halfZ, bottom, height]` in the set's
+ * units, the base at 0.
+ */
+export type MapColliderRow = readonly [number, number, number, number, number, number];
+
+/**
+ * Boxes many bodies share, such as those baked once from an asset's mesh. A body names the set and
+ * a scale instead of repeating every box: its boxes are the rows times the scale, of one kind.
+ */
+export interface MapColliderSet {
+  readonly id: string;
+  readonly kind: MapBox['kind'];
+  readonly rows: readonly MapColliderRow[];
+}
+
+/** A body's use of a collider set, at a scale from the set's units to metres. */
+export interface MapColliderUse {
+  readonly set: string;
+  readonly scale: number;
+}
+
+/**
  * What something placed takes up: the boxes no body passes or that it stands on. Boxes stay
- * square to the map, so a body turns by quarter turns only.
+ * square to the map, so a body turns by quarter turns only. With `colliders` its boxes are that
+ * set's, scaled, then its own.
  */
 export interface MapBody {
   readonly id: string;
   readonly position: Vec3;
   readonly ground?: boolean;
   readonly turns?: 1 | 2 | 3;
+  readonly colliders?: MapColliderUse;
   readonly boxes: readonly MapBox[];
 }
 
-/** A place a body starts. The first is where the player starts. */
+/**
+ * A place a body starts. The first is where the player starts. With `region`, a body starts
+ * anywhere in that region and `position` is where it goes when nowhere there fits.
+ */
 export interface MapSpawn {
   readonly id: string;
   readonly position: Vec3;
   readonly ground?: boolean;
   readonly yaw?: number;
   readonly team?: number;
+  readonly region?: string;
 }
 
 export type MapArea =
@@ -158,22 +191,40 @@ export interface MapStructure {
   readonly height: number;
 }
 
-/** A way across the ground the grid does not see, such as a jump or a drop. */
+/**
+ * A way across the ground the grid does not see, such as a jump or a drop. Taking it costs
+ * `cost` metres of walking, the straight distance when absent.
+ */
 export interface MapNavLink {
   readonly from: MapPoint;
   readonly to: MapPoint;
   readonly both?: boolean;
+  readonly cost?: number;
+}
+
+/**
+ * Ground the way-finding treats differently from what the terrain says: `cost` multiplies the
+ * walking cost of the cells in it (above 1 to avoid, below 1 to prefer), `blocked` keeps paths out.
+ * Later areas win where they overlap.
+ */
+export interface MapNavArea {
+  readonly area: MapArea;
+  readonly cost?: number;
+  readonly blocked?: boolean;
 }
 
 export interface MapNavigation {
   /** Radius of the bodies that find their way. */
   readonly radius?: number;
   readonly links?: readonly MapNavLink[];
+  readonly areas?: readonly MapNavArea[];
 }
 
 export interface MapRules {
   /** Later shapes are laid over earlier ones. */
   readonly ground: readonly TerrainShape[];
+  /** Boxes bodies share by name. */
+  readonly colliders?: readonly MapColliderSet[];
   readonly bodies: readonly MapBody[];
   readonly spawns: readonly MapSpawn[];
   readonly regions: readonly MapRegion[];
@@ -197,6 +248,35 @@ export type MapRead<T> =
 
 /** An empty scenario: no goals, no limit, no events. */
 export const emptyMapScenario: MapScenario = { target: 0, limit: 0, events: [] };
+
+/**
+ * The boxes of a body in metres from its position: its collider set's rows times the scale, then
+ * its own boxes. `sets` are the document's collider sets.
+ */
+export function bodyBoxes(
+  body: MapBody,
+  sets: ReadonlyMap<string, MapColliderSet> | undefined,
+): readonly MapBox[] {
+  const use = body.colliders;
+  if (!use) return body.boxes;
+  const set = sets?.get(use.set);
+  if (!set) throw new RangeError(`Body ${body.id} names no collider set ${use.set}`);
+  const { scale } = use;
+  const scaled = set.rows.map(([x, z, halfX, halfZ, bottom, height]): MapBox => ({
+    x: x * scale,
+    z: z * scale,
+    halfX: halfX * scale,
+    halfZ: halfZ * scale,
+    bottom: bottom * scale,
+    height: height * scale,
+    kind: set.kind,
+  }));
+  return body.boxes.length ? [...scaled, ...body.boxes] : scaled;
+}
+
+/** The document's collider sets by id. */
+export const colliderSets = (rules: Pick<MapRules, 'colliders'>) =>
+  new Map((rules.colliders ?? []).map((set) => [set.id, set]));
 
 /** Quarter turns a yaw makes, or undefined when it is not a whole number of them. */
 export function quarterTurns(yaw: number): 0 | 1 | 2 | 3 | undefined {

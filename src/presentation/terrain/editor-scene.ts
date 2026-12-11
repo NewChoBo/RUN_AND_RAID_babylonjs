@@ -11,7 +11,7 @@ import {
 } from '#content/terrain/map-draft.ts';
 import { medievalModelUrl } from '#content/terrain/medieval-props.ts';
 import { quarterDirection, quarterOffset } from './quarter-view.ts';
-import type { MapCondition } from '#game/session/map-scenario.ts';
+import type { MapCircleCondition } from '#game/session/map-scenario.ts';
 
 const camera: CameraPose = {
   eye: { x: quarterOffset.x * 3, y: 1.4 + quarterOffset.y * 3, z: quarterOffset.z * 3 },
@@ -56,7 +56,7 @@ export interface EditorFrame {
 export function editorFrame(
   pieces: readonly MapPiece[],
   selected?: string,
-  region?: Extract<MapCondition, { kind: 'region' }>,
+  region?: MapCircleCondition,
 ): EditorFrame {
   const { x, z } = editorSpawn;
   return {

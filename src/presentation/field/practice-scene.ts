@@ -13,8 +13,10 @@ import { monsterModelId, monsterModels } from '#content/monsters/monster-models.
 import { resolveFieldMap, type FieldMapSource } from '#content/terrain/field-maps.ts';
 import { hillHeight, placedCollider, type TerrainSpec } from '#game/terrain/terrain.ts';
 import {
-  medievalModelUrl,
-  modelBox,
+  boundsBox,
+  propAssetId,
+  propBounds,
+  propModelUrl,
   propYaw,
   type TerrainProp,
 } from '#content/terrain/medieval-props.ts';
@@ -75,8 +77,11 @@ function hexRgb(hex: string) {
   return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255] as const;
 }
 
-/** A placed model's stage model: one per model and scale. */
-const propModelId = ({ model, scale }: TerrainProp) => `prop:${model}@${scale}`;
+/**
+ * A placed model's stage model: one per model and scale. The game's own models keep their bare
+ * names; another document's asset is named by its asset id.
+ */
+const propModelId = (prop: TerrainProp) => `prop:${prop.model ?? propAssetId(prop)}@${prop.scale}`;
 /** Node ids of a map's placed models, after every combat slot. */
 const propNodeBase = 100_000;
 /** The node of the hero's decoy, a second copy of its model. */
@@ -91,13 +96,19 @@ function propModels(props: readonly TerrainProp[]): ModelSpec[] {
     if (seen) seen.count++;
     else counts.set(id, { prop, count: 1 });
   }
-  return [...counts].map(([id, { prop, count }]) => ({
-    id,
-    url: medievalModelUrl(prop.model),
-    asset: id,
-    scale: prop.scale,
-    instances: count,
-  }));
+  return [...counts].map(([id, { prop, count }]) => {
+    const asset = prop.asset;
+    return {
+      id,
+      url: propModelUrl(prop),
+      asset: asset?.name ? `prop:${asset.name}@${prop.scale}` : id,
+      scale: prop.scale,
+      instances: count,
+      ...(asset?.shadows && { shadows: asset.shadows }),
+      ...(asset?.fog === false && { fog: false }),
+      ...(asset?.keepOrigin && { keepOrigin: true }),
+    };
+  });
 }
 
 /** Opacity of a placed model that stands between the camera and the hero. */
@@ -146,10 +157,13 @@ function crosses(a: Vec3, b: Vec3, box: PropBox) {
 function createPropFade(props: readonly TerrainProp[], bases: readonly number[]) {
   const boxes = props.map((prop, index): PropBox | null => {
     const base = bases[index] ?? 0;
-    // The whole model, not its collider: what the camera sees of it.
+    // The whole model, not its collider: what the camera sees of it. A model of unknown size
+    // never fades.
+    const bounds = propBounds(prop);
+    if (!bounds) return null;
     const box = placedCollider(
       { ...prop, colliders: [] },
-      modelBox(prop.model, prop.scale, 'wall'),
+      boundsBox(bounds, prop.scale, 'wall'),
       base,
     );
     if (box.top - base < tallProp) return null;

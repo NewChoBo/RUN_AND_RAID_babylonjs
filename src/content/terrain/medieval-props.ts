@@ -1,4 +1,4 @@
-import type { MapAsset } from '#game/terrain/map-document.ts';
+import type { MapAsset, MapAssetBounds, MapColliderSet } from '#game/terrain/map-document.ts';
 import type { TerrainCollider, TerrainPlacement } from '#game/terrain/terrain.ts';
 import { medievalColliders } from './medieval-colliders.ts';
 
@@ -112,8 +112,7 @@ const buildingShare = 0.9;
  * base, when it is not the ground under it. `colliders`: the boxes it takes up in metres, in place
  * of its model's own.
  */
-export interface TerrainProp {
-  readonly model: MedievalModel;
+interface PropStance {
   readonly x: number;
   readonly z: number;
   readonly scale: number;
@@ -123,17 +122,45 @@ export interface TerrainProp {
   readonly colliders?: readonly TerrainCollider[];
 }
 
+/** One of the game's own medieval models. */
+export interface MedievalProp extends PropStance {
+  readonly model: MedievalModel;
+  readonly asset?: undefined;
+}
+
+/**
+ * Any other GLB a map document lists, by its asset entry: the renderer loads it from its address.
+ * The game knows nothing of its shape, so it takes up only the boxes its body gives it.
+ */
+export interface AssetProp extends PropStance {
+  readonly asset: MapAsset;
+  readonly model?: undefined;
+}
+
+export type TerrainProp = MedievalProp | AssetProp;
+
 /** The yaw a prop's quarter turns give, in radians. */
 export const propYaw = ({ turns = 0, yaw }: TerrainProp) => yaw ?? (turns * Math.PI) / 2;
 
-/** The box a model takes up at `scale`, shrunk to `share` of its footprint, before it turns. */
-export function modelBox(
-  model: MedievalModel,
+/** The asset id a map document gives a prop's model. */
+export const propAssetId = (prop: TerrainProp) =>
+  prop.asset ? prop.asset.id : medievalAssetId(prop.model);
+
+/** The address of a prop's GLB. */
+export const propModelUrl = (prop: TerrainProp) =>
+  prop.asset ? prop.asset.uri : medievalModelUrl(prop.model);
+
+/** A prop's footprint in its model's units, when it is known. */
+export const propBounds = (prop: TerrainProp): MapAssetBounds | undefined =>
+  prop.asset ? prop.asset.bounds : medievalModels[prop.model];
+
+/** The box a footprint takes up at `scale`, shrunk to `share` of it, before it turns. */
+export function boundsBox(
+  bounds: MapAssetBounds,
   scale: number,
   kind: TerrainCollider['kind'],
   share = 1,
 ): TerrainCollider {
-  const bounds = medievalModels[model];
   return {
     x: bounds.x * scale,
     z: bounds.z * scale,
@@ -144,12 +171,22 @@ export function modelBox(
   };
 }
 
+/** The box a model takes up at `scale`, shrunk to `share` of its footprint, before it turns. */
+export function modelBox(
+  model: MedievalModel,
+  scale: number,
+  kind: TerrainCollider['kind'],
+  share = 1,
+): TerrainCollider {
+  return boundsBox(medievalModels[model], scale, kind, share);
+}
+
 /**
  * The boxes a model takes up at `scale`, baked from its mesh (`medieval-colliders.ts`): solid
  * where the model is solid and open where it is open, under an arch or a roof, and stood on
  * wherever its top is. Undefined for a model with none baked.
  */
-function bakedColliders(model: MedievalModel, scale: number) {
+export function bakedColliders(model: MedievalModel, scale: number) {
   const rows = medievalColliders[model];
   return rows?.map(([x, z, halfX, halfZ, bottom, height]): TerrainCollider => ({
     x: x! * scale,
@@ -162,8 +199,30 @@ function bakedColliders(model: MedievalModel, scale: number) {
   }));
 }
 
+/**
+ * The boxes baked from a model's mesh as a map document's collider set, by the model's asset id.
+ * A body that names it at a scale takes up exactly `bakedColliders(model, scale)`.
+ */
+export function medievalColliderSet(model: MedievalModel): MapColliderSet | undefined {
+  const rows = medievalColliders[model];
+  return (
+    rows && {
+      id: medievalAssetId(model),
+      kind: 'platform',
+      rows: rows.map(([x, z, halfX, halfZ, bottom, height]) => [
+        x!,
+        z!,
+        halfX!,
+        halfZ!,
+        bottom!,
+        height!,
+      ]),
+    }
+  );
+}
+
 /** A prop as the terrain places it: where it stands and the boxes it takes up. */
-export function propPlacement(prop: TerrainProp): TerrainPlacement {
+export function propPlacement(prop: MedievalProp): TerrainPlacement {
   const rule = collision[prop.model] ?? { kind: 'wall', share: buildingShare };
   const colliders =
     prop.colliders ??

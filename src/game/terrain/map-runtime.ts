@@ -4,12 +4,29 @@
  */
 import type { MapScenario } from '../session/map-scenario.ts';
 import type { MapStructureSpec } from '../structures/map-structures.ts';
-import { quarterTurns, type MapBody, type MapDocument, type MapPlacement } from './map-document.ts';
+import type { FlowHints } from './flow-field.ts';
+import {
+  bodyBoxes,
+  colliderSets,
+  quarterTurns,
+  type MapBody,
+  type MapColliderSet,
+  type MapDocument,
+  type MapPlacement,
+  type MapRegion,
+  type MapSpawn,
+} from './map-document.ts';
 import type { TerrainPlacement, TerrainSpec } from './terrain.ts';
 
 export interface MapRuntime {
   readonly terrain: TerrainSpec;
   readonly scenario: MapScenario;
+  /** The named areas events and spawns refer to (`MapRegions`). */
+  readonly regions: readonly MapRegion[];
+  /** Where bodies start; the first is the player's. */
+  readonly spawns: readonly MapSpawn[];
+  /** What the way-finding takes from the map besides its terrain, when it says anything. */
+  readonly navigation?: FlowHints;
   /** Present when the scenario is a fight: kills, a last survivor or something destroyed. */
   readonly battle?: {
     readonly elimination: boolean;
@@ -19,13 +36,13 @@ export interface MapRuntime {
 
 const battleConditions: ReadonlySet<string> = new Set(['kills', 'soleSurvivor', 'destroyed']);
 
-function bodyPlacement(body: MapBody): TerrainPlacement {
+function bodyPlacement(body: MapBody, sets: ReadonlyMap<string, MapColliderSet>): TerrainPlacement {
   return {
     x: body.position.x,
     z: body.position.z,
     ...(body.turns && { turns: body.turns }),
     ...(!body.ground && { y: body.position.y }),
-    colliders: body.boxes,
+    colliders: bodyBoxes(body, sets),
   };
 }
 
@@ -67,8 +84,9 @@ export function mapRuntime(doc: MapDocument): MapRuntime {
   if (bounds.minX !== -bounds.maxX || bounds.minZ !== -bounds.maxZ)
     throw new RangeError(`Map ${doc.meta.id} must be centred on the origin`);
   const order = placementOrder(doc);
+  const sets = colliderSets(doc.rules);
   const placements = order.map((item) =>
-    'boxes' in item ? bodyPlacement(item) : barePlacement(item),
+    'boxes' in item ? bodyPlacement(item, sets) : barePlacement(item),
   );
   const spawn = doc.rules.spawns[0]!.position;
   const terrain: TerrainSpec = {
@@ -81,14 +99,24 @@ export function mapRuntime(doc: MapDocument): MapRuntime {
     shapes: doc.rules.ground,
     ...(placements.length && { placements }),
   };
-  const { scenario } = doc.rules;
-  if (!scenario.events.some(({ when }) => battleConditions.has(when.kind)))
-    return { terrain, scenario };
+  const { scenario, regions, spawns, navigation } = doc.rules;
+  const played: MapRuntime = {
+    terrain,
+    scenario,
+    regions,
+    spawns,
+    ...((navigation?.areas?.length || navigation?.links?.length) && {
+      navigation: {
+        ...(navigation.areas && { areas: navigation.areas }),
+        ...(navigation.links && { links: navigation.links }),
+      },
+    }),
+  };
+  if (!scenario.events.some(({ when }) => battleConditions.has(when.kind))) return played;
   const index = new Map<string, number>();
   order.forEach((item, i) => 'boxes' in item && index.set(item.id, i));
   return {
-    terrain,
-    scenario,
+    ...played,
     battle: {
       elimination: scenario.events.some(({ when }) => when.kind === 'soleSurvivor'),
       structures: doc.rules.structures.map(({ body, ...structure }) => ({

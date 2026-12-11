@@ -59,7 +59,7 @@ test('a document survives JSON and plays the same after it', () => {
   }
   const village = shippedMapDocuments.village;
   assert.equal(village.format, 'run-and-raid.map');
-  assert.equal(village.version, 1);
+  assert.equal(village.version, 2);
   assert.deepEqual(village.space.axes, { right: '+x', up: '+y', forward: '+z' });
   assert.deepEqual(village.space.bounds, { minX: -40, maxX: 40, minZ: -40, maxZ: 40 });
   // Every model is one GLB asset; a placement names it and, when it takes up room, its body.
@@ -69,7 +69,15 @@ test('a document survives JSON and plays the same after it', () => {
   const flag = village.visual.placements.find((p) => p.asset === 'medieval/flag');
   assert.equal(flag.body, undefined, 'a flag takes up no room');
   const castle = village.visual.placements.find((p) => p.asset === 'medieval/castle');
-  assert.ok(village.rules.bodies.find((b) => b.id === castle.body).boxes.length > 1);
+  // The castle takes up the boxes baked from its mesh, named once as a collider set.
+  const body = village.rules.bodies.find((b) => b.id === castle.body);
+  assert.deepEqual(body.colliders, { set: 'medieval/castle', scale: castle.scale });
+  const set = village.rules.colliders.find((s) => s.id === 'medieval/castle');
+  assert.ok(set.rows.length > 1);
+  assert.equal(
+    new Set(village.rules.colliders.map((s) => s.id)).size,
+    village.rules.colliders.length,
+  );
 });
 
 test('the reader names the first bad value by its path', () => {
@@ -83,7 +91,10 @@ test('the reader names the first bad value by its path', () => {
   };
   assert.deepEqual(readMapDocument('{').ok, false);
   bad((d) => (d.format = 'gltf'), /^\$\.format: must be "run-and-raid.map"/);
-  bad((d) => (d.version = 2), /^\$\.version: 2 is newer than this reader \(1\)/);
+  bad((d) => (d.version = 3), /^\$\.version: 3 is newer than this reader \(2\)/);
+  bad((d) => (d.version = 0), /^\$\.version: must be 1 to 2/);
+  // A version 1 document reads as it is.
+  assert.ok(readMapDocument({ ...clone(doc), version: 1 }).ok);
   bad((d) => (d.space.axes.up = '+z'), /^\$\.space\.axes\.up: must be one of \+y/);
   bad((d) => (d.space.cell = 0), /^\$\.space\.cell: must be more than 0/);
   bad(
@@ -188,11 +199,31 @@ test('the runtime lays each placement with its body, then bodies nothing shows',
     { model: 'crate', x: 2, z: 3, scale: 6, turns: 1 },
     { model: 'crate', x: -2, z: 3, scale: 6, yaw: 0.3, y: 1.5 },
   ]);
-  // A model the game does not have, and ground off the origin, do not play.
-  const unknown = clone(read.value);
-  unknown.visual.assets.push({ id: 'blender/rock', uri: 'rock.glb' });
-  unknown.visual.placements[1].asset = 'blender/rock';
-  assert.match(fieldMapFromDocument(unknown).error, /blender\/rock is not a model this game has/);
+  // Another tool's GLB plays from the address the document lists. A medieval model the game does
+  // not have, an address that is no glTF model, and ground off the origin do not play.
+  const other = clone(read.value);
+  other.visual.assets.push({ id: 'blender/rock', uri: 'rock.glb', shadows: 'receive' });
+  other.visual.placements[1].asset = 'blender/rock';
+  const rock = fieldMapFromDocument(other);
+  assert.ok(rock.ok, rock.error);
+  assert.deepEqual(rock.value.map.props[1], {
+    asset: { id: 'blender/rock', uri: 'rock.glb', shadows: 'receive' },
+    x: -2,
+    z: 3,
+    scale: 6,
+    yaw: 0.3,
+    y: 1.5,
+  });
+  const unknown = clone(other);
+  unknown.visual.assets.at(-1).id = 'medieval/dragon';
+  unknown.visual.placements[1].asset = 'medieval/dragon';
+  assert.match(
+    fieldMapFromDocument(unknown).error,
+    /medieval\/dragon is not a model this game has/,
+  );
+  const script = clone(other);
+  script.visual.assets.at(-1).uri = 'javascript:alert(1)';
+  assert.match(fieldMapFromDocument(script).error, /is not a glTF model's address/);
   const shifted = clone(read.value);
   shifted.space.bounds = { minX: 0, maxX: 60, minZ: -30, maxZ: 30 };
   assert.match(fieldMapFromDocument(shifted).error, /centred on the origin/);

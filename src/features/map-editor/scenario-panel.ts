@@ -2,7 +2,12 @@ import { t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import { mapLimits, type EditorMap } from '#content/terrain/map-project.ts';
 import { mapSize } from '#content/terrain/map-draft.ts';
-import type { MapAction, MapCondition, MapEvent } from '#game/session/map-scenario.ts';
+import {
+  isCircleCondition,
+  type MapAction,
+  type MapCondition,
+  type MapEvent,
+} from '#game/session/map-scenario.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { eventSentence, mapObjectLabel } from './rule-text.ts';
 
@@ -224,7 +229,7 @@ export function scenarioPanel(
       max,
       (n) => {
         const w = event()?.when;
-        if (w?.kind === 'region') edit({ when: { ...w, [key]: n } });
+        if (w && isCircleCondition(w)) edit({ when: { ...w, [key]: n } });
       },
       refresh,
       0.1,
@@ -274,13 +279,13 @@ export function scenarioPanel(
     },
     pickAt(px: number, pz: number) {
       const w = event()?.when;
-      if (!picking || w?.kind !== 'region') return;
+      if (!picking || !w || !isCircleCondition(w)) return;
       picking = false;
       edit({ when: { ...w, x: Math.round(px * 10) / 10, z: Math.round(pz * 10) / 10 } });
     },
     region() {
       const w = event()?.when;
-      return w?.kind === 'region' ? w : undefined;
+      return w && isCircleCondition(w) ? w : undefined;
     },
     paint() {
       const m = current(),
@@ -346,11 +351,11 @@ export function scenarioPanel(
         ownership.value = p?.side ?? 'defend';
       }
       actionSelect.value = e.action.kind;
-      region.hidden = e.when.kind !== 'region';
+      region.hidden = !isCircleCondition(e.when);
       timing.hidden = e.when.kind !== 'elapsed';
       scoring.hidden = e.action.kind !== 'score';
       note.hidden = e.action.kind !== 'message';
-      if (e.when.kind === 'region') {
+      if (isCircleCondition(e.when)) {
         x.value = String(e.when.x);
         z.value = String(e.when.z);
         radius.value = String(e.when.radius);

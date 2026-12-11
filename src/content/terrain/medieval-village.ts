@@ -1,5 +1,5 @@
 import type { TerrainCollider, TerrainShape, TerrainSpec } from '#game/terrain/terrain.ts';
-import { medievalModels, propPlacement, type TerrainProp } from './medieval-props.ts';
+import { medievalModels, propPlacement, type MedievalProp } from './medieval-props.ts';
 
 /** Height of the castle plateau to the north and of the ridge to the east. */
 const plateau = 3.5;
@@ -23,7 +23,7 @@ const villageGround: readonly TerrainShape[] = [
   { kind: 'hazard', x: 16, z: -28, halfX: 5, halfZ: 4, effect: 'mire' },
 ];
 
-const trees: TerrainProp[] = [
+const trees: MedievalProp[] = [
   [-35, -8],
   [-33, -2],
   [-36, 4],
@@ -56,7 +56,7 @@ function edgeRock(
   scale: number,
   outward: 'west' | 'east' | 'south',
   index: number,
-): TerrainProp {
+): MedievalProp {
   const model = (['mountain-a', 'mountain-c', 'mountain-b'] as const)[index % 3]!;
   const reach = 0.85 * scale;
   const half = reach / 2;
@@ -82,7 +82,7 @@ const cliffs = [
   ...[25, 37.5].map((z, i) => edgeRock(20, z, 2.4, 'east', i + 2)),
   ...[24.5, 30.5, 36.5].map((z, i) => edgeRock(-20, z, 2.4, 'west', i)),
 ];
-const cliff: TerrainProp[] = [
+const cliff: MedievalProp[] = [
   ...cliffs,
   // Boulders at the foot of the plateau's front, to jump onto.
   { model: 'rock-c', x: -15, z: 20.8, scale: 7 },
@@ -91,7 +91,7 @@ const cliff: TerrainProp[] = [
 ];
 
 /** Mountains past the edge of the map, so the village sits in a valley. */
-const backdrop: TerrainProp[] = [
+const backdrop: MedievalProp[] = [
   [-48, -30],
   [-50, -8],
   [-48, 14],
@@ -113,7 +113,7 @@ const backdrop: TerrainProp[] = [
 }));
 
 /** Buildings around the plaza, on the plateau and along the roads. */
-const buildings: TerrainProp[] = [
+const buildings: MedievalProp[] = [
   { model: 'well', x: 0, z: -4, scale: house },
   { model: 'home-a', x: -9, z: -13, scale: house, turns: 1 },
   { model: 'home-b', x: -16, z: -4, scale: house, turns: 1 },
@@ -130,11 +130,11 @@ const buildings: TerrainProp[] = [
   { model: 'castle', x: 0, z: 33, scale: 4.5, turns: 2 },
   { model: 'tower-a', x: -17, z: 26, scale: 4 },
   { model: 'tower-a', x: 17, z: 26, scale: 4 },
-  ...[-11.5, -6.5, 6.5, 11.5].map((x): TerrainProp => ({ model: 'wall', x, z: 23.4, scale: 2.5 })),
+  ...[-11.5, -6.5, 6.5, 11.5].map((x): MedievalProp => ({ model: 'wall', x, z: 23.4, scale: 2.5 })),
 ];
 
 /** Barrels, crates, tents and fences along the streets: low ones are jumped onto. */
-const clutter: TerrainProp[] = [
+const clutter: MedievalProp[] = [
   { model: 'barrel', x: 14, z: 10, scale: house },
   { model: 'barrel', x: 15, z: 9, scale: house },
   { model: 'crate', x: 4, z: 10.5, scale: house },
@@ -148,7 +148,7 @@ const clutter: TerrainProp[] = [
   { model: 'tent', x: 6, z: 15, scale: house },
   { model: 'flag', x: -4, z: 23, scale: house },
   { model: 'flag', x: 4, z: 23, scale: house },
-  ...[-30, -26, -22, -18].map((x): TerrainProp => ({
+  ...[-30, -26, -22, -18].map((x): MedievalProp => ({
     model: 'fence-wood',
     x: x + 1 * 4,
     z: -36,
@@ -158,7 +158,7 @@ const clutter: TerrainProp[] = [
 ];
 
 /** Every model the village places. Each stands on the ground under it with its own colliders. */
-export const villageProps: readonly TerrainProp[] = [
+export const villageProps: readonly MedievalProp[] = [
   ...buildings,
   ...cliff,
   ...trees,

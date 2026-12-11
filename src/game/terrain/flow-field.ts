@@ -1,4 +1,14 @@
+import type { MapNavigation } from './map-document.ts';
+import { areaBounds, areaContains } from './map-regions.ts';
 import type { TerrainHazard, TerrainPoint, TerrainQuery, TerrainRect } from './terrain.ts';
+
+/**
+ * What a map tells the way-finding beyond its terrain (docs/architecture/MAP.md#내비게이션-힌트):
+ * areas that cost more or less to cross or that paths keep out of, and links across ground the
+ * grid does not join, such as a drop or a jump. A link only points the way; the body that follows
+ * it must be able to make the crossing.
+ */
+export type FlowHints = Pick<MapNavigation, 'areas' | 'links'>;
 
 export interface FlowField {
   /** Returns true when the goal changed cells and the distances were rebuilt. */
@@ -17,6 +27,57 @@ const iz = [0, 0, 1, -1, 1, 1, -1, -1];
 /** Each queue receives relaxations of one fixed cost, in nondecreasing distance order. */
 function workQueue(capacity: number) {
   return { ids: new Int32Array(capacity), costs: new Float64Array(capacity), head: 0, end: 0 };
+}
+
+/** A binary min-heap of cells by cost, for searches whose steps cost different amounts. */
+function costHeap() {
+  const ids: number[] = [],
+    costs: number[] = [];
+  function swap(a: number, b: number) {
+    [ids[a], ids[b]] = [ids[b]!, ids[a]!];
+    [costs[a], costs[b]] = [costs[b]!, costs[a]!];
+  }
+  return {
+    get size() {
+      return ids.length;
+    },
+    clear() {
+      ids.length = costs.length = 0;
+    },
+    push(id: number, cost: number) {
+      ids.push(id);
+      costs.push(cost);
+      for (let i = ids.length - 1; i > 0;) {
+        const parent = (i - 1) >> 1;
+        // Ties keep a fixed order: the lower cell first, so a search repeats exactly.
+        if (costs[parent]! < cost || (costs[parent] === cost && ids[parent]! <= id)) break;
+        swap(i, parent);
+        i = parent;
+      }
+    },
+    pop(): [number, number] {
+      const top: [number, number] = [ids[0]!, costs[0]!];
+      const lastId = ids.pop()!,
+        lastCost = costs.pop()!;
+      if (ids.length) {
+        ids[0] = lastId;
+        costs[0] = lastCost;
+        for (let i = 0; ;) {
+          const left = 2 * i + 1,
+            right = left + 1;
+          let least = i;
+          const before = (a: number, b: number) =>
+            costs[a]! < costs[b]! || (costs[a] === costs[b] && ids[a]! < ids[b]!);
+          if (left < ids.length && before(left, least)) least = left;
+          if (right < ids.length && before(right, least)) least = right;
+          if (least === i) break;
+          swap(i, least);
+          i = least;
+        }
+      }
+      return top;
+    },
+  };
 }
 
 const graphs = new WeakMap<
@@ -260,9 +321,25 @@ function bakeGraph(map: TerrainQuery, cell: number, step: number, drop: number, 
   };
 }
 
+/**
+ * `hints`: the map's navigation hints. Without them every step costs its length and the search
+ * keeps to two queues; with them a heap orders steps of any cost.
+ */
 export function createFlowField(
   map: TerrainQuery,
-  { cell = 0.5, step = map.limits.step, drop = 3, radius = 0 } = {},
+  {
+    cell = 0.5,
+    step = map.limits.step,
+    drop = 3,
+    radius = 0,
+    hints,
+  }: {
+    cell?: number;
+    step?: number;
+    drop?: number;
+    radius?: number;
+    hints?: FlowHints;
+  } = {},
 ): FlowField {
   if (!Number.isFinite(cell) || cell <= 0 || !(step >= 0 && drop >= 0 && radius >= 0))
     throw new RangeError('Invalid flow field dimensions or movement limits');
@@ -294,11 +371,80 @@ export function createFlowField(
 
   const distances = new Float64Array(count).fill(Infinity);
   const nextCell = new Int32Array(count);
-  const straight = workQueue(4 * count + 1),
-    diagonal = workQueue(4 * count);
+  const weighed = !!(hints?.areas?.length || hints?.links?.length);
+  const straight = workQueue(weighed ? 0 : 4 * count + 1),
+    diagonal = workQueue(weighed ? 0 : 4 * count);
   let goalId = -1,
     goalX = 0,
     goalZ = 0;
+
+  // What a cell costs to cross, as a share of its length: 1 plain, Infinity kept out of.
+  const weight = weighed ? new Float64Array(count).fill(1) : undefined;
+  for (const { area, cost = 1, blocked } of hints?.areas ?? []) {
+    const box = areaBounds(area);
+    const first = Math.max(0, Math.floor((box.minX - minX) / cell)),
+      last = Math.min(width - 1, Math.floor((box.maxX - minX) / cell));
+    const depth = count / Math.max(1, width);
+    const low = Math.max(0, Math.floor((box.minZ - minZ) / cell)),
+      high = Math.min(depth - 1, Math.floor((box.maxZ - minZ) / cell));
+    for (let j = low; j <= high; j++)
+      for (let i = first; i <= last; i++) {
+        const id = j * width + i;
+        if (areaContains(area, { x: centerX(id), z: centerZ(id) }))
+          weight![id] = blocked ? Infinity : cost;
+      }
+  }
+  // Links by the cell they lead into, as the search runs from the goal back to every start.
+  const linksInto = new Map<number, { from: number; cost: number }[]>();
+  for (const link of hints?.links ?? []) {
+    const ends = [link.from, link.to].map((point) => index(point.x, point.z));
+    const [from, to] = ends as [number, number];
+    if (from < 0 || to < 0 || from === to || !walkable[from] || !walkable[to]) continue;
+    const cost = link.cost ?? Math.hypot(link.to.x - link.from.x, link.to.z - link.from.z);
+    const add = (a: number, b: number) => {
+      const list = linksInto.get(b);
+      if (list) list.push({ from: a, cost });
+      else linksInto.set(b, [{ from: a, cost }]);
+    };
+    add(from, to);
+    if (link.both) add(to, from);
+  }
+  const heap = weighed ? costHeap() : undefined;
+
+  /**
+   * The search from the goal when steps cost what the hints make them. No way enters a blocked
+   * cell, but one leads out of it, so a body pushed or cutting a corner into one finds its way
+   * back. A goal in a blocked cell is still reached.
+   */
+  function searchWeighed(target: number) {
+    heap!.clear();
+    heap!.push(target, 0);
+    while (heap!.size) {
+      const [id, cost] = heap!.pop();
+      if (cost !== distances[id]) continue;
+      const here = weight![id]!;
+      if (here === Infinity && id !== target) continue;
+      const into = here === Infinity ? 1 : here;
+      for (let d = 0; d < 8; d++) {
+        const prev = id - offsets[d]!;
+        if (!(edges[prev]! & (1 << d))) continue;
+        const from = weight![prev]!;
+        const share = from === Infinity ? into : (into + from) / 2;
+        const total = cost + (d < 4 ? cell : cell * Math.SQRT2) * share;
+        if (total >= distances[prev]!) continue;
+        distances[prev] = total;
+        nextCell[prev] = id;
+        heap!.push(prev, total);
+      }
+      for (const link of linksInto.get(id) ?? []) {
+        const total = cost + link.cost;
+        if (total >= distances[link.from]!) continue;
+        distances[link.from] = total;
+        nextCell[link.from] = id;
+        heap!.push(link.from, total);
+      }
+    }
+  }
 
   // Traverse each crossed grid edge, including both sides of an exact corner.
   function directPath(id: number, x: number, z: number) {
@@ -310,6 +456,7 @@ export function createFlowField(
       strideZ = cell / Math.abs(dz);
     let tx = dx ? (minX + ((id % width) + Number(dx > 0)) * cell - x) / dx : Infinity;
     let tz = dz ? (minZ + (Math.floor(id / width) + Number(dz > 0)) * cell - z) / dz : Infinity;
+    if (weight && weight[id] !== 1) return false;
     while (id !== goalId) {
       // At a goal on a cell boundary, stop crossing the axis already reached.
       const crossX = id % width !== goalId % width;
@@ -319,6 +466,7 @@ export function createFlowField(
       const d = goX && goZ ? 4 + h + 2 * (v - north) : goX ? h : v;
       if (!(edges[id]! & (1 << d))) return false;
       id += offsets[d]!;
+      if (weight && weight[id] !== 1) return false;
       if (goX) tx += strideX;
       if (goZ) tz += strideZ;
     }
@@ -347,6 +495,10 @@ export function createFlowField(
       distances.fill(Infinity);
       if (!walkable[target]) return true;
       distances[target] = 0;
+      if (weighed) {
+        searchWeighed(target);
+        return true;
+      }
       straight.head = diagonal.head = diagonal.end = 0;
       straight.end = 1;
       straight.ids[0] = target;
@@ -381,9 +533,15 @@ export function createFlowField(
     directionAt(x, z, direct = true) {
       const id = index(x, z);
       if (!Number.isFinite(distances[id])) return null;
+      // A link or a cheap area may make the way cost less than the straight line; then the
+      // field knows better.
+      const shortcut = weighed && distances[id]! + 2 * cell < Math.hypot(goalX - x, goalZ - z);
       const aimAtGoal =
         id === goalId ||
-        (direct && directPath(id, x, z) && !crossesPit(map, hazards, x, z, goalX - x, goalZ - z));
+        (direct &&
+          !shortcut &&
+          directPath(id, x, z) &&
+          !crossesPit(map, hazards, x, z, goalX - x, goalZ - z));
       const next = nextCell[id]!;
       const dx = (aimAtGoal ? goalX : centerX(next)) - x;
       const dz = (aimAtGoal ? goalZ : centerZ(next)) - z;

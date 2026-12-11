@@ -44,10 +44,11 @@ export function testEditorMap(
           throw new FieldLaunchError(t('editor', 'invalidScript'));
         ids.add(event.id);
       }
-      const field = await training.open(entry, draftFieldMap(map.pieces, scenario), mode.attacks);
+      const played = draftFieldMap(map.pieces, scenario);
+      const field = await training.open(entry, played, mode.attacks);
       entry.signal.throwIfAborted();
       const { session } = field;
-      const run = new MapScenarioRun(scenario, session.tickRate, scripts);
+      const run = new MapScenarioRun(scenario, session.tickRate, scripts, played.regions);
       const killGoals = scenario.events
         .flatMap(({ when }) => (when.kind === 'kills' ? [when.count] : []))
         .sort((a, b) => a - b);

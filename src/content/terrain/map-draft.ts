@@ -1,7 +1,7 @@
 import { courtyard } from './courtyard.ts';
 import { fieldMapDocument, requireFieldMap } from './field-map-document.ts';
 import type { FieldMap } from './field-maps.ts';
-import { medievalModels, propPlacement, type TerrainProp } from './medieval-props.ts';
+import { medievalModels, propPlacement, type MedievalProp } from './medieval-props.ts';
 import type { TerrainShape } from '#game/terrain/terrain.ts';
 import type { MapScenario } from '#game/session/map-scenario.ts';
 import type { MapStructureSpec } from '#game/structures/map-structures.ts';
@@ -123,7 +123,7 @@ export function draftDocument(
   scenario: MapScenario = emptyMapScenario,
   meta: MapMeta = { id: 'edited-courtyard', name: '' },
 ): MapDocument {
-  const props: TerrainProp[] = [];
+  const props: MedievalProp[] = [];
   const ids: string[] = [];
   const structures: MapStructureSpec[] = [];
   const watched = new Set(

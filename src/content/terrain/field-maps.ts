@@ -1,6 +1,7 @@
 import type { TerrainSpec } from '#game/terrain/terrain.ts';
 import type { MapStructureSpec } from '#game/structures/map-structures.ts';
-import type { MapDocument } from '#game/terrain/map-document.ts';
+import type { FlowHints } from '#game/terrain/flow-field.ts';
+import type { MapDocument, MapRegion, MapSpawn } from '#game/terrain/map-document.ts';
 import { readMapDocument } from '#game/terrain/map-document-io.ts';
 import { fieldMapDocument, requireFieldMap } from './field-map-document.ts';
 import type { TerrainProp } from './medieval-props.ts';
@@ -20,6 +21,12 @@ export interface FieldMap {
   readonly props: readonly TerrainProp[];
   /** sRGB hex of the raised ground, the walls, the ramps and the hazards drawn as boxes. */
   readonly look?: Partial<Record<'platform' | 'wall' | 'ramp' | 'pit' | 'mire', string>>;
+  /** Named areas the map's events and spawns refer to. */
+  readonly regions?: readonly MapRegion[];
+  /** Every spawn, when the map has more than the player's, which `spec.spawn` is. */
+  readonly spawns?: readonly MapSpawn[];
+  /** Where the way-finding is told to go or not to go, beyond the terrain. */
+  readonly navigation?: FlowHints;
 }
 
 /**

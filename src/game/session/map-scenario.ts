@@ -1,10 +1,23 @@
+import { MapRegions } from '../terrain/map-regions.ts';
+import type { MapRegion } from '../terrain/map-document.ts';
+
+/** The player stands within `radius` of a point. */
+export type MapCircleCondition = { kind: 'region'; x: number; z: number; radius: number };
+/** The player stands in a region of the map's rules, named by its id. */
+export type MapRegionCondition = { kind: 'region'; region: string };
+
 export type MapCondition =
   | { kind: 'kills'; count: number }
   | { kind: 'soleSurvivor' }
   | { kind: 'destroyed'; object: string }
   | { kind: 'start' }
   | { kind: 'elapsed'; seconds: number }
-  | { kind: 'region'; x: number; z: number; radius: number };
+  | MapCircleCondition
+  | MapRegionCondition;
+
+/** Whether a condition is a circle drawn by hand rather than a named region. */
+export const isCircleCondition = (when: MapCondition): when is MapCircleCondition =>
+  when.kind === 'region' && 'radius' in when;
 
 export type MapAction =
   { kind: 'message'; text: string } | { kind: 'score'; points: number } | { kind: 'win' | 'lose' };
@@ -43,7 +56,10 @@ export interface MapScriptEvent {
   readonly action: MapAction;
 }
 
-/** Events fire once in authored order, followed by project scripts, before the time limit. */
+/**
+ * Events fire once in authored order, followed by project scripts, before the time limit. A
+ * condition that names a region looks it up in `regions`, the map's rule regions.
+ */
 export class MapScenarioRun {
   score = 0;
   message = '';
@@ -51,12 +67,22 @@ export class MapScenarioRun {
   remaining: number;
   readonly #fired = new Set<string>();
   readonly #events: readonly (MapEvent | MapScriptEvent)[];
+  readonly #regions: MapRegions;
 
   readonly scenario: MapScenario;
   readonly tickRate: number;
-  constructor(scenario: MapScenario, tickRate: number, scripts: readonly MapScriptEvent[] = []) {
+  constructor(
+    scenario: MapScenario,
+    tickRate: number,
+    scripts: readonly MapScriptEvent[] = [],
+    regions: readonly MapRegion[] = [],
+  ) {
     this.scenario = scenario;
     this.tickRate = tickRate;
+    this.#regions = new MapRegions(regions);
+    for (const { id, when } of scenario.events)
+      if (when.kind === 'region' && 'region' in when && !this.#regions.get(when.region))
+        throw new RangeError(`Event ${id} names no region ${when.region}`);
     this.remaining = scenario.limit;
     this.#events = scripts.length ? [...scenario.events, ...scripts] : scenario.events;
   }
@@ -80,7 +106,9 @@ export class MapScenarioRun {
         if (when.kind === 'elapsed' && tick < when.seconds * this.tickRate) continue;
         if (
           when.kind === 'region' &&
-          Math.hypot(position.x - when.x, position.z - when.z) > when.radius
+          ('region' in when
+            ? !this.#regions.contains(when.region, position)
+            : Math.hypot(position.x - when.x, position.z - when.z) > when.radius)
         )
           continue;
       }

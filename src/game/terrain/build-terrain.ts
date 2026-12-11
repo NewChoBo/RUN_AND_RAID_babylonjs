@@ -77,25 +77,62 @@ function contains(shape: TerrainShape, x: number, z: number) {
   );
 }
 
+/** Part of a map to bake, by its edges in metres. */
+export interface TerrainWindow {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/** The highest open, platform, ramp or hill ground of the shapes at a point, without a grid. */
+function shapesFloor(shapes: readonly TerrainShape[], base: number, x: number, z: number) {
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const shape = shapes[i]!;
+    if (shape.kind === 'hazard' || shape.kind === 'hill' || !contains(shape, x, z)) continue;
+    if (shape.kind !== 'ramp') return shape.top;
+    const alongX = shape.axis === 'x';
+    const half = alongX ? shape.halfX : shape.halfZ;
+    const offset = alongX ? x - shape.x : z - shape.z;
+    const t = half > 0 ? clamp((offset + half) / (2 * half), 0, 1) : 0;
+    return shape.from + (shape.to - shape.from) * t;
+  }
+  return base + hillHeight(shapes, x, z);
+}
+
 /**
  * Bake a map. Placed objects stand on the ground its shapes lay, each on the height under its
  * centre (open ground outside the map), and their boxes are laid over the shapes.
+ *
+ * `window` bakes only that part of the map, widened to whole cells of the map's grid: the grid,
+ * the bounds bodies keep to and every answer cover the window alone, so a streamed world bakes the
+ * sectors around play instead of the whole map. Inside it the answers are the whole map's.
  */
 export function buildTerrain(
   spec: TerrainSpec,
   limits = defaultTerrainLimits,
   breakable?: ReadonlySet<number>,
+  window?: TerrainWindow,
 ): TerrainQuery {
   const { sizeX, sizeZ, cell, base } = spec;
   if (![sizeX, sizeZ, cell].every((value) => Number.isFinite(value) && value > 0)) {
     throw new RangeError('Terrain extents and cell size must be positive and finite');
   }
-  const minX = -sizeX / 2,
-    maxX = sizeX / 2,
-    minZ = -sizeZ / 2,
-    maxZ = sizeZ / 2;
-  const columns = Math.ceil(sizeX / cell),
-    rows = Math.ceil(sizeZ / cell);
+  const mapMinX = -sizeX / 2,
+    mapMaxX = sizeX / 2,
+    mapMinZ = -sizeZ / 2,
+    mapMaxZ = sizeZ / 2;
+  const snapLow = (edge: number, low: number) =>
+    window ? Math.max(low, low + Math.floor((edge - low) / cell) * cell) : low;
+  const snapHigh = (edge: number, low: number, high: number) =>
+    window ? Math.min(high, low + Math.ceil((edge - low) / cell) * cell) : high;
+  const minX = snapLow(window?.minX ?? mapMinX, mapMinX),
+    maxX = snapHigh(window?.maxX ?? mapMaxX, mapMinX, mapMaxX),
+    minZ = snapLow(window?.minZ ?? mapMinZ, mapMinZ),
+    maxZ = snapHigh(window?.maxZ ?? mapMaxZ, mapMinZ, mapMaxZ);
+  if (!(maxX > minX && maxZ > minZ)) throw new RangeError('The window misses the map');
+  const columns = Math.ceil((maxX - minX) / cell),
+    rows = Math.ceil((maxZ - minZ) / cell);
   const column = (x: number) => clamp(Math.floor((x - minX) / cell), 0, columns - 1);
   const row = (z: number) => clamp(Math.floor((z - minZ) / cell), 0, rows - 1);
   const cells: Cell[] = Array.from({ length: columns * rows }, () => ({ edges: [] }));
@@ -107,6 +144,15 @@ export function buildTerrain(
   const probeCells = hasHills || spec.placements?.length ? new Uint8Array(cells.length) : undefined;
 
   for (const shape of spec.shapes) {
+    // A window leaves out what lies wholly beyond it.
+    if (
+      window &&
+      (shape.x + shape.halfX < minX ||
+        shape.x - shape.halfX > maxX ||
+        shape.z + shape.halfZ < minZ ||
+        shape.z - shape.halfZ > maxZ)
+    )
+      continue;
     const needsProbe =
       shape.kind === 'hill'
         ? ((shape.top * Math.PI) / (2 * Math.min(shape.halfX, shape.halfZ))) * (cell / 2) >
@@ -171,7 +217,11 @@ export function buildTerrain(
     const owned = breakable?.has(index) ? new Set<PlacedBox>() : undefined;
     if (owned) breakableBoxes.set(index, owned);
     const { x, z } = placement;
-    const baseY = placement.y ?? (inside(x, z) ? bareAt(x, z) : base);
+    // A placement standing on the map beyond the window still stands on the map's ground there.
+    const onMap = x >= mapMinX && x <= mapMaxX && z >= mapMinZ && z <= mapMaxZ;
+    const baseY =
+      placement.y ??
+      (inside(x, z) ? bareAt(x, z) : onMap ? shapesFloor(spec.shapes, base, x, z) : base);
     for (const collider of placement.colliders) {
       const box = placedCollider(placement, collider, baseY);
       if (

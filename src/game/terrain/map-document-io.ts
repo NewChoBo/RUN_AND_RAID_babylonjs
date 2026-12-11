@@ -8,6 +8,7 @@ import type { MapAction, MapCondition, MapEvent, MapScenario } from '../session/
 import type { TerrainShape } from './terrain.ts';
 import {
   mapDocumentFormat,
+  mapDocumentOldest,
   mapDocumentVersion,
   mapSpaceAxes,
   type MapArea,
@@ -15,9 +16,12 @@ import {
   type MapAssetBounds,
   type MapBody,
   type MapBox,
+  type MapColliderRow,
+  type MapColliderSet,
   type MapDocument,
   type MapLook,
   type MapMeta,
+  type MapNavArea,
   type MapNavigation,
   type MapPlacement,
   type MapPoint,
@@ -266,12 +270,35 @@ function readBox(value: unknown, path: string): MapBox {
   };
 }
 
+function readColliderRow(value: unknown, path: string): MapColliderRow {
+  const row = list(value, path, (n, p) => number(n, p));
+  if (row.length !== 6) fail(path, 'must be [x, z, halfX, halfZ, bottom, height]');
+  if (row[2]! < 0 || row[3]! < 0) fail(path, 'must not have a negative half extent');
+  return row as unknown as MapColliderRow;
+}
+
+function readColliderSet(value: unknown, path: string): MapColliderSet {
+  const v = fields(value, path);
+  return {
+    id: text(v.id, `${path}.id`),
+    kind: oneOf(v.kind, `${path}.kind`, ['wall', 'platform']),
+    rows: list(v.rows, `${path}.rows`, readColliderRow),
+  };
+}
+
 export function readBody(value: unknown, path: string): MapBody {
   const v = fields(value, path);
   return {
     id: text(v.id, `${path}.id`),
     ...readStanding(v, path),
     ...optional(v, 'turns', path, (d, p) => oneOf(d, p, [1, 2, 3])),
+    ...optional(v, 'colliders', path, (d, p) => {
+      const use = fields(d, p);
+      return {
+        set: text(use.set, `${p}.set`),
+        scale: number(use.scale, `${p}.scale`, { above: 0 }),
+      };
+    }),
     boxes: list(v.boxes, `${path}.boxes`, readBox),
   };
 }
@@ -283,6 +310,7 @@ function readSpawn(value: unknown, path: string): MapSpawn {
     ...readStanding(v, path),
     ...optional(v, 'yaw', path, number),
     ...optional(v, 'team', path, (d, p) => number(d, p, { min: 0, integer: true })),
+    ...optional(v, 'region', path, text),
   };
 }
 
@@ -345,12 +373,14 @@ function readCondition(value: unknown, path: string): MapCondition {
     case 'elapsed':
       return { kind, seconds: number(v.seconds, `${path}.seconds`, whole) };
     case 'region':
-      return {
-        kind,
-        x: number(v.x, `${path}.x`),
-        z: number(v.z, `${path}.z`),
-        radius: number(v.radius, `${path}.radius`, { above: 0 }),
-      };
+      return v.region !== undefined
+        ? { kind, region: text(v.region, `${path}.region`) }
+        : {
+            kind,
+            x: number(v.x, `${path}.x`),
+            z: number(v.z, `${path}.z`),
+            radius: number(v.radius, `${path}.radius`, { above: 0 }),
+          };
     default:
       return { kind };
   }
@@ -385,6 +415,17 @@ function readScenario(value: unknown, path: string): MapScenario {
   };
 }
 
+function readNavArea(value: unknown, path: string): MapNavArea {
+  const v = fields(value, path);
+  const area: MapNavArea = {
+    area: readArea(v.area, `${path}.area`),
+    ...optional(v, 'cost', path, (d, p) => number(d, p, { above: 0 })),
+    ...optional(v, 'blocked', path, flag),
+  };
+  if (area.cost === undefined && !area.blocked) fail(path, 'must give a cost or block the way');
+  return area;
+}
+
 function readNavigation(value: unknown, path: string): MapNavigation {
   const v = fields(value, path);
   return {
@@ -396,9 +437,11 @@ function readNavigation(value: unknown, path: string): MapNavigation {
           from: readPoint(l.from, `${q}.from`),
           to: readPoint(l.to, `${q}.to`),
           ...optional(l, 'both', q, flag),
+          ...optional(l, 'cost', q, (c, r) => number(c, r, size)),
         };
       }),
     ),
+    ...optional(v, 'areas', path, (d, p) => list(d, p, readNavArea)),
   };
 }
 
@@ -406,6 +449,7 @@ function readRules(value: unknown, path: string): MapRules {
   const v = fields(value, path);
   return {
     ground: list(v.ground, `${path}.ground`, readShape),
+    ...optional(v, 'colliders', path, (d, p) => list(d, p, readColliderSet)),
     bodies: list(v.bodies, `${path}.bodies`, readBody),
     spawns: list(v.spawns, `${path}.spawns`, readSpawn),
     regions: list(v.regions, `${path}.regions`, readRegion),
@@ -415,16 +459,31 @@ function readRules(value: unknown, path: string): MapRules {
   };
 }
 
-/** Checks a format tag and version, the first fields any map file names. */
-export function readHeader(value: unknown, format: string, version: number): Fields {
+/**
+ * Checks a format tag and version, the first fields any map file names. Versions from `oldest`
+ * on read; each is a subset of the next, so nothing older needs bringing up yet.
+ */
+export function readHeader(
+  value: unknown,
+  format: string,
+  version: number,
+  oldest = version,
+): Fields {
   const v = fields(value, '$');
   if (v.format !== format) fail('$.format', `must be ${JSON.stringify(format)}`);
-  if (v.version !== version)
+  if (
+    typeof v.version !== 'number' ||
+    !Number.isInteger(v.version) ||
+    v.version < oldest ||
+    v.version > version
+  )
     fail(
       '$.version',
       typeof v.version === 'number' && v.version > version
         ? `${v.version} is newer than this reader (${version})`
-        : `must be ${version}`,
+        : oldest === version
+          ? `must be ${version}`
+          : `must be ${oldest} to ${version}`,
     );
   return v;
 }
@@ -437,10 +496,29 @@ export function checkReferences(doc: MapDocument, whole = true) {
   const assets = unique(doc.visual.assets, '$.visual.assets');
   unique(doc.visual.placements, '$.visual.placements');
   const bodies = unique(doc.rules.bodies, '$.rules.bodies');
+  const sets = unique(doc.rules.colliders ?? [], '$.rules.colliders');
   unique(doc.rules.spawns, '$.rules.spawns');
-  unique(doc.rules.regions, '$.rules.regions');
+  const regions = unique(doc.rules.regions, '$.rules.regions');
   unique(doc.rules.structures, '$.rules.structures');
   if (!doc.rules.spawns.length) fail('$.rules.spawns', 'must name where the player starts');
+  doc.rules.scenario.events.forEach(({ when }, i) => {
+    if (when.kind === 'region' && 'region' in when && !regions.has(when.region))
+      fail(
+        `$.rules.scenario.events[${i}].when.region`,
+        `names no region ${JSON.stringify(when.region)}`,
+      );
+  });
+  doc.rules.spawns.forEach(({ region }, i) => {
+    if (region !== undefined && !regions.has(region))
+      fail(`$.rules.spawns[${i}].region`, `names no region ${JSON.stringify(region)}`);
+  });
+  doc.rules.bodies.forEach((body, i) => {
+    if (body.colliders && !sets.has(body.colliders.set))
+      fail(
+        `$.rules.bodies[${i}].colliders.set`,
+        `names no collider set ${JSON.stringify(body.colliders.set)}`,
+      );
+  });
   if (!whole) return;
   const shown = new Set<string>();
   doc.visual.placements.forEach((p, i) => {
@@ -492,7 +570,9 @@ export function parsed(json: unknown): unknown {
 /** Read a map document from JSON text or a parsed value. */
 export function readMapDocument(json: unknown): MapRead<MapDocument> {
   return readSafely(() => {
-    const doc = readDocumentFields(readHeader(parsed(json), mapDocumentFormat, mapDocumentVersion));
+    const doc = readDocumentFields(
+      readHeader(parsed(json), mapDocumentFormat, mapDocumentVersion, mapDocumentOldest),
+    );
     checkReferences(doc);
     return doc;
   });
