@@ -108,7 +108,7 @@ interface EngineStage extends RenderRuntime {
 interface StageSpec {
   readonly lens: PerspectiveLens;
   readonly environment: EnvironmentSpec; // 배경색, 안개, 조명 프로필, 그림자, 색 보정
-  readonly models: readonly ModelSpec[]; // id, url, scale, 뼈 마스크, 마감 프로필, 인스턴스 수
+  readonly models: readonly ModelSpec[]; // id, url, scale, 뼈 마스크, 마감 프로필, 인스턴스 수, 원점·그림자·안개
   readonly statics: readonly StaticSpec[]; // 정점색 지면 격자, 인스턴스 소품
 }
 
@@ -131,6 +131,7 @@ interface NodeFrame {
   readonly pose?: readonly PoseLayer[];
   readonly tint?: string;
   readonly opacity?: number;
+  readonly textureOffset?: { readonly u: number; readonly v: number }; // 흐르는 물처럼 텍스처를 민다
 }
 
 interface PoseLayer {
@@ -230,24 +231,36 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 Babylon Lite는 계약만으로 그리고 게임 import가 0이므로, Lite가 Babylon과 같은 화면을 내는 부분은 Unity·Unreal도 코덱만으로 그릴 수 있다. 이관의 검증은 Babylon 전후와 Lite를 함께 비교한다.
 
-**남은 `custom`.** 이관이 끝날 때까지 `custom` 드로는 드라이버에 키별 구현을 등록하고, 없는 드라이버는 `fallback`을 그린다. 직렬화할 수 없는 인자는 `local`로 넘기고 `sameProcess`를 선언한 드라이버만 받는다. 남은 순서는 `raid.arena`(협곡·둑길) → `raid.wagon` → `raid.hazard` → `raid.marks`·`raid.training`·조준 키 → `raid.combat`·`survival.combat`이다. 키가 남지 않으면 계약에서 `custom`을 지우고 [어댑터 import 상한](../../tests/unit/engine/engine-adapter-budget.test.mjs)의 Babylon 값을 0으로 내린다.
+**남은 `custom`.** 이관이 끝날 때까지 `custom` 드로는 드라이버에 키별 구현을 등록하고, 없는 드라이버는 `fallback`을 그린다. 직렬화할 수 없는 인자는 `local`로 넘기고 `sameProcess`를 선언한 드라이버만 받는다. `raid.arena`는 [구운 모델](#구운-배경)로 옮겼다. 남은 순서는 `raid.wagon` → `raid.hazard` → `raid.marks`·`raid.training`·조준 키 → `raid.combat`·`survival.combat`이다. 키가 남지 않으면 계약에서 `custom`을 지우고 [어댑터 import 상한](../../tests/unit/engine/engine-adapter-budget.test.mjs)의 Babylon 값을 0으로 내린다.
+
+### 구운 배경
+
+레이드 협곡은 [굽기 도구](../../tools/assets/bake-raid-arena.mjs)가 절차적으로 만든 Babylon 메시를 GLB로 내보낸 모델이다. 장면 빌더가 [배치 규칙](../../src/presentation/raid/raid-arena-scenery.ts)대로 노드를 내므로 모든 드라이버가 같은 협곡을 그린다. 모델은 `public/assets/raid/arena/`에 있고, 텍스처는 `EXT_texture_webp`로 옆의 `textures/`와 `environment/`를 가리켜 여러 모델이 한 번만 받는다. Babylon 로더가 `..`이 든 주소를 거부하므로 모델은 텍스처 폴더 위에 둔다.
+
+- `ModelSpec.keepOrigin`은 세계 좌표로 만든 배경을 파일 원점에 세운다. 없으면 배우처럼 가장 낮은 점을 노드에 맞춘다.
+- `ModelSpec.shadows`는 태양 그림자를 드리우는지, 받는지 고른다. Lite는 그림자 패스가 없어 무시한다.
+- `ModelSpec.fog: false`는 안개 끝 너머의 그린 산맥을 안개에서 뺀다. Lite는 안개가 장면 전체 값이라 무시한다.
+- `NodeFrame.textureOffset`은 모델의 모든 텍스처를 민다. V는 glTF처럼 그림 아래쪽으로 커진다.
+- 돌 재질은 [룩 프로필](../../packages/engine-core/src/contract/look.ts) `surfaces.classic` 마감을 단다. Babylon 드라이버가 [기본으로 등록한다](../../packages/engine-driver-babylon/src/classic-surfaces.ts). 장면의 빛은 Babylon Standard 재질에 맞춰 조정됐으므로 Babylon은 이 마감으로 금속-거칠기 재질을 같은 텍스처의 Standard 재질로 바꾼다. glTF 색 텍스처와 정점색은 선형으로 읽히므로 Standard가 쓰는 표시 색으로 되돌린다. 마감이 없는 드라이버는 GLB 재질을 그대로 그린다.
+- Lite는 모델이 든 채 등록한 장면에서 뒤에 넣은 스킨 모델을 바인드 포즈로 둔다. 그래서 무대 모델도 영웅처럼 장면 등록 뒤에 넣는다.
 
 ## 화면 요소와 계약의 대응
 
-| 화면 요소                                        | 계약 표현                                                                                                       |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 영웅·슬라임 모델, 상체·하체 레이어, 0.1초 전환   | `NodeFrame` + `PoseLayer` 목록(전환 전 화면의 레이어, 새 전신 클립, `legs` 마스크)                              |
-| 분신                                             | 같은 `model`의 두 번째 `NodeFrame`과 `opacity`                                                                  |
-| 체력바                                           | `bar`                                                                                                           |
-| 제트 연료 게이지                                 | 카메라를 보는 `sprite` 두 장                                                                                    |
-| 조준 가이드(사거리, 착탄, 장판, 부채꼴, 도약 호) | `ring`, `disc`, `sector`, `polyline`                                                                            |
-| 공격 예고, 팀 고리, 기본 공격 범위               | `ring`, `sector`                                                                                                |
-| 발밑 그림자                                      | `blob` 지면 표시. Babylon은 그림자 맵 사용 중 접촉 실험을 켜면 `contact`(0~1)로 발밑 농도를 조절한다            |
-| 연습 표적, 로딩 중 캡슐                          | `shape`                                                                                                         |
-| 지면 펄스, 균열, 돔, 섬광, 궤적, 화살            | 패턴이 있는 `disc`, `ring`, `polyline`, `shape`, `sprite`, `beam`                                               |
-| 생존전 지형과 소품                               | `StageSpec.statics`                                                                                             |
-| 마차, 도로 스크롤, 지평선, 훈련장                | `custom`. 대체 표현은 [공용 레이드 전장](../../src/presentation/raid/raid-arena-draws.ts)의 정적 요소와 `shape` |
-| 검 잔상, 호프 포탑, 드리즈 손 등 영웅 전용 FX    | `custom`. 대체 표현은 공용 프리미티브                                                                           |
+| 화면 요소                                        | 계약 표현                                                                                            |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| 영웅·슬라임 모델, 상체·하체 레이어, 0.1초 전환   | `NodeFrame` + `PoseLayer` 목록(전환 전 화면의 레이어, 새 전신 클립, `legs` 마스크)                   |
+| 분신                                             | 같은 `model`의 두 번째 `NodeFrame`과 `opacity`                                                       |
+| 체력바                                           | `bar`                                                                                                |
+| 제트 연료 게이지                                 | 카메라를 보는 `sprite` 두 장                                                                         |
+| 조준 가이드(사거리, 착탄, 장판, 부채꼴, 도약 호) | `ring`, `disc`, `sector`, `polyline`                                                                 |
+| 공격 예고, 팀 고리, 기본 공격 범위               | `ring`, `sector`                                                                                     |
+| 발밑 그림자                                      | `blob` 지면 표시. Babylon은 그림자 맵 사용 중 접촉 실험을 켜면 `contact`(0~1)로 발밑 농도를 조절한다 |
+| 연습 표적, 로딩 중 캡슐                          | `shape`                                                                                              |
+| 지면 펄스, 균열, 돔, 섬광, 궤적, 화살            | 패턴이 있는 `disc`, `ring`, `polyline`, `shape`, `sprite`, `beam`                                    |
+| 생존전 지형과 소품                               | `StageSpec.statics`                                                                                  |
+| 레이드 둑길, 난간, 협곡, 폭포, 성문, 지평선      | [구운 모델](#구운-배경)의 `NodeFrame`. 폭포는 `textureOffset`으로 흐른다                             |
+| 마차, 훈련장                                     | `custom`. 대체 표현은 [공용 레이드 전장](../../src/presentation/raid/raid-arena-draws.ts)의 `shape`  |
+| 검 잔상, 호프 포탑, 드리즈 손 등 영웅 전용 FX    | `custom`. 대체 표현은 공용 프리미티브                                                                |
 
 ## 애니메이션
 
@@ -315,7 +328,7 @@ JS 힙은 생존전에서 Babylon 143MB, Three 115~135MB, Lite 67~71MB였다. �
 
 - 카메라 자세와 렌즈, [투영·광선](../../packages/engine-core/src/runtime/viewport.ts), [지면 조준](../../src/presentation/combat/aim/ground-aim.ts), [대상 선택 규칙](../../packages/engine-core/src/runtime/pick.ts)
 - [생존전 무대와 장면 빌더](../../src/presentation/field/practice-scene.ts), [조준 도우미](../../src/presentation/field/practice-aim.ts), 지형·소품·배우 치수
-- [레이드 무대와 장면 빌더](../../src/presentation/raid/raid-scene.ts), [조준 도우미](../../src/presentation/raid/raid-aim.ts), `custom`이 없는 드라이버가 그리는 [전장 대체 표현](../../src/presentation/raid/raid-arena-draws.ts). 주자의 모델·포즈·팀 고리·체력바·분신·제트 연료 게이지가 프레임에 들어 있다.
+- [레이드 무대와 장면 빌더](../../src/presentation/raid/raid-scene.ts), [조준 도우미](../../src/presentation/raid/raid-aim.ts), [협곡 배치](../../src/presentation/raid/raid-arena-scenery.ts), `custom`이 없는 드라이버가 그리는 [마차·번개·핑 대체 표현](../../src/presentation/raid/raid-arena-draws.ts). 주자의 모델·포즈·팀 고리·체력바·분신·제트 연료 게이지가 프레임에 들어 있다.
 - [전투 FX 드로우 리스트](../../src/presentation/combat/effects/combat-effect-draws.ts)와 [영웅 FX 설정](../../src/content/combat/hero-fx/types.ts). 공용 코드와 Babylon의 공용 효과 파일은 영웅 id로 분기하지 않고 설정을 읽는다.
 - [조준 가이드](../../src/presentation/combat/aim/aim-guide.ts)의 형상과 배치. 도약 조준선은 공용 코드가 선을 정하고 엔진이 받은 선을 그린다.
 - 포즈 레이어 합성, 그래픽 강도별 조명 값, 체력·보호막 표시 값, [광원 마스크](../../packages/engine-core/src/runtime/light-mask.ts)
@@ -327,9 +340,9 @@ JS 힙은 생존전에서 Babylon 143MB, Three 115~135MB, Lite 67~71MB였다. �
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | 모든 엔진이 `EngineStage` 하나로 돈다    | Unity 생존전은 `PracticeView`로 돈다. C# 호스트는 손으로 옮긴 `Practice*` 계약을 읽고 지형과 모델 상자를 따로 만든다. 이 때문에 [이전 프레임](../../src/presentation/field/practice-frame.ts)과 [JSON 전송 형식](../../src/presentation/field/practice-transport.ts)이 남아 있다 | [호스트 실험](FRAMEWORK.md#계획) 뒤 전환 범위를 정한다. 전환하면 이전 경로를 지운다           |
 | 드라이버에 게임 지식이 없다              | 드라이버 패키지의 게임 계층 import는 0이고 검사가 강제한다                                                                                                                                                                                                                       | 달성                                                                                          |
-| 엔진 전용 표현을 데이터로 고른다         | Babylon의 `custom` 여덟 개(`survival.combat`, `aim.lane`, `raid.*` 여섯 개)가 등록돼 있다. `aim.lane`을 뺀 일곱 개는 같은 프로세스 전용 인자로 경기 상태를 직접 읽는다                                                                                                           | `raid.arena`부터 공용 어휘로 옮긴다. 키가 남지 않으면 계약에서 `custom`을 지운다              |
+| 엔진 전용 표현을 데이터로 고른다         | Babylon의 `custom` 일곱 개(`survival.combat`, `aim.lane`, `raid.*` 다섯 개)가 등록돼 있다. `aim.lane`을 뺀 여섯 개는 같은 프로세스 전용 인자로 경기 상태를 직접 읽는다. 협곡은 구운 모델로 옮겼다                                                                                | `raid.wagon`부터 공용 어휘로 옮긴다. 키가 남지 않으면 계약에서 `custom`을 지운다              |
 | 게임 전용 엔진 코드가 게임을 덜 읽는다   | `src/platform/browser/babylon/`이 게임 계층을 import하는 수는 [상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)에 있다(0단계 238회). 영웅 폴더의 모듈은 자기 영웅의 주자와 투사체를 키트로 고른다                                                              | 상한 검사가 늘어나는 것을 막는다. 줄이는 작업은 따로 잡지 않았다                              |
-| 엔진을 바꿔도 장면 구성이 같다           | Babylon Lite는 레이드 전장과 전투 FX를 대체 표현으로 그려 Babylon과 아트가 다르다. 효과 강도별 조명 값과 그림자도 적용하지 않는다                                                                                                                                                | 엔진별 룩으로 둔다(로드맵 D4)                                                                 |
+| 엔진을 바꿔도 장면 구성이 같다           | Babylon Lite는 협곡을 Babylon과 같은 모델로 그리지만 마차와 일부 전투 FX는 대체 표현으로 그려 아트가 다르다. 효과 강도별 조명 값과 그림자도 적용하지 않는다                                                                                                                      | 엔진별 룩으로 둔다(로드맵 D4)                                                                 |
 | 모드를 추가해도 드라이버를 고치지 않는다 | 레이드를 옮기며 계약에 일곱 항목을 더했다. 세 번째 모드로는 검증하지 않았다                                                                                                                                                                                                      | 새 모드는 `src/presentation/<모드>/`의 장면 빌더·조준 도우미와 `rendering/`의 호스트만 더한다 |
 | 드라이버가 독립 패키지다                 | 코어와 Babylon·Babylon Lite 드라이버는 워크스페이스 패키지다. Unity 연결은 `src/platform/browser/unity/`에 있다                                                                                                                                                                  | Unity 전환과 함께 `engine-driver-unity`로 옮긴다                                              |
 | 저장소 밖에서 패키지를 설치해 쓴다       | 세 패키지 모두 `private`이고 빌드 산출물·타입 선언 없이 원본 TypeScript 경로 전체(`./*`)를 내보낸다                                                                                                                                                                              | [제작 프레임워크 계획 6](FRAMEWORK.md#계획)에서 스타터가 쓴 진입점만 공개한다                 |

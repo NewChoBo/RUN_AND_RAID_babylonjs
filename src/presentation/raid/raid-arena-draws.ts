@@ -3,17 +3,15 @@ import type {
   NodeFrame,
   PoseLayer,
   ShapeDraw,
-  StaticFrame,
 } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { ModelSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
-import { arenaTexture } from '#content/terrain/texture-url.ts';
-import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
+import { RAID_ELECTRIC_GRID } from '#game/raid/arena/raid-boss.ts';
 import { wagonHeading } from '#game/raid/arena/wagon.ts';
 import { WAGON_BODY } from '#game/structures/wagon.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
-import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { activeTeamCall } from '#game/raid/raid-view.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import {
@@ -26,76 +24,11 @@ import {
   type Rotation,
 } from '../rendering/turn.ts';
 import type { RaidPresentationFrame } from './raid-presentation.ts';
-import { raidRoadGridZ } from './raid-road-grid.ts';
 
 /**
- * The raid course as statics and primitives, for a driver that has no arena of its own: the
- * road, its parapets and cliffs, a plain wagon, the boss's lightning cells and the team ping.
+ * The raid course as primitives, for a driver that has no part of its own: a plain wagon, the
+ * boss's lightning cells and the team ping.
  */
-
-const ROAD = 'road';
-const PARAPET = 'parapet';
-const CLIFFS = 'cliffs';
-const roadRows = 55;
-const parapetStep = 7;
-const cliffStep = 16;
-
-export function raidArenaStatics(): StaticSpec[] {
-  const tile = RAID_ELECTRIC_GRID.depth;
-  const railCentre = RAID_ROAD_WIDTH / 2 + RAID_PARAPET.centreOffset;
-  const parapet: { position: Vec3; yaw: number; size: Vec3 }[] = [];
-  for (let index = -11; index <= 14; index++)
-    for (const x of [-railCentre, railCentre]) {
-      parapet.push({
-        position: { x, y: 0.32, z: index * parapetStep + parapetStep / 2 },
-        yaw: 0,
-        size: { x: 0.35, y: 0.33, z: parapetStep / 2 },
-      });
-      parapet.push({
-        position: { x, y: 0.63, z: index * parapetStep },
-        yaw: 0,
-        size: { x: RAID_PARAPET.postCapWidth / 2, y: 0.635, z: 0.575 },
-      });
-    }
-  const cliffs: { position: Vec3; yaw: number; size: Vec3 }[] = [];
-  for (const side of [-1, 1])
-    for (let index = -4; index <= 8; index++)
-      cliffs.push({
-        position: { x: side * (20 + Math.cos(index * 1.91) * 3), y: -7, z: index * cliffStep },
-        yaw: -index * 0.74,
-        size: { x: 10, y: 11 + 5 * Math.sin(index * 1.23 - side), z: 14 },
-      });
-  return [
-    {
-      kind: 'ground',
-      id: ROAD,
-      size: RAID_ROAD_WIDTH,
-      length: roadRows * tile,
-      y: 0,
-      subdivisions: 1,
-      color: '#beb6a1',
-      texture: {
-        url: arenaTexture('cobblestone_floor_001_diff_1k.webp'),
-        asset: 'cobblestone',
-        repeat: RAID_ROAD_WIDTH / tile,
-      },
-      receiveShadows: true,
-    },
-    { kind: 'instances', id: PARAPET, mesh: 'box', color: '#989386', items: parapet },
-    { kind: 'instances', id: CLIFFS, mesh: 'rock', color: '#6d7972', items: cliffs },
-  ];
-}
-
-/** Where the repeating road pieces are while the course scrolls past the formation. */
-export function raidArenaPlaces(focusZ: number, roadTick: number): StaticFrame[] {
-  const origin = -raidRoadTravel(roadTick);
-  const along = (id: string, z: number): StaticFrame => ({ id, offset: { x: 0, y: 0, z } });
-  return [
-    along(ROAD, raidRoadGridZ(focusZ, raidElectricRowZ(0, roadTick), RAID_ELECTRIC_GRID.depth)),
-    along(PARAPET, raidRoadGridZ(focusZ, origin, parapetStep)),
-    along(CLIFFS, raidRoadGridZ(focusZ, origin, cliffStep)),
-  ];
-}
 
 /** The rider of the plain wagon. A driver with its own wagon loads its own. */
 export const RAID_COMMANDER_MODEL = 'raid.commander';

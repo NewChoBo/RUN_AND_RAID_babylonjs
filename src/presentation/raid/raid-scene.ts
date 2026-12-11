@@ -39,14 +39,13 @@ import {
 } from '../rendering/turn.ts';
 import {
   RAID_COMMANDER_MODEL,
-  raidArenaPlaces,
-  raidArenaStatics,
   raidCommanderModel,
   raidCommanderNode,
   raidHazardDraws,
   raidPingDraws,
   raidWagonDraws,
 } from './raid-arena-draws.ts';
+import { raidArenaModels, raidArenaNodes } from './raid-arena-scenery.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
 import { raidAimGuideDraws } from './raid-aim.ts';
 import { summonPreviewDraws } from '../combat/aim/summon-preview.ts';
@@ -61,8 +60,6 @@ import {
  * Keys of the custom draws of the raid stage. A driver that registers one draws that part of
  * the course itself, from `RaidSceneLocal`; any other driver draws the fallback.
  */
-/** The causeway, its parapets and the canyon around it. Without it the stage has statics. */
-export const RAID_ARENA = 'raid.arena';
 /** The siege wagon and its commander. */
 export const RAID_WAGON = 'raid.wagon';
 /** The boss's lightning on the road. */
@@ -141,7 +138,7 @@ const reachEdge = Array.from({ length: 33 }, (_, index) => {
 });
 
 /** The raid course for a driver to prepare. Hero models are loaded as the roster is known. */
-export function raidStageSpec(capabilities: Pick<Capabilities, 'custom'>): StageSpec {
+export function raidStageSpec(): StageSpec {
   const { fog, sun } = RAID_COURSE_LIGHTING;
   const { mapSize, frustumPadding, depthBias, normalBias, darkness } = sun.shadow;
   // Every caster the chase camera can see, from behind the rearmost runner to the far plane.
@@ -167,8 +164,8 @@ export function raidStageSpec(capabilities: Pick<Capabilities, 'custom'>): Stage
       },
       fog: { color: fog.color, start: fog.startMetres, end: fog.endMetres },
     },
-    models: [],
-    statics: capabilities.custom.includes(RAID_ARENA) ? [] : raidArenaStatics(),
+    models: raidArenaModels(),
+    statics: [],
   };
 }
 
@@ -219,7 +216,6 @@ function runnerTurn(yaw: number, pitch: number, roll: number) {
 export function createRaidScene(host: RaidSceneHost) {
   const own = (key: string) => host.capabilities.custom.includes(key);
   const ownWagon = own(RAID_WAGON);
-  const ownArena = own(RAID_ARENA);
   const ownHazard = own(RAID_HAZARD);
   const ownMarks = own(RAID_MARKS);
   const ownTraining = own(RAID_TRAINING);
@@ -574,7 +570,7 @@ export function createRaidScene(host: RaidSceneHost) {
         fallback,
         local: state,
       });
-      draws.push(custom(RAID_ARENA, []));
+      nodes.push(...raidArenaNodes(focus.z, input.roadTick, input.frameTick));
       if (ownWagon) draws.push(custom(RAID_WAGON, []));
       else {
         const rider = commander && raidCommanderNode(input, commander);
@@ -611,7 +607,6 @@ export function createRaidScene(host: RaidSceneHost) {
           camera,
           nodes,
           draws,
-          ...(!ownArena && { statics: raidArenaPlaces(focus.z, input.roadTick) }),
           // The haze keeps its distance from the runner as the camera pulls back.
           fog: { start: fog.startMetres + input.fogOffset, end: fog.endMetres + input.fogOffset },
         },

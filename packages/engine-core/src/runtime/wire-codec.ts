@@ -44,6 +44,7 @@ function nodeOut(node: NodeFrame): Wire<'Node'> {
     pose: (node.pose ?? []).map((layer) => ({ ...layer, mask: layer.mask ?? '' })),
     tint: node.tint ?? '',
     opacity: node.opacity ?? 1,
+    textureOffset: node.textureOffset ?? { u: 0, v: 0 },
   };
 }
 
@@ -61,6 +62,7 @@ function nodeIn(node: Wire<'Node'>): NodeFrame {
     }),
     ...(node.tint && { tint: node.tint }),
     ...(node.opacity !== 1 && { opacity: node.opacity }),
+    ...((node.textureOffset.u || node.textureOffset.v) && { textureOffset: node.textureOffset }),
   };
 }
 
@@ -246,6 +248,9 @@ const modelOut = (model: ModelSpec): Wire<'Model'> => ({
   instances: model.instances ?? 1,
   finishKey: model.finish?.key ?? '',
   finishParameters: JSON.stringify(model.finish?.params ?? null),
+  keepOrigin: !!model.keepOrigin,
+  shadows: model.shadows ?? '',
+  fog: model.fog ?? true,
 });
 
 const modelIn = (model: Wire<'Model'>): ModelSpec => ({
@@ -272,6 +277,9 @@ const modelIn = (model: Wire<'Model'>): ModelSpec => ({
   ...(model.finishKey && {
     finish: { key: model.finishKey, params: JSON.parse(model.finishParameters) as JsonValue },
   }),
+  ...(model.keepOrigin && { keepOrigin: true }),
+  ...(model.shadows && { shadows: model.shadows as NonNullable<ModelSpec['shadows']> }),
+  ...(!model.fog && { fog: false }),
 });
 
 /** Models to load into a loaded stage, for a bridge. */

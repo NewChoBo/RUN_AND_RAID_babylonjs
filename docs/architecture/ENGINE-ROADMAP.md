@@ -121,8 +121,9 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 - **장면 빌더.** [`raid-scene.ts`](../../src/presentation/raid/raid-scene.ts)의 `raidStageSpec`이 렌즈·조명·그림자 범위·안개를, `createRaidScene`이 `RaidPresentationFrame`에서 `Frame`을 낸다. 주자는 영웅 모델의 노드와 포즈 레이어, 팀 고리(`ring`), 발밑 그림자(`blob`), 체력바(`bar`), 제트 연료 게이지(`sprite`), 분신(같은 모델의 두 번째 노드)으로 나간다. 모델은 출전 영웅이 정해질 때 `prepare`로 불러오고 그동안은 원기둥(`shape`)을 그린다. 불러오지 못한 모델은 다음 경기에 다시 요청한다.
 - **질의.** [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 세션 뷰포트와 화면에 나간 장면으로 답한다. 대상은 주자와 마차의 곧은 상자다. 커서 광선이 상자에 닿으면 그 대상을 고르고, 닿지 않으면 조준 반경 안에서 화면상 가장 가까운 상자를 고른다.
 - **호스트.** [`raid-stage.ts`](../../src/platform/browser/rendering/raid/raid-stage.ts)가 드라이버로 세션을 열고 장면 빌더와 조준 도우미를 잇는다. 모드 화면은 호스트가 돌려주는 `RaidStage`를 쓴다.
-- **Babylon 전용 표현.** [`customs/raid-course.ts`](../../src/platform/browser/babylon/raid/raid-course.ts)가 둑길과 지평선(`raid.arena`), 마차와 지휘관(`raid.wagon`), 번개 장판(`raid.hazard`), 팀 핑과 방위 화살표(`raid.marks`), 훈련장(`raid.training`), 전투 FX와 장비·보호막·검 잔상(`raid.combat`)을 등록한다.
-- **대체 표현.** [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)가 `custom`이 없는 드라이버의 전장을 낸다. 도로·난간·절벽은 `StageSpec.statics`와 프레임별 위치(`Frame.statics`), 마차는 상자와 원기둥, 번개는 넓은 `polyline`과 `beam`, 핑은 상자다. Three는 이것과 공용 FX 목록으로 레이드를 그린다.
+- **Babylon 전용 표현.** [`customs/raid-course.ts`](../../src/platform/browser/babylon/raid/raid-course.ts)가 마차와 지휘관(`raid.wagon`), 번개 장판(`raid.hazard`), 팀 핑과 방위 화살표(`raid.marks`), 훈련장(`raid.training`), 전투 FX와 장비·보호막·검 잔상(`raid.combat`)을 등록한다.
+- **구운 협곡.** 둑길·난간·협곡·폭포·성문·지평선은 [구운 GLB](ENGINE.md#구운-배경)이고 [`raid-arena-scenery.ts`](../../src/presentation/raid/raid-arena-scenery.ts)가 모든 드라이버에 같은 노드로 낸다. 처음엔 Babylon `custom`(`raid.arena`)과 `Frame.statics` 대체 표현이었다.
+- **대체 표현.** [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)가 `custom`이 없는 드라이버의 마차와 번개를 낸다. 마차는 상자와 원기둥, 번개는 넓은 `polyline`과 `beam`, 핑은 상자다. Three는 이것과 공용 FX 목록으로 레이드를 그린다.
 - **계약 추가.** 안개, 모델 추가 로드(`prepare`), 모델 인스턴스, 직사각형 지면, 상자 인스턴스, 프레임별 정적 요소 이동, 노드의 `pitch`·`roll`을 넣고 `1.0`으로 고정했다.
 
 ### 패키지 분리

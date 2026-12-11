@@ -19,6 +19,12 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct Uv
+        {
+            public float u, v;
+        }
+
+        [Serializable]
         public struct Camera
         {
             public Vec3 eye, look;
@@ -46,6 +52,7 @@ namespace RunAndRaid.UnityHost
             public PoseLayer[] pose;
             public string tint;
             public float opacity;
+            public Uv textureOffset;
         }
 
         [Serializable]
@@ -277,6 +284,9 @@ namespace RunAndRaid.UnityHost
             public BoneMask[] masks;
             public int instances;
             public string finishKey, finishParameters;
+            public bool keepOrigin;
+            public string shadows;
+            public bool fog;
         }
 
         [Serializable]

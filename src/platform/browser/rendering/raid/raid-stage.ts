@@ -32,14 +32,7 @@ export async function openRaidStage(
   const rect = () => canvas.getBoundingClientRect();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const options = createStageOptions(canvas, stageViewOptions(), reducedMotion.matches, fpsLimit);
-  const session = await openStage(
-    driver,
-    canvas,
-    raidStageSpec(driver.capabilities),
-    options.current,
-    signal,
-    rect,
-  );
+  const session = await openStage(driver, canvas, raidStageSpec(), options.current, signal, rect);
   const scene = createRaidScene({
     capabilities: session.capabilities,
     model: heroModelSource,

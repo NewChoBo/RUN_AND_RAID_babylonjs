@@ -1,12 +1,15 @@
 import { Vector3 } from '@babylonjs/core';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import { RAID_ARENA, raidStageSpec } from '#presentation/raid/raid-scene.ts';
+import { raidStageSpec } from '#presentation/raid/raid-scene.ts';
+
+// The stage's model addresses carry a build revision, which a test has none of.
+(globalThis as { __MODEL_VERSIONS__?: Record<string, string> }).__MODEL_VERSIONS__ ??= {};
 
 const vector = ({ x, y, z }: Vec3) => new Vector3(x, y, z);
 
 /** The raid stage's sun shadows, in the form the Babylon driver hands to `createSunShadows`. */
 export function raidSunShadowProfile() {
-  const shadow = raidStageSpec({ custom: [RAID_ARENA] }).environment.shadow!;
+  const shadow = raidStageSpec().environment.shadow!;
   const enhanced = shadow.enhanced!;
   return {
     ...shadow,

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
-import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { wagonHeading } from '#game/raid/arena/wagon.ts';
 import { RaidMatch } from '#game/raid/raid-match.ts';
-import { raidArenaPlaces, raidWagonDraws } from '#presentation/raid/raid-arena-draws.ts';
+import { RAID_ARENA_SCENERY } from '#content/raid/arena/scenery.ts';
+import { raidWagonDraws } from '#presentation/raid/raid-arena-draws.ts';
+import { raidArenaModels, raidArenaNodes } from '#presentation/raid/raid-arena-scenery.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import {
-  RAID_ARENA,
   RAID_COMBAT_FX,
   RAID_DECOY_NODE,
   RAID_HAZARD,
@@ -30,7 +30,7 @@ import {
 // Model and texture addresses carry a build revision. A test has none.
 Object.defineProperty(globalThis, '__MODEL_VERSIONS__', { configurable: true, value: {} });
 
-const everything = [RAID_ARENA, RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
+const everything = [RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
 const clips = ['idle', 'run', 'fall', 'death', 'q', 'w', 'e', 'r'].map((name) => ({
   name,
   seconds: 1,
@@ -80,6 +80,8 @@ function presenter(match, reducedMotion = false) {
   };
 }
 
+/** The nodes a frame shows besides the course's scenery. */
+const actors = (frame) => frame.nodes.filter(({ model }) => !model.startsWith('raid.arena.'));
 const kinds = (frame, kind) => frame.draws.filter((draw) => draw.kind === kind);
 const custom = (frame, key) =>
   frame.draws.find((draw) => draw.kind === 'custom' && draw.key === key);
@@ -98,7 +100,7 @@ test('a runner is a stand-in body until its model loads, then a posed node of th
       [raidHeroModel('jade'), 1],
     ],
   );
-  assert.equal(first.frame.nodes.length, 0);
+  assert.equal(actors(first.frame).length, 0);
   assert.equal(kinds(first.frame, 'shape').length, 4);
   assert.equal(kinds(first.frame, 'ring').length, 4);
   assert.equal(kinds(first.frame, 'bar').length, 4);
@@ -110,11 +112,11 @@ test('a runner is a stand-in body until its model loads, then a posed node of th
   const { frame, state } = scene.frame(present(), null);
   assert.equal(asked.length, 3, 'a held model is not asked for again');
   assert.deepEqual(
-    frame.nodes.map(({ id, model }) => [id, model]),
+    actors(frame).map(({ id, model }) => [id, model]),
     match.combatants.map(({ slot, hero }) => [slot, raidHeroModel(hero)]),
   );
   assert.equal(kinds(frame, 'shape').length, 0);
-  for (const node of frame.nodes) {
+  for (const node of actors(frame)) {
     assert.ok(node.pose?.length, 'a loaded runner is posed in its first frame');
     assert.deepEqual(node.position, state.combatants[node.id].position);
     assert.equal(node.yaw, state.combatants[node.id].yaw);
@@ -158,20 +160,21 @@ test('a driver that draws a part itself gets no fallback for it, and any other d
   const full = stage(everything);
   const input = present();
   const own = full.scene.frame(input, null);
-  for (const key of [RAID_ARENA, RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_COMBAT_FX]) {
+  for (const key of [RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_COMBAT_FX]) {
     const draw = custom(own.frame, key);
     assert.deepEqual(draw.fallback, [], key);
     assert.equal(draw.local, own.state, key);
   }
   assert.equal(own.frame.statics, undefined);
-  assert.deepEqual(raidStageSpec({ custom: everything }).statics, []);
+  assert.deepEqual(raidStageSpec().statics, []);
+  assert.deepEqual(raidStageSpec().models, raidArenaModels());
   assert.equal(custom(own.frame, RAID_TRAINING), undefined, 'a match has no training ground');
 
+  // Every driver draws the same scenery from the stage's models.
   const plain = stage([]);
-  assert.deepEqual(
-    raidStageSpec({ custom: [] }).statics.map(({ id }) => id),
-    plain.scene.frame(input, null).frame.statics.map(({ id }) => id),
-  );
+  const scenery = (frame) => frame.nodes.filter(({ model }) => model.startsWith('raid.arena.'));
+  assert.deepEqual(scenery(plain.scene.frame(input, null).frame), scenery(own.frame));
+  assert.equal(plain.scene.frame(input, null).frame.statics, undefined);
   // The plain wagon carries a stand-in rider until the commander's model loads.
   const commander = plain.asked.find(({ id }) => !id.startsWith('raid.hero.'));
   assert.ok(commander);
@@ -194,7 +197,7 @@ test('a model that fails to load is asked for again with the next match or when 
   scene.frame(present(), null);
   await load([raidHeroModel('rend')]);
   const failed = scene.frame(present(), null);
-  assert.equal(failed.frame.nodes.length, 3);
+  assert.equal(actors(failed.frame).length, 3);
   assert.equal(failed.state.combatants[1].node, undefined);
   assert.equal(asked.length, 4, 'the same match does not ask again');
 
@@ -202,7 +205,7 @@ test('a model that fails to load is asked for again with the next match or when 
   assert.equal(asked.length, 5);
   await load();
   assert.equal(await retry, true);
-  assert.equal(scene.frame(present(), null).frame.nodes.length, 4);
+  assert.equal(actors(scene.frame(present(), null).frame).length, 4);
 
   // A change of outfit is another model of the same id.
   scene.frame(present(0, 0, ['gold']), null);
@@ -263,29 +266,46 @@ test('the haze keeps its distance as the camera pulls back and every frame is a 
   );
 });
 
-test('the road pieces move with the course and keep their phase when the view recentres', () => {
+test('the scenery keeps its road coordinates and the paving stays on the boss grid', () => {
   const { depth } = RAID_ELECTRIC_GRID;
-  const piece = (focus, tick, id) => raidArenaPlaces(focus, tick).find((place) => place.id === id);
-  const [road, parapet, cliffs] = raidArenaPlaces(0, 0).map(({ id }) => id);
+  const { spanLength, sections, pavingRepeat, gateZ } = RAID_ARENA_SCENERY;
+  const ids = new Set(raidArenaModels().map(({ id }) => id));
   for (const tick of [0, 3, 250.5]) {
+    const origin = raidElectricRowZ(0, tick);
     for (const focus of [-40, 0, 11, 300]) {
-      const { z } = piece(focus, tick, road).offset;
-      const rows = (z - raidElectricRowZ(0, tick)) / depth;
+      const nodes = raidArenaNodes(focus, tick, tick);
+      assert.ok(nodes.every(({ model }) => ids.has(model)));
+      assert.equal(new Set(nodes.map(({ id }) => id)).size, nodes.length);
+      const of = (name) => nodes.filter(({ model }) => model === `raid.arena.${name}`);
+      for (const name of ['rails', 'banks', 'falls']) {
+        const starts = of(name).map(({ position }) => position.z);
+        assert.equal(starts.length, sections);
+        for (const z of starts) {
+          const span = (z - origin) / spanLength;
+          assert.ok(Math.abs(span - Math.round(span)) < 1e-9, name);
+        }
+        // The sections cover the road from behind the runners to well ahead of them.
+        assert.ok(Math.min(...starts) - spanLength / 2 <= focus);
+        assert.ok(Math.max(...starts) + spanLength / 2 >= focus + 2 * spanLength);
+      }
+      const [paving] = of('causeway');
+      const rows = (paving.position.z - origin) / depth;
       assert.ok(Math.abs(rows - Math.round(rows)) < 1e-9, 'the paving stays on the boss grid');
-      assert.ok(focus - z >= 0 && focus - z < depth + 1e-9, 'the road stays under the view');
-    }
-    for (const [id, spacing] of [
-      [parapet, 7],
-      [cliffs, 16],
-    ]) {
-      const steps = (piece(11, tick, id).offset.z + raidRoadTravel(tick)) / spacing;
-      assert.ok(Math.abs(steps - Math.round(steps)) < 1e-9, `${id} repeats every ${spacing} m`);
+      const ahead = paving.position.z - focus;
+      assert.ok(ahead > 3 * pavingRepeat - 1e-9 && ahead <= 4 * pavingRepeat + 1e-9);
+      assert.deepEqual(of('joints')[0].position, paving.position);
+      assert.equal(of('gate')[0].position.z, focus + gateZ);
     }
   }
-  // Between recentres a piece travels with the road toward the runners.
-  const travelled = piece(0.5, 1, parapet).offset.z - piece(0.5, 0, parapet).offset.z;
-  const step = raidRoadTravel(0) - raidRoadTravel(1);
-  assert.ok(Math.abs(((travelled - step) / 7) % 1) < 1e-9);
+  // A section is recycled as a whole: each node keeps its model and only moves.
+  const shown = (focus) =>
+    raidArenaNodes(focus, 0, 0)
+      .map(({ id, model }) => `${id} ${model}`)
+      .sort();
+  assert.deepEqual(shown(0), shown(spanLength));
+  // The falls run as time passes.
+  const flow = (tick) => raidArenaNodes(0, 0, tick).find(({ model }) => model.endsWith('falls'));
+  assert.notDeepEqual(flow(0).textureOffset, flow(20).textureOffset);
 });
 
 test('a turn splits a rotation into the yaw, pitch and roll a node takes', () => {

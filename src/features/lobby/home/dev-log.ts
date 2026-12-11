@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-11T18:00+09:00',
+    tag: 'arena',
+    title: '레이드 협곡을 모델로',
+    body: '레이드의 둑길, 난간, 협곡, 폭포, 성문과 먼 산맥을 미리 만든 모델로 바꿨습니다. Babylon.js에서는 예전과 같은 모습이고, Babylon Lite도 이제 상자와 바위 대신 같은 협곡과 흐르는 폭포를 그립니다.',
+  },
+  {
     updatedAt: '2026-12-11T14:30+09:00',
     tag: 'lobby',
     title: 'WebGPU로 그리기',

@@ -9,10 +9,11 @@
  */
 export const wireSchema = {
   Vec3: { x: 'float', y: 'float', z: 'float' },
+  Uv: { u: 'float', v: 'float' },
   Camera: { eye: 'Vec3', look: 'Vec3' },
   // mask: '' is the whole body.
   PoseLayer: { clip: 'string', seconds: 'float', loop: 'bool', weight: 'float', mask: 'string' },
-  // tint: '' is none.
+  // tint: '' is none. textureOffset: 0, 0 is none.
   Node: {
     id: 'int',
     model: 'string',
@@ -25,6 +26,7 @@ export const wireSchema = {
     pose: 'PoseLayer[]',
     tint: 'string',
     opacity: 'float',
+    textureOffset: 'Uv',
   },
   // pattern: '' is none. roughness: -1 is unset.
   Ink: { color: 'string', opacity: 'float', pattern: 'string', roughness: 'float', add: 'bool' },
@@ -148,6 +150,7 @@ export const wireSchema = {
     ancestorsWhile: 'string',
   },
   // everyTake: true ignores `takes`. finishKey: '' is no finish; finishParameters is JSON text.
+  // shadows: '' casts and receives.
   Model: {
     id: 'string',
     url: 'string',
@@ -160,6 +163,9 @@ export const wireSchema = {
     instances: 'int',
     finishKey: 'string',
     finishParameters: 'string',
+    keepOrigin: 'bool',
+    shadows: 'string',
+    fog: 'bool',
   },
   // length: 0 is a square. color: '' is uncoloured. vertexColors and heights: empty is none.
   // textureUrl: '' is untextured.

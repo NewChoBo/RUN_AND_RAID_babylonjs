@@ -37,6 +37,8 @@ export interface LiteModelInstance {
   pose(layers: readonly PoseLayer[]): void;
   /** Multiply `tint` into the surface colours and scale the opacity. */
   look(tint: string | undefined, opacity: number): void;
+  /** Shift every texture of the model by `u` and `v` repeats. */
+  shiftTextures(u: number, v: number): void;
   release(): void;
 }
 
@@ -115,6 +117,48 @@ function restBox(meshes: readonly Mesh[], scale: number) {
   return { lift: -low[1]!, box };
 }
 
+type Shiftable = { uOffset?: number; vOffset?: number; texture: unknown; sampler: unknown };
+
+/** Each material of the meshes with the textures it samples. */
+function surfacesWithTextures(meshes: readonly Mesh[]) {
+  const found = new Map<object, { texture: Shiftable; u: number; v: number }[]>();
+  for (const mesh of meshes) {
+    const material = mesh.material as unknown as Record<string, unknown> | undefined;
+    if (!material || found.has(material)) continue;
+    found.set(
+      material,
+      Object.values(material).flatMap((value) =>
+        value && typeof value === 'object' && 'texture' in value && 'sampler' in value
+          ? [
+              {
+                texture: value as Shiftable,
+                u: (value as Shiftable).uOffset ?? 0,
+                v: (value as Shiftable).vOffset ?? 0,
+              },
+            ]
+          : [],
+      ),
+    );
+  }
+  return [...found]
+    .filter(([, textures]) => textures.length)
+    .map(([material, textures]) => ({ material, textures }));
+}
+
+/** Whether a GLB names files beside it, rather than carrying every buffer and image. */
+function linksFiles(bytes: ArrayBuffer) {
+  const view = new DataView(bytes);
+  if (bytes.byteLength < 20 || view.getUint32(0, true) !== 0x46546c67) return false;
+  const length = view.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, length))) as {
+    images?: { uri?: string }[];
+    buffers?: { uri?: string }[];
+  };
+  return [...(json.images ?? []), ...(json.buffers ?? [])].some(
+    ({ uri }) => uri !== undefined && !uri.startsWith('data:'),
+  );
+}
+
 interface Surface {
   readonly material: Record<string, unknown>;
   readonly key: 'baseColorFactor' | 'diffuseColor';
@@ -124,7 +168,7 @@ interface Surface {
 export async function loadModel(
   engine: EngineContext,
   scene: SceneContext,
-  spec: Pick<ModelSpec, 'url' | 'scale' | 'takes' | 'aliases' | 'masks'>,
+  spec: Pick<ModelSpec, 'url' | 'scale' | 'takes' | 'aliases' | 'masks' | 'keepOrigin'>,
   signal: AbortSignal,
 ): Promise<LiteModel> {
   const url = new URL(spec.url, document.baseURI);
@@ -135,6 +179,8 @@ export async function loadModel(
   if (!response.ok) throw new Error(`Could not load model ${spec.url}: ${response.status}`);
   const bytes = await response.arrayBuffer();
   signal.throwIfAborted();
+  // Lite resolves the files a model links, such as shared textures, only against its address.
+  const source = linksFiles(bytes) ? url.href : undefined;
 
   /** Clip names a pose layer can use, mapped to the source take. */
   const takeOf = new Map<string, string>();
@@ -147,7 +193,7 @@ export async function loadModel(
 
   async function instance(): Promise<LiteModelInstance> {
     // Lite consumes the buffer it parses, so every copy reads its own.
-    const container = await loadGltf(engine, bytes.slice(0));
+    const container = await loadGltf(engine, source ?? bytes.slice(0));
     signal.throwIfAborted();
     const root = createTransformNode('model');
     const rig = createTransformNode('rig');
@@ -198,7 +244,7 @@ export async function loadModel(
       }
     }
     rig.scaling.set(spec.scale, spec.scale, spec.scale);
-    rig.position.y = lift;
+    rig.position.y = spec.keepOrigin ? 0 : lift;
 
     // One mask per region, naming the bones it moves.
     const masks = new Map(
@@ -229,6 +275,11 @@ export async function loadModel(
           : undefined;
       if (key) surfaces.push({ material, key, base: [...(material[key] as number[])] });
     }
+
+    /** The textures of each material, with the offsets they loaded with. */
+    const shifts = surfacesWithTextures(meshes);
+    let shiftedU = 0;
+    let shiftedV = 0;
 
     addToScene(scene, root);
     addToScene(scene, container);
@@ -293,6 +344,19 @@ export async function loadModel(
         if (opacity !== shownOpacity) for (const mesh of meshes) setMeshOpacity(mesh, opacity);
         shownTint = tint;
         shownOpacity = opacity;
+      },
+      shiftTextures(u, v) {
+        if (u === shiftedU && v === shiftedV) return;
+        shiftedU = u;
+        shiftedV = v;
+        // glTF materials read their texture transforms from the material's uniforms.
+        for (const { material, textures } of shifts) {
+          for (const held of textures) {
+            held.texture.uOffset = held.u + u;
+            held.texture.vOffset = held.v + v;
+          }
+          markMaterialUboDirty(material as never);
+        }
       },
     };
   }

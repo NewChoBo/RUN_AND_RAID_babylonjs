@@ -91,6 +91,15 @@ export interface ModelSpec {
   readonly instances?: number;
   /** A driver-registered step that adjusts the loaded model, such as its materials. */
   readonly finish?: { readonly key: string; readonly params: JsonValue };
+  /**
+   * The node stands on the file's origin. When absent it stands on the model's lowest point, as
+   * an actor stands on its feet; scenery placed in world units keeps its origin.
+   */
+  readonly keepOrigin?: boolean;
+  /** How the model takes part in the sun's shadows. It casts and receives them when absent. */
+  readonly shadows?: 'cast' | 'receive' | 'none';
+  /** False keeps the model clear of the fog, such as a painted backdrop past the fog's end. */
+  readonly fog?: boolean;
 }
 
 /**

@@ -3,12 +3,16 @@ import {
   LoadAssetContainerAsync,
   PBRMaterial,
   StandardMaterial,
+  Texture,
   TransformNode,
   type AbstractMesh,
   type AssetContainer,
   type Scene,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
+// Baked scenery links WebP textures and keeps painted surfaces unlit.
+import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp.js';
+import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_unlit.js';
 import type { PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
@@ -32,6 +36,8 @@ export interface BabylonModel {
   pose(layers: readonly PoseLayer[]): void;
   /** Multiply `tint` into the surface colours and scale the opacity. */
   look(tint: string | undefined, opacity: number): void;
+  /** Shift every texture of the model by `u` and `v` repeats. */
+  shiftTextures(u: number, v: number): void;
 }
 
 /**
@@ -48,6 +54,27 @@ export interface LoadedBabylonModel extends BabylonModel {
   readonly report: ModelReport;
   /** Remove the model from the scene and release what it loaded. */
   dispose(): void;
+}
+
+/** Texture offsets for a model's meshes, added to the ones they loaded with. */
+function textureShift(meshes: () => readonly AbstractMesh[]) {
+  let textures: { texture: Texture; u: number; v: number }[] | undefined;
+  let shownU = 0;
+  let shownV = 0;
+  return (u: number, v: number) => {
+    if (u === shownU && v === shownV) return;
+    shownU = u;
+    shownV = v;
+    textures ??= [
+      ...new Set(meshes().flatMap((mesh) => mesh.material?.getActiveTextures() ?? [])),
+    ].flatMap((texture) =>
+      texture instanceof Texture ? [{ texture, u: texture.uOffset, v: texture.vOffset }] : [],
+    );
+    for (const held of textures) {
+      held.texture.uOffset = held.u + u;
+      held.texture.vOffset = held.v + v;
+    }
+  };
 }
 
 /** Tint and opacity for a model's meshes, as they are when it first asks for either. */
@@ -125,16 +152,20 @@ export async function loadModel(
     watchLook: watch,
     pose: sampler.pose,
     look: modelLook(() => node.getChildMeshes()),
+    shiftTextures: textureShift(() => node.getChildMeshes()),
   };
   finish?.prepare?.(model);
   const { min, max } = body.getHierarchyBoundingVectors(true);
-  body.position.y -= min.y;
+  if (!spec.keepOrigin) body.position.y -= min.y;
   body.parent = model.parent;
   model.parent.computeWorldMatrix(true);
   const scale = model.parent.absoluteScaling;
   const size = max.subtract(min);
   finish?.complete?.(model);
-  for (const mesh of node.getChildMeshes()) mesh.isPickable = false;
+  for (const mesh of node.getChildMeshes()) {
+    mesh.isPickable = false;
+    if (spec.fog === false) mesh.applyFog = false;
+  }
   return {
     ...model,
     dispose() {
@@ -145,7 +176,7 @@ export async function loadModel(
     report: {
       clips: [...sampler.clips],
       box: {
-        foot: 0,
+        foot: spec.keepOrigin ? min.y * scale.y : 0,
         head: size.y * scale.y,
         halfWidth: (size.x * scale.x) / 2,
         halfDepth: (size.z * scale.z) / 2,

@@ -15,6 +15,7 @@ import { createBattleLighting, type BattleLook, type WatchBattleLook } from './b
 import { observeBattleResolution } from './battle-resolution.ts';
 import { createRenderRuntime, type GraphicsApi } from './renderer.ts';
 import { createSceneCamera } from './scene-camera.ts';
+import { classicSurfacesFinish } from './classic-surfaces.ts';
 import { createSunShadows, type SunShadows } from './sun-shadows.ts';
 import { createDrawPools } from './draws.ts';
 import { loadModel, type BabylonFinish, type LoadedBabylonModel } from './models.ts';
@@ -75,6 +76,19 @@ export interface BabylonDriverParts {
 const vector = ({ x, y, z }: Vec3) => new Vector3(x, y, z);
 
 /** The debug flags `webgpu` and `webgl` insist on one interface; without them WebGPU is tried first. */
+/** Hand a model's meshes to the sun as `ModelSpec.shadows` asks. */
+function castShadows(model: LoadedBabylonModel, shadows: SunShadows | undefined) {
+  const mode = model.spec.shadows;
+  if (mode === 'none') return;
+  const meshes = model.container.meshes;
+  if (mode === 'receive') {
+    for (const mesh of meshes) if (mesh.getTotalVertices() > 0) mesh.receiveShadows = true;
+    return;
+  }
+  shadows?.setShadowMeshes(model.parent, meshes);
+  if (mode === 'cast') for (const mesh of meshes) mesh.receiveShadows = false;
+}
+
 function graphicsApiOf(debug: string): GraphicsApi {
   const flags = debug.split(',');
   return flags.includes('webgpu') ? 'webgpu' : flags.includes('webgl') ? 'webgl' : 'auto';
@@ -88,7 +102,7 @@ export function createBabylonDriver(
   parts: BabylonDriverParts = {},
 ): EngineDriver<HTMLCanvasElement> {
   const customs = Object.fromEntries(parts.customs ?? []);
-  const finishes = Object.fromEntries(parts.finishes ?? []);
+  const finishes = Object.fromEntries([classicSurfacesFinish, ...(parts.finishes ?? [])]);
   const capabilities: Capabilities = {
     custom: Object.keys(customs),
     finishes: Object.keys(finishes),
@@ -192,7 +206,7 @@ export function createBabylonDriver(
         for (const instance of instances) {
           // Frames show a model by naming it; until then it stays out of sight.
           instance.node.setEnabled(false);
-          shadows?.setShadowMeshes(instance.parent, instance.container.meshes);
+          castShadows(instance, shadows);
         }
         return instances[0]!.report;
       }
@@ -337,6 +351,7 @@ export function createBabylonDriver(
             place.rotation.set(node.pitch ?? 0, node.yaw, node.roll ?? 0);
             if (node.pose) instance.pose(node.pose);
             instance.look(node.tint, node.opacity ?? 1);
+            instance.shiftTextures(node.textureOffset?.u ?? 0, node.textureOffset?.v ?? 0);
           }
           // A frame is a full snapshot: an instance no node shows is out of sight.
           for (const { instances } of models.values())

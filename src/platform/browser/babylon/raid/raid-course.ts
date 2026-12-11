@@ -12,7 +12,6 @@ import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import {
-  RAID_ARENA,
   RAID_COMBAT_FX,
   RAID_HAZARD,
   RAID_MARKS,
@@ -27,9 +26,7 @@ import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
-import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
-import { createRaidHorizon } from './arena/raid-horizon.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRaidWagonVisual, raidWagonMarkerHeight } from './arena/raid-wagon-visual.ts';
@@ -42,24 +39,9 @@ import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
  */
 const sceneOf = (draws: readonly CustomDraw[]) => draws[0]?.local as RaidSceneLocal | undefined;
 
-/** The causeway scrolling under the formation and the canyon at its far end. */
-const arena: BabylonCustom = async ({ scene, shadows, watchLook }) => {
-  const { gate, update } = createRaidCauseway(scene, watchLook, shadows);
-  const horizon = createRaidHorizon(scene, gate);
-  watchLook(({ quality }) => setRaidSurfaceQuality(scene, quality));
-  // Every custom draw of the stage has made its materials by now.
-  await scene.whenReadyAsync();
-  return (draws) => {
-    const local = sceneOf(draws);
-    if (!local) return;
-    const { focus, roadTick, frameTick } = local.frame;
-    update(focus.z, roadTick, frameTick);
-    horizon.position.z = focus.z;
-  };
-};
-
 const wagon: BabylonCustom = async ({ scene, shadows, watchLook }) => {
   const visual = createRaidWagonVisual(scene, watchLook, shadows);
+  watchLook(({ quality }) => setRaidSurfaceQuality(scene, quality));
   // The course loads with its wagon whole, not filling in after the match starts.
   await visual.loadCommander().catch(() => {
     // Keep the temporary rig if the optional asset cannot be loaded.
@@ -259,7 +241,6 @@ const combat: BabylonCustom = ({ scene, node }) => {
 };
 
 export const raidCustoms: readonly BabylonCustomEntry[] = [
-  [RAID_ARENA, arena],
   [RAID_WAGON, wagon],
   [RAID_HAZARD, hazard],
   [RAID_MARKS, marks],

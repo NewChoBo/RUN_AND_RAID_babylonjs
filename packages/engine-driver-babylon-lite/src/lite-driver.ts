@@ -179,17 +179,15 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           addToScene(scene, camera);
           scene.camera = camera;
           setFog = addEnvironment(scene, spec.environment);
-          const [report, place] = await Promise.all([
-            addModels(spec.models, false),
-            addStatics(engine, scene, spec.statics),
-          ]);
-          placeStatics = place;
+          placeStatics = await addStatics(engine, scene, spec.statics);
           signal.throwIfAborted();
           pools = createDrawPools(engine, scene, canvas.ownerDocument);
           // Lite builds its pipelines here: everything above draws from the first frame.
           await registerScene(scene);
           signal.throwIfAborted();
-          return { models: report };
+          // Models join after, as the heroes a match prepares do: a scene registered with models
+          // in it leaves skinned models added later in their bind pose.
+          return { models: await addModels(spec.models, false) };
         },
         async prepare(specs): Promise<AssetReport> {
           if (!camera) throw new Error('The stage has not loaded');
@@ -218,6 +216,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
             );
             if (node.pose) instance.pose(node.pose);
             instance.look(node.tint, node.opacity ?? 1);
+            instance.shiftTextures(node.textureOffset?.u ?? 0, node.textureOffset?.v ?? 0);
           }
           // A frame is a full snapshot: a node it leaves out is gone, and its copy waits for
           // the next node that shows the same model.

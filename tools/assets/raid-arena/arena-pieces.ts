@@ -1,3 +1,5 @@
+// Builds the raid course's scenery as Babylon meshes for `bake-raid-arena.mjs` to export as GLB
+// models. The game places the models; it no longer builds the scenery at run time.
 import { arenaEnvironment, arenaTexture } from '#content/terrain/texture-url.ts';
 import {
   Color3,
@@ -5,56 +7,39 @@ import {
   DynamicTexture,
   Mesh,
   MeshBuilder,
-  type StandardMaterial,
+  RawTexture,
+  StandardMaterial,
   type Scene,
   Texture,
   Vector3,
   VertexData,
 } from '@babylonjs/core';
-import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
-import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
-import { raidPavementJoints, raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
-import { raidMaterial } from '../effects/raid-material.ts';
-import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
-import { graphicsStrengthScale } from '@run-and-raid/engine-core/contract/options.ts';
-import type { WatchBattleLook } from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
+import { RAID_ELECTRIC_GRID } from '#content/raid/arena/boss-lightning.ts';
+import { RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
+import { effectMaterial as raidMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
+import { RAID_ARENA_SCENERY } from '#content/raid/arena/scenery.ts';
 
-// One repeat covers both banks. The rock profile meets its neighbour at either end.
-const spanLength = 72;
+const { spanLength, roadRows } = RAID_ARENA_SCENERY;
 const halfRoad = RAID_ROAD_WIDTH / 2;
+/** The strongest relief. The game scales it with the graphics strength. */
+const reliefLevel = 0.48;
 
-function addStoneRelief(
-  material: StandardMaterial,
-  diffuse: Texture,
-  path: string,
-  level: number,
-  watchLook: WatchBattleLook,
-) {
+/** A normal map at full strength. Its tiling follows the mesh's UVs, like the colour's. */
+function addStoneRelief(material: StandardMaterial, path: string) {
   const scene = material.getScene();
-  let normal: Texture | undefined;
-  material.invertNormalMapX = !scene.useRightHandedSystem;
-  material.invertNormalMapY = scene.useRightHandedSystem;
-  const stop = watchLook(({ quality, strength }) => {
-    if (quality === 'low' || strength === 'off') {
-      material.bumpTexture = null;
-      normal?.dispose();
-      normal = undefined;
-      return;
-    }
-    if (!normal) {
-      const texture = new Texture(path, scene, { gammaSpace: false });
-      normal = texture;
-      texture.uScale = diffuse.uScale;
-      texture.vScale = diffuse.vScale;
-      if (texture.isReady()) material.bumpTexture = texture;
-      else
-        texture.onLoadObservable.addOnce(() => {
-          if (normal === texture && !scene.isDisposed) material.bumpTexture = texture;
-        });
-    }
-    normal.level = level * graphicsStrengthScale[strength];
-  });
-  scene.onDisposeObservable.addOnce(stop);
+  const texture = new Texture(path, scene, { gammaSpace: false });
+  texture.level = reliefLevel;
+  material.bumpTexture = texture;
+}
+
+/** Multiply a mesh's UVs, so a tiling texture repeats without a texture transform. */
+function scaleUvs(mesh: Mesh, u: number, v: number, offsetU = 0, offsetV = 0) {
+  const uvs = mesh.getVerticesData('uv')!;
+  for (let i = 0; i < uvs.length; i += 2) {
+    uvs[i] = uvs[i]! * u + offsetU;
+    uvs[i + 1] = uvs[i + 1]! * v + offsetV;
+  }
+  mesh.setVerticesData('uv', uvs);
 }
 
 // Steep faces alternate with narrow, weathered shelves above the ravine floor.
@@ -224,17 +209,11 @@ function canyonBank(scene: Scene) {
   return bank;
 }
 
-function bridgeStonework(scene: Scene, watchLook: WatchBattleLook) {
+function bridgeStonework(scene: Scene) {
   const material = raidMaterial(scene, 'rust sandstone', '#bba18c');
   const stoneTexture = new Texture(arenaTexture('rock_pitted_mossy_diff_1k.webp'), scene);
   material.diffuseTexture = stoneTexture;
-  addStoneRelief(
-    material,
-    stoneTexture,
-    arenaTexture('rock_pitted_mossy_nor_gl_512.webp'),
-    0.48,
-    watchLook,
-  );
+  addStoneRelief(material, arenaTexture('rock_pitted_mossy_nor_gl_512.webp'));
   const box = VertexData.CreateBox({ size: 1 });
   const throughIndices = Array.from(box.indices!).filter(
     (index) => Math.abs(box.normals![index * 3 + 2]!) < 0.5,
@@ -430,11 +409,10 @@ function canyonFalls(scene: Scene) {
   return { falls, streaks };
 }
 
-/** `watchLook` reports the quality and strength the stage draws with. */
-export function createRaidCauseway(scene: Scene, watchLook: WatchBattleLook, shadows?: SunShadows) {
-  const grid = RAID_ELECTRIC_GRID;
-  const rows = 65;
-  const length = rows * grid.depth;
+/** The paving under the formation: rows of the boss grid, centred on a grid row. */
+function causeway(scene: Scene) {
+  const { depth } = RAID_ELECTRIC_GRID;
+  const length = roadRows * depth;
   const ground = MeshBuilder.CreateGround(
     'raid causeway',
     { width: RAID_ROAD_WIDTH, height: length },
@@ -442,74 +420,114 @@ export function createRaidCauseway(scene: Scene, watchLook: WatchBattleLook, sha
   );
   const road = raidMaterial(scene, 'warm flagstone paving', '#c0997e');
   const paving = new Texture(arenaTexture('cobblestone_floor_001_diff_1k.webp'), scene);
-  const textureRepeat = grid.depth * 2;
-  paving.uScale = RAID_ROAD_WIDTH / textureRepeat;
-  paving.vScale = length / textureRepeat;
   road.diffuseTexture = paving;
-  addStoneRelief(
-    road,
-    paving,
-    arenaTexture('cobblestone_floor_001_nor_gl_512.webp'),
-    0.48,
-    watchLook,
-  );
+  addStoneRelief(road, arenaTexture('cobblestone_floor_001_nor_gl_512.webp'));
+  const repeat = RAID_ARENA_SCENERY.pavingRepeat;
+  scaleUvs(ground, RAID_ROAD_WIDTH / repeat, length / repeat);
   ground.material = road;
-  ground.receiveShadows = true;
+  return ground;
+}
 
-  const lines = raidPavementJoints(rows).map(([x1, z1, x2, z2]) => [
-    new Vector3(x1, 0, z1),
-    new Vector3(x2, 0, z2),
-  ]);
-  const joints = MeshBuilder.CreateLineSystem('pavement joints', { lines }, scene);
-  joints.parent = ground;
-  joints.position.y = 0.012;
-  joints.color = Color3.FromHexString('#594a36');
-  joints.alpha = 0.13;
-  joints.isPickable = false;
-  const { rails, gate } = bridgeStonework(scene, watchLook);
+/** Faint joints between the boss grid's cells, as a tiled texture over the paving. */
+function pavementJoints(scene: Scene) {
+  const { columns, depth } = RAID_ELECTRIC_GRID;
+  const length = roadRows * depth;
+  const size = 128;
+  const pixels = new Uint8Array(size * size * 4);
+  // One cell: a groove centred on each edge, wide enough to survive the smaller mip levels.
+  const line = 3;
+  const edge = (at: number) => at < line || at >= size - line;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const on = edge(x) || edge(y);
+      pixels.set([0x59, 0x4a, 0x36, on ? Math.round(255 * 0.24) : 0], (y * size + x) * 4);
+    }
+  const texture = RawTexture.CreateRGBATexture(pixels, size, size, scene, true, false);
+  texture.hasAlpha = true;
+  // One cell of the texture repeats over the whole grid.
+  texture.wrapU = texture.wrapV = Texture.WRAP_ADDRESSMODE;
+  const material = new StandardMaterial('pavement joint lines', scene);
+  material.disableLighting = true;
+  material.emissiveColor = Color3.White();
+  material.diffuseTexture = texture;
+  material.useAlphaFromDiffuseTexture = true;
+  const plane = MeshBuilder.CreateGround(
+    'pavement joints',
+    { width: RAID_ROAD_WIDTH, height: length },
+    scene,
+  );
+  plane.position.y = 0.012;
+  plane.bakeCurrentTransformIntoVertices();
+  // A cell edge falls on every column and on every grid row.
+  scaleUvs(plane, columns, roadRows);
+  plane.material = material;
+  return plane;
+}
+
+/** The painted mountain pass beyond the gate, and the shaft of light over it. */
+function horizon(scene: Scene) {
+  const sky = new Texture(arenaEnvironment('canyon-horizon.webp'), scene);
+  sky.wrapU = sky.wrapV = Texture.CLAMP_ADDRESSMODE;
+  const mountains = new StandardMaterial('sunlit mountain pass', scene);
+  mountains.disableLighting = true;
+  mountains.emissiveTexture = sky;
+  const panorama = MeshBuilder.CreatePlane(
+    'distant canyon walls',
+    { width: 520, height: 140 },
+    scene,
+  );
+  // Extend the outermost sky pixels past wide viewports without stretching the central valley.
+  const uScale = 520 / 176;
+  const vScale = 140 / 63;
+  scaleUvs(panorama, uScale, vScale, (1 - uScale) / 2, (1 - vScale) / 2);
+  panorama.position.set(0, 12, 97);
+  panorama.material = mountains;
+
+  const profile = new Uint8Array(64 * 4);
+  for (let i = 0; i < 64; i++) {
+    const distance = Math.abs((2 * i) / 63 - 1);
+    profile.set([255, 255, 255, Math.round(160 * (1 - distance) ** 1.8)], i * 4);
+  }
+  const light = RawTexture.CreateRGBATexture(
+    profile,
+    64,
+    1,
+    scene,
+    false,
+    false,
+    Texture.BILINEAR_SAMPLINGMODE,
+  );
+  light.hasAlpha = true;
+  light.wrapU = Texture.CLAMP_ADDRESSMODE;
+  const beacon = new StandardMaterial('gate beacon', scene);
+  beacon.diffuseTexture = light;
+  beacon.useAlphaFromDiffuseTexture = true;
+  beacon.emissiveColor = new Color3(0.76, 0.93, 1);
+  beacon.disableLighting = true;
+  const shaft = MeshBuilder.CreatePlane(
+    'light over the stone gate',
+    { width: 3, height: 80 },
+    scene,
+  );
+  shaft.position.set(0, 40, 78);
+  shaft.material = beacon;
+  return [panorama, shaft];
+}
+
+/** Every model of the course, by the file it is baked to. */
+export function raidArenaPieces(scene: Scene): Record<string, Mesh[]> {
+  const { rails, gate } = bridgeStonework(scene);
   const { falls, streaks } = canyonFalls(scene);
-  const bank = canyonBank(scene);
-  const pieces = [rails, bank, falls];
-  // Instance whole sections, including the two banks, instead of individual stones or posts.
-  const sections = [
-    pieces,
-    ...[1, 2, 3].map((i) =>
-      pieces.map((piece) => {
-        const instance = piece.createInstance(piece.name + i);
-        instance.isPickable = false;
-        return instance;
-      }),
-    ),
-  ];
-  shadows?.setShadowMeshes(rails, [rails, ...rails.instances]);
-  shadows?.setShadowMeshes(gate, [gate]);
-  const cliffs = [bank, ...bank.instances];
-  const stopTerrainLook = watchLook(({ quality, strength }) => {
-    const postProcessing = strength !== 'off' && quality === 'high';
-    const enhanced = strength === 'strong' && quality === 'high';
-    const tint = Color3.FromHexString('#594a36');
-    joints.color = postProcessing ? tint.toLinearSpace() : tint;
-    shadows?.setShadowMeshes(bank, enhanced ? cliffs : undefined);
-    for (const cliff of cliffs) cliff.receiveShadows = enhanced;
-  });
-  scene.onDisposeObservable.addOnce(stopTerrainLook);
+  // The sheet's streaks repeat 1.4 times down the fall.
+  scaleUvs(falls, 1, streaks.vScale);
+  streaks.vScale = 1;
   return {
-    ground,
-    gate,
-    update(runnerZ: number, tick: number, waterTick = tick) {
-      const origin = raidElectricRowZ(0, tick);
-      const relative = runnerZ - origin;
-      // Two grid rows are one texture repeat. Recentring preserves both pavement and damage cells.
-      ground.position.z = raidRoadGridZ(runnerZ, origin, textureRepeat) + 4 * textureRepeat;
-      // Keep the visible sections on their road coordinates. Only recycle beyond the camera.
-      const first = Math.floor(relative / spanLength + 0.5) - 1;
-      for (let i = 0; i < sections.length; i++) {
-        const span = first + i;
-        const slot = ((span % sections.length) + sections.length) % sections.length;
-        const z = origin + span * spanLength;
-        for (const part of sections[slot]!) part.position.z = z;
-      }
-      streaks.vOffset = (-(waterTick / RAID_HZ) * 0.59) % 1;
-    },
+    'raid-rails': [rails],
+    'raid-banks': [canyonBank(scene)],
+    'raid-falls': [falls],
+    'raid-gate': [gate],
+    'raid-horizon': horizon(scene),
+    'raid-causeway': [causeway(scene)],
+    'raid-joints': [pavementJoints(scene)],
   };
 }

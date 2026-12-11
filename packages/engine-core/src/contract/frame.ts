@@ -30,6 +30,11 @@ export interface NodeFrame {
   /** sRGB hex multiplied into the model's surface colours. */
   readonly tint?: string;
   readonly opacity?: number;
+  /**
+   * Shifts every texture of the model by this many repeats along U and V, as water flows. V runs
+   * down the image, as in glTF.
+   */
+  readonly textureOffset?: { readonly u: number; readonly v: number };
 }
 
 export interface Ink {
