@@ -57,6 +57,7 @@ function nodeOut(node: NodeFrame): Wire<'Node'> {
     flashColor: node.flash?.color ?? '',
     flashAmount: node.flash?.amount ?? 0,
     textureOffset: node.textureOffset ?? { u: 0, v: 0 },
+    aims: [...(node.aims ?? [])],
   };
 }
 
@@ -121,15 +122,12 @@ function nodeIn(node: Wire<'Node'>): NodeFrame {
     ...(node.opacity !== 1 && { opacity: node.opacity }),
     ...(node.flashAmount && { flash: { color: node.flashColor, amount: node.flashAmount } }),
     ...((node.textureOffset.u || node.textureOffset.v) && { textureOffset: node.textureOffset }),
+    ...(node.aims.length && { aims: node.aims }),
   };
 }
 
-/**
- * Flatten a frame for a bridge. `custom` lists the custom draw keys the receiving engine draws;
- * any other custom draw is replaced by its fallback here, so the receiver needs no fallback
- * logic. `CustomDraw.local` never crosses.
- */
-export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<'Frame'> {
+/** Flatten a frame for a bridge. */
+export function encodeFrame(frame: Frame): Wire<'Frame'> {
   const wire = {
     camera: frame.camera,
     nodes: frame.nodes.map(nodeOut),
@@ -145,114 +143,107 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
     veils: [] as Wire<'Veil'>[],
     trails: [] as Wire<'Trail'>[],
     labels: [] as Wire<'Label'>[],
-    customs: [] as Wire<'Custom'>[],
     statics: [...(frame.statics ?? [])],
     fogged: !!frame.fog,
     fogStart: frame.fog?.start ?? 0,
     fogEnd: frame.fog?.end ?? 0,
   };
-  function add(draws: readonly Draw[]) {
-    for (const draw of draws) {
-      if (draw.kind === 'ring')
-        wire.rings.push({
-          center: draw.center,
-          radius: draw.radius,
-          thickness: draw.thickness ?? 0,
-          ink: inkOut(draw.ink),
-        });
-      else if (draw.kind === 'disc')
-        wire.discs.push({
-          center: draw.center,
-          radius: draw.radius,
-          ink: inkOut(draw.ink),
-          yaw: draw.yaw ?? 0,
-        });
-      else if (draw.kind === 'blob')
-        wire.blobs.push({
-          center: draw.center,
-          radius: draw.radius,
-          ink: inkOut(draw.ink),
-          contact: draw.contact ?? -1,
-        });
-      else if (draw.kind === 'sector')
-        wire.sectors.push({
-          center: draw.center,
-          yaw: draw.yaw,
-          halfAngle: draw.halfAngle,
-          radius: draw.radius,
-          ink: inkOut(draw.ink),
-        });
-      else if (draw.kind === 'polyline')
-        wire.polylines.push({
-          points: draw.points,
-          offsets: draw.offsets ?? [],
-          closed: draw.closed,
-          width: draw.width,
-          ink: inkOut(draw.ink),
-        });
-      else if (draw.kind === 'shape')
-        wire.shapes.push({
-          shape: draw.shape,
-          center: draw.center,
-          size: draw.size,
-          yaw: draw.yaw,
-          pitch: draw.pitch ?? 0,
-          roll: draw.roll ?? 0,
-          surface: draw.surface ?? 'lit',
-          ink: inkOut(draw.ink),
-          socketNode: draw.socket?.node ?? -1,
-          socketBone: draw.socket?.bone ?? '',
-        });
-      else if (draw.kind === 'sprite')
-        wire.sprites.push({
-          center: draw.center,
-          width: draw.width,
-          height: draw.height,
-          rotation: draw.rotation,
-          ink: inkOut(draw.ink),
-        });
-      else if (draw.kind === 'beam')
-        wire.beams.push({ from: draw.from, to: draw.to, width: draw.width, ink: inkOut(draw.ink) });
-      else if (draw.kind === 'bar')
-        wire.bars.push({
-          anchor: draw.anchor,
-          width: draw.width,
-          thickness: draw.thickness,
-          hp: draw.hp,
-          barrier: draw.barrier,
-          max: draw.max,
-          ally: draw.ally,
-          segment: draw.segment ?? 0,
-          trail: draw.trail ?? 0,
-          top: draw.accents?.top ?? '',
-          bottom: draw.accents?.bottom ?? [],
-        });
-      else if (draw.kind === 'veil')
-        wire.veils.push({
-          minX: draw.minX,
-          minZ: draw.minZ,
-          cell: draw.cell,
-          columns: draw.columns,
-          rows: draw.rows,
-          color: draw.color,
-          heights: Array.from(draw.heights),
-          shade: Array.from(draw.shade),
-          version: draw.version,
-        });
-      else if (draw.kind === 'trail') wire.trails.push(trailOut(draw));
-      else if (draw.kind === 'label')
-        wire.labels.push({
-          anchor: draw.anchor,
-          size: draw.size,
-          spans: draw.lines.flatMap((spans, line) => spans.map((span) => ({ line, ...span }))),
-          outline: draw.outline ?? '',
-        });
-      else if (custom.includes(draw.key))
-        wire.customs.push({ key: draw.key, parameters: JSON.stringify(draw.params) });
-      else add(draw.fallback);
-    }
+  for (const draw of frame.draws) {
+    if (draw.kind === 'ring')
+      wire.rings.push({
+        center: draw.center,
+        radius: draw.radius,
+        thickness: draw.thickness ?? 0,
+        ink: inkOut(draw.ink),
+      });
+    else if (draw.kind === 'disc')
+      wire.discs.push({
+        center: draw.center,
+        radius: draw.radius,
+        ink: inkOut(draw.ink),
+        yaw: draw.yaw ?? 0,
+      });
+    else if (draw.kind === 'blob')
+      wire.blobs.push({
+        center: draw.center,
+        radius: draw.radius,
+        ink: inkOut(draw.ink),
+        contact: draw.contact ?? -1,
+      });
+    else if (draw.kind === 'sector')
+      wire.sectors.push({
+        center: draw.center,
+        yaw: draw.yaw,
+        halfAngle: draw.halfAngle,
+        radius: draw.radius,
+        ink: inkOut(draw.ink),
+      });
+    else if (draw.kind === 'polyline')
+      wire.polylines.push({
+        points: draw.points,
+        offsets: draw.offsets ?? [],
+        closed: draw.closed,
+        width: draw.width,
+        ink: inkOut(draw.ink),
+      });
+    else if (draw.kind === 'shape')
+      wire.shapes.push({
+        shape: draw.shape,
+        center: draw.center,
+        size: draw.size,
+        yaw: draw.yaw,
+        pitch: draw.pitch ?? 0,
+        roll: draw.roll ?? 0,
+        surface: draw.surface ?? 'lit',
+        ink: inkOut(draw.ink),
+        socketNode: draw.socket?.node ?? -1,
+        socketBone: draw.socket?.bone ?? '',
+      });
+    else if (draw.kind === 'sprite')
+      wire.sprites.push({
+        center: draw.center,
+        width: draw.width,
+        height: draw.height,
+        rotation: draw.rotation,
+        ink: inkOut(draw.ink),
+      });
+    else if (draw.kind === 'beam')
+      wire.beams.push({ from: draw.from, to: draw.to, width: draw.width, ink: inkOut(draw.ink) });
+    else if (draw.kind === 'bar')
+      wire.bars.push({
+        anchor: draw.anchor,
+        width: draw.width,
+        thickness: draw.thickness,
+        hp: draw.hp,
+        barrier: draw.barrier,
+        max: draw.max,
+        ally: draw.ally,
+        segment: draw.segment ?? 0,
+        trail: draw.trail ?? 0,
+        top: draw.accents?.top ?? '',
+        bottom: draw.accents?.bottom ?? [],
+      });
+    else if (draw.kind === 'veil')
+      wire.veils.push({
+        minX: draw.minX,
+        minZ: draw.minZ,
+        cell: draw.cell,
+        columns: draw.columns,
+        rows: draw.rows,
+        color: draw.color,
+        heights: Array.from(draw.heights),
+        shade: Array.from(draw.shade),
+        version: draw.version,
+      });
+    else if (draw.kind === 'trail') wire.trails.push(trailOut(draw));
+    else
+      wire.labels.push({
+        anchor: draw.anchor,
+        size: draw.size,
+        spans: draw.lines.flatMap((spans, line) => spans.map((span) => ({ line, ...span }))),
+        outline: draw.outline ?? '',
+      });
   }
-  add(frame.draws);
   return wire;
 }
 
@@ -335,12 +326,6 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
           ...(outline && { outline }),
         };
       }),
-      ...wire.customs.map(({ key, parameters }): Draw => ({
-        kind: 'custom',
-        key,
-        params: JSON.parse(parameters) as JsonValue,
-        fallback: [],
-      })),
     ],
     ...(wire.statics.length && { statics: wire.statics }),
     ...(wire.fogged && { fog: { start: wire.fogStart, end: wire.fogEnd } }),
@@ -368,6 +353,7 @@ const modelOut = (model: ModelSpec): Wire<'Model'> => ({
   shadows: model.shadows ?? '',
   fog: model.fog ?? true,
   edges: [...(model.edges ?? [])],
+  aims: Object.entries(model.aims ?? {}).map(([name, pattern]) => ({ name, pattern })),
 });
 
 const modelIn = (model: Wire<'Model'>): ModelSpec => ({
@@ -403,6 +389,9 @@ const modelIn = (model: Wire<'Model'>): ModelSpec => ({
       axis: axis as 'x' | 'z',
       innerFraction,
     })),
+  }),
+  ...(model.aims.length && {
+    aims: Object.fromEntries(model.aims.map(({ name, pattern }) => [name, pattern])),
   }),
 });
 
@@ -611,10 +600,8 @@ export const decodeReport = (wire: Wire<'Report'>): AssetReport => ({
 export function decodeHello(wire: Wire<'Hello'>): Capabilities {
   requireContractVersion(wire.version);
   return {
-    custom: wire.custom,
     finishes: wire.finishes,
     poseLayers: wire.poseLayers,
-    sameProcess: false,
     features: graphicsFeatures.filter((feature) => wire.features.includes(feature)),
     apis: graphicsApis.filter((api) => wire.apis.includes(api)),
   };

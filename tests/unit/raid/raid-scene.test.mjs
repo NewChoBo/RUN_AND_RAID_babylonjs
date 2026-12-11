@@ -4,14 +4,13 @@ import test from 'node:test';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { wagonHeading } from '#game/raid/arena/wagon.ts';
 import { RaidMatch } from '#game/raid/raid-match.ts';
+import { trainingExhibits } from '#content/raid/training/training-effects.ts';
 import { RAID_ARENA_SCENERY } from '#content/raid/arena/scenery.ts';
 import { raidArenaModels, raidArenaNodes } from '#presentation/raid/raid-arena-scenery.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { raidWagonModels } from '#presentation/raid/raid-wagon-rig.ts';
 import {
-  RAID_COMBAT_FX,
   RAID_DECOY_NODE,
-  RAID_TRAINING,
   createRaidScene,
   raidHeroModel,
   raidStageSpec,
@@ -28,7 +27,6 @@ import {
 // Model and texture addresses carry a build revision. A test has none.
 Object.defineProperty(globalThis, '__MODEL_VERSIONS__', { configurable: true, value: {} });
 
-const everything = [RAID_TRAINING, RAID_COMBAT_FX];
 const clips = ['idle', 'run', 'fall', 'death', 'basic', 'pulse', 'bolt', 'field', 'fury'].map(
   (name) => ({
     name,
@@ -38,12 +36,11 @@ const clips = ['idle', 'run', 'fall', 'death', 'basic', 'pulse', 'bolt', 'field'
 const box = { foot: 0, head: 1.9, halfWidth: 0.4, halfDepth: 0.3 };
 
 /** A stage that loads a model when the test lets it, and remembers what it was asked for. */
-function stage(custom, source = { url: 'hero.glb', authored: true, loop: 'run' }, extra = {}) {
+function stage(source = { url: 'hero.glb', authored: true, loop: 'run' }, extra = {}) {
   const asked = [];
   const pending = [];
   const host = {
     ...extra,
-    capabilities: { custom },
     model: (hero, outfit) => ({ ...source, url: `${hero}-${outfit ?? 'default'}.glb` }),
     prepare(models) {
       asked.push(...models);
@@ -96,13 +93,11 @@ function presenter(match, reducedMotion = false) {
 /** The runners' nodes: every node but the scenery's and the wagon's. */
 const actors = (frame) => frame.nodes.filter(({ model }) => !/^raid\.(arena|wagon)\./.test(model));
 const kinds = (frame, kind) => frame.draws.filter((draw) => draw.kind === kind);
-const custom = (frame, key) =>
-  frame.draws.find((draw) => draw.kind === 'custom' && draw.key === key);
 
 test('a runner is a stand-in body until its model loads, then a posed node of the hero model', async () => {
   const match = new RaidMatch(['hammer', 'hammer', 'longshot', 'jade']);
   const present = presenter(match);
-  const { scene, asked, load } = stage(everything);
+  const { scene, asked, load } = stage();
   const first = scene.frame(present(), null);
   // Two runners share the hammer model; every hero is asked for once.
   assert.deepEqual(
@@ -150,7 +145,7 @@ test('a runner is a stand-in body until its model loads, then a posed node of th
 test('the local ring, team rings and basic reach are told apart, and an aim replaces the reach', async () => {
   const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
   const present = presenter(match);
-  const { scene, load } = stage(everything);
+  const { scene, load } = stage();
   scene.frame(present(), null);
   await load();
   const { frame } = scene.frame(present(), null);
@@ -171,24 +166,22 @@ test('the local ring, team rings and basic reach are told apart, and an aim repl
   assert.ok(kinds(aimed, 'ring').length > 4, 'the landing footprint is drawn');
 });
 
-test('a driver that draws a part itself gets no fallback for it, and any other driver gets all of them', () => {
+test('the scenery and the wagon are models of the stage, the same for every driver', () => {
   const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
   const present = presenter(match);
-  const full = stage(everything);
+  const full = stage();
   const input = present();
   const own = full.scene.frame(input, null);
-  for (const key of [RAID_COMBAT_FX]) {
-    const draw = custom(own.frame, key);
-    assert.deepEqual(draw.fallback, [], key);
-    assert.equal(draw.local, own.state, key);
-  }
   assert.equal(own.frame.statics, undefined);
   assert.deepEqual(raidStageSpec().statics, []);
   assert.deepEqual(raidStageSpec().models, [...raidArenaModels(), ...raidWagonModels()]);
-  assert.equal(custom(own.frame, RAID_TRAINING), undefined, 'a match has no training ground');
+  assert.ok(
+    !own.frame.draws.some((draw) => draw.kind === 'label'),
+    'a match has no training ground',
+  );
 
   // Every driver draws the same scenery and wagon from the stage's models.
-  const plain = stage([]);
+  const plain = stage();
   const scenery = (frame) =>
     frame.nodes.filter(({ model }) => /^raid\.(arena|wagon)\./.test(model));
   const shown = scenery(plain.scene.frame(input, null).frame);
@@ -209,7 +202,7 @@ test('a driver that draws a part itself gets no fallback for it, and any other d
 
 test('a model that fails to load is asked for again with the next match or when it is prepared', async () => {
   const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
-  const { scene, asked, load } = stage(everything);
+  const { scene, asked, load } = stage();
   const present = presenter(match);
   scene.frame(present(), null);
   await load([raidHeroModel('rend')]);
@@ -233,7 +226,7 @@ test('a model that fails to load is asked for again with the next match or when 
 test('a decoy is a second node of its hero with its own bar, and the caster fades as the decoy says', async () => {
   const match = new RaidMatch(['freesia', 'rend', 'longshot', 'jade']);
   const present = presenter(match);
-  const { scene, asked, load } = stage(everything);
+  const { scene, asked, load } = stage();
   scene.frame(present(), null);
   assert.equal(asked[0].instances, 2, 'a hero with a decoy loads a copy for it');
   await load();
@@ -264,7 +257,7 @@ test('a decoy is a second node of its hero with its own bar, and the caster fade
 test('the haze keeps its distance as the camera pulls back and every frame is a whole snapshot', async () => {
   const match = new RaidMatch(['hof', 'rend', 'longshot', 'jade']);
   const present = presenter(match);
-  const { scene, load } = stage(everything);
+  const { scene, load } = stage();
   scene.frame(present(), null);
   await load();
   const input = present();
@@ -301,7 +294,7 @@ test('a swung weapon leaves a trail draw on the bone of the runner that swings i
     },
     enabled: () => true,
   };
-  const { scene, load, asked: models } = stage(everything, undefined, { trails });
+  const { scene, load, asked: models } = stage(undefined, { trails });
   scene.frame(present(), null);
   assert.deepEqual(models[0].edges, [{ bone: 'wp_bn', axis: 'x', innerFraction: 0.7 }]);
   await load();
@@ -316,7 +309,7 @@ test('a swung weapon leaves a trail draw on the bone of the runner that swings i
   assert.ok(asked.every(([node, bone]) => node === 0 && bone === 'wp_bn'));
   assert.ok(drawn.every(({ head }) => head.socket.node === 0 && head.socket.bone === 'wp_bn'));
   // Without a trail host the scene draws none.
-  const plain = stage(everything);
+  const plain = stage();
   plain.scene.frame(present(), null);
   await plain.load();
   assert.equal(kinds(plain.scene.frame(present(), null).frame, 'trail').length, 0);
@@ -386,4 +379,26 @@ test('a turn splits a rotation into the yaw, pitch and roll a node takes', () =>
   assert.ok(
     near(rotatePoint(rollRotation(Math.PI / 2), { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }),
   );
+});
+
+test('the training ground shows its dummy and exhibits as draws, and loads no model for the dummy', () => {
+  const match = RaidMatch.trainingGround('hammer');
+  const { scene, asked } = stage();
+  const input = presenter(match)();
+  const { frame, state } = scene.frame(input, null);
+  const dummy = match.training.dummySlot;
+  assert.ok(!asked.some(({ id }) => id === 'raid.hero.' + match.combatants[dummy].hero));
+  assert.ok(!actors(frame).some(({ id }) => id === dummy));
+  const { x, z } = input.positions[dummy];
+  // The dummy stands where the match puts it, with its bar over the hat.
+  assert.ok(
+    kinds(frame, 'shape').some(
+      ({ shape, center }) => shape === 'cylinder' && center.x === x && center.z === z,
+    ),
+  );
+  assert.equal(state.barHeight(dummy), 2.58);
+  assert.equal(scene.aimTargets(input)[dummy].box.head, 2.355);
+  // Every exhibit stands on the ground as a dummy of its own.
+  const feet = kinds(frame, 'shape').filter(({ size }) => size.y === 0.18);
+  assert.equal(feet.length, 1 + trainingExhibits.length);
 });

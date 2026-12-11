@@ -16,7 +16,7 @@ import {
   sampleVortexField,
   visibleActionEffect,
 } from './action-effects.ts';
-import { rangeLineMetres } from './area/area-impact-rim.ts';
+import { rangeLineMetres, ringBrushRoughness } from './area/area-impact-rim.ts';
 import {
   createFxHomingSampler,
   fixedGroundPoint,
@@ -32,6 +32,7 @@ import type { FxBodyScale } from './body-scale.ts';
 import type { StatusName } from './status/status-marks.ts';
 import type { FxObjectiveMark } from './status/quarry-mark.ts';
 import { firePillarFrame } from './area/fire-pillar.ts';
+import { showsActionBody } from './action-body.ts';
 import { shotElement } from '../projectile-view.ts';
 
 /** The shared-primitive look of the shot of a hero's skill. */
@@ -94,8 +95,10 @@ export interface CombatEffectScene {
 const defaultHoming = createFxHomingSampler();
 
 /**
- * Attack, flight and hit effects of a combat view as draws any driver can show. It decides what
- * is drawn and where; each driver only draws the primitives.
+ * The plainest marks of a combat view: the brushed rim of each area an action strikes and the
+ * outline of a sector, streaks of light circling a spin whose weapon leaves no trail of its own,
+ * and a ball for a shot that follows its target and has no flight of its own. The shared draws
+ * (`combatSharedDraws`) include them.
  */
 export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   const { view, subtick, positions, height, reducedMotion } = scene;
@@ -135,8 +138,10 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   }
   const ball = (center: Vec3, radius: number, color: string, opacity: number) =>
     solid('sphere', center, { x: 2 * radius, y: 2 * radius, z: 2 * radius }, color, opacity);
-  /** A thin ring whose outer edge is `radius`. */
-  /** The line that marks where a range ends: thin, and as wide whatever the radius. */
+  /**
+   * The line that marks where a range ends: thin, as wide whatever the radius and brushed on, with
+   * its outer edge at `radius`.
+   */
   function rim(point: CombatPoint, radius: number, color: string, opacity: number, y = 0.055) {
     if (radius <= 0 || opacity <= 0) return;
     draws.push({
@@ -144,7 +149,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       center: onGround(point, y),
       radius: radius - rangeLineMetres / 2,
       thickness: rangeLineMetres,
-      ink: { color, opacity },
+      ink: { color, opacity, roughness: ringBrushRoughness },
     });
   }
 
@@ -170,8 +175,9 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       rim(action.to, radius, '#ffd17a', fade);
     } else if (action.fx === 'arrowRain') {
       // A rain of arrows is drawn for every renderer (combatSharedDraws).
-    } else if (action.fx !== 'custom') {
-      // Every other area shows the boundary it hits. A finishing spin turns around its combatant.
+    } else if (showsActionBody(view, action)) {
+      // Every other area whose body is shown marks the boundary it hits. A finishing spin turns
+      // around its combatant.
       const center = isFullMoonSpin(action)
         ? (positions[action.slot] ?? action.to)
         : groundPulseCenter(effect, groundTick, groundPointAfter, tickRate);
@@ -219,7 +225,8 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   }
 
   for (const combatant of view.combatants) {
-    if (!combatant.respawn && combatant.spin) {
+    // A spin whose weapon leaves its own trail shows the trail instead.
+    if (!combatant.respawn && combatant.spin && !scene.hasBladeTrail?.(combatant.slot)) {
       const point = positions[combatant.slot] ?? combatant;
       const color = areaEffectColors(
         combatant.hero,

@@ -39,10 +39,8 @@ export function createRecordingDriver(
   const driver: EngineDriver<unknown> = {
     id: 'recording',
     capabilities: {
-      custom: [],
       finishes: [],
       poseLayers: true,
-      sameProcess: true,
       features: [],
       apis: [],
       ...capabilities,
@@ -85,16 +83,12 @@ export function createRecordingDriver(
   return { driver, recording };
 }
 
-/** Drop what cannot be compared or sent across a bridge, and round to a stable precision. */
+/** A frame as plain JSON, rounded to a stable precision so that recorded frames compare. */
 export function serializableFrame(frame: Frame, digits = 5): unknown {
   const scale = 10 ** digits;
   return JSON.parse(
-    JSON.stringify(frame, (key, value: unknown) =>
-      key === 'local'
-        ? undefined
-        : typeof value === 'number'
-          ? Math.round(value * scale) / scale + 0
-          : value,
+    JSON.stringify(frame, (_key, value: unknown) =>
+      typeof value === 'number' ? Math.round(value * scale) / scale + 0 : value,
     ),
   );
 }

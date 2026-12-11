@@ -13,6 +13,7 @@ export const wireSchema = {
   Camera: { eye: 'Vec3', look: 'Vec3' },
   // mask: '' is the whole body.
   PoseLayer: { clip: 'string', seconds: 'float', loop: 'bool', weight: 'float', mask: 'string' },
+  PartAim: { part: 'string', target: 'Vec3' },
   // tint: '' is none. flashAmount: 0 is no flash. textureOffset: 0, 0 is none.
   Node: {
     id: 'int',
@@ -29,6 +30,7 @@ export const wireSchema = {
     flashColor: 'string',
     flashAmount: 'float',
     textureOffset: 'Uv',
+    aims: 'PartAim[]',
   },
   // pattern: '' is none. roughness: -1 is unset. texture: '' is none.
   Ink: {
@@ -109,8 +111,6 @@ export const wireSchema = {
   LabelSpan: { line: 'int', text: 'string', color: 'string' },
   // outline: '' is none.
   Label: { anchor: 'Vec3', size: 'float', spans: 'LabelSpan[]', outline: 'string' },
-  // parameters: JSON text of `CustomDraw.params`.
-  Custom: { key: 'string', parameters: 'string' },
   StaticPlace: { id: 'string', offset: 'Vec3' },
   /**
    * One frame. Draws keep their order within a kind; order across kinds carries no meaning.
@@ -131,7 +131,6 @@ export const wireSchema = {
     veils: 'Veil[]',
     trails: 'Trail[]',
     labels: 'Label[]',
-    customs: 'Custom[]',
     statics: 'StaticPlace[]',
     fogged: 'bool',
     fogStart: 'float',
@@ -194,6 +193,7 @@ export const wireSchema = {
   },
   Alias: { name: 'string', take: 'string' },
   EdgeRequest: { bone: 'string', axis: 'string', innerFraction: 'float' },
+  AimPart: { name: 'string', pattern: 'string' },
   // ancestorsOf: '' is a mask without ancestors.
   BoneMask: {
     name: 'string',
@@ -219,6 +219,7 @@ export const wireSchema = {
     shadows: 'string',
     fog: 'bool',
     edges: 'EdgeRequest[]',
+    aims: 'AimPart[]',
   },
   // length: 0 is a square. color: '' is uncoloured. vertexColors and heights: empty is none.
   // textureUrl: '' is untextured.
@@ -281,7 +282,6 @@ export const wireSchema = {
   /** What the engine says about itself before a stage is loaded. */
   Hello: {
     version: 'string',
-    custom: 'string[]',
     finishes: 'string[]',
     assets: 'string[]',
     poseLayers: 'bool',

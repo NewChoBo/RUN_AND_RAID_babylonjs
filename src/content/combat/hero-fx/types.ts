@@ -1097,6 +1097,53 @@ export interface HeroFxProfile {
    * hero, or `default` for any other. They load while the match loads, not on the first cast.
    */
   readonly effectModels?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * Turrets the hero sets down, one model for each slot of `effectModels`: they stand, turn their
+   * gun to what they shoot and fire on their own.
+   */
+  readonly turrets?: TurretStyle;
+}
+
+/**
+ * How a hero's turrets look. Slots are the order of the hero's `effectModels`. Colours are sRGB
+ * hex; sizes are metres.
+ */
+export interface TurretStyle {
+  /** The part of each turret model that turns toward what it shoots: a pattern over part names. */
+  readonly gun: string;
+  /**
+   * Where each slot's gun fires from, by skin as `effectModels`: its height over the ground and how
+   * far toward the target from the middle of the turret, measured from each model.
+   */
+  readonly muzzles: Readonly<Record<string, readonly (readonly [height: number, reach: number])[]>>;
+  /** The ring each slot's turret stands in. */
+  readonly rings: readonly string[];
+  /** How far over the muzzle the turret's health bar stands. */
+  readonly meterLift: number;
+  readonly meterWidth: number;
+  readonly meterThickness: number;
+  /** A remote blast: a ring that fades over `ticks`. */
+  readonly blast: { readonly color: string; readonly ticks: number; readonly opacity: number };
+  /** The flash at the muzzle of each slot as it fires, and the sizes of the first slot's and the others'. */
+  readonly flash: { readonly colors: readonly string[]; readonly radii: readonly [number, number] };
+  /** The first slot's round: a streak `length` metres long. */
+  readonly tracer: { readonly color: string; readonly width: number; readonly length: number };
+  /** The second slot's round: a spinning shard of ice, its light and the frost it sheds. */
+  readonly shard: {
+    readonly color: string;
+    readonly opacity: number;
+    readonly radius: number;
+    readonly light: string;
+    readonly dust: string;
+    readonly dustOpacity: number;
+  };
+  /** The third slot's current: a white core in an orange glow, and a light that runs along it. */
+  readonly current: {
+    readonly core: string;
+    readonly glow: string;
+    readonly glowOpacity: number;
+    readonly light: string;
+  };
 }
 
 /** The colours of a hero's arrows: skill shots, their trail, basic shots and the ultimate. */

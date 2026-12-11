@@ -1,6 +1,6 @@
 # 엔진 구조
 
-Babylon과 Babylon Lite가 모든 경기(마차전, 생존전, TPS, 맵 테스트 플레이)를 엔진 계약 `1.0`으로 그린다. 맵 에디터의 편집 화면은 [Babylon 전용 뷰](../../src/platform/browser/rendering/map-editor-view.ts)다. Unity는 해머·슬라임 생존전만 이전 계약(`PracticeView`)으로 그린다. Three.js 드라이버는 지웠다(태그 `three-driver-final`).
+Babylon과 Babylon Lite가 모든 경기(마차전, 생존전, TPS, 맵 테스트 플레이)를 엔진 계약 `3.0`으로 그린다. 맵 에디터의 편집 화면은 [Babylon 전용 뷰](../../src/platform/browser/rendering/map-editor-view.ts)다. Unity는 해머·슬라임 생존전만 이전 계약(`PracticeView`)으로 그린다. Three.js 드라이버는 지웠다(태그 `three-driver-final`).
 
 ## 원칙
 
@@ -19,7 +19,7 @@ packages/engine-core               게임을 모르는 계약(contract/), 런타
 packages/engine-driver-babylon     core + @babylonjs
 packages/engine-driver-babylon-lite core + @babylonjs/lite
 src/platform/browser/rendering/    렌더러 선택, 모드별 호스트, 기기 설정 → RenderOptions
-src/platform/browser/babylon/      게임을 아는 Babylon 코드(custom, FX 실험실). 걷어내는 중
+src/platform/browser/babylon/      게임을 아는 Babylon 코드(영웅 모델 마감, 상점의 FX 실험실, 모델 미리보기)
 src/platform/browser/unity/        Unity 연결
 engines/unity                      C# 드라이버. 계약 타입은 TS에서 생성한다
 ```
@@ -48,7 +48,7 @@ interface EngineStage {
 ```
 
 - `StageSpec`: 렌즈, 환경(배경, 안개, 조명, 그림자, 색 보정), 모델, 정적 요소, 잉크가 이름으로 부르는 이미지(`TextureSpec`: ID, 주소, 에셋 이름, 밝기와 알파 중 빛을 담은 채널).
-- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `veil`, `trail`, `custom`).
+- `Frame`: 카메라, 노드(`NodeFrame`: 모델, 위치, 방향, 포즈 레이어, 색조, 불투명도, `flash`, `textureOffset`, 부위 조준 `aims`), 드로(`ring`, `disc`, `sector`, `polyline`, `sprite`, `beam`, `shape`, `bar`, `blob`, `veil`, `trail`, `label`). 모든 드라이버가 같은 드로 목록을 받는다.
 - 좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 색은 sRGB 16진수이고 선형 변환은 드라이버가 한다.
 - 정의: [`contract/`](../../packages/engine-core/src/contract/frame.ts). 모드 화면은 드라이버 대신 [`StageSession`](../../packages/engine-core/src/runtime/stage-session.ts)을 쓴다.
 
@@ -82,7 +82,7 @@ interface EngineStage {
 
 Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면을 내는 부분은 Unity·Unreal도 코덱만으로 그릴 수 있다.
 
-**남은 `custom`.** Babylon에 세 개가 등록돼 있다(`survival.combat`, `raid.training`, `raid.combat`). 없는 드라이버는 `fallback`을 그린다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로, 팀 표식(`raid.marks`: 발밑 방향 화살표, 이동 핑 화살표, 공격 요청 칼)은 `raid-marks.ts`가, 비행 경로 화살표(`aim.lane`)는 `aim-guide.ts`가 모양을 준 리본으로 그린다. 소환 홀로그램(`aim.summon`)은 `summon-preview.ts`가 모델을 스테이지에 올려 한 색으로 칠한 노드(`flash`, `opacity`)와 껍질·주사선 드로로 그린다. 전장의 안개는 계약 2.1에서 더한 `veil` 드로(격자 칸마다 어둡기를 가진 시트)로 그린다. 전투 FX도 조각씩 옮긴다: 보호막 껍질은 `barrier-shell-draws.ts`가 `shape` 드로로 그리고, 표면 무늬(`facets`, `ripple`, `crackle`)는 `ShapeSurface`의 값이다. 연습장의 분신은 레이드처럼 영웅 모델의 두 번째 인스턴스를 노드로 세운다. 영웅이 지니는 것(앨리스의 구슬, 호프의 제트 불꽃, 어비스의 사거리 고리)은 `hero-attachment-draws.ts`가 그린다. 제트 불꽃처럼 뼈에 붙는 모양은 계약 2.2의 `ShapeDraw.socket`(노드와 뼈 이름)으로 뼈 공간에 놓는다. 뼈에 닿지 못하는 드라이버(Babylon Lite)는 그 모양을 빼고 그린다. 모두 모든 드라이버에 보인다. 무기 궤적은 계약 2.3의 `trail` 드로로 그린다: 드라이버가 `ModelSpec.edges`가 요청한 무기 날을 뼈 공간에서 재어 `ModelReport.edges`로 알리고, `weapon-trail.ts`가 `bonePoints`로 받은 지난 프레임의 날 위치로 이력·곡선·수명·색 띠를 계산하며, 드라이버는 이번 프레임에 포즈한 날(`TrailHead`)을 맨 앞에 붙인다. 해머의 회전 궤적은 `spin-trail.ts`가 같은 `trail` 드로의 띠 세 개로, 릴딘의 해방된 검은 `empowered-blade.ts`가 뼈에 붙인 원뿔 `shape`로 그린다. 한때 Babylon만 그리던 전투 FX는 `combat-shared-draws.ts`가 `fallback`과 따로 모든 드라이버에 늘 그린다: 프리지아의 덫 빛, 연결 번개선, 제이드의 수호 구슬, 회오리 장판, 불기둥, 장판 불길, 화살비, 무기 궤적이 없는 휘두르기의 빛 칼날(`sword-cut.ts`). 불길은 계약에 더한 `flame` 빛 무늬로, 공허 장판의 회전은 계약 2.4의 `DiscDraw.yaw`로 그린다. 해머 던지기의 착탄(`hammer-impact-draws.ts`), 바닥 파동의 결 있는 고리·빛·불꽃(`ground-pulse-draws.ts`), 돌진 바람(`dash-wind.ts`), 충전 바람(`charge-wind.ts`), 칼리의 그림자 칼날(`shadow-blades.ts`), 스위프트의 사냥감 표식(`quarry-mark.ts`), 회복의 비행·인장·십자(`healing.ts`)도 같은 목록에 있다. 돌진·충전 바람은 `trail` 띠라서 트레일을 그리지 않는 Babylon Lite에는 보이지 않는다. 화가가 그린 입자 PNG는 계약 2.5의 텍스처 어휘로 그린다: 스테이지나 `warm`이 `TextureSpec`(ID, 주소, 에셋 이름, 빛을 담은 채널 `luminance`·`alpha`)을 나열하고, `Ink.texture`가 그 ID로 원판과 스프라이트의 모양을 `pattern` 대신 정한다. 이미지를 불러오지 못한 드라이버는 `pattern`으로 그린다. Babylon Lite는 이미지를 빛의 모양(알파)으로만 쓰고 그림의 색은 버린다. 상태 글자는 계약 2.6에서 더한 `label` 드로(카메라를 보는 굵은 글자, 줄마다 색이 다른 낱말과 외곽선)로 그린다. Babylon은 캔버스에 글자를 그린 평면으로, Babylon Lite는 같은 캔버스를 텍스처로 쓰는 평면으로 그린다. 상태 표시(`status-marks.ts`: 휴식 안개, 위상 오라, 발밑 빛, 기절 띠와 별, 감속·가속 띠, 문양, 침묵 아이콘, 이름), 피격(`hit-draws.ts`), 화상의 불꽃(`burn-draws.ts`), 날아가는 투사체(`flying-shot-draws.ts`: 유도탄, 화살과 꼬리 빛, 구체와 결 있는 꼬리, 탄환, 레이저, 충전 섬광), 롱샷의 공중 화살(`air-arrow-draws.ts`), 스위프트의 추적 단검(`tracking-dagger-draws.ts`), 드리즈의 손과 안개(`hand-draws.ts`), 프로즈의 얼음 수정·반격 검·창(`ice-draws.ts`), 해머가 던진 망치(`thrown-weapon-draws.ts`)도 같은 목록에 있다. 표식 글자의 문구는 경기 화면이 `statusName`으로 넣어 준다. 침묵 아이콘(`silence.svg`)은 알파 텍스처다. 모델의 일부를 떼어 쓰던 것은 기본 도형으로 바꿨다: 드리즈의 손은 손바닥 모양 타원체로, 던진 망치는 자루·머리·띠 상자로 그리고, 영웅의 손에 든 무기는 날아가는 동안에도 그대로 보인다. 단검과 공중 화살은 활·손 뼈 대신 시뮬레이션의 발사 위치에서 출발한다. `raid.combat`·`survival.combat`에 남은 것은 호프의 포탑(모델, 포신 조준, 사격·광선·원격 폭발, 체력 막대)과 화가가 그린 PNG 문양을 쓰는 기본 타격 본체(문양·섬광·파편·범위 고리·부채꼴 테두리·장판 빛)다. 포탑은 스테이지가 모델을 노드로 세워야 옮길 수 있다. 피격·점화·상태 효과·회복은 상점의 FX 실험실과 훈련장 진열대가 아직 Babylon 구현을 쓴다. 남은 것은 순서대로 공용 어휘·에셋으로 옮긴다: `raid.combat`·`survival.combat` → `raid.training`. 훈련장 진열대는 전투 FX로 효과를 보여 주므로 `raid.combat` 뒤에 옮긴다. 다 옮기면 계약에서 `custom`을 지우고 Babylon 어댑터 상한을 0으로 내린다.
+**공용 드로로 옮긴 표현.** 한때 Babylon에만 `custom` 드로로 등록하던 표현(`survival.combat`, `raid.training`, `raid.combat`)은 모두 공용 어휘로 옮겼고, 계약 3.0에서 `custom` 드로와 그 길(`CustomDraw`, `Capabilities.custom`·`sameProcess`, `WarmSpec.customs`, 평탄 스키마의 `Custom`·`Hello.custom`)을 지웠다. 모든 드라이버가 같은 프레임을 그리고, 대체 표현(`fallback`)은 없다. 보스 번개(`raid.hazard`)는 `src/presentation/raid/raid-hazard.ts`가 공용 드로(원판, 고리, 세운 리본 `polyline`)로, 팀 표식(`raid.marks`: 발밑 방향 화살표, 이동 핑 화살표, 공격 요청 칼)은 `raid-marks.ts`가, 비행 경로 화살표(`aim.lane`)는 `aim-guide.ts`가 모양을 준 리본으로 그린다. 소환 홀로그램(`aim.summon`)은 `summon-preview.ts`가 모델을 스테이지에 올려 한 색으로 칠한 노드(`flash`, `opacity`)와 껍질·주사선 드로로 그린다. 전장의 안개는 계약 2.1에서 더한 `veil` 드로(격자 칸마다 어둡기를 가진 시트)로 그린다. 전투 FX도 조각씩 옮긴다: 보호막 껍질은 `barrier-shell-draws.ts`가 `shape` 드로로 그리고, 표면 무늬(`facets`, `ripple`, `crackle`)는 `ShapeSurface`의 값이다. 연습장의 분신은 레이드처럼 영웅 모델의 두 번째 인스턴스를 노드로 세운다. 영웅이 지니는 것(앨리스의 구슬, 호프의 제트 불꽃, 어비스의 사거리 고리)은 `hero-attachment-draws.ts`가 그린다. 제트 불꽃처럼 뼈에 붙는 모양은 계약 2.2의 `ShapeDraw.socket`(노드와 뼈 이름)으로 뼈 공간에 놓는다. 뼈에 닿지 못하는 드라이버(Babylon Lite)는 그 모양을 빼고 그린다. 모두 모든 드라이버에 보인다. 무기 궤적은 계약 2.3의 `trail` 드로로 그린다: 드라이버가 `ModelSpec.edges`가 요청한 무기 날을 뼈 공간에서 재어 `ModelReport.edges`로 알리고, `weapon-trail.ts`가 `bonePoints`로 받은 지난 프레임의 날 위치로 이력·곡선·수명·색 띠를 계산하며, 드라이버는 이번 프레임에 포즈한 날(`TrailHead`)을 맨 앞에 붙인다. 해머의 회전 궤적은 `spin-trail.ts`가 같은 `trail` 드로의 띠 세 개로, 릴딘의 해방된 검은 `empowered-blade.ts`가 뼈에 붙인 원뿔 `shape`로 그린다. 한때 Babylon만 그리던 전투 FX는 `combat-shared-draws.ts`가 모든 드라이버에 그린다: 프리지아의 덫 빛, 연결 번개선, 제이드의 수호 구슬, 회오리 장판, 불기둥, 장판 불길, 화살비, 무기 궤적이 없는 휘두르기의 빛 칼날(`sword-cut.ts`). 불길은 계약에 더한 `flame` 빛 무늬로, 공허 장판의 회전은 계약 2.4의 `DiscDraw.yaw`로 그린다. 해머 던지기의 착탄(`hammer-impact-draws.ts`), 바닥 파동의 결 있는 고리·빛·불꽃(`ground-pulse-draws.ts`), 돌진 바람(`dash-wind.ts`), 충전 바람(`charge-wind.ts`), 칼리의 그림자 칼날(`shadow-blades.ts`), 스위프트의 사냥감 표식(`quarry-mark.ts`), 회복의 비행·인장·십자(`healing.ts`)도 같은 목록에 있다. 돌진·충전 바람은 `trail` 띠라서 트레일을 그리지 않는 Babylon Lite에는 보이지 않는다. 화가가 그린 입자 PNG는 계약 2.5의 텍스처 어휘로 그린다: 스테이지나 `warm`이 `TextureSpec`(ID, 주소, 에셋 이름, 빛을 담은 채널 `luminance`·`alpha`)을 나열하고, `Ink.texture`가 그 ID로 원판과 스프라이트의 모양을 `pattern` 대신 정한다. 이미지를 불러오지 못한 드라이버는 `pattern`으로 그린다. Babylon Lite는 이미지를 빛의 모양(알파)으로만 쓰고 그림의 색은 버린다. 상태 글자는 계약 2.6에서 더한 `label` 드로(카메라를 보는 굵은 글자, 줄마다 색이 다른 낱말과 외곽선)로 그린다. Babylon은 캔버스에 글자를 그린 평면으로, Babylon Lite는 같은 캔버스를 텍스처로 쓰는 평면으로 그린다. 상태 표시(`status-marks.ts`: 휴식 안개, 위상 오라, 발밑 빛, 기절 띠와 별, 감속·가속 띠, 문양, 침묵 아이콘, 이름), 피격(`hit-draws.ts`), 화상의 불꽃(`burn-draws.ts`), 날아가는 투사체(`flying-shot-draws.ts`: 유도탄, 화살과 꼬리 빛, 구체와 결 있는 꼬리, 탄환, 레이저, 충전 섬광), 롱샷의 공중 화살(`air-arrow-draws.ts`), 스위프트의 추적 단검(`tracking-dagger-draws.ts`), 드리즈의 손과 안개(`hand-draws.ts`), 프로즈의 얼음 수정·반격 검·창(`ice-draws.ts`), 해머가 던진 망치(`thrown-weapon-draws.ts`)도 같은 목록에 있다. 표식 글자의 문구는 경기 화면이 `statusName`으로 넣어 준다. 침묵 아이콘(`silence.svg`)은 알파 텍스처다. 모델의 일부를 떼어 쓰던 것은 기본 도형으로 바꿨다: 드리즈의 손은 손바닥 모양 타원체로, 던진 망치는 자루·머리·띠 상자로 그리고, 영웅의 손에 든 무기는 날아가는 동안에도 그대로 보인다. 단검과 공중 화살은 활·손 뼈 대신 시뮬레이션의 발사 위치에서 출발한다. 행동마다의 기본 타격 본체(문양·섬광·파편·범위 고리·부채꼴 테두리·장판 빛)는 `action-body-draws.ts`가 화가가 그린 PNG 문양을 텍스처로 쓰는 공용 드로로 그리고, `combatSharedDraws`가 목록 맨 앞에 넣는다. 호프의 포탑은 `deployed/turrets.ts`가 모델을 노드로 세우고 바닥 고리, 체력·연료 막대, 사격 섬광·예광·얼음 탄, 번개 광선, 원격 폭발을 드로로 그린다. 포탑 모양과 색, 포구 위치는 영웅 FX 설정(`turrets`)이 정한다. 포신은 계약 3.0에서 더한 부위 조준으로 겨눈다: `ModelSpec.aims`가 부위 키마다 그 부위의 이름(정규식)을 적고, `NodeFrame.aims`(`PartAim`: 부위 키와 세계 좌표 목표)가 포즈 뒤에 그 부위를 받침 축에서 좌우로, 이어 위아래로 돌려 앞(+Z)이 목표를 보게 한다. 부위를 돌리지 못하는 드라이버는 포즈대로 둔다. 훈련장은 `raid/training/`이 그린다: `training-dummy.ts`가 허수아비를 원기둥 `shape`로 세워 맞으면 흔들고, `training-gallery.ts`가 진열대의 이름표(`label`), 안개, 효과 아이콘과 각 효과(상태 표시, 화상, 피격, 회복, 보호막 껍질, 프로즈의 반격 검)를 위의 공용 드로로 그린다. Babylon 어댑터에 남은 게임 코드는 영웅 모델 마감(`finishes/hero-finish.ts`: 대체 모델의 장비와 금속 표면, `ModelSpec.finish`로 부른다), 상점의 FX 실험실(`effects/`: 스테이지 없이 자기 Babylon 장면에 피격·점화·비행 빛을 그린다), 모델 미리보기다. 어댑터 상한은 이것들을 공용으로 옮길 때 내린다.
 
 ### 구운 배경
 
@@ -101,16 +101,16 @@ Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면�
 
 ## 드라이버
 
-| 항목       | Babylon                | Babylon Lite                    | Unity                            |
-| ---------- | ---------------------- | ------------------------------- | -------------------------------- |
-| 모드       | 전부                   | 전부                            | 해머·슬라임 생존전               |
-| 계약       | `EngineStage`          | `EngineStage`                   | `PracticeView`, 평면 JSON        |
-| 전투 FX    | 공용 + `custom`        | 공용 드로와 대체 표현           | 공격 예고와 피격 색              |
-| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                        | WebGL 2(Web)                     |
-| 빠진 것    |                        | 기능별 그래픽 설정 전부, 외곽선 | 계약 1.0, 색 보정 외 그래픽 설정 |
+| 항목       | Babylon                | Babylon Lite                      | Unity                            |
+| ---------- | ---------------------- | --------------------------------- | -------------------------------- |
+| 모드       | 전부                   | 전부                              | 해머·슬라임 생존전               |
+| 계약       | `EngineStage`          | `EngineStage`                     | `PracticeView`, 평면 JSON        |
+| 전투 FX    | 공용 드로              | 공용 드로(뼈·부위에 붙는 것 빼고) | 공격 예고와 피격 색              |
+| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                          | WebGL 2(Web)                     |
+| 빠진 것    |                        | 기능별 그래픽 설정 전부, 외곽선   | 계약 1.0, 색 보정 외 그래픽 설정 |
 
 - **Babylon**은 [`renderer.ts`](../../packages/engine-driver-babylon/src/renderer.ts)에서 WebGPU를 먼저 열고 실패하면 같은 캔버스에 WebGL을 만든다. 설정의 그래픽 API나 `?renderer=webgpu|webgl`로 고정한다. 직접 쓴 셰이더(마차 전기)는 GLSL과 WGSL 두 벌을 둔다.
-- **Babylon Lite**는 `custom`을 등록하지 않는다. 모션 레이어는 Lite의 가중 믹서로 부위별 마스크를 겹쳐 섞는다. 장면의 자동 재생은 쓰지 않는다. WebGPU가 없으면 Babylon으로 실행한다. 메인 스레드 시간은 Babylon의 약 절반, 번들(gzip)은 Babylon 2,026kB 대비 104kB다.
+- **Babylon Lite**는 뼈와 부위에 닿지 못해 뼈에 붙는 모양(`ShapeDraw.socket`), `trail`, 부위 조준(`NodeFrame.aims`)을 빼고 그린다. 호프의 포신은 포즈대로 서 있다. 모션 레이어는 Lite의 가중 믹서로 부위별 마스크를 겹쳐 섞는다. 장면의 자동 재생은 쓰지 않는다. WebGPU가 없으면 Babylon으로 실행한다. 메인 스레드 시간은 Babylon의 약 절반, 번들(gzip)은 Babylon 2,026kB 대비 104kB다.
 - **Unity**는 Web(`SendMessage`), Windows(WebView2 위에 UI 번들), PuerTS(에디터 연습장) 세 경로로 프레임을 받는다. 빌드는 [Unity 안내](../../engines/unity/README.md)에 있다. 계약 1.0으로 옮기면 이전 경로([`practice-frame.ts`](../../src/presentation/field/practice-frame.ts), [`practice-transport.ts`](../../src/presentation/field/practice-transport.ts))를 지운다.
 - **Unreal**은 아직 없다. 좌표는 +Z 전방 → +X, +X 오른쪽 → +Y, +Y 위 → +Z, ×100으로 바꾼다.
 

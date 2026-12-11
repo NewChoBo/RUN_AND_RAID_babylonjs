@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AssetContainer, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
-import { raidMaterial } from '../../../src/platform/browser/babylon/raid/effects/raid-material.ts';
-import { setRaidSurfaceMetals } from '../../../src/platform/browser/babylon/raid/arena/raid-surface-light.ts';
+import {
+  metalMaterial,
+  setSurfaceMetals,
+} from '../../../src/platform/browser/babylon/actors/metal-surfaces.ts';
 import { applyCharacterFinishes } from '../../../src/platform/browser/babylon/actors/character-finishes.ts';
 import {
   graphicsQuality,
@@ -16,28 +18,28 @@ test('metal settings restore matte surfaces and share one environment among poli
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const oak = raidMaterial(scene, 'oak', '#aa8263');
-  const brass = raidMaterial(scene, 'band', '#cba264', 0, 'bronze');
+  const oak = metalMaterial(scene, 'oak', '#aa8263');
+  const brass = metalMaterial(scene, 'band', '#cba264', 0, 'bronze');
   const matte = oak.specularColor.clone();
   const original = brass.specularColor.clone();
-  setRaidSurfaceMetals(scene, 'polished');
+  setSurfaceMetals(scene, 'polished');
   assert.ok(brass.specularColor.r > original.r);
   assert.equal(brass.reflectionTexture, null);
-  setRaidSurfaceMetals(scene, 'reflective');
+  setSurfaceMetals(scene, 'reflective');
   const environment = brass.reflectionTexture;
   assert.ok(environment);
-  const steel = raidMaterial(scene, 'blade', '#4d566a', 0, 'steel');
+  const steel = metalMaterial(scene, 'blade', '#4d566a', 0, 'steel');
   assert.equal(steel.reflectionTexture, environment);
   assert.ok(!steel.specularColor.equals(brass.specularColor));
-  setRaidSurfaceMetals(scene, 'reflective');
+  setSurfaceMetals(scene, 'reflective');
   assert.equal(scene.textures.length, 1);
   assert.equal(oak.reflectionTexture, null);
   assert.ok(oak.specularColor.equals(matte));
-  setRaidSurfaceMetals(scene, 'plain');
+  setSurfaceMetals(scene, 'plain');
   assert.equal(scene.textures.length, 0);
   assert.equal(brass.reflectionTexture, null);
   assert.ok(brass.specularColor.equals(original));
-  setRaidSurfaceMetals(scene, 'reflective');
+  setSurfaceMetals(scene, 'reflective');
   assert.equal(scene.textures.length, 1);
   assert.equal(steel.reflectionTexture, brass.reflectionTexture);
 });

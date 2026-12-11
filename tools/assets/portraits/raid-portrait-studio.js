@@ -17,7 +17,7 @@ import { HERO_IDS, PRACTICE_HERO_IDS } from '../../../src/game/heroes/hero-id.ts
 import { outfitCatalog } from '../../../src/content/characters/catalogs/battle-outfits.ts';
 import { characterFallbackModel } from '../../../src/content/characters/catalogs/character-assets.ts';
 import { equipFallbackHero } from '../../../src/platform/browser/babylon/actors/hero-equipment.ts';
-import { raidMaterial } from '../../../src/platform/browser/babylon/raid/effects/raid-material.ts';
+import { metalMaterial } from '../../../src/platform/browser/babylon/actors/metal-surfaces.ts';
 
 const canvas = globalThis.document.getElementById('view');
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, alpha: true }, false);
@@ -87,7 +87,7 @@ function practicePortrait(scene, model, hero) {
   const rig = new TransformNode('portrait rig', scene);
   rig.scaling.setAll(0.8);
   model.meshes[0].parent = rig;
-  equipFallbackHero(model, hero, rig, raidMaterial);
+  equipFallbackHero(model, hero, rig, metalMaterial);
   freezePose(model, 'run', 0);
 }
 

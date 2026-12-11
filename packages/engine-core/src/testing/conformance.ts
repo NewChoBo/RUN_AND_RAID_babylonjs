@@ -217,14 +217,7 @@ export function conformanceFrame(
       radius: 0.56,
       ink: { color: '#152016', opacity: 0.55 },
     },
-    {
-      kind: 'custom',
-      key: 'conformance.unknown',
-      params: null,
-      fallback: [
-        { kind: 'ring', center: at(3, 2, 0.1), radius: 0.5, thickness: 0.08, ink: ink(3) },
-      ],
-    },
+    { kind: 'ring', center: at(3, 2, 0.1), radius: 0.5, thickness: 0.08, ink: ink(3) },
   );
   // One node per model: drivers are not asked to duplicate a loaded model yet.
   const nodes: NodeFrame[] = model

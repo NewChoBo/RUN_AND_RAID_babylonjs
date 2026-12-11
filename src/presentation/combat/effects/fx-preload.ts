@@ -153,14 +153,9 @@ export function preloadMasks(preload: Pick<CombatFxPreload, 'lights'>) {
 
 /**
  * What a stage makes ready before a match of these players: the masks of their lights and the
- * images their inks name for any driver, and the whole preload for the custom draw that draws
- * their effects, if it has one.
+ * images their inks name. The models their effects place load with the stage's other models.
  */
-export function combatWarmSpec(seats: readonly CombatFxSeat[], customKey?: string): WarmSpec {
+export function combatWarmSpec(seats: readonly CombatFxSeat[]): WarmSpec {
   const preload = combatFxPreload(seats);
-  return {
-    ...(customKey && { customs: { [customKey]: preload } }),
-    lights: preloadMasks(preload),
-    textures: preloadTextures(preload),
-  };
+  return { lights: preloadMasks(preload), textures: preloadTextures(preload) };
 }

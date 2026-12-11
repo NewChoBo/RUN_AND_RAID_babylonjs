@@ -2,6 +2,7 @@ import { t } from '#content/locales/locale.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 
 const effects = [
   [CombatEffectKind.Stun, 'magic', '#f6c46f'],
@@ -64,6 +65,15 @@ export const trainingMistIconArt = {
   riseMetres: 1.1,
   diameterMetres: 0.47,
 } as const;
+
+/**
+ * The hero whose own effect an exhibit shows: a burn as its caster lights it, a counter with the
+ * swords its caster circles. Any other exhibit borrows the practice dummy's hero.
+ */
+export const trainingExhibitHeroes: Partial<Record<TrainingEffect, HeroId>> = {
+  [CombatEffectKind.Burn]: 'flare',
+  [CombatEffectKind.Counter]: 'froze',
+};
 
 export const trainingExhibits = effects.map(([effect, visual, mist], index) => ({
   effect,

@@ -74,9 +74,6 @@ async function openView(player, mode, renderer, wire) {
   const now = () => globalThis.performance.now();
   const measured = {
     ...driver,
-    capabilities: wire
-      ? { ...driver.capabilities, custom: [], sameProcess: false }
-      : driver.capabilities,
     async open(...args) {
       const stage = await driver.open(...args);
       return {

@@ -2,7 +2,6 @@ import type { CameraPose } from '../camera.ts';
 import type { LightPattern } from '../fx.ts';
 import type { BarrierSurface } from '../runtime/barrier-mask.ts';
 import type { Vec3 } from '../vec3.ts';
-import type { JsonValue } from './json.ts';
 
 /**
  * One clip sampled onto a model. Layers apply in order: each blends over the pose so far with its
@@ -41,6 +40,22 @@ export interface NodeFrame {
    * down the image, as in glTF.
    */
   readonly textureOffset?: { readonly u: number; readonly v: number };
+  /**
+   * Turns parts of the model toward world points after the pose, such as a turret's gun at what
+   * it shoots. A part no aim names stays as the pose left it.
+   */
+  readonly aims?: readonly PartAim[];
+}
+
+/**
+ * Points a rigid part of a node's model at a world point. The part turns on its mount, left and
+ * right about the mount's upright axis and then up and down, so that its forward axis (the
+ * model's +Z as it was loaded) meets `target`. A driver that cannot turn parts leaves it posed.
+ */
+export interface PartAim {
+  /** A key of the model's `ModelSpec.aims`. */
+  readonly part: string;
+  readonly target: Vec3;
 }
 
 export interface Ink {
@@ -325,22 +340,6 @@ export interface LabelDraw {
   readonly outline?: string;
 }
 
-/**
- * Something only some drivers can draw. A driver without an implementation for `key` draws
- * `fallback` instead.
- */
-export interface CustomDraw {
-  readonly kind: 'custom';
-  readonly key: string;
-  readonly params: JsonValue;
-  readonly fallback: readonly Draw[];
-  /**
-   * Live objects for an implementation in the same process. It never crosses a bridge: codecs
-   * drop it, so a custom draw that needs it is drawn by same-process drivers only.
-   */
-  readonly local?: unknown;
-}
-
 export type Draw =
   | RingDraw
   | DiscDraw
@@ -353,8 +352,7 @@ export type Draw =
   | BlobDraw
   | VeilDraw
   | TrailDraw
-  | LabelDraw
-  | CustomDraw;
+  | LabelDraw;
 
 /** How far a static of the stage has moved this frame from where the stage put it. */
 export interface StaticFrame {

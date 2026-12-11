@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
-import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { RAID_COUNTERS } from '../../../src/game/raid/arena/raid-boss.ts';
 import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
@@ -10,11 +9,22 @@ import {
   createRaidEndingView,
   raidVisualRunnerPosition,
 } from '#presentation/raid/raid-ending-view.ts';
-import { createHitEffects } from '../../../src/platform/browser/babylon/effects/hit-effects.ts';
-import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
+import { hitDraws } from '#presentation/combat/effects/hit-draws.ts';
+import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 import { raidRespawnTicks } from '../../../src/game/raid/raid-rules.ts';
-import { createFlameMaterial } from '../../../src/platform/browser/babylon/effects/ignition.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
+
+/** What the effects of a view of the ending are drawn from, on a road stopped at `groundTick`. */
+const endingScene = (view, subtick, groundTick) => ({
+  view,
+  subtick,
+  positions: view.combatants.map(({ x, z }) => ({ x, z })),
+  height: () => 0,
+  camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+  reducedMotion: false,
+  ...raidEffectSpace,
+  groundTick,
+});
 
 function terminal(match, extra = {}) {
   return {
@@ -176,15 +186,7 @@ test('released bolts, ice lances and healing finish on the presentation clock wi
   assert.deepEqual(structuredClone(final), saved);
 });
 
-test('a final hit flash expands and fades at the same road coordinate after the wagon stops', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createHitEffects(
-    scene,
-    createFlameMaterial(scene),
-    raidEffectSpace.groundPointAfter,
-  );
+test('a final hit flash expands and fades at the same road coordinate after the wagon stops', () => {
   const match = new RaidMatch('kaiken');
   match.step();
   const final = terminal(match, {
@@ -193,23 +195,25 @@ test('a final hit flash expands and fades at the same road coordinate after the 
     ],
   });
   const sample = createRaidEndingView(final);
-  draw(sample(0), 0, 0, false, final.tick);
-  const flash = scene.getMeshByName('physical hit');
-  assert.ok(flash.isEnabled());
-  const z = flash.position.z,
-    size = flash.scaling.x;
-  draw(sample(4), 0.8, 0, false, final.tick);
-  assert.equal(flash.position.z, z);
-  assert.ok(flash.scaling.x > size && flash.visibility < 1);
-  draw(sample(7), 0, 0, false, final.tick);
-  assert.equal(flash.isEnabled(), false);
+  // Seen level, the pieces of a hit open in a plane across the road and keep its coordinate.
+  const level = { eye: { x: 0, y: 1, z: -10 }, look: { x: 0, y: 1, z: 0 } };
+  const pieces = (age, subtick) =>
+    hitDraws({ ...endingScene(sample(age), subtick, final.tick), camera: level }).filter(
+      (draw) => draw.kind === 'shape',
+    );
+  const first = pieces(0, 0);
+  assert.ok(first.length);
+  const later = pieces(4, 0.8);
+  assert.equal(later.length, first.length);
+  for (const [index, piece] of later.entries()) {
+    assert.ok(Math.abs(piece.center.z - first[index].center.z) < 1e-9);
+    assert.ok(piece.size.x > first[index].size.x);
+    assert.ok(piece.ink.opacity < first[index].ink.opacity);
+  }
+  assert.deepEqual(pieces(7, 0), []);
 });
 
-test('a Hammer knocked out before the downswing cannot produce a new slam during the ending', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createCombatEffects(scene, raidEffectSpace);
+test('a Hammer knocked out before the downswing cannot produce a new slam during the ending', () => {
   const match = new RaidMatch('hammer');
   assert.ok(match.cast(0, 0));
   match.step();
@@ -217,14 +221,9 @@ test('a Hammer knocked out before the downswing cannot produce a new slam during
   const final = terminal(match),
     sample = createRaidEndingView(final);
   for (const age of [1, 9, 18]) {
-    draw(sample(age), 0, [], 0, false, final.tick);
-    assert.ok(
-      !scene.meshes.some(
-        (m) =>
-          m.name === 'raid impact rim' &&
-          m.material?.name === 'hammer impact light' &&
-          m.isEnabled(),
-      ),
+    const rings = combatSharedDraws(endingScene(sample(age), 0, final.tick)).filter(
+      (draw) => draw.kind === 'ring',
     );
+    assert.deepEqual(rings, [], 'age ' + age);
   }
 });

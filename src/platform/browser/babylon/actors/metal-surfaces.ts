@@ -1,13 +1,15 @@
 import { arenaEnvironment } from '#content/terrain/texture-url.ts';
 import { Color3, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { MetalMode } from '@run-and-raid/engine-core/contract/options.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
+import type { HeroMaterial } from './hero-hand.ts';
 
 const finishes = {
   steel: { specular: '#bfdbf0', power: 48 },
   bronze: { specular: '#f4cb8b', power: 38 },
   gem: { specular: '#faf3e6', power: 78 },
 } as const;
-export type RaidSurface = keyof typeof finishes;
+export type MetalSurface = keyof typeof finishes;
 
 interface SurfaceLighting {
   metals: MetalMode;
@@ -15,7 +17,7 @@ interface SurfaceLighting {
 }
 const lighting = new WeakMap<Scene, SurfaceLighting>();
 interface Surface {
-  finish: RaidSurface;
+  finish: MetalSurface;
   originalSpecular: Color3;
   originalPower: number;
 }
@@ -44,18 +46,26 @@ function applyFinish(material: StandardMaterial, surface: Surface, state: Surfac
   material.reflectionTexture = state.metals === 'reflective' ? state.reflection : null;
 }
 
-export function registerRaidSurface(material: StandardMaterial, finish: RaidSurface) {
+/**
+ * A material for a part a hero wields. A part of steel, bronze or gem shines as the metals
+ * setting asks once `setSurfaceMetals` has run for its scene.
+ */
+export const metalMaterial: HeroMaterial = (scene, name, hex, glow = 0, finish) => {
+  const material = effectMaterial(scene, name, hex, glow);
+  if (!finish) return material;
   const surface = {
     finish,
     originalSpecular: material.specularColor,
     originalPower: material.specularPower,
   };
   surfaces.set(material, surface);
-  const state = lighting.get(material.getScene());
+  const state = lighting.get(scene);
   if (state) applyFinish(material, surface, state);
-}
+  return material;
+};
 
-export function setRaidSurfaceMetals(scene: Scene, metals: MetalMode) {
+/** Give every metal part of a scene the finish the metals setting asks for. */
+export function setSurfaceMetals(scene: Scene, metals: MetalMode) {
   const state = lighting.get(scene) ?? { metals: 'plain', reflection: null };
   if (state.metals === metals) return;
   state.metals = metals;

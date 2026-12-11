@@ -19,7 +19,6 @@ import type {
   BarDraw,
   BeamDraw,
   BlobDraw,
-  CustomDraw,
   DiscDraw,
   Draw,
   Ink,
@@ -802,7 +801,7 @@ export function createDrawPools(
   }
 
   return {
-    draw(item: Exclude<Draw, CustomDraw>) {
+    draw(item: Draw) {
       if (item.kind === 'ring') ring(item);
       else if (item.kind === 'disc') disc(item);
       else if (item.kind === 'blob') {
@@ -841,9 +840,15 @@ export function createDrawPools(
     warm(masks: readonly { readonly pattern: LightPattern; readonly roughness?: number }[]) {
       for (const { pattern, roughness } of masks) mask(pattern, roughness);
       const sample: Ink = { color: '#ffffff', opacity: 0.5, blend: 'add', ...masks[0] };
+      // An image shapes its light through its brightness or as a tinted picture.
+      const pictures = ['luminance', 'picture'].flatMap((kept) => {
+        const found = [...images].find(([, image]) => image.luminance === (kept === 'luminance'));
+        return found ? [found[0]] : [];
+      });
       for (const made of [lights(), contacts(), sprites()]) {
         shine(made.take().material, { ...sample, pattern: sample.pattern ?? 'halo' });
         shine(made.take().material, { ...sample, pattern: undefined });
+        for (const texture of pictures) shine(made.take().material, { ...sample, texture });
       }
       paint(beams().take().material, sample);
       // Every other primitive, opaque and translucent: a shader differs by the mesh's vertex

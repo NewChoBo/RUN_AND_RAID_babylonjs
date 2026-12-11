@@ -100,6 +100,18 @@ export function heroEffectModels(hero: HeroId, outfit?: string | null): readonly
 }
 
 /**
+ * The turrets `hero` sets down, for the skin an outfit id names: how they look, the model of each
+ * slot and where each slot's gun fires from. Undefined for a hero without turrets.
+ */
+export function heroTurrets(hero: HeroId, outfit?: string | null) {
+  const style = profiles[hero]?.turrets ?? profiles[heroKit(hero)].turrets;
+  if (!style) return undefined;
+  const skin = outfit?.split('/')[1];
+  const muzzles = (skin !== undefined && style.muzzles[skin]) || style.muzzles.default || [];
+  return { style, models: heroEffectModels(hero, outfit), muzzles };
+}
+
+/**
  * The hologram `hero` shows where `skill` will set something down, with the model for the skin
  * its outfit names. Undefined when the skill sets nothing down or the model is missing.
  */

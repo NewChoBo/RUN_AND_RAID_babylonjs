@@ -1,17 +1,7 @@
-import { heroFinish } from './customs/hero-finish.ts';
-import { practiceCombat } from './customs/practice-combat.ts';
+import { heroFinish } from './finishes/hero-finish.ts';
 import { createBabylonDriver } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 
-/**
- * The Babylon driver with the custom draws and model finishes this game registers. A custom draw
- * is made with each stage, so each mode has a driver with only its own.
- */
-export const babylonStageDriver = createBabylonDriver({
-  customs: [practiceCombat],
-  finishes: [heroFinish],
-});
+/** The Babylon driver with the model finishes this game registers. */
+export const babylonStageDriver = createBabylonDriver({ finishes: [heroFinish] });
 
-export const babylonFieldDriver = createBabylonDriver({
-  customs: [],
-  finishes: [heroFinish],
-});
+export const babylonFieldDriver = babylonStageDriver;

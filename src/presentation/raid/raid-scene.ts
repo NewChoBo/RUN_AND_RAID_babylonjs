@@ -1,4 +1,3 @@
-import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
 import type {
   Draw,
   Frame,
@@ -28,9 +27,11 @@ import type { CombatAim, CombatantView } from '#game/combat/combat-state.ts';
 import { createActorPoses, type ActorPoses } from '../actors/actor-poses.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
-import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatSharedDraws } from '../combat/effects/combat-shared-draws.ts';
+import { createTurretFrames, createTurretModels } from '../combat/effects/deployed/turrets.ts';
+import { createTrainingGallery } from './training/training-gallery.ts';
+import { trainingDummy, trainingDummyDraws } from './training/training-dummy.ts';
 import type { StatusName } from '../combat/effects/status/status-marks.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
@@ -72,15 +73,6 @@ import {
   raidRunnerGroundRing,
 } from './raid-runner-presentation.ts';
 
-/**
- * Keys of the custom draws of the raid stage. A driver that registers one draws that part of
- * the course itself, from `RaidSceneLocal`; any other driver draws the fallback.
- */
-/** The training ground: its exhibits and the practice dummy. */
-export const RAID_TRAINING = 'raid.training';
-/** Combat effects drawn from the match itself, and what a hero wears or wields in a fight. */
-export const RAID_COMBAT_FX = 'raid.combat';
-
 /** What the stage draws for one runner in a frame. */
 export interface RaidRunnerMark {
   readonly slot: number;
@@ -107,8 +99,8 @@ export interface RaidRunnerMark {
   readonly motion: ReturnType<ReturnType<typeof createRaidRunnerMotion>['draw']>;
 }
 
-/** What a same-process custom draw of the raid stage reads. */
-export interface RaidSceneLocal {
+/** What the raid stage drew in a frame, which the aim reads to find what a cursor is over. */
+export interface RaidSceneState {
   readonly frame: RaidPresentationFrame;
   /** By slot. A runner out of sight has no mark. */
   readonly combatants: readonly (RaidRunnerMark | undefined)[];
@@ -122,12 +114,6 @@ export interface RaidSceneLocal {
 export const raidHeroModel = (hero: HeroId) => 'raid.hero.' + hero;
 /** Node ids: a runner's is its slot, and its decoy's is this much higher. */
 export const RAID_DECOY_NODE = 100;
-
-/** The practice dummy of a driver that draws the training ground itself. */
-const raidTrainingDummy = {
-  barHeight: 2.58,
-  box: { foot: 0, head: 2.355, halfWidth: 0.39, halfDepth: 0.39 },
-} as const;
 
 const barSize = { width: 1.48, thickness: 0.22 } as const;
 /** How far the bar is above the head of a model that carries its own size. */
@@ -182,7 +168,6 @@ export function raidStageSpec(): StageSpec {
 }
 
 export interface RaidSceneHost {
-  readonly capabilities: Pick<Capabilities, 'custom'>;
   /** Where a hero's model is. */
   model(hero: HeroId, outfit: string | undefined): HeroModelSource;
   /** Load models into the stage. The report covers the ones that loaded. */
@@ -234,12 +219,11 @@ function runnerTurn(yaw: number, pitch: number, roll: number) {
  * each hero it shows, and keeps each runner's motion between frames.
  */
 export function createRaidScene(host: RaidSceneHost) {
-  const own = (key: string) => host.capabilities.custom.includes(key);
-  const ownTraining = own(RAID_TRAINING);
-  const ownEffects = own(RAID_COMBAT_FX);
-
   const models = new Map<HeroId, HeroModel>();
   const summons = createSummonModels((specs) => host.prepare(specs));
+  const turretModels = createTurretModels((specs) => host.prepare(specs));
+  const turrets = createTurretFrames();
+  const gallery = createTrainingGallery();
   /** Ask for a hero's model. One that is held or on its way is not asked for again. */
   function want(hero: HeroId, outfit: string | undefined, combatants = 1, retry = false) {
     // A hero with a decoy shows a second copy of itself.
@@ -336,7 +320,7 @@ export function createRaidScene(host: RaidSceneHost) {
     aimTargets({ view, positions, subtick, player }: RaidFrameSample) {
       return view.combatants.map((runner) => {
         const { slot, hero } = runner;
-        const dummy = ownTraining && slot === view.training?.dummySlot;
+        const dummy = slot === view.training?.dummySlot;
         if (runner.respawn && !dummy) return undefined;
         const body = raidRunnerBody(runner, positions[slot]!, view.tick, subtick, player.team);
         if (!body) return undefined;
@@ -344,7 +328,7 @@ export function createRaidScene(host: RaidSceneHost) {
           slot,
           position: body.position,
           ally: body.ally,
-          box: dummy ? raidTrainingDummy.box : touchBox(models.get(hero)),
+          box: dummy ? trainingDummy.box : touchBox(models.get(hero)),
           pickable: true,
         };
       });
@@ -353,7 +337,7 @@ export function createRaidScene(host: RaidSceneHost) {
     frame(
       input: RaidPresentationFrame,
       aim: CombatAim | null,
-    ): { frame: Frame; state: RaidSceneLocal } {
+    ): { frame: Frame; state: RaidSceneState } {
       const {
         view,
         match,
@@ -373,11 +357,17 @@ export function createRaidScene(host: RaidSceneHost) {
         shownMatch = match;
         for (const actor of actors) actor?.motion.reset();
       }
-      const dummySlot = ownTraining ? match.training?.dummySlot : undefined;
+      const dummySlot = match.training?.dummySlot;
       const sharing = new Map<HeroId, number>();
       for (const { hero, slot } of view.combatants)
         if (slot !== dummySlot) sharing.set(hero, (sharing.get(hero) ?? 0) + 1);
       const endingSeconds = endingTicks === undefined ? undefined : endingTicks / RAID_HZ;
+      // What the runners set down loads as the roster is known.
+      turretModels.want(
+        view.combatants.flatMap(({ hero, slot }) =>
+          slot === dummySlot ? [] : [{ hero, outfit: outfits[slot] }],
+        ),
+      );
 
       const nodes: NodeFrame[] = [];
       const draws: Draw[] = [];
@@ -386,17 +376,32 @@ export function createRaidScene(host: RaidSceneHost) {
         const { slot, hero } = runner;
         const point = positions[slot]!;
         if (slot === dummySlot) {
+          const feet = combatantHeight(runner, subtick);
+          // The dummy rocks from the last hit it took.
+          const lastHit = view.healthChanges.reduce(
+            (last, change) =>
+              change.target === slot && change.amount < 0 ? Math.max(last, change.tick) : last,
+            -Infinity,
+          );
+          draws.push(
+            ...trainingDummyDraws(
+              point,
+              feet,
+              (input.frameTick - lastHit) / RAID_HZ,
+              input.reducedMotion,
+            ),
+          );
           marks[slot] = {
             slot,
             hero,
             node: undefined,
-            position: { x: point.x, y: combatantHeight(runner, subtick), z: point.z },
+            position: { x: point.x, y: feet, z: point.z },
             yaw: 0,
             ally: runner.team === player.team,
             ringed: false,
             pickable: true,
-            box: raidTrainingDummy.box,
-            barHeight: raidTrainingDummy.barHeight,
+            box: trainingDummy.box,
+            barHeight: trainingDummy.barHeight,
             vitals: healthMeter(runner, view.tick),
             corpseSeconds: undefined,
             animated: false,
@@ -639,29 +644,32 @@ export function createRaidScene(host: RaidSceneHost) {
         draws.push(...hologram.draws);
       }
 
-      const state: RaidSceneLocal = {
+      const state: RaidSceneState = {
         frame: input,
         combatants: marks,
         wagonMarkerHeight: raidWagonMarkerHeight,
         barHeight(slot) {
-          if (slot === dummySlot) return raidTrainingDummy.barHeight;
+          if (slot === dummySlot) return trainingDummy.barHeight;
           const runner = view.combatants[slot];
           return runner ? barHeights(runner, models.get(runner.hero)).top : standInBarHeight;
         },
       };
-      const custom = (key: string, fallback: readonly Draw[]): Draw => ({
-        kind: 'custom',
-        key,
-        params: null,
-        fallback,
-        local: state,
-      });
       nodes.push(...raidArenaNodes(focus.z, input.roadTick, input.frameTick));
       nodes.push(...raidWagonNodes(input));
       draws.push(...raidHazardDraws(input));
       draws.push(...raidBearingDraws(input));
       draws.push(...raidPingDraws(input, state.barHeight, raidWagonMarkerHeight));
-      if (view.training) draws.push(custom(RAID_TRAINING, []));
+      if (view.training)
+        draws.push(
+          ...gallery({
+            view,
+            viewer: focus,
+            subtick,
+            camera,
+            reducedMotion: input.reducedMotion,
+            ...(host.statusName && { statusName: (name: StatusName) => host.statusName!(name) }),
+          }),
+        );
       const effects = {
         view,
         subtick,
@@ -702,9 +710,12 @@ export function createRaidScene(host: RaidSceneHost) {
             : undefined;
         },
       };
-      draws.push(custom(RAID_COMBAT_FX, ownEffects ? [] : combatEffectDraws(effects)));
       // Accents and shared effects are plain draws on the frame: every renderer draws them the same.
       draws.push(...combatAccentDraws(effects), ...combatSharedDraws(effects));
+      // What the runners set down stands on the course and fires on its own.
+      const set = turrets({ ...effects, outfits, model: turretModels.model });
+      nodes.push(...set.nodes);
+      draws.push(...set.draws);
       const { fog } = RAID_COURSE_LIGHTING;
       return {
         frame: {

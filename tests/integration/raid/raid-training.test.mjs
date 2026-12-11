@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NullEngine, Scene } from '@babylonjs/core';
-import { createRaidTrainingGallery } from '../../../src/platform/browser/babylon/raid/training/raid-training-gallery.ts';
+import { createTrainingGallery } from '#presentation/raid/training/training-gallery.ts';
 import {
+  trainingEffectLabel,
   trainingEffectTiming,
   trainingExhibits,
 } from '../../../src/content/raid/training/training-effects.ts';
@@ -17,45 +17,41 @@ function enter(hero) {
   return { match, simulation, dummy: match.combatants[match.training.dummySlot] };
 }
 
-test('the training exhibits stay in place across the viewing distance and fade their nameplates', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const noop = () => {};
-  const ink = {
-    clearRect: noop,
-    fillRect: noop,
-    fillText: noop,
-    measureText: () => ({ width: 220 }),
-    translate: noop,
-    scale: noop,
-    beginPath: noop,
-    moveTo: noop,
-    lineTo: noop,
-    stroke: noop,
-  };
-  engine.createCanvas = () => ({ getContext: () => ink });
-  const scene = new Scene(engine);
-  const gallery = createRaidTrainingGallery(scene);
+test('the training exhibits stay in place across the viewing distance and name themselves nearby', () => {
+  const gallery = createTrainingGallery();
   const { match, simulation } = enter('hammer');
   for (let tick = 0; tick < trainingEffectTiming.activeTicks; tick++) simulation.step();
-  gallery.draw(match, { x: 0, z: 1 }, 0, false);
-  const dummies = scene.transformNodes.filter((node) => node.name === 'training dummy');
-  assert.equal(dummies.length, trainingExhibits.length);
-  assert.ok(dummies.every((dummy) => dummy.isEnabled()));
-  const poses = dummies.map((dummy) => dummy.position.asArray());
-  const label = scene.getMeshByName('training exhibit stun');
-  assert.equal(label.visibility, 1);
-  gallery.draw(match, { x: 0, z: -6 }, 0, false);
-  assert.ok(label.isEnabled() && label.visibility > 0 && label.visibility < 1);
-  gallery.draw(match, { x: 0, z: -46 }, 0, false);
-  assert.ok(dummies.every((dummy) => dummy.isEnabled()));
-  assert.equal(label.visibility, 0);
+  const camera = { eye: { x: 0, y: 4, z: -6 }, look: { x: 0, y: 1, z: 2 } };
+  const frame = (z) =>
+    gallery({ view: match, viewer: { x: 0, z }, subtick: 0, camera, reducedMotion: false });
+  /** The round foot of each dummy, which stays put while the dummy rocks. */
+  const feet = (draws) =>
+    draws
+      .filter((draw) => draw.shape === 'cylinder' && draw.size.y === 0.18)
+      .map(({ center }) => center);
+  const names = (draws) =>
+    draws.filter((draw) => draw.kind === 'label').map(({ lines }) => lines[0][0].text);
+  const near = frame(1);
+  assert.equal(feet(near).length, trainingExhibits.length);
+  const first = trainingEffectLabel(trainingExhibits[0].effect);
+  assert.ok(names(near).includes(first));
+  const far = frame(-46);
+  assert.deepEqual(feet(far), feet(near));
+  assert.ok(!names(far).includes(first));
+  assert.ok(names(far).length < names(near).length);
+  // Every exhibit is lit by the effect it shows.
+  assert.ok(near.some((draw) => draw.kind === 'sprite' && draw.ink.pattern === 'mist'));
+  // No view of a match without a training ground shows one.
   assert.deepEqual(
-    dummies.map((dummy) => dummy.position.asArray()),
-    poses,
+    gallery({
+      view: new RaidMatch('hammer'),
+      viewer: { x: 0, z: 0 },
+      subtick: 0,
+      camera,
+      reducedMotion: false,
+    }),
+    [],
   );
-  gallery.hide();
-  assert.ok(dummies.every((dummy) => !dummy.isEnabled()));
 });
 
 test('every selectable runner enters alone with an enemy dummy, a full ultimate and a clean session', () => {

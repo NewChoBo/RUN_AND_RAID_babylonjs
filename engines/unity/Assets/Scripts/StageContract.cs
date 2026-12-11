@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "2.6";
+        public const string Version = "3.0";
 
         [Serializable]
         public struct Vec3
@@ -41,6 +41,13 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct PartAim
+        {
+            public string part;
+            public Vec3 target;
+        }
+
+        [Serializable]
         public struct Node
         {
             public int id;
@@ -55,6 +62,7 @@ namespace RunAndRaid.UnityHost
             public string flashColor;
             public float flashAmount;
             public Uv textureOffset;
+            public PartAim[] aims;
         }
 
         [Serializable]
@@ -199,12 +207,6 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
-        public struct Custom
-        {
-            public string key, parameters;
-        }
-
-        [Serializable]
         public struct StaticPlace
         {
             public string id;
@@ -228,7 +230,6 @@ namespace RunAndRaid.UnityHost
             public Veil[] veils;
             public Trail[] trails;
             public Label[] labels;
-            public Custom[] customs;
             public StaticPlace[] statics;
             public bool fogged;
             public float fogStart, fogEnd;
@@ -332,6 +333,12 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct AimPart
+        {
+            public string name, pattern;
+        }
+
+        [Serializable]
         public struct BoneMask
         {
             public string name, pattern, ancestorsOf, ancestorsWhile;
@@ -352,6 +359,7 @@ namespace RunAndRaid.UnityHost
             public string shadows;
             public bool fog;
             public EdgeRequest[] edges;
+            public AimPart[] aims;
         }
 
         [Serializable]
@@ -459,7 +467,7 @@ namespace RunAndRaid.UnityHost
         public sealed class Hello
         {
             public string version;
-            public string[] custom, finishes, assets;
+            public string[] finishes, assets;
             public bool poseLayers;
             public string[] features, apis;
         }

@@ -1,5 +1,4 @@
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
-import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { Draw, Frame, Ink, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
@@ -30,9 +29,9 @@ import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { monsterWarningDraws } from '../actors/monster-warning-draws.ts';
 import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
 import { summonModelSpecs, summonPreviewFrame } from '../combat/aim/summon-preview.ts';
-import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatSharedDraws } from '../combat/effects/combat-shared-draws.ts';
+import { createTurretFrames, turretModelSpecs } from '../combat/effects/deployed/turrets.ts';
 import type { StatusName } from '../combat/effects/status/status-marks.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
@@ -64,19 +63,6 @@ import {
 /** The model ids of the practice stage. Nodes name them, and the asset report is keyed by them. */
 export const PRACTICE_HERO_MODEL = 'hero';
 export const PRACTICE_SLIME_MODEL = 'slime';
-
-/**
- * The key of the custom draw for an engine's own combat effects, drawn from the match itself:
- * in Babylon the attack and hit effects, the hero's motion mixer and its attachments. Its
- * fallback is the same combat as primitives every driver draws.
- */
-export const PRACTICE_COMBAT_FX = 'survival.combat';
-
-/** What a same-process `PRACTICE_COMBAT_FX` implementation reads. */
-export interface PracticeCombatLocal {
-  readonly source: PracticeSceneSource;
-  readonly state: PracticeFrame;
-}
 
 const shadowInk = { color: '#152016', opacity: 0.55 };
 const shadowRadius = 0.56;
@@ -301,6 +287,7 @@ export function practiceStageSpec(
     // A hero who leaves a decoy shows a second copy of its model.
     heroModelSpec(PRACTICE_HERO_MODEL, hero, model, { instances: combatDecoyStyle(hero) ? 2 : 1 }),
     ...summonModelSpecs([{ hero, outfit: model.outfitId }]),
+    ...turretModelSpecs([{ hero, outfit: model.outfitId }]),
     ...(map ? propModels(map.props) : []),
   ];
   if (encounter === 'slime' || encounter === 'map-battle')
@@ -587,7 +574,6 @@ function targetDraws({ position, hit, opacity = 1 }: PracticeActorFrame): Draw[]
 export function createPracticeScene(
   source: PracticeSceneSource,
   report: AssetReport,
-  capabilities?: Pick<Capabilities, 'custom'>,
   /** The outfit the player's hero wears, such as `hof/western`, for what its skills set down. */
   outfit?: string | null,
   /** Where the stage posed the hero's weapon, for its trail. No trail when absent. */
@@ -597,7 +583,6 @@ export function createPracticeScene(
 ) {
   const models = practiceModels(report);
   const frames = createPracticeFrames(source, models);
-  const ownEffects = capabilities?.custom.includes(PRACTICE_COMBAT_FX) ?? false;
   let veil: ({ grid: SightGrid; radius: number } & ReturnType<typeof createVeil>) | null = null;
   const homing = createFxHomingSampler(
     (combatant, fraction) => source.positionAfter(combatant, fraction),
@@ -615,6 +600,9 @@ export function createPracticeScene(
   const decoyPoses = createActorPoses(models.hero);
   const trails = trailHost && createWeaponTrails(trailHost);
   const heroEdges = report.models[PRACTICE_HERO_MODEL]?.edges;
+  const turrets = createTurretFrames();
+  const outfits: (string | null | undefined)[] = [];
+  outfits[source.playerSlot] = outfit;
 
   return (input: PracticeFrameInput): { frame: Frame; state: PracticeFrame } => {
     const built = frames(input);
@@ -847,7 +835,6 @@ export function createPracticeScene(
       nodes.push(...hologram.nodes);
       draws.push(...hologram.draws);
     }
-    const local: PracticeCombatLocal = { source, state };
     const effects = {
       view: source.combatView,
       subtick: state.subtick,
@@ -876,10 +863,12 @@ export function createPracticeScene(
           ? heroShoulders(trailHost, source.playerSlot)
           : undefined,
     };
-    const fallback = ownEffects ? [] : combatEffectDraws(effects);
-    draws.push({ kind: 'custom', key: PRACTICE_COMBAT_FX, params: null, fallback, local });
     // Accents and shared effects are plain draws on the frame: every renderer draws them the same.
     draws.push(...combatAccentDraws(effects), ...combatSharedDraws(effects));
+    // What the hero sets down stands on the field and fires on its own.
+    const set = turrets({ ...effects, outfits, model: (id) => report.models[id] });
+    nodes.push(...set.nodes);
+    draws.push(...set.draws);
     if (veiled) {
       if (veil?.grid !== sight || veil.radius !== source.vision!.radius)
         veil = {

@@ -1,24 +1,19 @@
 import type { LightPattern } from '../fx.ts';
 import type { RenderRuntime } from '../render-runtime.ts';
 import type { Frame } from './frame.ts';
-import type { JsonValue } from './json.ts';
 import type { GraphicsApi, GraphicsFeature, RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
 import type { ModelSpec, StageSpec, TextureSpec } from './stage.ts';
 import type { Vec3 } from '../vec3.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
-export const ENGINE_CONTRACT_VERSION = '2.6';
+export const ENGINE_CONTRACT_VERSION = '3.0';
 
 export interface Capabilities {
-  /** `CustomDraw.key` values this driver draws itself. */
-  readonly custom: readonly string[];
   /** `ModelSpec.finish.key` values this driver applies. */
   readonly finishes: readonly string[];
-  /** Whether the driver samples `NodeFrame.pose`. Without it a custom draw animates the models. */
+  /** Whether the driver samples `NodeFrame.pose`. */
   readonly poseLayers: boolean;
-  /** Whether custom draws can receive `CustomDraw.local`. */
-  readonly sameProcess: boolean;
   /** The look features this driver applies. Settings show the others as unavailable. */
   readonly features: readonly GraphicsFeature[];
   /** The graphics interfaces `RenderOptions.api` may insist on. Empty when the engine chooses. */
@@ -51,8 +46,6 @@ export interface EngineExtensions {}
  * first time something is cast.
  */
 export interface WarmSpec {
-  /** What each custom draw will be asked to draw, by its `CustomDraw.key`. */
-  readonly customs?: Readonly<Record<string, JsonValue>>;
   /** Light masks that inks of the frames will use. */
   readonly lights?: readonly { readonly pattern: LightPattern; readonly roughness?: number }[];
   /** Images inks of the frames will name, loaded beside the stage's own `StageSpec.textures`. */

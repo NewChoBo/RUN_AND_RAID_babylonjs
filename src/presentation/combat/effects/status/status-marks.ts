@@ -434,13 +434,18 @@ export function statusMarkDraws(scene: CombatEffectScene): Draw[] {
   return draws;
 }
 
-/** A stroke of a glyph as a flat ribbon in the glyph's plane, mitred at its corners. */
-function strokeRibbon(
+/**
+ * A stroke of a glyph as a flat ribbon in the glyph's plane, mitred at its corners. `width` is in
+ * the glyph's own units, before `place` scales them.
+ */
+export function strokeRibbon(
   stroke: GlyphStroke,
   place: (point: readonly [number, number]) => Vec3,
   color: string,
+  width: number = glyphStroke,
+  opacity = 1,
 ): Draw {
-  const half = glyphStroke / 2;
+  const half = width / 2;
   const normal = (from: readonly [number, number], to: readonly [number, number]) => {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
     return [(to[1] - from[1]) / length, (from[0] - to[0]) / length] as const;
@@ -463,5 +468,5 @@ function strokeRibbon(
     points.push(centre);
     offsets.push({ x: edge.x - centre.x, y: edge.y - centre.y, z: edge.z - centre.z });
   }
-  return { kind: 'polyline', points, offsets, closed: false, width: 0, ink: { color, opacity: 1 } };
+  return { kind: 'polyline', points, offsets, closed: false, width: 0, ink: { color, opacity } };
 }

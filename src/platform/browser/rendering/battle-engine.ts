@@ -25,14 +25,11 @@ export interface PracticeEngine {
   readonly supports?: (hero: string, encounter: string) => boolean | Promise<boolean>;
 }
 
-/**
- * What an engine offers every mode. A mode that needs its own custom draws on an engine keeps
- * that driver in its own host folder (`rendering/<mode>/`).
- */
+/** What an engine offers every mode. */
 export interface BattleEngine {
   /** The look features and graphics interfaces the settings screen offers for this engine. */
   readonly graphics: EngineGraphics;
-  /** The engine's plain stage driver, with no mode's custom draws. */
+  /** The engine's stage driver, which every mode's stage opens. */
   readonly fieldDriver?: LoadStageDriver;
   readonly practice?: PracticeEngine;
 }

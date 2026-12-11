@@ -8,7 +8,6 @@ import { practiceCameraLens } from '#presentation/field/practice-camera.ts';
 import { createPracticeFrames, type PracticeFrame } from '#presentation/field/practice-frame.ts';
 import {
   createPracticeScene,
-  PRACTICE_COMBAT_FX,
   practiceModels,
   practiceStageSpec,
 } from '#presentation/field/practice-scene.ts';
@@ -80,22 +79,17 @@ export async function openPracticeStage(
     rect,
   );
   // Everything the field's heroes and monsters cast is ready before the field is shown.
-  const own = session.capabilities.custom.includes(PRACTICE_COMBAT_FX);
   await session.warm(
-    combatWarmSpec(
-      [
-        { hero: source.hero, outfit: model.outfitId ?? null },
-        ...source.combatView.combatants.map(({ hero }) => ({ hero })),
-      ],
-      own ? PRACTICE_COMBAT_FX : undefined,
-    ),
+    combatWarmSpec([
+      { hero: source.hero, outfit: model.outfitId ?? null },
+      ...source.combatView.combatants.map(({ hero }) => ({ hero })),
+    ]),
   );
   signal.throwIfAborted();
   showActiveStage(session, signal);
   const scene = createPracticeScene(
     source,
     session.report,
-    session.capabilities,
     model.outfitId,
     {
       bonePoints: session.bonePoints,

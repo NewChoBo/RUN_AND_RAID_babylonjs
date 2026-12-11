@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
-import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 import { hitDraws } from '#presentation/combat/effects/hit-draws.ts';
@@ -10,7 +9,6 @@ import { flyingShotDraws } from '#presentation/combat/effects/motion/flying-shot
 import { orbFlightLights } from '#presentation/combat/projectile-view.ts';
 import { valletFx } from '#content/combat/hero-fx/vallet.ts';
 import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
-import { createHofShotEffects } from '../../../src/platform/browser/babylon/effects/heroes/hof/hof-shots.ts';
 
 const flareCharge = flareFx.skills.q.chargeWind;
 
@@ -209,41 +207,4 @@ test('orb and wake track a rearward flight and keep just the steady core in redu
     orbFlightLights(abyss, other.projectiles[0], other.projectiles[0], 0, other.tick, false).length,
   );
   assert.ok(lights[0].ink.opacity < 0.5);
-});
-
-test('Hof highlights stay on the ice shard and live beam segment; the moving light clears on reduced motion or lost target', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    fx = createHofShotEffects(scene);
-  const from = new Vector3(2, 1, 0),
-    target = new Vector3(1, 2.8, 8);
-  const ice = { slot: 1, tick: 0, impactTick: 12, x: 0, z: 6, toY: 1.8 };
-  const lights = () =>
-    scene.meshes.filter((m) => m.isEnabled() && m.name === 'Hof turret flight light');
-  fx.begin(4);
-  fx.shot(ice, 4, () => from);
-  fx.beam(from, target, false);
-  fx.end();
-  const [glint, pulse] = lights(),
-    shard = scene.getMeshByName('Hof ice shard');
-  assert.deepEqual(glint.position.asArray(), shard.position.asArray());
-  assert.ok(Vector3.Distance(pulse.position, Vector3.Lerp(from, target, 0.25)) < 1e-7);
-  const core = scene.getMeshByName('Hof current beam');
-  target.x = -3;
-  target.y = 1.3;
-  fx.begin(8);
-  fx.beam(from, target, false);
-  fx.end();
-  assert.equal(lights().length, 1);
-  assert.ok(Vector3.Distance(lights()[0].position, Vector3.Lerp(from, target, 0.5)) < 1e-7);
-  fx.begin(10, true);
-  fx.beam(from, target, false);
-  fx.end();
-  assert.equal(lights().length, 0);
-  assert.ok(core.isEnabled());
-  fx.begin(11);
-  fx.end();
-  assert.ok(!core.isEnabled());
-  assert.equal(lights().length, 0);
 });

@@ -4,12 +4,7 @@ import type {
   EngineDriver,
   EngineStage,
 } from '@run-and-raid/engine-core/contract/driver.ts';
-import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
-import type { CustomDraw, Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
-import {
-  graphicsFeatures,
-  type RenderOptions,
-} from '@run-and-raid/engine-core/contract/options.ts';
+import { graphicsFeatures } from '@run-and-raid/engine-core/contract/options.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { FogSpec, ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
@@ -26,7 +21,7 @@ import { loadModel, type BabylonFinish, type LoadedBabylonModel } from './models
 import { addStatics } from './statics.ts';
 import { warmScene } from './warm-scene.ts';
 
-/** Babylon objects of a running stage, for tools and custom draws that work with Babylon itself. */
+/** Babylon objects of a running stage, for tools that work with Babylon itself. */
 export interface BabylonStageHandles {
   readonly scene: Scene;
   readonly camera: FreeCamera;
@@ -44,36 +39,10 @@ declare module '@run-and-raid/engine-core/contract/driver.ts' {
   }
 }
 
-export interface BabylonCustomContext extends BabylonStageHandles {
-  options(): RenderOptions;
-  /** Subscribes to the look features the stage draws with. */
-  readonly watchLook: WatchBattleLook;
-}
-
-type BabylonCustomPainter = ((draws: readonly CustomDraw[], frame: Frame) => void) & {
-  /**
-   * Make what the match will draw before it starts, from the custom's entry of
-   * `WarmSpec.customs`: load its files and make its materials. The stage compiles them after.
-   */
-  warm?(params: JsonValue): Promise<void> | void;
-};
-
-/**
- * Draws the custom draws of one key. It runs once per stage after the models have loaded, and
- * what it returns runs on every frame with that frame's draws of the key, which may be none.
- * Models prepared later are not loaded yet when it runs: ask for them on each frame.
- */
-export type BabylonCustom = (
-  context: BabylonCustomContext,
-) => BabylonCustomPainter | Promise<BabylonCustomPainter>;
-
-/** A custom draw with the `CustomDraw.key` it draws. */
-export type BabylonCustomEntry = readonly [key: string, custom: BabylonCustom];
 /** A model finish with the `ModelSpec.finish.key` it applies. */
 export type BabylonFinishEntry = readonly [key: string, finish: BabylonFinish];
 
 export interface BabylonDriverParts {
-  readonly customs?: readonly BabylonCustomEntry[];
   readonly finishes?: readonly BabylonFinishEntry[];
 }
 
@@ -99,13 +68,10 @@ function castShadows(model: LoadedBabylonModel, shadows: SunShadows | undefined)
 export function createBabylonDriver(
   parts: BabylonDriverParts = {},
 ): EngineDriver<HTMLCanvasElement> {
-  const customs = Object.fromEntries(parts.customs ?? []);
   const finishes = Object.fromEntries([classicSurfacesFinish, ...(parts.finishes ?? [])]);
   const capabilities: Capabilities = {
-    custom: Object.keys(customs),
     finishes: Object.keys(finishes),
     poseLayers: true,
-    sameProcess: true,
     ...babylonGraphics,
   };
   return {
@@ -226,22 +192,6 @@ export function createBabylonDriver(
         for (const [index, model] of reports.entries()) if (model) report[specs[index]!.id] = model;
         return report;
       }
-      const painters = new Map<
-        string,
-        { draws: CustomDraw[]; paint: BabylonCustomPainter | undefined }
-      >(Object.keys(customs).map((key) => [key, { draws: [], paint: undefined }]));
-
-      function paint(draws: readonly Draw[]) {
-        for (const draw of draws) {
-          if (draw.kind !== 'custom') loaded!.pools.draw(draw);
-          else {
-            const custom = painters.get(draw.key);
-            if (custom) custom.draws.push(draw);
-            else paint(draw.fallback);
-          }
-        }
-      }
-
       const stage: EngineStage = {
         ...runtime,
         api,
@@ -289,20 +239,8 @@ export function createBabylonDriver(
           const [report] = await Promise.all([addModels(spec.models, shadows, false), look.ready]);
           // The light probe settles when the scene is disposed: stop before building on it.
           signal.throwIfAborted();
-          const stageHandles: BabylonStageHandles = handles(camera, shadows);
-          const context: BabylonCustomContext = {
-            ...stageHandles,
-            options: () => options,
-            watchLook,
-          };
-          await Promise.all(
-            [...painters].map(async ([key, custom]) => {
-              custom.paint = await customs[key]!(context);
-            }),
-          );
-          signal.throwIfAborted();
           loaded = {
-            handles: stageHandles,
+            handles: handles(camera, shadows),
             setPose,
             pools: createDrawPools(scene, shadows, () => contactEnabled, boneOf),
             placeStatics,
@@ -311,7 +249,7 @@ export function createBabylonDriver(
           };
           await loaded.pools.loadTextures(spec.textures ?? []);
           signal.throwIfAborted();
-          // What the stage and its custom draws made so far compiles before the first frame.
+          // What the stage made so far compiles before the first frame.
           await warmScene(scene);
           signal.throwIfAborted();
           return { models: report };
@@ -322,12 +260,7 @@ export function createBabylonDriver(
         },
         async warm(spec) {
           if (!loaded) throw new Error('The stage has not loaded');
-          const { customs: params = {}, lights = [], textures = [] } = spec;
-          await Promise.all(
-            Object.entries(params).map(async ([key, value]) => {
-              await painters.get(key)?.paint?.warm?.(value);
-            }),
-          );
+          const { lights = [], textures = [] } = spec;
           await loaded.pools.loadTextures(textures);
           signal.throwIfAborted();
           loaded.pools.warm(lights);
@@ -364,6 +297,7 @@ export function createBabylonDriver(
             place.position.set(node.position.x, node.position.y, node.position.z);
             place.rotation.set(node.pitch ?? 0, node.yaw, node.roll ?? 0);
             if (node.pose) instance.pose(node.pose);
+            instance.aim(node.aims);
             instance.look(node.tint, node.opacity ?? 1);
             instance.flash(node.flash);
             instance.shiftTextures(node.textureOffset?.u ?? 0, node.textureOffset?.v ?? 0);
@@ -372,11 +306,7 @@ export function createBabylonDriver(
           for (const { instances } of models.values())
             for (const instance of instances)
               if (!shown.has(instance)) instance.node.setEnabled(false);
-          paint(frame.draws);
-          for (const custom of painters.values()) {
-            custom.paint?.(custom.draws, frame);
-            custom.draws.length = 0;
-          }
+          for (const draw of frame.draws) loaded.pools.draw(draw);
           loaded.pools.finish();
           // Outside the render loop a frame opens and closes itself: WebGPU submits its work only
           // when a frame ends.

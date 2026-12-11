@@ -43,8 +43,8 @@ const report = {
   },
 };
 
-test('survival and raid use stage contract 2.0', () => {
-  assert.equal(ENGINE_CONTRACT_VERSION, '2.6');
+test('survival and raid use stage contract 3.0', () => {
+  assert.equal(ENGINE_CONTRACT_VERSION, '3.0');
 });
 
 test('a stage session loads the stage, presents frames and answers from the last camera', async () => {
@@ -185,16 +185,9 @@ test('a stage that fails to load releases its driver', async () => {
   assert.equal(recording.disposed, true);
 });
 
-test('recorded frames compare without live objects and at a stable precision', () => {
+test('recorded frames compare at a stable precision', () => {
   const frame = conformanceFrame();
-  const custom = frame.draws.find((draw) => draw.kind === 'custom');
-  const withLocal = {
-    ...frame,
-    draws: [...frame.draws, { ...custom, local: { view: () => {} } }],
-  };
-  const plain = serializableFrame(withLocal);
-  assert.equal(plain.draws.at(-1).local, undefined);
-  assert.equal(plain.draws.at(-1).fallback[0].kind, 'ring');
+  const plain = serializableFrame(frame);
   assert.equal(
     serializableFrame({ ...frame, camera: { eye: { x: 1 / 3 }, look: {} } }).camera.eye.x,
     0.33333,
@@ -205,7 +198,6 @@ test('recorded frames compare without live objects and at a stable precision', (
     'bar',
     'beam',
     'blob',
-    'custom',
     'disc',
     'polyline',
     'ring',

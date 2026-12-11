@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T23:00+09:00',
+    tag: 'arena',
+    title: 'Babylon Lite에서도 호프 포탑과 훈련장 진열대가 보입니다',
+    body: '호프의 포탑과 포탑 사격, 기본 피격 문양과 섬광, 마차전 훈련장의 허수아비와 효과 진열대가 Babylon Lite에서도 Babylon과 같은 모양으로 보입니다. Babylon Lite에서 훈련장이 열리지 않던 문제와 침묵 아이콘이 흰 네모로 보이던 문제를 고쳤습니다. Babylon Lite에서는 포탑 총구가 대상을 따라 돌지 않습니다.',
+  },
+  {
     updatedAt: '2026-12-12T22:00+09:00',
     tag: 'arena',
     title: 'Babylon Lite도 투사체, 피격, 상태 표시를 그립니다',

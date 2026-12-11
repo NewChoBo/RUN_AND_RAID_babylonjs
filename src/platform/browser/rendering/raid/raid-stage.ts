@@ -2,7 +2,7 @@ import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts'
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
 import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
-import { createRaidScene, RAID_COMBAT_FX, raidStageSpec } from '#presentation/raid/raid-scene.ts';
+import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
 import { combatWarmSpec, type CombatFxSeat } from '#presentation/combat/effects/fx-preload.ts';
 import { t } from '#content/locales/locale.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
@@ -37,7 +37,6 @@ export async function openRaidStage(
   const session = await openStage(driver, canvas, raidStageSpec(), options.current, signal, rect);
   showActiveStage(session, signal);
   const scene = createRaidScene({
-    capabilities: session.capabilities,
     model: heroModelSource,
     prepare: (models) => session.prepare(models),
     trails: {
@@ -70,8 +69,7 @@ export async function openRaidStage(
      * materials. Call it after their models, so those compile too.
      */
     warmMatch(seats: readonly CombatFxSeat[]) {
-      const own = session.capabilities.custom.includes(RAID_COMBAT_FX);
-      return session.warm(combatWarmSpec(seats, own ? RAID_COMBAT_FX : undefined));
+      return session.warm(combatWarmSpec(seats));
     },
     placement: aim.placement,
     directionPoint: aim.directionPoint,

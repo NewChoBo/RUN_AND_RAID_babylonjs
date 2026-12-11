@@ -33,8 +33,8 @@ test('a session hands what a match will draw to a driver that warms', async () =
     () => rect,
   );
   const spec = {
-    customs: { 'raid.combat': { heroes: ['hof'] } },
     lights: [{ pattern: 'halo', roughness: 0.25 }],
+    textures: [{ id: 'spark', url: 'spark.png', asset: 'spark', mask: 'alpha' }],
   };
   await session.warm(spec);
   assert.deepEqual(recording.warmed, [spec]);

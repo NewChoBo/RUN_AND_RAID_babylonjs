@@ -20,7 +20,6 @@ import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 import type {
   BarDraw,
   BeamDraw,
-  CustomDraw,
   Draw,
   Ink,
   LabelDraw,
@@ -267,18 +266,20 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
       specs.map(async ({ id, url, mask }) => {
         if (images.has(id)) return;
         try {
-          const response = await fetch(url);
-          if (!response.ok) return;
-          const bitmap = await createImageBitmap(await response.blob());
+          // An element decodes vector images too, which `createImageBitmap` refuses.
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          if (!image.width || !image.height) return;
           const canvas = document.createElement('canvas');
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
+          canvas.width = image.width;
+          canvas.height = image.height;
           const context = canvas.getContext('2d', { willReadFrequently: true })!;
           // Row 0 of a texture is the bottom of the image.
-          context.translate(0, bitmap.height);
+          context.translate(0, image.height);
           context.scale(1, -1);
-          context.drawImage(bitmap, 0, 0);
-          const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+          context.drawImage(image, 0, 0);
+          const { data } = context.getImageData(0, 0, image.width, image.height);
           const pixels = new Uint8Array(data.length);
           for (let index = 0; index < data.length; index += 4) {
             const shown =
@@ -287,7 +288,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
                 : data[index + 3]!;
             pixels.set([255, 255, 255, shown], index);
           }
-          const texture = createTexture2DFromPixels(engine, pixels, bitmap.width, bitmap.height);
+          const texture = createTexture2DFromPixels(engine, pixels, image.width, image.height);
           images.set(id, {
             ground: pool(groundSquare, false, texture),
             screen: pool(screenSquare, false, texture),
@@ -352,6 +353,11 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     const canvas = document.createElement('canvas');
     canvas.width = labelCanvas.width;
     canvas.height = labelCanvas.height;
+    // A canvas with no context yet cannot be copied into a texture. Row 0 of a texture is the
+    // bottom of the image, so the words are painted upside down.
+    const context = canvas.getContext('2d')!;
+    context.setTransform(1, 0, 0, -1, 0, canvas.height);
+    const paint = labelPainter(context);
     const texture = createDynamicTexture(engine, canvas.width, canvas.height);
     updateDynamicTexture(engine, texture, canvas);
     const made = material(false);
@@ -364,7 +370,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     addToScene(scene, mesh);
     setMeshVisible(mesh, false);
     const item: Item = { mesh, material: made, shown: false, opaque: false };
-    const label = { item, canvas, texture, paint: labelPainter(canvas.getContext('2d')!) };
+    const label = { item, canvas, texture, paint };
     labelItems.push(label);
     return label;
   }
@@ -556,7 +562,7 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     begin(pose: CameraPose) {
       camera = pose;
     },
-    draw(item: Exclude<Draw, CustomDraw>) {
+    draw(item: Draw) {
       if (item.kind === 'ring') ring(item);
       else if (item.kind === 'disc')
         groundMark(item.center, item.radius, item.ink, shaped(item.ink)?.ground ?? discs, item.yaw);

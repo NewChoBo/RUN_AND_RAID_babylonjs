@@ -117,6 +117,13 @@ export interface ModelSpec {
   readonly fog?: boolean;
   /** Rigid parts to measure, such as the weapons whose swings leave a trail. */
   readonly edges?: readonly EdgeRequest[];
+  /**
+   * Rigid parts a frame can turn toward a point (`NodeFrame.aims`), such as a turret's gun, by a
+   * name of the stage's choosing: a regular expression over the names of the model's parts. The
+   * first part that matches turns. It turns about the middle of its front face, set back to the
+   * plane of its mount's origin, as a gun turns on its mount.
+   */
+  readonly aims?: Readonly<Record<string, string>>;
 }
 
 /**

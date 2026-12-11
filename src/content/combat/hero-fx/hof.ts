@@ -48,6 +48,43 @@ export const hofFx = {
     w: { summonPreview: { ...turretHologram, model: 1 } },
     e: { summonPreview: { ...turretHologram, model: 2 } },
   },
+  turrets: {
+    gun: 'Turret_Gun(?:\\.|$)',
+    // Attack frame zero, measured from each GLB.
+    muzzles: {
+      default: [
+        [0.65, 0.528],
+        [0.656, 0.675],
+        [0.654, 0.636],
+      ],
+      astronaut: [
+        [0.644, 0.53],
+        [0.649, 0.528],
+        [0.65, 0.638],
+      ],
+      western: [
+        [0.722, 0.629],
+        [0.722, 0.63],
+        [0.804, 0.754],
+      ],
+    },
+    rings: ['#f5b54d', '#86deff', '#ff8253'],
+    meterLift: 0.56,
+    meterWidth: 1.04,
+    meterThickness: 0.12,
+    blast: { color: '#f5b54d', ticks: 12, opacity: 0.65 },
+    flash: { colors: ['#fff5af', '#8ee6ff', '#fff5af'], radii: [0.24, 0.15] },
+    tracer: { color: '#ffe78a', width: 0.075, length: 0.9 },
+    shard: {
+      color: '#8ee6ff',
+      opacity: 0.52,
+      radius: 0.24,
+      light: '#8ae4ff',
+      dust: '#c6f4ff',
+      dustOpacity: 0.36,
+    },
+    current: { core: '#fff1d1', glow: '#ff651a', glowOpacity: 0.52, light: '#ffad49' },
+  },
   effectModels: Object.fromEntries(
     turretSkins.map((skin) => [
       skin,

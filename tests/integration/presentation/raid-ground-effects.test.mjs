@@ -11,14 +11,7 @@ import { frozeFx } from '#content/combat/hero-fx/froze.ts';
 import { kaliFx } from '#content/combat/hero-fx/kali.ts';
 import { burstLeadTicks } from '#content/combat/hero-fx/types.ts';
 import { contactLight } from '#presentation/combat/effects/burst-light.ts';
-import {
-  Constants,
-  Material,
-  MeshBuilder,
-  NullEngine,
-  Scene,
-  StandardMaterial,
-} from '@babylonjs/core';
+import { Material, MeshBuilder, NullEngine, Scene, StandardMaterial } from '@babylonjs/core';
 import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import {
   RaidMatch,
@@ -27,9 +20,10 @@ import {
   raidRoadTravel,
 } from '../../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
-import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
+import { hofFx } from '#content/combat/hero-fx/hof.ts';
+import { createTurretFrames } from '#presentation/combat/effects/deployed/turrets.ts';
 import { sampleArrowRain } from '#presentation/combat/effects/motion/arrow-rain-pattern.ts';
 import { activeSlow } from '#game/combat/crowd-control.ts';
 import { statEffectTotals } from '#game/combat/stat-effects.ts';
@@ -42,6 +36,8 @@ import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
+import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
+import { actionBodyDraws } from '#presentation/combat/effects/action-body-draws.ts';
 import { statusMarkDraws } from '#presentation/combat/effects/status/status-marks.ts';
 import { flyingShotDraws } from '#presentation/combat/effects/motion/flying-shot-draws.ts';
 import { airArrowDraws } from '#presentation/combat/effects/motion/air-arrow-draws.ts';
@@ -63,8 +59,8 @@ function accents(match, { groundPointAfter, reducedMotion = false } = {}) {
 
 /**
  * The effects every renderer draws that once were Babylon's alone, without the marks of the
- * statuses they leave (status-marks.test.mjs), the shots in flight (`flight`) and the arrows shot
- * into the air.
+ * statuses they leave (status-marks.test.mjs), the shots in flight (`flight`), the arrows shot
+ * into the air and the plain rims and bodies of actions (`body`).
  */
 function shared(
   match,
@@ -82,9 +78,13 @@ function shared(
     viewerTeam,
   };
   const marks = new Set(
-    [...statusMarkDraws(scene), ...flyingShotDraws(scene), ...airArrowDraws(scene)].map((draw) =>
-      JSON.stringify(draw),
-    ),
+    [
+      ...statusMarkDraws(scene),
+      ...flyingShotDraws(scene),
+      ...airArrowDraws(scene),
+      ...combatEffectDraws(scene),
+      ...actionBodyDraws(scene),
+    ].map((draw) => JSON.stringify(draw)),
   );
   return combatSharedDraws(scene).filter((draw) => !marks.has(JSON.stringify(draw)));
 }
@@ -104,6 +104,17 @@ function flight(
     ...(homing && { homing }),
   });
 }
+/** What the turrets of a match show before their models have loaded. */
+const turretScene = (match) => ({
+  view: match,
+  subtick: 0,
+  positions: match.combatants.map(({ x, z }) => ({ x, z })),
+  height: () => 0,
+  camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+  reducedMotion: false,
+  outfits: [],
+  model: () => undefined,
+});
 const xyz = ({ x, y, z }) => [x, y, z];
 /** The heads of the arrows in flight. */
 const arrowHeads = (draws) => draws.filter((draw) => draw.shape === 'cone');
@@ -206,8 +217,40 @@ function webBreak(match, victim) {
   return 0 - armor || 0;
 }
 
-const createRaidEffects = (scene, hasBladeTrail) =>
-  createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
+/**
+ * The plain rims of the actions of a match and the bodies of their effects where they land, on
+ * the raid's road by default.
+ */
+function body(
+  match,
+  { hasBladeTrail, reducedMotion = false, subtick = 0, space = raidEffectSpace } = {},
+) {
+  const scene = {
+    view: match,
+    subtick,
+    hasBladeTrail,
+    positions: match.combatants.map(({ x, z }) => ({ x, z })),
+    height: () => 0,
+    camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+    reducedMotion,
+    ...space,
+  };
+  return [...combatEffectDraws(scene), ...actionBodyDraws(scene)];
+}
+/** The brushed range lines of a body: a footprint's rim or the ring of an area. */
+const rimsOf = (draws) =>
+  draws.filter((draw) => draw.kind === 'ring' && draw.ink.roughness === ringBrushRoughness);
+/** The light of a field spread over its reach. */
+const fieldLightOf = (draws) =>
+  draws.find((draw) => draw.kind === 'disc' && !draw.ink.texture && draw.ink.pattern);
+/** The hero's particle sheet stamped on the ground. */
+const sigilOf = (draws) => draws.find((draw) => draw.kind === 'disc' && draw.ink.texture);
+/** The hero's particle sheet flashing where an effect is. */
+const flashOf = (draws) => draws.find((draw) => draw.kind === 'sprite' && draw.ink.texture);
+/** The outline of a sector. */
+const sectorOf = (draws) => draws.find((draw) => draw.kind === 'polyline' && draw.closed);
+/** The shards a body throws. */
+const shardsOf = (draws) => draws.filter((draw) => draw.kind === 'shape' && draw.shape === 'cone');
 
 test('Flare Q draws one fire burst on contact within the actual splash rim and none on a miss', () => {
   for (const hit of [true, false]) {
@@ -291,11 +334,7 @@ test('Freesia W blinds basic-hit skills at contact, including an already release
   }
 });
 
-test('Freesia E leaves a road-anchored double and hits only on its two-second expiry', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Freesia E leaves a road-anchored double and hits only on its two-second expiry', () => {
   const match = new RaidMatch(['freesia', 'jade', 'flare', 'hammer']);
   const rate = match.tickRate;
   const [caster, , inside, outside] = match.combatants;
@@ -340,7 +379,6 @@ test('Freesia E leaves a road-anchored double and hits only on its two-second ex
     match.healthChanges.filter(({ skill }) => skill === 2).map(({ target }) => target),
     [inside.slot],
   );
-  draw(match, 0);
   const [rim] = areaRims(match, raidGroundPointAfter);
   assert.equal(rim.radius, 1.5);
   assert.equal(rim.color, '#FFC5BD');
@@ -602,26 +640,22 @@ test('Abyss E follows the phased runner and ends with the active phase', () => {
   assert.equal(aura(), undefined);
 });
 
-test('Abyss W lays a dark pit with a violet rim without moving the damage boundary', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Abyss W lays a dark pit with a violet rim without moving the damage boundary', () => {
   const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
   Object.assign(match.combatants[0], { x: 0, z: -20 });
   assert.ok(match.cast(0, 1, { x: 0, z: -16 }));
-  draw(match, 0);
-  const rim = scene.getMeshByName('raid impact rim');
-  const ground = scene.getMeshByName('raid field light');
-  assert.ok(rim.isEnabled() && ground.isEnabled());
-  assert.equal(rim.scaling.x, 3);
+  const draws = body(match);
+  const [rim] = rimsOf(draws);
+  const ground = fieldLightOf(draws);
+  assert.ok(rim && ground);
+  assert.equal(rim.radius + rim.thickness / 2, 3);
   // The pit is near black and covers the road; its rim is a colour that shows on it.
-  assert.equal(rim.visibility, abyssFx.skills.w.fieldLight.rimOpacity);
-  assert.equal(rim.material.emissiveColor.toHexString(), '#8A4FE0');
-  assert.equal(ground.material.emissiveColor.toHexString(), '#07030D');
-  assert.equal(ground.material.alphaMode, Constants.ALPHA_COMBINE);
-  assert.ok(ground.scaling.x <= 2 * rim.scaling.x);
-  assert.equal(rim.position.z, ground.position.z);
+  assert.equal(rim.ink.opacity, abyssFx.skills.w.fieldLight.rimOpacity);
+  assert.equal(rim.ink.color.toUpperCase(), '#8A4FE0');
+  assert.equal(ground.ink.color.toUpperCase(), '#07030D');
+  assert.equal(ground.ink.blend, 'normal');
+  assert.ok(ground.radius <= rim.radius + rim.thickness / 2);
+  assert.equal(rim.center.z, ground.center.z);
 });
 
 test('Abyss Q bursts at first damage and leaves other magic contacts using their own effects', () => {
@@ -1189,10 +1223,7 @@ test('Drizz E expands a violet landing shockwave within its damage and slow boun
   );
 });
 
-test('Hof R draws a separate world-anchored blast using its deployment radius', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
+test('Hof R draws a separate world-anchored blast using its deployment radius', () => {
   const { match, combatant: runner } = new HeroPractice('hof');
   const origin = { x: 0, z: 3 };
   assert.ok(match.cast(0, 0, origin));
@@ -1202,27 +1233,24 @@ test('Hof R draws a separate world-anchored blast using its deployment radius', 
   assert.ok(match.cast(0, 3));
   const [blast] = hofTurretView(runner.heroView).blasts;
   assert.equal(blast.radius, radius);
-  const draw = createCombatEffects(scene);
   for (let i = 0; i < 6; i++) match.step();
-  draw(match, 0);
-  const ring = scene.getMeshByName('Hof remote blast');
-  assert.ok(ring.isEnabled());
-  assert.equal(ring.position.z, origin.z);
-  assert.equal(ring.scaling.x, radius);
-  assert.ok(ring.visibility < 0.72);
+  const { draws } = createTurretFrames()(turretScene(match));
+  const ring = draws.find(
+    ({ kind, ink, radius: drawn }) =>
+      kind === 'ring' && ink.color === hofFx.turrets.blast.color && drawn === radius,
+  );
+  assert.ok(ring);
+  assert.equal(ring.center.z, origin.z);
+  assert.ok(ring.ink.opacity < hofFx.turrets.blast.opacity);
 });
 
-test('Hammer E shows its damage boundary in both raid and practice', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
+test('Hammer E shows its damage boundary in both raid and practice', () => {
   const raid = new RaidMatch(['hammer', 'vallet', 'alice', 'longshot']);
   const { match: practice } = new HeroPractice('hammer');
   for (const [match, inside, outside] of [
     [raid, 2, 3],
     [practice, 1, 2],
   ]) {
-    const scene = new Scene(engine);
-    const draw = createCombatEffects(scene);
     const [caster] = match.combatants;
     const { radius } = match.previewSkill(0, 2, null);
     for (const runner of match.combatants) runner.basic = 999;
@@ -1233,27 +1261,20 @@ test('Hammer E shows its damage boundary in both raid and practice', (t) => {
     for (let tick = 0; tick < caster.spin.interval; tick++) match.step();
     assert.ok(match.healthChanges.some(({ target, skill }) => target === inside && skill === 2));
     assert.ok(!match.healthChanges.some(({ target, skill }) => target === outside && skill === 2));
-    draw(match, 0);
     const [rim] = areaRims(match);
     assert.deepEqual([rim.x, rim.z, rim.radius], [caster.x, caster.z, radius]);
     assert.ok(match.cast(0, 2));
     assert.deepEqual(areaRims(match), []);
-    scene.dispose();
   }
 });
 
-test('Flare Q draws the splash at the actual projectile contact and keeps its radius while fading', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createCombatEffects(scene);
+test('Flare Q draws the splash at the actual projectile contact and keeps its radius while fading', () => {
   const { match } = new HeroPractice('flare');
   for (const actor of match.combatants) actor.basic = 999;
   Object.assign(match.combatants[2], { x: 1.25, z: 2.25 });
   Object.assign(match.combatants[3], { x: -1.75, z: 2.25 });
   const { radius } = match.skillRange(0, 0);
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
-  draw(match, 0);
   assert.deepEqual(areaRims(match), []);
   for (let tick = 0; tick < 45 && !match.areaImpacts.length; tick++) match.step();
   const [impact] = match.areaImpacts;
@@ -1261,7 +1282,6 @@ test('Flare Q draws the splash at the actual projectile contact and keeps its ra
   assert.deepEqual([impact.x, impact.z, impact.radius], [shot.x, shot.z, radius]);
   assert.ok(match.healthChanges.some(({ target, skill }) => target === 2 && skill === 0));
   assert.ok(!match.healthChanges.some(({ target, skill }) => target === 3 && skill === 0));
-  draw(match, 0);
   const [rim] = areaRims(match);
   assert.deepEqual([rim.x, rim.z, rim.radius], [impact.x, impact.z, radius]);
   // The rim holds its peak for a third of the flames' life before it fades.
@@ -1299,11 +1319,7 @@ test('an incoming orb keeps its shape at first contact, then is gone the next ti
   }
 });
 
-test('a lunge cut is drawn where the lunge arrives and gives way to the blade trail', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    draw = createRaidEffects(scene);
+test('a lunge cut is drawn where the lunge arrives and gives way to the blade trail', () => {
   const options = { groundPointAfter: raidGroundPointAfter };
   const match = new RaidMatch('swift');
   assert.ok(match.cast(0, 1, 2));
@@ -1325,17 +1341,12 @@ test('a lunge cut is drawn where the lunge arrives and gives way to the blade tr
     0,
   );
   assert.equal(swordCuts(shared(new RaidMatch(), options)).length, 0);
-  // A blade wave is drawn from the frame, not as a mesh of this renderer.
-  draw(match, 0);
-  assert.equal(scene.meshes.filter((m) => m.name === 'sword wave').length, 0);
+  // The lunge's body gives way to the cut: it throws no shards of its own.
+  assert.equal(shardsOf(body(match)).length, 0);
 });
 
-test('Longshot uses the same skill arrow ink and scatters rain landings across the road circle', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    draw = createRaidEffects(scene),
-    match = new RaidMatch('longshot');
+test('Longshot uses the same skill arrow ink and scatters rain landings across the road circle', () => {
+  const match = new RaidMatch('longshot');
   const point = { x: 2, z: 3 };
   for (const runner of match.combatants) runner.basic = 1000;
   assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
@@ -1358,7 +1369,6 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   const landingTicks = new Set();
   const distances = [];
   for (let i = 0; i <= fieldTicks; i++) {
-    draw(match, 0);
     const frame = shared(match, { groundPointAfter: raidGroundPointAfter });
     const ring = frame.find(
       (d) => d.kind === 'ring' && d.ink.color === longshotFx.arrowColors.arrow && !d.ink.roughness,
@@ -1366,11 +1376,9 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
     const drops = rainArrows(frame);
     if (i >= 8) assert.ok(drops.length > 0);
     assert.ok(Math.abs(ring.radius + ring.thickness / 2 - radius) < 1e-9);
-    assert.ok(
-      scene.meshes.every(
-        (m) => !['raid impact flash', 'raid ground sigil'].includes(m.name) || !m.isEnabled(),
-      ),
-    );
+    // The rain is its own body: no sheet is stamped under it or flashes over it.
+    const marks = body(match);
+    assert.ok(!sigilOf(marks) && !flashOf(marks));
     for (const drop of drops) {
       const p = arrowTip(drop);
       const height = p.y - 0.06;
@@ -1387,7 +1395,6 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   assert.ok(Math.max(...distances) <= radius + 1e-6 && Math.max(...distances) > radius * 0.9);
   assert.ok(Math.min(...distances) < radius * 0.2);
   while (match.tick < fieldTicks + 5) match.step();
-  draw(match, 0);
   assert.equal(rainArrows(shared(match, { groundPointAfter: raidGroundPointAfter })).length, 0);
   assert.equal(arrowHeads(flight(match)).length, 0);
 });
@@ -1405,23 +1412,18 @@ test('arrow rain picks a precomputed layout per cast and reproduces it after see
   assert.deepEqual(snapshot(3, 60), first);
 });
 
-test('survival uses the shared rain effect at its fixed ground position', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createCombatEffects(scene);
+test('survival uses the shared rain effect at its fixed ground position', () => {
   const { match } = new HeroPractice('longshot');
   const aim = { x: 3, z: 5 };
   assert.ok(match.cast(0, 1, aim));
   for (let i = 0; i < 12; i++) match.step(-1);
-  draw(match, 0);
   const frame = shared(match);
   const ring = frame.find((d) => d.kind === 'ring' && d.ink.color === longshotFx.arrowColors.arrow);
   assert.deepEqual([ring.center.x, ring.center.z], [aim.x, aim.z]);
   // Each falling arrow has a light behind it.
   assert.ok(frame.some((d) => d.kind === 'sprite' && d.ink.color === longshotFx.arrowColors.trail));
   assert.ok(rainArrows(frame).length > 0);
-  assert.ok(!scene.getMeshByName('raid ground sigil')?.isEnabled());
+  assert.ok(!sigilOf(body(match, { space: {} })));
 });
 
 test('Arrow Rain first damages on landing and pulses four times in the same footprint', () => {
@@ -1578,11 +1580,7 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   assert.equal(practice.match.homingShots[0]?.launchTick, practice.tick);
 });
 
-test('an interrupted Longshot charge clears its wind without a release burst', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('an interrupted Longshot charge clears its wind without a release burst', () => {
   const match = new RaidMatch(['longshot', 'theresa', 'flare', 'jade']);
   const [caster, , target] = match.combatants;
   Object.assign(caster, { x: 0, z: -10, rage: 100 });
@@ -1593,10 +1591,10 @@ test('an interrupted Longshot charge clears its wind without a release burst', (
   while (match.tick < cue.releaseTick - 1) match.step(3);
   caster.stunned = 3;
   match.step(3);
-  draw(match, 0);
   assert.equal(cue.cancelledAt, cue.releaseTick);
   assert.equal(chargeOf(match).arcs.length, 0);
-  assert.equal(scene.getMeshByName('projectile release light'), null);
+  assert.equal(flashOf(body(match)), undefined);
+  assert.deepEqual(shardsOf(body(match)), []);
 });
 
 test('Ignite marks one target, flashes separately from periodic damage, and clears on expiry', () => {
@@ -1740,12 +1738,7 @@ test('Dark Blades follows the moving caster, layers two cuts and finishes with t
   }
 });
 
-test('Full Moon keeps its damage boundary on the runner with either weapon effect', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  let hasWeapon = false;
-  const draw = createRaidEffects(scene, () => hasWeapon);
+test('Full Moon keeps its damage boundary on the runner with either weapon effect', () => {
   const match = new RaidMatch('kaiken');
   assert.ok(match.cast(0, 0, { dx: 0, dz: -1 }));
   // Full Moon pressed during Half Moon's cast time would wait for it; start it after the release.
@@ -1756,33 +1749,24 @@ test('Full Moon keeps its damage boundary on the runner with either weapon effec
   assert.ok(match.cast(0, 2));
   const spin = match.actions.at(-1);
   assert.equal(spin.phase, 'spin');
+  const rims = (hasWeapon) => rimsOf(body(match, { subtick: 0.5, hasBladeTrail: () => hasWeapon }));
   for (let age = 0; age < 16; age++) {
-    draw(match, 0.5);
-    const ring = scene.meshes.find(
-      (mesh) =>
-        mesh.name === 'raid impact rim' &&
-        mesh.isEnabled() &&
-        mesh.material?.name === 'kaiken rim ink',
-    );
-    assert.ok(ring);
-    assert.equal(ring.position.x, match.combatants[0].x);
-    assert.equal(ring.position.z, match.combatants[0].z);
-    assert.equal(ring.position.z, spin.to.z);
-    hasWeapon = true;
-    draw(match, 0.5);
-    assert.ok(ring.isEnabled());
-    assert.equal(ring.scaling.x, spin.footprint.radius);
-    hasWeapon = false;
+    for (const hasWeapon of [false, true]) {
+      const [ring] = rims(hasWeapon);
+      assert.ok(ring);
+      assert.equal(ring.center.x, match.combatants[0].x);
+      assert.equal(ring.center.z, match.combatants[0].z);
+      assert.equal(ring.center.z, spin.to.z);
+      assert.ok(Math.abs(ring.radius + ring.thickness / 2 - spin.footprint.radius) < 1e-9);
+    }
     if (age === 5) match.combatants[0].x += 0.25;
     if (age === 8) {
       match.combatants[0].stunned = 1;
-      draw(match, 0.5);
-      assert.ok(!ring.isEnabled());
+      assert.deepEqual(rims(false), []);
     }
     match.step();
   }
-  draw(match, 0);
-  assert.ok(!scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()));
+  assert.deepEqual(rimsOf(body(match)), []);
 });
 
 test('Hammer slam follows the authored downswing; a completed impact stays on its road tile', () => {
@@ -1825,11 +1809,7 @@ test('Hammer slam follows the authored downswing; a completed impact stays on it
   assert.equal(ring(0), undefined);
 });
 
-test('losing a Hammer swing during wind-up suppresses its cosmetic burst', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    draw = createRaidEffects(scene);
+test('losing a Hammer swing during wind-up suppresses its cosmetic burst', () => {
   // A skill pressed during the swing's cast time waits for it instead of cancelling it
   // (docs/architecture/COMBAT.md#스킬-입력), so only a knockout loses the swing.
   const match = new RaidMatch('hammer'),
@@ -1840,23 +1820,17 @@ test('losing a Hammer swing during wind-up suppresses its cosmetic burst', (t) =
   hammer.deaths = 1;
   hammer.respawn = raidRespawnTicks(hammer.deaths);
   while (match.tick < 12) match.step();
-  draw(match, 0.5);
-  assert.ok(!scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()));
+  assert.deepEqual(rimsOf(body(match, { subtick: 0.5 })), []);
   const draws = shared(match, { groundPointAfter: raidGroundPointAfter, subtick: 0.5 });
   assert.deepEqual(brushedRings(draws), []);
   assert.equal(pulseLight(draws, '#78AEF0'), undefined);
 });
 
-test('Hammer landing and melee effects appear on the authoritative impact tick', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    draw = createRaidEffects(scene);
+test('Hammer landing and melee effects appear on the authoritative impact tick', () => {
   const match = new RaidMatch('hammer');
   for (const r of match.combatants) r.basic = 999;
   assert.ok(match.cast(0, 1, { x: 0, z: 1 }));
   while (match.combatants[0].leap.elapsed < RAID_LEAP_TICKS - 1) match.step();
-  const part = (name) => scene.meshes.find((m) => m.name === name && m.isEnabled());
   const pulse = (subtick) => shared(match, { groundPointAfter: raidGroundPointAfter, subtick });
   assert.deepEqual(brushedRings(pulse(0.99)), []);
   match.step();
@@ -1885,12 +1859,10 @@ test('Hammer landing and melee effects appear on the authoritative impact tick',
     const contact = basic.releaseTick;
     assert.equal(contact, basic.tick + frame);
     while (melee.tick < Math.floor(contact - 0.1)) melee.step();
-    draw(melee, contact - 0.1 - melee.tick);
-    assert.equal(part('raid impact flash'), undefined);
+    assert.equal(flashOf(body(melee, { subtick: contact - 0.1 - melee.tick })), undefined);
     while (melee.tick < Math.floor(contact)) melee.step();
-    draw(melee, contact - melee.tick);
-    const flash = part('raid impact flash');
-    assert.deepEqual(flash.position.asArray(), [basic.to.x, basic.toY, basic.to.z]);
+    const flash = flashOf(body(melee, { subtick: contact - melee.tick }));
+    assert.deepEqual(xyz(flash.center), [basic.to.x, basic.toY, basic.to.z]);
   }
 });
 
@@ -1970,11 +1942,7 @@ test('Magnus shield Q hits along the charge at half-second intervals with contac
   assert.equal(magnus.dash, null);
 });
 
-test('an interrupted targeted dash produces no arrival flash or contact damage', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('an interrupted targeted dash produces no arrival flash or contact damage', () => {
   const match = new RaidMatch('theresa');
   const [runner, , target] = match.combatants;
   Object.assign(target, { x: runner.x, z: runner.z + 3 });
@@ -1983,17 +1951,12 @@ test('an interrupted targeted dash produces no arrival flash or contact damage',
   match.step();
   runner.stunned = 5;
   for (let i = 0; i < 15; i++) match.step();
-  draw(match, 0);
   assert.equal(runner.dash, null);
   assert.ok(!match.healthChanges.some((hit) => hit.from === 0 && hit.skill === 1));
-  assert.ok(!scene.meshes.some((mesh) => mesh.name === 'raid impact flash' && mesh.isEnabled()));
+  assert.equal(flashOf(body(match)), undefined);
 });
 
-test('Chain Slash draws the frontal sector at its cast-time reach even after a later empowerment', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Chain Slash draws the frontal sector at its cast-time reach even after a later empowerment', () => {
   const match = new RaidMatch('rildin');
   assert.ok(match.cast(0, 0));
   const slash = match.actions[0];
@@ -2002,49 +1965,42 @@ test('Chain Slash draws the frontal sector at its cast-time reach even after a l
   assert.equal(match.previewSkill(0, 0, null).radius, 4);
   assert.deepEqual(slash.footprint, { radius: 2.5, halfAngle: Math.PI / 4 });
   for (let tick = 0; tick < 6; tick++) match.step();
-  draw(match, 0);
-  const rim = scene.getMeshByName('skill sector rim');
-  assert.ok(rim.isEnabled());
-  assert.equal(rim.scaling.x, 2.5);
+  const rim = sectorOf(body(match));
+  assert.ok(rim);
+  const [center, ...arc] = rim.points;
   // A cut around its caster lies on the road, laid a little ahead of where it was cast.
-  assert.equal(rim.position.z, raidGroundPointAfter(slash.from, 6 - burstLeadTicks).z);
-  assert.ok(Math.abs(rim.getBoundingInfo().boundingBox.maximum.x - Math.sin(Math.PI / 4)) < 1e-6);
-  assert.equal(rim.getBoundingInfo().boundingBox.minimum.z, 0);
+  assert.equal(center.z, raidGroundPointAfter(slash.from, 6 - burstLeadTicks).z);
+  const facing = slash.facing ?? 0;
+  const turns = arc.map(({ x, z }) => {
+    assert.ok(Math.abs(Math.hypot(x - center.x, z - center.z) - 2.5) < 1e-9);
+    return Math.atan2(x - center.x, z - center.z) - facing;
+  });
+  assert.ok(Math.abs(Math.min(...turns) + Math.PI / 4) < 1e-9);
+  assert.ok(Math.abs(Math.max(...turns) - Math.PI / 4) < 1e-9);
 });
 
-test('equipped swords replace the fallback particles while keeping the damage boundary', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  let equipped = false;
-  const draw = createRaidEffects(scene, () => equipped);
+test('equipped swords replace the fallback particles while keeping the damage boundary', () => {
   for (const hero of ['kali', 'rildin']) {
-    equipped = false;
     const match = new RaidMatch(hero);
     assert.ok(match.cast(0, 0));
-    draw(match, 0.25);
-    const tracers = scene.meshes.filter((m) => m.name === 'raid tracer' && m.isEnabled());
-    assert.ok(tracers.length > 0);
-    equipped = true;
-    draw(match, 0.25);
-    const boundary = scene.getMeshByName(
-      hero === 'rildin' ? 'skill sector rim' : 'raid impact rim',
-    );
-    assert.ok(boundary.isEnabled());
-    assert.equal(boundary.scaling.x, match.actions[0].footprint.radius);
-    for (const part of scene.meshes.filter((m) =>
-      ['raid tracer', 'raid ground sigil'].includes(m.name),
-    ))
-      assert.ok(!part.isEnabled(), hero + ': ' + part.name);
+    assert.ok(shardsOf(body(match, { subtick: 0.25 })).length > 0, hero);
+    const equipped = body(match, { subtick: 0.25, hasBladeTrail: () => true });
+    const radius =
+      hero === 'rildin'
+        ? Math.max(
+            ...sectorOf(equipped).points.map(({ x, z }) =>
+              Math.hypot(x - sectorOf(equipped).points[0].x, z - sectorOf(equipped).points[0].z),
+            ),
+          )
+        : rimsOf(equipped).map(({ radius, thickness }) => radius + thickness / 2)[0];
+    assert.ok(Math.abs(radius - match.actions[0].footprint.radius) < 1e-9, hero);
+    assert.deepEqual(shardsOf(equipped), [], hero);
+    assert.equal(sigilOf(equipped), undefined, hero);
     assert.equal(swordCuts(shared(match, { hasBladeTrail: () => true })).length, 0);
   }
 });
 
-test('persistent ground rings and sigils stay on the same road tile between ticks and across bridge spans', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const renderEffects = createRaidEffects(scene);
+test('persistent ground rings and sigils stay on the same road tile between ticks and across bridge spans', () => {
   const match = new RaidMatch(['hammer', 'abyss', 'longshot', 'freesia']);
   while (match.tick < 38) match.step();
   const aim = { x: 0.8, z: 7 };
@@ -2054,7 +2010,6 @@ test('persistent ground rings and sigils stay on the same road tile between tick
     assert.ok(match.cast(caster.slot, caster.hero === 'freesia' ? 0 : 1, aim));
   for (const now of [38, 38.5, 38.5, 40, 53, 66, 67, 68]) {
     while (match.tick < Math.floor(now)) match.step();
-    renderEffects(match, now - match.tick);
     const pollenVisible = now < 67;
     const draws = shared(match, {
       groundPointAfter: raidGroundPointAfter,
@@ -2080,32 +2035,23 @@ test('persistent ground rings and sigils stay on the same road tile between tick
     assert.ok(rain, 'longshot rain ring');
     assert.equal(rain.center.x, aim.x);
     assert.ok(Math.abs(rain.center.z + raidRoadTravel(now) - roadZ) < 1e-6);
-    for (const caster of casters.filter(({ hero }) => !['freesia', 'longshot'].includes(hero))) {
-      const parts = [
-        ['raid ground sigil', caster.hero + ' particle ink'],
-        ['raid impact rim', caster.hero + ' rim ink'],
-      ];
-      for (const [name, material] of parts) {
-        const part = scene.meshes.find(
-          (mesh) => mesh.name === name && mesh.isEnabled() && mesh.material?.name === material,
-        );
-        assert.ok(part, caster.hero + ' ' + name);
-        assert.equal(part.position.x, aim.x);
-        assert.ok(Math.abs(part.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
-      }
+    // The pit's stamped sheet and its rim stay on the road where it was cast.
+    const marks = body(match, { subtick: now - match.tick });
+    const parts = [...rimsOf(marks), ...marks.filter((draw) => draw === sigilOf(marks))];
+    assert.ok(rimsOf(marks).length > 0 && sigilOf(marks), 'abyss rim and sigil');
+    for (const part of parts) {
+      assert.equal(part.center.x, aim.x);
+      assert.ok(Math.abs(part.center.z + raidRoadTravel(now) - roadZ) < 1e-6);
     }
-    const lights = scene.meshes.filter((m) => m.name === 'raid field light' && m.isEnabled());
+    const lights = marks.filter((draw) => draw === fieldLightOf(marks));
     assert.equal(lights.length, 1, 'the vortex remains after the pollen flash ends');
     for (const light of lights) {
-      assert.equal(light.position.x, aim.x);
-      assert.ok(Math.abs(light.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
-      assert.ok(light.scaling.x <= 12, 'soft light stays inside the six metre radius');
+      assert.equal(light.center.x, aim.x);
+      assert.ok(Math.abs(light.center.z + raidRoadTravel(now) - roadZ) < 1e-6);
+      assert.ok(light.radius <= 6, 'soft light stays inside the six metre radius');
     }
   }
-  const meshCount = scene.meshes.length;
-  renderEffects(match, 0, [], 0, true);
-  assert.ok(!scene.meshes.some((m) => m.name === 'raid field light' && m.isEnabled()));
-  assert.ok(scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()));
-  renderEffects(match, 0);
-  assert.equal(scene.meshes.length, meshCount, 'toggling motion reuses the field lights');
+  const still = body(match, { reducedMotion: true });
+  assert.equal(fieldLightOf(still), undefined);
+  assert.ok(rimsOf(still).length > 0);
 });

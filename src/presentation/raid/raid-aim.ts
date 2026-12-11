@@ -20,7 +20,7 @@ import type {
 import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
 import { aimFrom, pickGroundAim, pointOnAimPlane } from '../combat/aim/ground-aim.ts';
 import { raidHealthAnchor, type RaidFrameSample } from './raid-presentation.ts';
-import type { RaidRunnerMark, RaidSceneLocal } from './raid-scene.ts';
+import type { RaidRunnerMark, RaidSceneState } from './raid-scene.ts';
 
 /** The wagon as a cursor picks it: its hull, standing square on the road. */
 const wagonBox: ActorBox = {
@@ -36,7 +36,7 @@ type RaidAimMark = Pick<RaidRunnerMark, 'slot' | 'position' | 'box' | 'ally' | '
 
 /** Aim reads the scene on screen, or the scene being drawn during a frame's aim refresh. */
 export function createRaidAim(rect: () => ViewRect) {
-  let shown: RaidSceneLocal | undefined;
+  let shown: RaidSceneState | undefined;
   let currentSample:
     | {
         frame: RaidFrameSample;
@@ -49,7 +49,7 @@ export function createRaidAim(rect: () => ViewRect) {
     caster.slot === undefined ? undefined : frame()?.positions[caster.slot];
   return {
     /** Answer from this scene until the next one. */
-    show(next: RaidSceneLocal) {
+    show(next: RaidSceneState) {
       shown = next;
     },
     /** Resolve the live preview before this frame presents its camera and actors. */

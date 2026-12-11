@@ -35,7 +35,6 @@ test('the turret holograms a skin shows while aiming are models a stage loads', 
   );
   assert.ok(specs.every(({ scale, asset }) => scale === 1 && asset.length > 0));
   assert.deepEqual(summonModelSpecs([{ hero: 'vallet' }]), []);
-  assert.equal(combatWarmSpec([{ hero: 'hof', outfit: 'hof/western' }]).customs, undefined);
 });
 
 test('every light and image a hero declares is in its preload', () => {
@@ -86,14 +85,12 @@ test('every hero has a preload, and masks are baked once per pattern and roughne
     assert.ok(keys.includes(light.pattern + '/' + light.roughness));
 });
 
-test('only a stage that draws the effects itself is handed the whole preload', () => {
+test('a stage warms the masks and images of a match, the same for every driver', () => {
   const seats = [{ hero: 'vallet' }];
-  const plain = combatWarmSpec(seats);
-  assert.equal(plain.customs, undefined);
-  assert.ok(plain.lights.length > 0);
-  const own = combatWarmSpec(seats, 'raid.combat');
-  assert.deepEqual(own.customs, { 'raid.combat': combatFxPreload(seats) });
-  assert.deepEqual(own.lights, plain.lights);
+  const spec = combatWarmSpec(seats);
+  assert.deepEqual(Object.keys(spec).sort(), ['lights', 'textures']);
+  assert.deepEqual(spec.lights, preloadMasks(combatFxPreload(seats)));
+  assert.ok(spec.textures.some(({ url }) => url === combatParticle('scorch_01')));
 });
 
 test('the preload reads effect settings, never a hero by name', () => {

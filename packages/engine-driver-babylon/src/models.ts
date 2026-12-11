@@ -21,6 +21,7 @@ import type { EdgeRequest, ModelSpec } from '@run-and-raid/engine-core/contract/
 import type { WatchBattleLook } from './battle-lighting.ts';
 import { bodyOpacity } from './body-opacity.ts';
 import { createPoseSampler } from './pose.ts';
+import { createPartAims } from './part-aim.ts';
 
 /** A loaded model in the scene. Frames place `node`; everything else hangs under it. */
 export interface BabylonModel {
@@ -42,6 +43,8 @@ export interface BabylonModel {
   flash(flash: NodeFrame['flash']): void;
   /** Shift every texture of the model by `u` and `v` repeats. */
   shiftTextures(u: number, v: number): void;
+  /** Turn the parts `ModelSpec.aims` names toward their targets, after the pose. */
+  aim(aims: NodeFrame['aims']): void;
 }
 
 /**
@@ -218,6 +221,7 @@ export async function loadModel(
     look: modelLook(() => node.getChildMeshes()),
     flash: modelFlash(() => node.getChildMeshes()),
     shiftTextures: textureShift(() => node.getChildMeshes()),
+    aim: () => {},
   };
   finish?.prepare?.(model);
   const { min, max } = body.getHierarchyBoundingVectors(true);
@@ -228,6 +232,8 @@ export async function loadModel(
   const size = max.subtract(min);
   finish?.complete?.(model);
   const edges = spec.edges?.length ? measureEdges(container.meshes, spec.edges) : {};
+  // Parts bind to turn in the pose the model loaded in, standing unturned on its node.
+  model.aim = createPartAims(container, spec.aims) ?? model.aim;
   for (const mesh of node.getChildMeshes()) {
     mesh.isPickable = false;
     if (spec.fog === false) mesh.applyFog = false;

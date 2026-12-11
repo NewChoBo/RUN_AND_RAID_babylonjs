@@ -13,11 +13,7 @@ import { OPEN_FIELD_SIZE } from '#game/session/field-movement.ts';
 import { HeroPractice } from '#game/session/hero-practice.ts';
 import { fieldSkills } from '#game/session/field-session.ts';
 import { practiceCameraPose } from '#presentation/field/practice-camera.ts';
-import {
-  createPracticeScene,
-  PRACTICE_COMBAT_FX,
-  practiceStageSpec,
-} from '#presentation/field/practice-scene.ts';
+import { createPracticeScene, practiceStageSpec } from '#presentation/field/practice-scene.ts';
 
 /** The hammer and slime models as a driver reports them. */
 const report = {
@@ -122,7 +118,7 @@ test('the survival stage describes the field once for every driver', () => {
 
 test('one survival frame becomes nodes and draws for every driver', () => {
   const practice = new HeroPractice('hammer', 'slime');
-  const scene = createPracticeScene(practice, report, { custom: [PRACTICE_COMBAT_FX] });
+  const scene = createPracticeScene(practice, report);
   const { frame, state } = scene(still(practice));
   assert.deepEqual(frame.camera, practiceCameraPose(practice.position, 2.282));
   assert.deepEqual(
@@ -139,7 +135,7 @@ test('one survival frame becomes nodes and draws for every driver', () => {
   assert.equal(hero.tint, undefined);
 
   const kinds = frame.draws.map(({ kind }) => kind);
-  assert.deepEqual(kinds, ['blob', 'bar', 'blob', 'bar', 'custom']);
+  assert.deepEqual(kinds, ['blob', 'bar', 'blob', 'bar']);
   const [heroBar, slimeBar] = frame.draws.filter(({ kind }) => kind === 'bar');
   const runner = practice.combatView.combatants[0];
   assert.deepEqual(heroBar, {
@@ -155,11 +151,6 @@ test('one survival frame becomes nodes and draws for every driver', () => {
   });
   assert.equal(slimeBar.ally, false);
   assert.equal(slimeBar.anchor.y, slime.position.y + 1.5);
-  const custom = frame.draws.at(-1);
-  assert.equal(custom.key, PRACTICE_COMBAT_FX);
-  assert.equal(custom.local.source, practice);
-  assert.equal(custom.local.state, state);
-  assert.deepEqual(custom.fallback, []);
 
   // A leap preview adds the cast range, the landing ring and the arc.
   const leap = practice.previewSkill(1, { x: practice.position.x + 3, z: practice.position.z + 4 });
@@ -179,7 +170,7 @@ test('one survival frame becomes nodes and draws for every driver', () => {
   close(arc.at(-1).x, leap.landingImpact.x, 'arc end x');
   close(arc.at(-1).z, leap.landingImpact.z, 'arc end z');
   assert.ok(arc[12].y > arc[0].y, 'the arc rises');
-  assert.deepEqual(aimGuideDraws(leap), aimed.draws.slice(4, -1));
+  assert.deepEqual(aimGuideDraws(leap), aimed.draws.slice(4));
 });
 
 test('a direction aim is a filled arrow over the width its shot sweeps', () => {
@@ -219,7 +210,7 @@ test('a direction aim is a filled arrow over the width its shot sweeps', () => {
   assert.ok(Math.abs(head.offsets[1].x) < 0.01);
 });
 
-test('drivers without their own combat effects draw a hit as primitives, and practice targets are shapes', () => {
+test('a hit is drawn as primitives, and practice targets are shapes', () => {
   const practice = new HeroPractice('hammer', 'practice');
   const plain = createPracticeScene(practice, report);
   const { frame, state } = plain(still(practice));
@@ -229,8 +220,6 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   );
   const shapes = frame.draws.filter(({ kind }) => kind === 'shape');
   assert.equal(shapes.length, (state.actors.length - 1) * 2);
-  const custom = (draws) => draws.find(({ kind }) => kind === 'custom');
-  assert.deepEqual(custom(frame.draws).fallback, []);
   const [stand, face] = shapes;
   const target = state.actors[1];
   assert.equal(stand.shape, 'cylinder');
@@ -264,16 +253,12 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   assert.equal(hitFace.ink.color, practiceTarget.face.hitColor);
   // The hit is no tint on a model: it arrives as fragments every driver draws.
   assert.ok(struck.frame.nodes.every(({ tint }) => tint === undefined));
-  assert.equal(custom(struck.frame.draws).key, PRACTICE_COMBAT_FX);
   const fragments = struck.frame.draws.filter(({ shape }) => shape === 'octahedron');
   assert.ok(fragments.length > 0, 'the hit drew no fragments');
   for (const { surface, center, size, pitch } of fragments) {
     assert.equal(surface, 'flat');
     assert.ok(center.y > 0 && size.y > 0 && Number.isFinite(pitch));
   }
-  // An engine that draws the combat itself is sent no primitives for it.
-  const own = createPracticeScene(practice, report, { custom: [PRACTICE_COMBAT_FX] });
-  assert.deepEqual(custom(own(still(practice)).frame.draws).fallback, []);
 });
 
 /** The capture tool's session: stand, run, then aim and cast each skill. */
@@ -314,8 +299,7 @@ test('the survival scene matches its reference frames through a recording driver
     width: 1280,
     height: 720,
   }));
-  // The recording driver has no combat effects of its own, so they arrive as primitives.
-  const scene = createPracticeScene(practice, session.report, session.capabilities);
+  const scene = createPracticeScene(practice, session.report);
   let seconds = 0;
   let aim = null;
   for (const { ticks, shot, move, aim: aimed, cast } of timeline) {

@@ -9,8 +9,7 @@ import test from 'node:test';
  */
 /**
  * A stage driver draws `StageSpec` and `Frame` and nothing else: its package imports its own
- * files, the engine core and its SDK. What still reads the match is registered with the driver
- * as a custom draw from outside.
+ * files, the engine core and its SDK.
  */
 const drivers = {
   'engine-driver-babylon': /^@babylonjs\/(?:core|loaders)(?:\/|$)/,
@@ -33,8 +32,11 @@ const budgets = {
   // when status marks with their names, hit bursts and burns became shared draws of the frame.
   // game went from 67 to 42, content from 26 to 20 and presentation from 36 to 27 when shots in
   // flight, arrows shot into the air, Swift's dagger, Drizz's hands, Froze's ice and Hammer's
-  // thrown weapon became shared draws of the frame.
-  babylon: { game: 42, content: 20, presentation: 27 },
+  // thrown weapon became shared draws of the frame. game went from 42 to 10, content from 20 to 11
+  // and presentation from 27 to 9 when the body of each action's effect, Hof's turrets and the
+  // training ground became shared draws and nodes of the frame and custom draws went away. What
+  // is left is the FX lab's own view, the hero finishes and the model previews.
+  babylon: { game: 10, content: 11, presentation: 9 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

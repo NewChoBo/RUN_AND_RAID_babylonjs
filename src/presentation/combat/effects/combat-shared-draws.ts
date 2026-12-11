@@ -41,7 +41,8 @@ import { swordCutDraws, swordCutHeight, swordCutTicks } from './motion/sword-cut
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { linkEndpointLight, sampleHammerImpact } from './burst-light.ts';
 import { hammerImpactDraws } from './hammer-impact-draws.ts';
-import type { CombatEffectScene } from './combat-effect-draws.ts';
+import { combatEffectDraws, type CombatEffectScene } from './combat-effect-draws.ts';
+import { actionBodyDraws } from './action-body-draws.ts';
 import { fixedGroundPoint, flatFxGround } from './effect-space.ts';
 import { visiblePlacedTrapLights } from './area/placed-trap-light.ts';
 import { sampleDecoyImpact } from './status/decoy.ts';
@@ -73,8 +74,9 @@ const defaultBarHeight = 2.2;
 const hammerThrowRadius = 1.75;
 
 /**
- * Combat effects every driver draws the same: what a Babylon-only effect used to draw, now laid
- * on the frame. Armed traps light the ground where they wait; a decoy's burst flashes; a ward orb
+ * Combat effects every driver draws the same. The rims, streaks and balls of
+ * `combatEffectDraws` and the body of each action where it lands (`actionBodyDraws`) come first.
+ * Armed traps light the ground where they wait; a decoy's burst flashes; a ward orb
  * floats over the hero who holds it; a skill that links its targets draws the links and lights
  * their ends; a pulling field turns on the ground with its orb, rims and the wisps it draws in;
  * a splash burns inside its circle; a pillar of fire warns, erupts in flames, ribbons and debris
@@ -112,6 +114,13 @@ export function combatSharedDraws(scene: CombatEffectScene): Draw[] {
       ink: { color, opacity },
     });
   }
+
+  // Areas show their rims, spins their streaks and plain homing shots a ball.
+  draws.push(...combatEffectDraws(scene));
+
+  // Where an action lands its body shows: the hero's particle sheet, a field's light, a growing
+  // ring and shards.
+  draws.push(...actionBodyDraws(scene));
 
   // A rush trails wind off both shoulders.
   draws.push(...dashWindDraws(view, subtick, scene.dashPosition, scene.shoulders));

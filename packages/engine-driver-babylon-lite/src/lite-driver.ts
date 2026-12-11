@@ -12,7 +12,6 @@ import type {
   EngineDriver,
   EngineStage,
 } from '@run-and-raid/engine-core/contract/driver.ts';
-import type { CustomDraw, Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
@@ -36,15 +35,14 @@ declare module '@run-and-raid/engine-core/contract/driver.ts' {
 }
 
 /**
- * Draws the engine-core contract with Babylon Lite on WebGPU. It draws no custom draws of its own:
- * every `CustomDraw` shows its fallback.
+ * Draws the engine-core contract with Babylon Lite on WebGPU. It cannot reach the bones or parts
+ * of a model, so it leaves out shapes on a `ShapeDraw.socket`, trails and `NodeFrame.aims`: a
+ * turret's gun stays as its pose left it.
  */
 export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
   const capabilities: Capabilities = {
-    custom: [],
     finishes: [],
     poseLayers: true,
-    sameProcess: true,
     ...liteGraphics,
   };
   return {
@@ -90,13 +88,6 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
         },
         { once: true },
       );
-
-      function paint(draws: readonly Draw[]) {
-        for (const draw of draws) {
-          if (draw.kind === 'custom') paint((draw as CustomDraw).fallback);
-          else pools?.draw(draw);
-        }
-      }
 
       /** Put a node's copy back with its model for the next node that shows it. */
       function leave(id: number) {
@@ -234,7 +225,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           // Deleting the entry being visited is safe in a Map's iteration.
           for (const id of nodes.keys()) if (!live.has(id)) leave(id);
           pools?.begin(frame.camera);
-          paint(frame.draws);
+          for (const draw of frame.draws) pools?.draw(draw);
           pools?.finish();
           render();
         },

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { arrowRain } from '../../../src/game/heroes/longshot/tuning.ts';
-import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
@@ -16,8 +15,6 @@ import { sampleAreaImpactRim } from '#presentation/combat/effects/area/area-impa
 import { sampleHammerImpact } from '#presentation/combat/effects/burst-light.ts';
 import { flareFx } from '#content/combat/hero-fx/flare.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
-import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
-import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 
 function lineup(hero) {
@@ -43,20 +40,11 @@ function runHits(match, until, pin) {
   return hits;
 }
 
-function renderers(t) {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const babylon = createCombatEffects(scene, raidEffectSpace);
+function renderers() {
   let draws = [];
   return {
-    scene,
-    /**
-     * Draw the match in Babylon and as the draw list every other driver shows: the fallback and
-     * the shared effects every driver draws.
-     */
+    /** Draw the match as the draw list every driver shows. */
     draw(match) {
-      babylon(match, 0);
       const frame = {
         view: match,
         subtick: 0,
@@ -67,7 +55,7 @@ function renderers(t) {
         homing: raidEffectSpace.homing,
         groundPointAfter: raidGroundPointAfter,
       };
-      draws = [...combatEffectDraws(frame), ...combatSharedDraws(frame)];
+      draws = combatSharedDraws(frame);
     },
     draws: () => draws,
     /** The drawn rings with the radius of their outer edge. */
@@ -118,8 +106,8 @@ test('Flare R hits the 5 m circle on its damage tick and lights that edge only t
   assert.equal(new Set(still).size, 1);
 });
 
-test('every renderer shows the Flare R rim and curtain on the same road patch', (t) => {
-  const view = renderers(t);
+test('every renderer shows the Flare R rim and curtain on the same road patch', () => {
+  const view = renderers();
   const { match } = lineup('flare');
   assert.ok(match.cast(0, 3, { x: 0, z: 0 }));
   const cue = match.actions.at(-1);
@@ -144,7 +132,7 @@ test('every renderer shows the Flare R rim and curtain on the same road patch', 
   assert.equal(tongues.length, pillar.flames.length + flareFx.skills.r.firePillar.curtain.count);
 });
 
-test('Hammer R splashes 3 m around the struck target and every renderer rings that circle', (t) => {
+test('Hammer R splashes 3 m around the struck target and every renderer rings that circle', () => {
   for (const [distance, hit] of [
     [2.9, true],
     [3, true],
@@ -163,7 +151,7 @@ test('Hammer R splashes 3 m around the struck target and every renderer rings th
     assert.equal(!!splash, hit, `${distance} m`);
     if (splash) assert.equal(splash.tick, direct.tick);
   }
-  const view = renderers(t);
+  const view = renderers();
   const { match, enemy } = lineup('hammer');
   Object.assign(enemy, { x: 0, z: -2 });
   assert.ok(match.cast(0, 3, enemy.slot));
@@ -193,7 +181,7 @@ test('Hammer R splashes 3 m around the struck target and every renderer rings th
   assert.equal(bands.length, hammerFx.skills.r.hammerImpact.shellBands.length);
 });
 
-test('Longshot W rings each damage pulse at 3 m and every renderer shares the rain layout', (t) => {
+test('Longshot W rings each damage pulse at 3 m and every renderer shares the rain layout', () => {
   for (const [distance, hit] of [
     [2.9, true],
     [3, true],
@@ -222,7 +210,7 @@ test('Longshot W rings each damage pulse at 3 m and every renderer shares the ra
       `${distance} m`,
     );
   }
-  const view = renderers(t);
+  const view = renderers();
   const { match } = lineup('longshot');
   assert.ok(match.cast(0, 1, { x: 0, z: 0 }));
   const cue = match.actions.at(-1);

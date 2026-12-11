@@ -57,29 +57,10 @@ const hero = practiceStageSpec('hammer', 'slime', {
   clips: ['idle', 'Animation', 'fall'],
 }).models[0];
 
-/** Draws grouped as the wire groups them, without what never crosses a bridge. */
-function grouped(frame, custom = []) {
-  const kinds = [
-    'ring',
-    'disc',
-    'sector',
-    'polyline',
-    'shape',
-    'sprite',
-    'beam',
-    'bar',
-    'blob',
-    'custom',
-  ];
-  const flat = (draws) =>
-    draws.flatMap((draw) =>
-      draw.kind !== 'custom'
-        ? [draw]
-        : custom.includes(draw.key)
-          ? [{ kind: 'custom', key: draw.key, params: draw.params, fallback: [] }]
-          : flat(draw.fallback),
-    );
-  const draws = flat(frame.draws).map((draw) =>
+/** Draws grouped as the wire groups them. */
+function grouped(frame) {
+  const kinds = ['ring', 'disc', 'sector', 'polyline', 'shape', 'sprite', 'beam', 'bar', 'blob'];
+  const draws = frame.draws.map((draw) =>
     // A bar's accents always carry a list of bottom edges once they have crossed.
     draw.kind === 'bar' && draw.accents
       ? { ...draw, accents: { ...draw.accents, bottom: draw.accents.bottom ?? [] } }
@@ -103,11 +84,9 @@ test('every wire type is built from primitives and other wire types', () => {
 
 test('an encoded frame has exactly the fields of the schema and survives the bridge', () => {
   const frame = conformanceFrame(hero, 0.25);
-  for (const custom of [[], ['conformance.unknown']]) {
-    const wire = encodeFrame(frame, custom);
-    conforms(wire, 'Frame', 'Frame');
-    assert.deepEqual(decodeFrame(carried(wire)), grouped(frame, custom));
-  }
+  const wire = encodeFrame(frame);
+  conforms(wire, 'Frame', 'Frame');
+  assert.deepEqual(decodeFrame(carried(wire)), grouped(frame));
 });
 
 test('the survival reference frames cross with their combat effects as primitives', () => {
@@ -118,27 +97,12 @@ test('the survival reference frames cross with their combat effects as primitive
   for (const [shot, frame] of Object.entries(frames)) {
     const wire = encodeFrame(frame);
     conforms(wire, 'Frame', shot);
-    assert.equal(wire.customs.length, 0);
     assert.deepEqual(decodeFrame(carried(wire)), grouped(frame));
     for (const [kind, list] of Object.entries(wire)) if (list.length) kinds.add(kind);
   }
   // The scripted session casts every hammer skill: its effects use each light primitive.
   for (const kind of ['rings', 'discs', 'shapes', 'sprites', 'beams', 'polylines'])
     assert.ok(kinds.has(kind), `no frame carries ${kind}`);
-});
-
-test('a custom draw the engine cannot draw crosses as its fallback', () => {
-  const frame = conformanceFrame();
-  const plain = encodeFrame(frame);
-  const known = encodeFrame(frame, ['conformance.unknown']);
-  assert.equal(plain.customs.length, 0);
-  assert.equal(plain.rings.length, known.rings.length + 1);
-  assert.deepEqual(known.customs, [{ key: 'conformance.unknown', parameters: 'null' }]);
-  const local = {
-    ...frame,
-    draws: [{ kind: 'custom', key: 'live', params: { a: 1 }, fallback: [], local: () => 1 }],
-  };
-  assert.deepEqual(encodeFrame(local, ['live']).customs, [{ key: 'live', parameters: '{"a":1}' }]);
 });
 
 test('a veil crosses with its cells, ground heights and shade', () => {
@@ -460,7 +424,6 @@ test('options, reports and greetings cross the bridge', () => {
   assert.deepEqual(decodeReport(carried(encodeReport(report))), report);
   const hello = {
     version: ENGINE_CONTRACT_VERSION,
-    custom: [],
     finishes: [],
     assets: ['hammer', 'slime'],
     poseLayers: true,
@@ -470,10 +433,8 @@ test('options, reports and greetings cross the bridge', () => {
   conforms(hello, 'Hello', 'Hello');
   assert.throws(() => decodeHello({ ...hello, version: '0.3' }), /Expected engine contract/);
   assert.deepEqual(decodeHello(hello), {
-    custom: [],
     finishes: [],
     poseLayers: true,
-    sameProcess: false,
     features: ['shadows', 'grading'],
     apis: ['webgpu'],
   });
@@ -516,4 +477,35 @@ test('a label crosses with its lines of coloured words and its outline', () => {
   const sent = encodeFrame({ ...conformanceFrame(), draws: [plain] });
   assert.equal(sent.labels[0].outline, '');
   assert.deepEqual(decodeFrame(carried(sent)).draws, [plain]);
+});
+
+test('parts a model lets frames aim, and the aims of a node, cross the bridge', () => {
+  const turret = {
+    id: 'turret',
+    url: './turret.glb',
+    asset: 'turret',
+    scale: 1,
+    keepOrigin: true,
+    aims: { gun: 'Turret_Gun(?:\\.|$)' },
+  };
+  const models = encodeModels([turret]);
+  conforms(models, 'Models', 'Models');
+  assert.deepEqual(models.models[0].aims, [{ name: 'gun', pattern: 'Turret_Gun(?:\\.|$)' }]);
+  assert.deepEqual(decodeModels(carried(models)), [turret]);
+  const node = {
+    id: 4000,
+    model: 'turret',
+    visible: true,
+    position: { x: 1, y: 0, z: 2 },
+    yaw: 0,
+    aims: [{ part: 'gun', target: { x: 3, y: 1.5, z: 6 } }],
+  };
+  const wire = encodeFrame({ ...conformanceFrame(), nodes: [node], draws: [] });
+  conforms(wire, 'Frame', 'Frame');
+  assert.deepEqual(decodeFrame(carried(wire)).nodes, [node]);
+  const still = { ...node };
+  delete still.aims;
+  const sent = encodeFrame({ ...conformanceFrame(), nodes: [still], draws: [] });
+  assert.deepEqual(sent.nodes[0].aims, []);
+  assert.deepEqual(decodeFrame(carried(sent)).nodes, [still]);
 });
