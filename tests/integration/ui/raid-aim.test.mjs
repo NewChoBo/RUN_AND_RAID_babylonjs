@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FreeCamera, Matrix, NullEngine, Scene, Vector3, Viewport } from '@babylonjs/core';
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
+import { aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
 import { pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
 import { createRaidAim, raidAimGuideDraws } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
@@ -116,7 +116,7 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
   const aim = match.previewSkill(0, 0, point);
   assert.equal(aim.status, 'ready');
   const [lane] = guide(aim).lanes;
-  assert.ok(lane.params.z + Math.cos(lane.params.yaw) * lane.params.length > farSide);
+  assert.ok(lane.z + Math.cos(lane.yaw) * lane.length > farSide);
   assert.ok(match.cast(0, 0, { dx: point.x - runner.x, dz: point.z - runner.z }));
   let traversed = false;
   let hit = 0;
@@ -130,6 +130,25 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
   assert.equal(runner.objectiveDamage, hit);
   assert.ok(runner.z <= RAID_FRONT_Z);
 });
+
+/**
+ * The flight lanes among a guide's draws. Each is a shaft ribbon and then a head that narrows to
+ * its tip; a lane is where the shaft starts, its heading and how far the tip is.
+ */
+function lanesOf(draws) {
+  const tapers = (draw) =>
+    draw?.kind === 'polyline' &&
+    draw.offsets?.length === 2 &&
+    Math.hypot(draw.offsets[1].x, draw.offsets[1].z) < 0.01;
+  return draws.flatMap((head, index) => {
+    if (!tapers(head)) return [];
+    const [start] = draws[index - 1].points;
+    const tip = head.points[1];
+    const dx = tip.x - start.x;
+    const dz = tip.z - start.z;
+    return [{ x: start.x, z: start.z, yaw: Math.atan2(dx, dz), length: Math.hypot(dx, dz), head }];
+  });
+}
 
 /** The parts of the aim preview a frame draws, by what each one shows. */
 function guide(aim) {
@@ -147,7 +166,7 @@ function guide(aim) {
     sector: draws.find((draw) => draw.kind === 'sector'),
     rim: draws.some((draw) => draw.kind === 'sector') ? lines.at(-1) : undefined,
     arc: lines.find((line) => line.points.some((point) => point.y > 0.2)),
-    lanes: draws.filter((draw) => draw.kind === 'custom' && draw.key === AIM_LANE),
+    lanes: lanesOf(draws),
   };
 }
 
@@ -201,18 +220,13 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
   assert.ok(swordsman.cast(0, 1, { dx: 9 - blades.origin.x, dz: 4 - blades.origin.z }));
   while (swordsman.tick < swordsman.actions[0].releaseTick) swordsman.step();
   for (const [i, lane] of shown.lanes.entries()) {
-    const { x, z, yaw, length } = lane.params;
+    const { x, z, yaw, length } = lane;
     const p = swordsman.projectiles[i];
     assert.ok(
       Math.hypot(
         x + Math.sin(yaw) * length - p.x - p.remaining * p.dx,
         z + Math.cos(yaw) * length - p.z - p.remaining * p.dz,
       ) < 1e-5,
-    );
-    // A renderer without filled lanes draws an arrow to the same tip.
-    const [, tip] = lane.fallback[0].points;
-    assert.ok(
-      Math.hypot(tip.x - x - Math.sin(yaw) * length, tip.z - z - Math.cos(yaw) * length) < 1e-9,
     );
   }
   assert.equal(guide(swordsman.previewSkill(0, 0, WAGON)).lanes.length, 1);
@@ -466,12 +480,7 @@ test('the guide stays on the caster a frame draws between ticks', () => {
     const moved = aimGuideDraws(aim, drawn);
     assert.equal(moved.length, still.length);
     assert.deepEqual(aimGuideDraws(aim, aim.origin), still);
-    const points = (draw) =>
-      draw.kind === 'polyline'
-        ? draw.points
-        : draw.kind === 'custom'
-          ? [draw.params, ...draw.fallback.flatMap(points)]
-          : [draw.center];
+    const points = (draw) => (draw.kind === 'polyline' ? draw.points : [draw.center]);
     for (const [index, draw] of moved.entries()) {
       const before = points(still[index]);
       for (const [at, after] of points(draw).entries()) {

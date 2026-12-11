@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T15:30+09:00',
+    tag: 'controls',
+    title: 'Babylon Lite도 채운 조준 화살표를 그립니다',
+    body: '투사체 스킬을 조준할 때 나오는 비행 경로 화살표를 모든 렌더러가 같은 방식으로 그립니다. 굵은 화살표 아래에 투사체가 쓸고 지나가는 폭이 옅게 깔립니다. 이전에는 Babylon만 채운 화살표를 그렸고, Babylon Lite는 가는 선 화살표만 그렸습니다.',
+  },
+  {
     updatedAt: '2026-12-12T15:00+09:00',
     tag: 'controls',
     title: 'Babylon Lite도 팀 핑과 방향 화살표를 그립니다',

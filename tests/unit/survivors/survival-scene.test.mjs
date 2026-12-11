@@ -6,7 +6,7 @@ import {
   createRecordingDriver,
   serializableFrame,
 } from '@run-and-raid/engine-core/testing/recording-driver.ts';
-import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
+import { aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
 import { practiceTarget } from '#content/combat/field-assets.ts';
 import { openFieldTerrain, terrainTint } from '#content/terrain/open-field.ts';
 import { OPEN_FIELD_SIZE } from '#game/session/field-movement.ts';
@@ -182,9 +182,9 @@ test('one survival frame becomes nodes and draws for every driver', () => {
   assert.deepEqual(aimGuideDraws(leap), aimed.draws.slice(4, -1));
 });
 
-test('a direction aim is a lane each driver may fill, with an arrow as its fallback', () => {
+test('a direction aim is a filled arrow over the width its shot sweeps', () => {
   const origin = { x: 1, z: 2 };
-  const lane = aimGuideDraws({
+  const [wash, shaft, head, ...rest] = aimGuideDraws({
     kind: 'direction',
     status: 'ready',
     origin,
@@ -193,23 +193,30 @@ test('a direction aim is a lane each driver may fill, with an arrow as its fallb
     radius: 0,
     count: 0,
     flight: { angles: [0], contact: { halfWidth: 0.4 } },
-  }).find(({ kind }) => kind === 'custom');
-  assert.equal(lane.key, AIM_LANE);
-  assert.deepEqual(lane.params, {
-    x: 1,
-    y: 0.15,
-    z: 2,
-    yaw: 0,
-    length: 6,
-    halfWidth: 0.4,
-    color: '#82e6ed',
-  });
-  const [arrow] = lane.fallback;
-  assert.equal(arrow.kind, 'polyline');
-  assert.deepEqual(arrow.points[1], { x: 1, y: 0.15, z: 8 });
-  close(arrow.points[2].x, 1 - 0.27, 'left barb');
-  close(arrow.points[4].x, 1 + 0.27, 'right barb');
-  close(arrow.points[2].z, 2 + 6 * 0.86, 'barb depth');
+  }).filter(({ kind }) => kind === 'polyline');
+  assert.deepEqual(rest, []);
+  for (const part of [wash, shaft, head]) {
+    assert.equal(part.kind, 'polyline');
+    assert.equal(part.ink.color, '#82e6ed');
+    assert.equal(part.offsets.length, 2);
+  }
+  // The wash spans the whole lane at the width the shot sweeps, just under the arrow.
+  assert.deepEqual(
+    wash.points.map(({ x, z }) => [x, z]),
+    [
+      [1, 2],
+      [1, 8],
+    ],
+  );
+  for (const { y } of wash.points) assert.ok(y < shaft.points[0].y);
+  close(wash.offsets[0].x, 0.4, 'wash half width');
+  assert.ok(wash.ink.opacity < shaft.ink.opacity);
+  // The shaft runs to where the head starts; the head narrows to the tip at full range.
+  assert.deepEqual(shaft.points[0], { x: 1, y: 0.15, z: 2 });
+  assert.deepEqual(shaft.points[1], head.points[0]);
+  assert.deepEqual(head.points[1], { x: 1, y: 0.15, z: 8 });
+  assert.ok(head.offsets[0].x > shaft.offsets[0].x);
+  assert.ok(Math.abs(head.offsets[1].x) < 0.01);
 });
 
 test('drivers without their own combat effects draw a hit as primitives, and practice targets are shapes', () => {

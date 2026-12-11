@@ -89,11 +89,8 @@ export function aimFlight(aim: CombatAim) {
   };
 }
 
-/** The key of the custom draw for one filled flight lane. Its fallback is an arrow polyline. */
-export const AIM_LANE = 'aim.lane';
-
-/** Parameters of an `AIM_LANE` draw. `halfWidth` is zero when the skill has no travel width. */
-export interface AimLaneParams {
+/** One flight lane. `halfWidth` is zero when the skill has no travel width. */
+interface AimLaneParams {
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -101,6 +98,62 @@ export interface AimLaneParams {
   readonly length: number;
   readonly halfWidth: number;
   readonly color: string;
+}
+
+/** A flight lane until the guide is placed: it becomes a filled arrow, or a ribbon on a surface. */
+interface LaneMark {
+  readonly kind: 'lane';
+  readonly params: AimLaneParams;
+}
+type GuideDraw = Draw | LaneMark;
+
+/** The lane arrow: its shaft and head are this wide at every length, and the head starts here. */
+const laneArrow = { shaftHalfWidth: 0.22, headHalfWidth: 0.64, headStart: 0.83 } as const;
+const laneInk = 0.86;
+const laneWash = 0.3;
+
+/**
+ * A flight lane as a filled arrow, with the width the shot sweeps washed in under it. Each part is
+ * a ribbon whose `offsets` give its half width.
+ */
+function laneDraws({ x, y, z, yaw, length, halfWidth, color }: AimLaneParams): Draw[] {
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  const at = (along: number, lift = 0): Vec3 => ({
+    x: x + sin * along * length,
+    y: y + lift,
+    z: z + cos * along * length,
+  });
+  const side = (half: number): Vec3 => ({ x: cos * half, y: 0, z: -sin * half });
+  const draws: Draw[] = [];
+  if (halfWidth > 0)
+    draws.push({
+      kind: 'polyline',
+      points: [at(0, -0.01), at(1, -0.01)],
+      offsets: [side(halfWidth), side(halfWidth)],
+      closed: false,
+      width: 0,
+      ink: { color, opacity: laneWash },
+    });
+  draws.push(
+    {
+      kind: 'polyline',
+      points: [at(0), at(laneArrow.headStart)],
+      offsets: [side(laneArrow.shaftHalfWidth), side(laneArrow.shaftHalfWidth)],
+      closed: false,
+      width: 0,
+      ink: { color, opacity: laneInk },
+    },
+    {
+      kind: 'polyline',
+      points: [at(laneArrow.headStart), at(1)],
+      offsets: [side(laneArrow.headHalfWidth), side(laneArrow.headHalfWidth * 1e-3)],
+      closed: false,
+      width: 0,
+      ink: { color, opacity: laneInk },
+    },
+  );
+  return draws;
 }
 
 const extentInk = { color: '#b9dafa', opacity: 1 };
@@ -111,7 +164,8 @@ const arrivalRadius = 0.42;
 const linkRadius = 0.5;
 
 /** Move a guide draw across the ground. */
-function shifted(draw: Draw, dx: number, dz: number, groundAt?: GroundAt): Draw {
+function shifted<D extends GuideDraw>(draw: D, dx: number, dz: number, groundAt?: GroundAt): D;
+function shifted(draw: GuideDraw, dx: number, dz: number, groundAt?: GroundAt): GuideDraw {
   const move = <P extends Vec3>(point: P): P => {
     const x = point.x + dx;
     const z = point.z + dz;
@@ -120,12 +174,8 @@ function shifted(draw: Draw, dx: number, dz: number, groundAt?: GroundAt): Draw 
   switch (draw.kind) {
     case 'polyline':
       return { ...draw, points: draw.points.map(move) };
-    case 'custom':
-      return {
-        ...draw,
-        params: move(draw.params as unknown as AimLaneParams) as unknown as typeof draw.params,
-        fallback: draw.fallback.map((part) => shifted(part, dx, dz, groundAt)),
-      };
+    case 'lane':
+      return { ...draw, params: move(draw.params) };
     case 'ring':
     case 'disc':
     case 'sector':
@@ -154,7 +204,7 @@ export function aimGuideDraws(
   targetOnScreen?: { x: number; z: number },
   groundAt?: GroundAt,
 ): Draw[] {
-  const onTarget = new Set<Draw>();
+  const onTarget = new Set<GuideDraw>();
   const draws = guideDraws(aim, onTarget, !!groundAt);
   const offset = (from: CombatPoint | null, to?: { x: number; z: number }) =>
     from && to ? { dx: to.x - from.x, dz: to.z - from.z } : { dx: 0, dz: 0 };
@@ -164,7 +214,7 @@ export function aimGuideDraws(
   const projected = draws.flatMap((draw): Draw[] => {
     const { dx, dz } = onTarget.has(draw) ? target : caster;
     const moved = dx || dz ? shifted(draw, dx, dz) : draw;
-    if (!groundAt) return [moved];
+    if (!groundAt) return moved.kind === 'lane' ? laneDraws(moved.params) : [moved];
     if (moved.kind === 'ring' || moved.kind === 'disc' || moved.kind === 'sector')
       return surfaceGuide(
         moved,
@@ -172,8 +222,8 @@ export function aimGuideDraws(
         moved.ink === extentInk ? undefined : aim.areaHeightLimit,
         aim.areaFloor,
       );
-    if (moved.kind === 'custom' && moved.key === AIM_LANE) {
-      const lane = moved.params as unknown as AimLaneParams;
+    if (moved.kind === 'lane') {
+      const lane = moved.params;
       const { yaw, length, halfWidth } = lane;
       const sin = Math.sin(yaw),
         cos = Math.cos(yaw);
@@ -251,11 +301,11 @@ export function aimGuideDraws(
 }
 
 /** The guide where the simulation has it. Rings on a named target are put in `onTarget`. */
-function guideDraws(aim: CombatAim, onTarget: Set<Draw>, surface: boolean): Draw[] {
+function guideDraws(aim: CombatAim, onTarget: Set<GuideDraw>, surface: boolean): GuideDraw[] {
   const style = aimGuideStyle(aim);
   const ink = { color: style.color, opacity: 0.86 };
   const line = { color: style.color, opacity: 1 };
-  const draws: Draw[] = [];
+  const draws: GuideDraw[] = [];
   const ring = (point: { x: number; z: number }, y: number, radius: number): Draw => ({
     kind: 'ring',
     center: { x: point.x, y, z: point.z },
@@ -370,38 +420,15 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>, surface: boolean): Draw
   }
   for (const [index, angle] of flight.angles.entries()) {
     const distance = aim.flightDistances?.[index] ?? flight.distance;
-    const yaw = flight.yaw + angle;
-    const full = pointAt(angle, distance);
-    const tip = pointAt(angle, distance * 0.86);
-    // Barbs to each side of the heading.
-    const dx = Math.cos(yaw) * 0.27;
-    const dz = -Math.sin(yaw) * 0.27;
-    const params: AimLaneParams = {
-      ...start,
-      yaw,
-      length: distance,
-      halfWidth: aim.flight?.contact.halfWidth ?? 0,
-      color: style.color,
-    };
     draws.push({
-      kind: 'custom',
-      key: AIM_LANE,
-      params: { ...params },
-      fallback: [
-        {
-          kind: 'polyline',
-          points: [
-            start,
-            full,
-            { x: tip.x - dx, y, z: tip.z - dz },
-            full,
-            { x: tip.x + dx, y, z: tip.z + dz },
-          ],
-          closed: false,
-          width: 0,
-          ink: line,
-        },
-      ],
+      kind: 'lane',
+      params: {
+        ...start,
+        yaw: flight.yaw + angle,
+        length: distance,
+        halfWidth: aim.flight?.contact.halfWidth ?? 0,
+        color: style.color,
+      },
     });
   }
   return draws;
