@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T10:30+09:00',
+    tag: 'arena',
+    title: '보호막이 모두 구형이 됩니다',
+    body: '보호막과 부활 직후의 보호가 몸을 감싸는 달걀 모양 대신, 몸 전체를 넉넉히 감싸는 구로 보입니다. 원작의 보호막도 구였습니다(앨리스 E의 금백색 구). 이전에는 마그너스의 자기장과 전투 방패만 구였습니다. 구의 아래쪽은 땅에 조금 묻힙니다.',
+  },
+  {
     updatedAt: '2026-12-12T10:00+09:00',
     tag: 'runner',
     title: '발렛 저격은 정면으로, 비상탈출은 내려찍듯이',

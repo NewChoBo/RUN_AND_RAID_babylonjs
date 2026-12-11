@@ -974,7 +974,7 @@ test('Frozen Ground gathers on Froze, then strikes where she stands when the win
 });
 
 test('a charged shell crackles: arcs lie on the shell, jump on their own ticks and flash as they land', async () => {
-  const { barrierShell, sampleBarrierArcs } =
+  const { fitBarrierShell, sampleBarrierArcs } =
     await import('#presentation/combat/effects/status/barrier-shell.ts');
   const { electricBarrier, magneticBarrier } = await import('#content/combat/barrier-styles.ts');
   const { createBarrierMaskPixels } =
@@ -983,13 +983,13 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
   const arcs = sampleBarrierArcs(style, 5, 10);
   assert.equal(arcs.length, style.count);
   assert.deepEqual(sampleBarrierArcs(style, 5, 10), arcs);
-  const { radius, heightScale, centre } = barrierShell;
+  const { centre, halfWidth, halfHeight, halfDepth } = fitBarrierShell(undefined);
   for (const { points, opacity } of arcs) {
     assert.equal(points.length, style.segments + 1);
     assert.ok(opacity >= 0 && opacity <= style.opacity);
-    // Every point is on the egg, just outside the glass.
+    // Every point is on the shell, just outside the glass.
     for (const { x, y, z } of points) {
-      const shell = Math.hypot(x / radius, (y - centre) / (radius * heightScale), z / radius);
+      const shell = Math.hypot(x / halfWidth, (y - centre) / halfHeight, z / halfDepth);
       assert.ok(Math.abs(shell - 1.03) < 1e-9, `shell ${shell}`);
     }
     // Kinked, never a straight run.
@@ -1052,7 +1052,7 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
   const beams = draws.filter(({ kind, ink }) => kind === 'beam' && ink.color === style.color);
   assert.equal(beams.length, style.count * style.segments);
   for (const { from, width } of beams) {
-    assert.ok(Math.hypot(from.x - ally.x, from.z - ally.z) <= radius * 1.04 + 1e-9);
+    assert.ok(Math.hypot(from.x - ally.x, from.z - ally.z) <= halfWidth * 1.04 + 1e-9);
     assert.ok(width <= 0.03);
   }
 });
@@ -1273,31 +1273,39 @@ test('a guard held with a blade is strokes in front of the body, never a shell a
   assert.equal(strokes().length, 0);
 });
 
-test('a shell is fitted to the body: an egg stands close, a sphere takes in the whole box', async () => {
+test('a shell is fitted to the body: a sphere takes in the whole box, an egg stands close', async () => {
   const { barrierShell, fitBarrierShell, sampleBarrierArcs } =
     await import('#presentation/combat/effects/status/barrier-shell.ts');
   const { electricBarrier, magneticBarrier } = await import('#content/combat/barrier-styles.ts');
   const { heroFx } = await import('#content/combat/hero-fx/catalog.ts');
-  // The shape is the hero's own: Magnus's field and battle shield are spheres, others are eggs.
-  assert.equal(heroFx('magnus').skills.w.barrier.shell, 'sphere');
-  assert.equal(heroFx('magnus').skills.r.barrier.shell, 'sphere');
-  assert.equal(electricBarrier.shell, undefined);
+  // Every shield is a ball, as the original's were, unless a hero's style asks for an egg.
+  const ovoid = { shell: 'egg' };
+  for (const style of [
+    heroFx('magnus').skills.w.barrier,
+    heroFx('magnus').skills.r.barrier,
+    electricBarrier,
+    heroFx('alice').skills.e.barrier,
+    heroFx('freesia').skills.w.barrier,
+  ])
+    assert.notEqual(style.shell, 'egg');
+  const ball = fitBarrierShell({ foot: 0, head: 2, halfWidth: 0.4, halfDepth: 0.3 });
+  assert.equal(ball.halfWidth, ball.halfHeight);
 
   // A body of no measured size keeps the egg it always had, at the size asked.
   const { radius, heightScale, centre } = barrierShell;
-  assert.deepEqual(fitBarrierShell(undefined), {
+  assert.deepEqual(fitBarrierShell(undefined, ovoid), {
     centre,
     halfWidth: radius,
     halfHeight: radius * heightScale,
     halfDepth: radius,
   });
-  const small = fitBarrierShell(undefined, electricBarrier, 0.75);
+  const small = fitBarrierShell(undefined, ovoid, 0.75);
   assert.ok(Math.abs(small.centre - 0.75 * centre) < 1e-12);
   assert.ok(Math.abs(small.halfHeight - 0.75 * radius * heightScale) < 1e-12);
 
   // An egg: as tall as the body and a margin, never thinner than a share of the height.
   const wide = { foot: 0, head: 2, halfWidth: 0.9, halfDepth: 0.3 };
-  const egg = fitBarrierShell(wide, electricBarrier);
+  const egg = fitBarrierShell(wide, ovoid);
   assert.ok(Math.abs(egg.centre - 1) < 1e-12);
   assert.ok(Math.abs(egg.halfHeight - 1.15) < 1e-12);
   assert.ok(Math.abs(egg.halfWidth - 1.15 * 0.9) < 1e-12);

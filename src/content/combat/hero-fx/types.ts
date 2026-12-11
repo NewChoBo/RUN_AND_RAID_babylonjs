@@ -629,8 +629,9 @@ export type BarrierLightStyle = {
   /** A charged shell crackles. */
   arcs?: BarrierArcStyle;
   /**
-   * The shape of the shell. An egg stands close around an upright body. A sphere takes in the
-   * whole body with whatever it carries, however it turns. An egg unless said.
+   * The shape of the shell. A sphere takes in the whole body with whatever it carries, however it
+   * turns, as the original's shields did. An egg stands close around an upright body. A sphere
+   * unless said.
    */
   shell?: BarrierShellShape;
   /** How much wider than the body the shell stands, as a share of the body. The shape's own unless said. */

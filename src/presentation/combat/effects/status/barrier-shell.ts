@@ -38,17 +38,18 @@ const unmeasured: ShellBody = {
 /**
  * The shell a style stands around a body. Every renderer and the arcs on the shell fit it here.
  *
- * An egg follows the body's height and girth, so its foot rests on the ground. A sphere is
- * centred at the middle of the body and reaches past the farthest corner of its box, so the
- * body stays inside however it turns; its foot sinks into the ground. Without a measured body
- * the egg is `barrierShell`, `scale` times as large.
+ * A sphere, the shape unless the style says, is centred at the middle of the body and reaches
+ * past the farthest corner of its box, so the body stays inside however it turns; its foot sinks
+ * into the ground. The original's shields were balls. An egg follows the body's height and girth,
+ * so its foot rests on the ground. Without a measured body the egg is `barrierShell`, `scale`
+ * times as large.
  */
 export function fitBarrierShell(
   body: ShellBody | undefined,
   style?: Pick<BarrierLightStyle, 'shell' | 'shellMargin'>,
   scale = 1,
 ): BarrierShellFit {
-  const shape = style?.shell ?? 'egg';
+  const shape = style?.shell ?? 'sphere';
   const margin = style?.shellMargin ?? shellMargin[shape];
   if (shape === 'sphere') {
     const { head, halfWidth, halfDepth } = body ?? unmeasured;

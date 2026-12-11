@@ -27,7 +27,6 @@ export const electricBarrier: BarrierLightStyle = {
  * ball around all of its bearer, weapon and shield included.
  */
 export const magneticBarrier: BarrierLightStyle = {
-  shell: 'sphere',
   color: '#ffd27a',
   opacity: 0.12,
   rimOpacity: 0.8,

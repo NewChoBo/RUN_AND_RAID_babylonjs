@@ -81,7 +81,7 @@
 | 줄기, 흩날리는 획, 불티 | 0.5~0.9       |                                                      |
 | 안개                    | 0.5 이하      | 주자를 덮지 않는다                                   |
 
-보호막 재질은 `crackle`(전기), `facets`(단단한 것), `ripple`(물과 빛)이고 모양은 `egg`(기본)와 `sphere`다. 모양은 영웅 FX 설정에서만 정한다. 빛 무늬와 붓결은 흑백 마스크([`light-mask.ts`](../../packages/engine-core/src/runtime/light-mask.ts), [`brush-mask.ts`](../../packages/engine-core/src/runtime/brush-mask.ts))로 굽고 재질에서 색을 입힌다.
+보호막 재질은 `crackle`(전기), `facets`(단단한 것), `ripple`(물과 빛)이고 모양은 `sphere`(기본, 원작 보호막이 구였다)와 `egg`다. 모양은 영웅 FX 설정에서만 정한다. 빛 무늬와 붓결은 흑백 마스크([`light-mask.ts`](../../packages/engine-core/src/runtime/light-mask.ts), [`brush-mask.ts`](../../packages/engine-core/src/runtime/brush-mask.ts))로 굽고 재질에서 색을 입힌다.
 
 ## 코드에서의 자리
 

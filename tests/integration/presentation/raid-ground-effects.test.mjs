@@ -698,7 +698,7 @@ test('Alice E gold ward follows the active barrier on herself or an ally', (t) =
   assert.ok(protection.mesh.isEnabled());
 });
 
-test("the ward is fitted to the body it wraps: Magnus's is a sphere, a respawn's an egg", async (t) => {
+test("the ward is fitted to the body it wraps: Magnus's and a respawn's are spheres", async (t) => {
   const { fitBarrierShell } = await import('#presentation/combat/effects/status/barrier-shell.ts');
   const { magneticBarrier } = await import('#content/combat/barrier-styles.ts');
   const engine = new NullEngine();
@@ -741,15 +741,17 @@ test("the ward is fitted to the body it wraps: Magnus's is a sphere, a respawn's
     // The whole box is inside, whichever way the body turns.
     assert.ok(sphere.halfHeight > Math.hypot(body.head / 2, body.halfWidth, body.halfDepth));
   }
-  // The protection after a respawn has no style: it stays the egg around the same body.
+  // The protection after a respawn has no style: it is the default ball around the same body.
   protection.draw({ hp: 100, barrier: 0, invulnerable: true });
-  same(shown(), fitBarrierShell(body));
-  // A body no model has measured gets the stand-in egg at the size asked.
+  const respawn = shown();
+  same(respawn, fitBarrierShell(body));
+  assert.ok(Math.abs(respawn.halfWidth - respawn.halfHeight) < 1e-5);
+  // A body no model has measured gets a ball around the stand-in body, at the size asked.
   const anchor = new TransformNode('anchor', scene);
   protection.wear(anchor, undefined, 0.75);
   protection.draw({ hp: 100, barrier: 0, invulnerable: true });
   rig.position.setAll(0);
-  same(shown(), { centre: 0.99 * 0.75, halfWidth: 0.5625, halfHeight: 0.5625 * 1.39 });
+  same(shown(), fitBarrierShell(undefined, undefined, 0.75));
 });
 
 test('Freesia W uses the cyan ward for both receivers and removes it at expiry', (t) => {
