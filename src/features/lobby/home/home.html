@@ -1,20 +1,19 @@
-<section class="banner">
-  <img
-    data-i18n-alt="bannerAlt"
-    class="banner-art"
-    alt="성문 앞에서 다시 만난 릴딘, 롱샷, 칼리"
-    src="./assets/raid/lobby/returning-runners.webp"
-  />
-  <h1 data-i18n="welcome">환영합니다.</h1>
-  <small data-i18n="fanEdition">런앤레이드의 플레이를 웹으로 옮긴 팬 복각판입니다.</small>
-  <a
-    class="original-cafe"
-    href="https://cafe.naver.com/runandraid"
-    target="_blank"
-    rel="noopener noreferrer"
-    ><span data-i18n="originalGameCafe">원작 공식 카페</span
-    ><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-external" /></svg
-  ></a>
+<section class="banner ui-carousel" data-i18n-aria="bannerArea" aria-label="로비 배너">
+  <!-- Shown until banners.json loads, and kept when it cannot be read. -->
+  <div class="ui-carousel-track">
+    <div class="ui-banner ui-banner--art">
+      <img class="ui-banner-art" alt="" src="./assets/raid/lobby/title-screen.webp" />
+      <h1 class="ui-banner-title" data-i18n="gameName">런앤레이드</h1>
+      <a
+        class="ui-banner-corner-link"
+        href="https://cafe.naver.com/runandraid"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><span data-i18n="originalGameCafe">원작 공식 카페</span
+        ><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-external" /></svg
+      ></a>
+    </div>
+  </div>
 </section>
 <section class="board">
   <div class="list">

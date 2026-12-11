@@ -1,5 +1,8 @@
 import { devLog } from './dev-log.ts';
-import { t } from '#content/locales/locale.ts';
+import { getLocale, t } from '#content/locales/locale.ts';
+import { installCarousel } from '../../../ui/carousel.ts';
+import { uiBanner } from '../../../ui/banner.ts';
+import { BANNERS_URL, readBannerDeck } from './banners.ts';
 
 const items = document.querySelector<HTMLElement>('#items')!;
 const subject = document.querySelector<HTMLElement>('#subject')!;
@@ -38,6 +41,33 @@ for (const entry of devLog) {
   };
   items.append(button);
 }
+/** Slides come from a file beside the page, so they change without rebuilding the game. */
+async function installBanner() {
+  const root = document.querySelector<HTMLElement>('.banner')!;
+  let intervalMs: number | undefined;
+  try {
+    const response = await fetch(BANNERS_URL, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(String(response.status));
+    const deck = readBannerDeck(await response.json(), getLocale());
+    if (deck.banners.length) {
+      intervalMs = deck.intervalMs;
+      root
+        .querySelector('.ui-carousel-track')!
+        .replaceChildren(
+          ...deck.banners.map((banner, index) =>
+            uiBanner(banner, index ? { lazy: true } : { heading: 'h1' }),
+          ),
+        );
+    }
+  } catch (error) {
+    console.warn('Lobby banners could not be read; the built-in banner stays.', error);
+  }
+  installCarousel(root, {
+    slideLabel: (page, count) => t('ui', 'bannerSlide', { page, count }),
+    intervalMs,
+  });
+}
+void installBanner();
 const first = items.querySelector('button')!;
 first.click();
 document.querySelector('[data-home]')!.addEventListener('click', () => {

@@ -30,7 +30,7 @@ export async function showTitleScreen(enter: () => void) {
   launchScreen.dataset.stage = 'lobby';
   progress.value = 2;
   status.textContent = t('startup', 'loadingLobbyArt');
-  await decodeArtwork(document.querySelector<HTMLImageElement>('.banner-art')!);
+  await decodeArtwork(document.querySelector<HTMLImageElement>('.ui-banner-art')!);
   if (!launchScreen.open || document.documentElement.classList.contains('launch-error')) return;
   progress.value = 3;
   launchScreen.dataset.stage = 'ready';

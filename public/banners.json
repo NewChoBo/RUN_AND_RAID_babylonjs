@@ -1,0 +1,52 @@
+{
+  "intervalMs": 6000,
+  "banners": [
+    {
+      "layout": "art",
+      "image": "./assets/raid/lobby/title-screen.webp",
+      "title": {
+        "ko": "런앤레이드",
+        "en": "Run & Raid"
+      },
+      "link": {
+        "href": "https://cafe.naver.com/runandraid",
+        "label": {
+          "ko": "원작 공식 카페",
+          "en": "Official Naver Cafe"
+        }
+      }
+    },
+    {
+      "layout": "art",
+      "image": "./assets/raid/characters/hammer/illustrations/hammer-royalguard.jpg",
+      "title": {
+        "ko": "근위대 해머",
+        "en": "Royal Guard Hammer"
+      }
+    },
+    {
+      "layout": "art",
+      "image": "./assets/raid/characters/alice/illustrations/alice-wonderland.jpg",
+      "title": {
+        "ko": "이상한 나라의 앨리스",
+        "en": "Alice in Wonderland"
+      }
+    },
+    {
+      "layout": "art",
+      "image": "./assets/raid/characters/kali/illustrations/kali-may.jpg",
+      "title": {
+        "ko": "5월의 신부 칼리",
+        "en": "May Bride Kali"
+      }
+    },
+    {
+      "layout": "art",
+      "image": "./assets/raid/characters/abyss/illustrations/abyss-fire.jpg",
+      "title": {
+        "ko": "홍염의 어비스",
+        "en": "Crimson Flame Abyss"
+      }
+    }
+  ]
+}

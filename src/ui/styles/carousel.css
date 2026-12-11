@@ -1,0 +1,77 @@
+.ui-carousel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.ui-carousel-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.ui-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+/* A mouse drag moves the track freely; it snaps again once the release has settled. */
+.ui-carousel-track[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+.ui-carousel-track > * {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.ui-carousel-track img {
+  -webkit-user-drag: none;
+}
+.ui-carousel-dots {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+}
+.ui-carousel-dots button {
+  display: grid;
+  place-items: center;
+  width: var(--ui-touch-target);
+  height: var(--ui-touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.ui-carousel-dots button::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1d1b17;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #000a;
+}
+.ui-carousel-dots button[aria-current]::before {
+  background: #1bd700;
+}
+.ui-carousel-dots button:focus-visible {
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: -8px;
+}
+@media (pointer: fine) {
+  .ui-carousel-dots {
+    padding: 6px;
+  }
+  .ui-carousel-dots button {
+    width: 28px;
+    height: 28px;
+  }
+  .ui-carousel-dots button:focus-visible {
+    outline-offset: -2px;
+  }
+}

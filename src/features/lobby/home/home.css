@@ -272,65 +272,10 @@ a:focus-visible {
   overflow: hidden;
 }
 .banner {
-  position: relative;
-  text-align: center;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: calc(1.5 * var(--unit));
-  align-items: center;
-  isolation: isolate;
   background: #443e39;
-  text-shadow:
-    0 0.24cqw 0.35cqw #171410,
-    0 0 0.45cqw #181814;
-}
-.banner-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 12%;
-  z-index: -1;
 }
 .lobby :is(h1, h2, h3, p) {
   margin: 0;
-}
-.banner h1 {
-  font-size: calc(5.3 * var(--unit));
-  letter-spacing: -0.075em;
-  line-height: 1.15;
-}
-.banner small {
-  max-width: 48%;
-  font-size: clamp(11px, 1.6cqw, 15px);
-  line-height: 1.3;
-  word-break: keep-all;
-  text-wrap: balance;
-}
-.original-cafe {
-  position: absolute;
-  bottom: 4px;
-  left: 4px;
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  max-width: 24%;
-  min-height: 44px;
-  padding: 0.25em 0.75em;
-  border: 1px solid #ae9874;
-  border-radius: 4px;
-  background: #28251f;
-  color: #fff2df;
-  font-size: clamp(12px, 1.55cqw, 16px);
-  line-height: 1.2;
-  text-decoration: none;
-  text-shadow: none;
-  word-break: keep-all;
-}
-.original-cafe:is(:hover, :focus-visible) {
-  text-decoration: underline;
 }
 .board {
   display: grid;
@@ -515,15 +460,6 @@ a:focus-visible {
 @media (min-width: 1000px) {
   .lobby {
     grid-template-rows: var(--toolbar-height) minmax(0, 1fr) fit-content(min(40%, 250px));
-  }
-  .banner {
-    background: linear-gradient(#363d37, #192e2e 65%, #17201d);
-  }
-  .banner-art {
-    top: 50%;
-    translate: 0 -50%;
-    height: min(100%, 36vw);
-    mask-image: linear-gradient(transparent, black 7%, black 92%, transparent);
   }
   .board {
     grid-template-columns: minmax(280px, min(33%, 480px)) minmax(0, 1fr);

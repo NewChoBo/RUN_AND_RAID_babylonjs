@@ -1,0 +1,124 @@
+/*
+ * The standard banner: art behind or beside a title, a line of text and one link. It sizes its
+ * words from its own box, so it reads the same wherever it is placed.
+ */
+.ui-banner {
+  position: relative;
+  container-type: size;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: center;
+  align-items: center;
+  justify-items: center;
+  gap: clamp(6px, 1.2cqw, 13px);
+  text-align: center;
+  color: #f7f4eb;
+  text-shadow:
+    0 0.24cqw 0.35cqw #171410,
+    0 0 0.45cqw #181814;
+}
+.ui-banner-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 12%;
+}
+.ui-banner-title {
+  margin: 0;
+  font-size: clamp(22px, min(4.2cqw, 19cqh), 45px);
+  letter-spacing: -0.075em;
+  line-height: 1.15;
+}
+.ui-banner-text {
+  max-width: 48%;
+  font-size: clamp(11px, 1.6cqw, 15px);
+  line-height: 1.3;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+/* A banner that is not a feature keeps its link in the corner, clear of the words and the art. */
+.ui-banner-corner-link {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 24%;
+  min-height: var(--ui-touch-target);
+  padding: 0.25em 0.75em;
+  border: 1px solid #ae9874;
+  border-radius: 4px;
+  background: #28251f;
+  color: #fff2df;
+  font-size: clamp(12px, 1.55cqw, 16px);
+  line-height: 1.2;
+  text-decoration: none;
+  text-shadow: none;
+  word-break: keep-all;
+}
+.ui-banner-corner-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+/* A feature banner keeps its words on the left and lets the art fade in from the right. */
+.ui-banner--feature {
+  justify-items: start;
+  gap: clamp(5px, 0.9cqw, 10px);
+  text-align: start;
+  background: linear-gradient(100deg, #1c1a17, #2b2621);
+}
+.ui-banner--feature .ui-banner-art {
+  left: auto;
+  right: 0;
+  width: 68%;
+  object-position: center 28%;
+  mask-image: linear-gradient(90deg, transparent 16%, black 52%);
+}
+/* Padding would shrink the box the words are sized from, so the words carry the inset. */
+.ui-banner--feature > :not(.ui-banner-art) {
+  max-width: 43cqw;
+  margin-inline-start: 5cqw;
+}
+.ui-banner--feature .ui-button {
+  min-height: var(--ui-touch-target);
+  padding-inline: 1.4em;
+  font-size: clamp(13px, 1.9cqw, 19px);
+}
+/* An art banner is the picture alone; its title is a caption in the corner. */
+.ui-banner--art .ui-banner-art {
+  object-position: center 20%;
+}
+.ui-banner--art .ui-banner-title {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  max-width: 60%;
+  padding: 0.3em 0.8em;
+  border-radius: 4px;
+  background: #1c1a17cc;
+  font-size: clamp(12px, 1.55cqw, 16px);
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-shadow: none;
+}
+/* With a link in the corner, the caption sits just above it. */
+.ui-banner--art:has(.ui-banner-corner-link) .ui-banner-title {
+  bottom: calc(var(--ui-touch-target) + 10px);
+  left: 4px;
+}
+/* A wide centre banner shows its art whole instead of cropping it to the box. */
+@container (min-width: 1000px) {
+  .ui-banner--center {
+    background: linear-gradient(#363d37, #192e2e 65%, #17201d);
+  }
+  .ui-banner--center .ui-banner-art {
+    top: 50%;
+    translate: 0 -50%;
+    height: min(100%, 36cqw);
+    mask-image: linear-gradient(transparent, black 7%, black 92%, transparent);
+  }
+}
