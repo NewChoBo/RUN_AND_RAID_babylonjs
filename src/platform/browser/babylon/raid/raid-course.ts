@@ -12,7 +12,6 @@ import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import {
   RAID_COMBAT_FX,
-  RAID_HAZARD,
   RAID_MARKS,
   RAID_TRAINING,
   type RaidRunnerMark,
@@ -24,7 +23,6 @@ import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
-import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { setRaidSurfaceMetals } from './arena/raid-surface-light.ts';
 import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
@@ -35,16 +33,6 @@ import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
  * runners' models, rings and bars, the scenery and the wagon are the frame's own nodes and draws.
  */
 const sceneOf = (draws: readonly CustomDraw[]) => draws[0]?.local as RaidSceneLocal | undefined;
-
-const hazard: BabylonCustom = ({ scene }) => {
-  const draw = createRaidCounterVisual(scene);
-  return (draws) => {
-    const local = sceneOf(draws);
-    if (!local) return draw(null, 0);
-    const { view, subtick, endingTicks, reducedMotion } = local.frame;
-    draw(view.hazard, subtick, endingTicks === undefined ? subtick : 0, reducedMotion);
-  };
-};
 
 /** Team pings, and arrows around the local runner that point at the others. */
 const marks: BabylonCustom = ({ scene }) => {
@@ -210,7 +198,6 @@ const combat: BabylonCustom = ({ scene, node, watchLook }) => {
 };
 
 export const raidCustoms: readonly BabylonCustomEntry[] = [
-  [RAID_HAZARD, hazard],
   [RAID_MARKS, marks],
   [RAID_TRAINING, training],
   [RAID_COMBAT_FX, combat],

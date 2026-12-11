@@ -10,7 +10,6 @@ import { raidWagonModels } from '#presentation/raid/raid-wagon-rig.ts';
 import {
   RAID_COMBAT_FX,
   RAID_DECOY_NODE,
-  RAID_HAZARD,
   RAID_MARKS,
   RAID_TRAINING,
   createRaidScene,
@@ -29,7 +28,7 @@ import {
 // Model and texture addresses carry a build revision. A test has none.
 Object.defineProperty(globalThis, '__MODEL_VERSIONS__', { configurable: true, value: {} });
 
-const everything = [RAID_HAZARD, RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
+const everything = [RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
 const clips = ['idle', 'run', 'fall', 'death', 'q', 'w', 'e', 'r'].map((name) => ({
   name,
   seconds: 1,
@@ -160,7 +159,7 @@ test('a driver that draws a part itself gets no fallback for it, and any other d
   const full = stage(everything);
   const input = present();
   const own = full.scene.frame(input, null);
-  for (const key of [RAID_HAZARD, RAID_MARKS, RAID_COMBAT_FX]) {
+  for (const key of [RAID_MARKS, RAID_COMBAT_FX]) {
     const draw = custom(own.frame, key);
     assert.deepEqual(draw.fallback, [], key);
     assert.equal(draw.local, own.state, key);

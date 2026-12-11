@@ -42,7 +42,8 @@ import {
   turnOf,
   yawRotation,
 } from '../rendering/turn.ts';
-import { raidHazardDraws, raidPingDraws } from './raid-arena-draws.ts';
+import { raidPingDraws } from './raid-arena-draws.ts';
+import { raidHazardDraws } from './raid-hazard.ts';
 import { raidArenaModels, raidArenaNodes } from './raid-arena-scenery.ts';
 import { raidWagonMarkerHeight, raidWagonModels, raidWagonNodes } from './raid-wagon-rig.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
@@ -60,8 +61,6 @@ import {
  * Keys of the custom draws of the raid stage. A driver that registers one draws that part of
  * the course itself, from `RaidSceneLocal`; any other driver draws the fallback.
  */
-/** The boss's lightning on the road. */
-export const RAID_HAZARD = 'raid.hazard';
 /** Team pings and the bearings of runners out of view. */
 export const RAID_MARKS = 'raid.marks';
 /** The training ground: its exhibits and the practice dummy. */
@@ -215,7 +214,6 @@ function runnerTurn(yaw: number, pitch: number, roll: number) {
  */
 export function createRaidScene(host: RaidSceneHost) {
   const own = (key: string) => host.capabilities.custom.includes(key);
-  const ownHazard = own(RAID_HAZARD);
   const ownMarks = own(RAID_MARKS);
   const ownTraining = own(RAID_TRAINING);
   const ownEffects = own(RAID_COMBAT_FX);
@@ -575,7 +573,7 @@ export function createRaidScene(host: RaidSceneHost) {
       });
       nodes.push(...raidArenaNodes(focus.z, input.roadTick, input.frameTick));
       nodes.push(...raidWagonNodes(input));
-      draws.push(custom(RAID_HAZARD, ownHazard ? [] : raidHazardDraws(input)));
+      draws.push(...raidHazardDraws(input));
       draws.push(custom(RAID_MARKS, ownMarks ? [] : raidPingDraws(input)));
       if (view.training) draws.push(custom(RAID_TRAINING, []));
       const effects = {

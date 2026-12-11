@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T14:00+09:00',
+    tag: 'arena',
+    title: 'Babylon Lite도 보스 번개를 그립니다',
+    body: '마차 지휘관이 떨어뜨리는 전기 기둥, 바닥 번개, 옆 칸으로 피하라는 예고 표시를 모든 렌더러가 같은 방식으로 그립니다. 이전에는 Babylon만 전용 셰이더로 번개를 그렸고, Babylon Lite에서는 칸을 칠한 판과 가는 빛줄기만 보였습니다. 기둥은 겹친 빛 띠와 두 가닥 필라멘트로, 바닥 번개는 갈라지는 지그재그 선으로 보입니다. 판정과 시간은 그대로입니다.',
+  },
+  {
     updatedAt: '2026-12-12T13:00+09:00',
     tag: 'lobby',
     title: '모던 화면 테마',
