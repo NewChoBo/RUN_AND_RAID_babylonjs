@@ -105,6 +105,10 @@ export const wireSchema = {
     rampWidth: 'int',
     ramp: 'int[]',
   },
+  // line: the index of the label line the span belongs to, from the first (bottom) line up.
+  LabelSpan: { line: 'int', text: 'string', color: 'string' },
+  // outline: '' is none.
+  Label: { anchor: 'Vec3', size: 'float', spans: 'LabelSpan[]', outline: 'string' },
   // parameters: JSON text of `CustomDraw.params`.
   Custom: { key: 'string', parameters: 'string' },
   StaticPlace: { id: 'string', offset: 'Vec3' },
@@ -126,6 +130,7 @@ export const wireSchema = {
     blobs: 'Blob[]',
     veils: 'Veil[]',
     trails: 'Trail[]',
+    labels: 'Label[]',
     customs: 'Custom[]',
     statics: 'StaticPlace[]',
     fogged: 'bool',

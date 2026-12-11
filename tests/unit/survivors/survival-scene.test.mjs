@@ -229,7 +229,8 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   );
   const shapes = frame.draws.filter(({ kind }) => kind === 'shape');
   assert.equal(shapes.length, (state.actors.length - 1) * 2);
-  assert.deepEqual(frame.draws.at(-1).fallback, []);
+  const custom = (draws) => draws.find(({ kind }) => kind === 'custom');
+  assert.deepEqual(custom(frame.draws).fallback, []);
   const [stand, face] = shapes;
   const target = state.actors[1];
   assert.equal(stand.shape, 'cylinder');
@@ -257,13 +258,14 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   }
   assert.ok(struck, 'no hit landed');
   const hitSlot = struck.state.actors.findIndex(({ hit }) => hit);
-  const hitFace = struck.frame.draws.filter(({ kind }) => kind === 'shape')[(hitSlot - 1) * 2 + 1];
+  const hitFace = struck.frame.draws.filter(({ kind, surface }) => kind === 'shape' && !surface)[
+    (hitSlot - 1) * 2 + 1
+  ];
   assert.equal(hitFace.ink.color, practiceTarget.face.hitColor);
-  // The hit is no tint on a model: it arrives as fragments any driver can draw.
+  // The hit is no tint on a model: it arrives as fragments every driver draws.
   assert.ok(struck.frame.nodes.every(({ tint }) => tint === undefined));
-  const effects = struck.frame.draws.at(-1);
-  assert.equal(effects.key, PRACTICE_COMBAT_FX);
-  const fragments = effects.fallback.filter(({ shape }) => shape === 'octahedron');
+  assert.equal(custom(struck.frame.draws).key, PRACTICE_COMBAT_FX);
+  const fragments = struck.frame.draws.filter(({ shape }) => shape === 'octahedron');
   assert.ok(fragments.length > 0, 'the hit drew no fragments');
   for (const { surface, center, size, pitch } of fragments) {
     assert.equal(surface, 'flat');
@@ -271,7 +273,7 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   }
   // An engine that draws the combat itself is sent no primitives for it.
   const own = createPracticeScene(practice, report, { custom: [PRACTICE_COMBAT_FX] });
-  assert.deepEqual(own(still(practice)).frame.draws.at(-1).fallback, []);
+  assert.deepEqual(custom(own(still(practice)).frame.draws).fallback, []);
 });
 
 /** The capture tool's session: stand, run, then aim and cast each skill. */

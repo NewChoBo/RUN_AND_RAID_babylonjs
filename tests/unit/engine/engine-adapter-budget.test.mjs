@@ -29,8 +29,12 @@ const budgets = {
   // lines, the ward orb, the vortex, the fire pillar, area flames and arrow rain became shared
   // draws of the frame. game went from 78 to 67, content from 30 to 27 and presentation from 39
   // to 36 when the hammer throw's impact, the ground pulse, dash and charge wind, Kali's shadow
-  // blades and Swift's quarry mark became shared draws of the frame.
-  babylon: { game: 67, content: 27, presentation: 36 },
+  // blades and Swift's quarry mark became shared draws of the frame. content went from 27 to 26
+  // when status marks with their names, hit bursts and burns became shared draws of the frame.
+  // game went from 67 to 42, content from 26 to 20 and presentation from 36 to 27 when shots in
+  // flight, arrows shot into the air, Swift's dagger, Drizz's hands, Froze's ice and Hammer's
+  // thrown weapon became shared draws of the frame.
+  babylon: { game: 42, content: 20, presentation: 27 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   unity: { game: 0, content: 0, presentation: 2 },
 };

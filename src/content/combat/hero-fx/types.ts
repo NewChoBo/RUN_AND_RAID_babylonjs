@@ -838,8 +838,12 @@ export interface SkillFxProfile {
     readonly color?: string;
     /** A line that lingers along the flight path, and the wider glow around it. */
     readonly beam?: { readonly color: string; readonly glow: string };
-    /** A shot that follows its target is this tumbling block instead of a ball. */
-    readonly block?: { readonly color: string; readonly size: Vec3 };
+    /**
+     * A shot that follows its target is the hero's thrown weapon instead of a ball, tumbling end
+     * over end by `spinPerTick` radians a tick; a renderer that cannot draw the weapon draws this
+     * block of `color` and `size`.
+     */
+    readonly block?: { readonly color: string; readonly size: Vec3; readonly spinPerTick: number };
   };
   readonly projectile?: 'arrow' | 'orb' | 'fireball' | 'pellet' | 'slug' | 'hand';
   /** The blade of light this skill throws. It replaces the body of the shot in every renderer. */
@@ -1008,6 +1012,42 @@ export interface HeroFxProfile {
   readonly castColors?: Partial<Record<CombatAttackVisual, string>>;
   /** An orb that floats above the hero, or above the ally the hero warded last. */
   readonly wardOrb?: { readonly color: string; readonly diameter: number; readonly height: number };
+  /**
+   * Ice the hero keeps and throws: crystals that orbit it, swords that circle its hips while it
+   * counters, and the lances its shots that follow their targets fly as.
+   */
+  readonly ice?: {
+    readonly crystals: {
+      readonly radiusMetres: number;
+      readonly heightMetres: number;
+      readonly bobMetres: number;
+      readonly turnRadiansPerSecond: number;
+      readonly scale: readonly [number, number, number];
+      /** How many crystals the hero can hold: each keeps its own place round the orbit. */
+      readonly capacity: number;
+    };
+    readonly counter: {
+      readonly hipHeightMetres: number;
+      readonly bladeCount: number;
+      readonly bladeRadiusMetres: number;
+      readonly bladeScale: readonly [number, number, number];
+      readonly wakeStartMetres: number;
+      readonly wakeLengthMetres: number;
+      readonly wakeHalfWidthMetres: number;
+      readonly turnRadiansPerSecond: number;
+      /** How long a counter lasts, in ticks. */
+      readonly durationTicks: number;
+    };
+    readonly lance: {
+      readonly halfLengthMetres: number;
+      readonly widthScale: number;
+      readonly glintBehindTipMetres: number;
+      readonly glintDiameterMetres: number;
+      readonly glintPulseMetres: number;
+      readonly glintOpacity: number;
+      readonly glintColor: string;
+    };
+  };
   /** The hero draws its own tracking dagger, so that cast has no shared effect. */
   readonly ownTrackingDagger?: true;
   readonly burn?: BurnFlameStyle;

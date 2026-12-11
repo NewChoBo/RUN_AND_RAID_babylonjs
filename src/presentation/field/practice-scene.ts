@@ -33,6 +33,7 @@ import { summonModelSpecs, summonPreviewFrame } from '../combat/aim/summon-previ
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatSharedDraws } from '../combat/effects/combat-shared-draws.ts';
+import type { StatusName } from '../combat/effects/status/status-marks.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
 import { fuelGaugeDraws } from '../combat/hud/fuel-gauge.ts';
@@ -591,6 +592,8 @@ export function createPracticeScene(
   outfit?: string | null,
   /** Where the stage posed the hero's weapon, for its trail. No trail when absent. */
   trailHost?: WeaponTrailHost,
+  /** The words a status is named by over a combatant. No names when absent. */
+  statusName?: (name: StatusName) => string,
 ) {
   const models = practiceModels(report);
   const frames = createPracticeFrames(source, models);
@@ -865,6 +868,8 @@ export function createPracticeScene(
       dashPosition: (combatant: CombatantView, ticks: number) =>
         source.positionAfter(combatant, ticks),
       barHeight: (slot: number) => state.actors[slot]?.barHeight ?? 2.2,
+      bodyScale: (slot: number) => state.actors[slot]?.bodyScale,
+      ...(statusName && { statusName }),
       // Only the player's hero is posed from its model.
       shoulders: (slot: number) =>
         trailHost && slot === source.playerSlot

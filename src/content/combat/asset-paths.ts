@@ -6,3 +6,6 @@ export const combatParticle = (sprite: string) =>
   './assets/raid/combat-feedback/particles/' + sprite + '.png';
 /** The skill FX captures, under the site's base path. */
 export const skillFxDirectory = 'assets/raid/skill-fx/';
+/** An icon drawn over a combatant with a status, such as silence. */
+export const combatStatusIcon = (name: string) =>
+  './assets/raid/combat-feedback/status-icons/' + name + '.svg';

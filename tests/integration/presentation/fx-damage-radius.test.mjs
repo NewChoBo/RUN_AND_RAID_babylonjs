@@ -4,6 +4,7 @@ import { NullEngine, Scene } from '@babylonjs/core';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
+import { statusMarkDraws } from '#presentation/combat/effects/status/status-marks.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { usesSteering } from '../../../src/game/combat/skills/skill-input.ts';
 import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
@@ -82,10 +83,15 @@ function measure(hero, shield, skill) {
     };
     // Every renderer draws the accents and the shared effects: Babylon over its own meshes, the
     // rest over the fallback.
+    const marks = new Set(
+      statusMarkDraws({ ...frame, viewerTeam: player.team }).map((draw) => JSON.stringify(draw)),
+    );
     const widest = (draws) => {
       let widest = 0;
       for (const draw of draws) {
         if ((draw.kind !== 'ring' && draw.kind !== 'disc') || draw.ink.opacity < 0.02) continue;
+        // The marks of the statuses a skill leaves show the statuses, not its reach.
+        if (marks.has(JSON.stringify(draw))) continue;
         const extent = draw.kind === 'ring' ? draw.radius + (draw.thickness ?? 0) / 2 : draw.radius;
         widest = Math.max(widest, extent);
       }

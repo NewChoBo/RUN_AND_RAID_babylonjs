@@ -8,13 +8,14 @@ const core = { color: '#ffd45c', opacity: 0.62, width: 0.52, height: 0.72 } as c
 /**
  * A tongue of fire facing the camera, standing on the bottom of its box: the red body of the
  * `flame` light mask laid over what is behind it, and a narrower, shorter yellow core added to it.
- * `center` is the middle of the whole flame.
+ * `center` is the middle of the whole flame; `rotation` sways it in the screen plane.
  */
 export function flameSprites(
   center: Vec3,
   width: number,
   height: number,
   opacity: number,
+  rotation = 0,
 ): SpriteDraw[] {
   if (opacity <= 0 || width <= 0 || height <= 0) return [];
   const coreHeight = height * core.height;
@@ -24,7 +25,7 @@ export function flameSprites(
       center,
       width,
       height,
-      rotation: 0,
+      rotation,
       ink: {
         color: tongue.color,
         opacity: Math.min(1, opacity * tongue.opacity),
@@ -38,7 +39,7 @@ export function flameSprites(
       center: { x: center.x, y: center.y - (height - coreHeight) / 2, z: center.z },
       width: width * core.width,
       height: coreHeight,
-      rotation: 0,
+      rotation,
       ink: {
         color: core.color,
         opacity: Math.min(1, opacity * core.opacity),

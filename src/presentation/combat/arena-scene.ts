@@ -14,6 +14,12 @@ import { summonModelSpecs, summonPreviewFrame } from './aim/summon-preview.ts';
 import { aimedCombatant, aimTargetMarkDraws } from './aim/target-mark.ts';
 import { combatEffectDraws } from './effects/combat-effect-draws.ts';
 import { combatAccentDraws } from './effects/combat-accent-draws.ts';
+import { flyingShotDraws } from './effects/motion/flying-shot-draws.ts';
+import { airArrowDraws } from './effects/motion/air-arrow-draws.ts';
+import { trackingDaggerDraws } from './effects/motion/tracking-dagger-draws.ts';
+import { graspDraws } from './effects/motion/hand-draws.ts';
+import { iceDraws } from './effects/status/ice-draws.ts';
+import { thrownWeaponDraws } from './effects/motion/thrown-weapon-draws.ts';
 import { damageTrail, healthBarLook, healthMeter } from './hud/health-display.ts';
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
@@ -158,7 +164,16 @@ export function createArenaScene(
       reducedMotion,
       viewerTeam: local.combatant.team,
     };
-    draws.push(...combatEffectDraws(effects), ...combatAccentDraws(effects));
+    draws.push(
+      ...combatEffectDraws(effects),
+      ...combatAccentDraws(effects),
+      ...flyingShotDraws(effects),
+      ...airArrowDraws(effects),
+      ...trackingDaggerDraws(effects),
+      ...graspDraws(effects),
+      ...iceDraws(effects),
+      ...thrownWeaponDraws(effects),
+    );
     for (const shot of view.basicProjectiles) {
       const fx = heroFx(shot.hero)?.basic;
       draws.push({

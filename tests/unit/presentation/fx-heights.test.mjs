@@ -4,6 +4,7 @@ import { HeroPractice } from '#game/session/hero-practice.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
+import { flyingShotDraws } from '#presentation/combat/effects/motion/flying-shot-draws.ts';
 
 import { createPracticeScene } from '#presentation/field/practice-scene.ts';
 import { createFxHomingSampler } from '#presentation/combat/effects/effect-space.ts';
@@ -36,6 +37,7 @@ function sceneAt(practice, zero = 0) {
     areaImpacts: match.areaImpacts,
     healthChanges: match.healthChanges.map((h) => ({ ...h, elevation: h.elevation - zero })),
     projectiles: match.projectiles.map((p) => ({ ...p, height: p.height - zero })),
+    endedProjectiles: match.endedProjectiles.map((p) => ({ ...p, height: p.height - zero })),
   };
   return {
     view,
@@ -72,7 +74,7 @@ for (const hero of ['hammer', 'longshot', 'kali', 'alice', 'froze', 'hof']) {
         if (practice.match.actions.some((a) => a.slot === 0 && a.skill === slot)) seen.add(skill);
         const scene = sceneAt(practice);
         const shifted = sceneAt(practice, ledge);
-        for (const render of [combatEffectDraws, combatAccentDraws]) {
+        for (const render of [combatEffectDraws, combatAccentDraws, flyingShotDraws]) {
           const high = render(scene);
           const low = render(shifted);
           assert.equal(high.length, low.length);
@@ -186,15 +188,14 @@ test('straight arrows and their wakes keep their launch height over lower ground
   for (let i = 0; i < 35; i++) {
     practice.step(idle);
     const scene = sceneAt(practice);
-    const draws = combatEffectDraws(scene);
+    const draws = flyingShotDraws(scene);
     const tip = draws.find(
       (d) => d.shape === 'cone' && scene.groundAt(d.center.x, d.center.z) === 0,
     );
     if (!tip) continue;
     assert.equal(tip.center.y, ledge + 1);
-    assert.ok(
-      draws.some((d) => d.kind === 'beam' && d.from.y === tip.center.y && d.to.y === tip.center.y),
-    );
+    // The wake behind it flies as high.
+    assert.ok(draws.some((d) => d.kind === 'sprite' && d.center.y === tip.center.y));
     return;
   }
   assert.fail('no arrow observed beyond the terrace');

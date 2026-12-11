@@ -9,13 +9,12 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
-import { pawnConditions, type PawnConditions } from '#game/combat/pawn-feedback.ts';
+import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { t } from '#content/locales/locale.ts';
-import type { TranslationKey } from '#content/locales/resources.ts';
 import { createStatusLabels } from './status-labels.ts';
 import { createStatusGround } from './status-ground.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
@@ -25,127 +24,24 @@ import {
   restMistLook,
 } from '#presentation/combat/effects/status/status-aura.ts';
 import { createFlightLights } from './flight-lights.ts';
+import {
+  hasStatusLabel,
+  markedStatuses,
+  statusGlyphs,
+  statusMarkColors,
+  statusStyles,
+  type GlyphStroke,
+  type MarkedStatus,
+} from '#presentation/combat/effects/status/status-marks.ts';
+
+// The training ground's exhibits draw these marks with Babylon until it moves to the frame.
+export { hasStatusLabel, statusGlyphs, type GlyphStroke };
 
 type Point = [number, number, number];
-export type GlyphStroke = readonly (readonly [number, number])[];
-export const statusGlyphs = {
-  // A crossed speech bubble, a dizzy swirl, an anger mark, a closed eye and an ice crystal.
-  [CombatEffectKind.Confuse]: [
-    // The original marks confusion with a white swirl over the head.
-    Array.from({ length: 27 }, (_, i) => {
-      const angle = (i * Math.PI) / 6;
-      const radius = 0.03 + 0.0075 * i;
-      return [radius * Math.cos(angle), radius * Math.sin(angle)] as const;
-    }),
-  ],
-  [CombatEffectKind.Silence]: [
-    [
-      [-0.2, 0.13],
-      [0.2, 0.13],
-      [0.2, -0.07],
-      [-0.04, -0.07],
-      [-0.14, -0.16],
-      [-0.14, -0.07],
-      [-0.2, -0.07],
-      [-0.2, 0.13],
-    ],
-    [
-      [-0.19, -0.18],
-      [0.19, 0.2],
-    ],
-  ],
-  [CombatEffectKind.Taunt]: [
-    [
-      [-0.18, 0.03],
-      [-0.08, 0.07],
-      [-0.03, 0.18],
-    ],
-    [
-      [0.04, 0.16],
-      [0.08, 0.08],
-      [0.18, 0.04],
-    ],
-    [
-      [0.17, -0.04],
-      [0.08, -0.08],
-      [0.04, -0.17],
-    ],
-    [
-      [-0.04, -0.18],
-      [-0.08, -0.08],
-      [-0.18, -0.04],
-    ],
-  ],
-  [CombatEffectKind.Blind]: [
-    [
-      [-0.23, 0.07],
-      [-0.11, -0.025],
-      [0, -0.05],
-      [0.11, -0.025],
-      [0.23, 0.07],
-    ],
-    [
-      [-0.12, -0.02],
-      [-0.18, -0.12],
-    ],
-    [
-      [0, -0.04],
-      [0, -0.15],
-    ],
-    [
-      [0.12, -0.02],
-      [0.18, -0.12],
-    ],
-  ],
-  [CombatEffectKind.Frostbite]: [
-    [
-      [-0.17, -0.01],
-      [0.02, 0.24],
-      [0.17, 0.015],
-      [-0.02, -0.22],
-      [-0.17, -0.01],
-    ],
-    [
-      [0.02, 0.24],
-      [0.055, -0.025],
-      [-0.02, -0.22],
-    ],
-    [
-      [-0.17, -0.01],
-      [0.055, -0.025],
-      [0.17, 0.015],
-    ],
-  ],
-} satisfies Partial<Record<CombatEffectKind, GlyphStroke[]>>;
-const colors = {
-  [CombatEffectKind.Stun]: '#ffffff',
-  [CombatEffectKind.Slow]: '#7fdfff',
-  [CombatEffectKind.Haste]: '#97ffac',
-  [CombatEffectKind.Silence]: '#e3a5ff',
-  [CombatEffectKind.Confuse]: '#fff4fb',
-  [CombatEffectKind.Taunt]: '#ff8364',
-  [CombatEffectKind.Blind]: '#cfbeff',
-  [CombatEffectKind.Frostbite]: '#bcf4ff',
-};
-type Status = keyof typeof colors;
-const statuses = Object.keys(colors) as Status[];
+const colors = statusMarkColors;
+type Status = MarkedStatus;
+const statuses = markedStatuses;
 const glyphs: Partial<Record<Status, GlyphStroke[]>> = statusGlyphs;
-
-const statusStyles = [
-  [CombatEffectKind.Stun, '#ffc457', 'stun'],
-  [CombatEffectKind.KnockUp, '#ffe3a3', 'knockedUp'],
-  [CombatEffectKind.Stagger, '#ff9b57', 'stagger'],
-  [CombatEffectKind.Silence, '#d585ff', 'silence'],
-  [CombatEffectKind.Confuse, '#ff9fcb', 'confused'],
-  [CombatEffectKind.Taunt, '#ff775a', 'taunted'],
-  [CombatEffectKind.Blind, '#ab9af5', 'blind'],
-  [CombatEffectKind.Frostbite, '#94f4ff', 'frostbite'],
-  [CombatEffectKind.Poison, '#aada55', 'poisoned'],
-  [CombatEffectKind.Burn, '#ff955c', 'burning'],
-  [CombatEffectKind.Slow, '#86baff', 'slowed'],
-] as const satisfies readonly (readonly [keyof PawnConditions, string, TranslationKey<'combat'>])[];
-export const hasStatusLabel = (effect: CombatEffectKind) =>
-  statusStyles.some(([kind]) => kind === effect);
 
 type StatusPool = {
   cues: Partial<Record<Status, Mesh>>;

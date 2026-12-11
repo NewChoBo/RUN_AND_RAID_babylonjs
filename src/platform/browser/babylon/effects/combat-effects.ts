@@ -15,22 +15,14 @@ import {
   ringBrushRoughness,
 } from '#presentation/combat/effects/area/area-impact-rim.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
-import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
+import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
-import { createAirArrows } from './heroes/longshot/air-arrows.ts';
-import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
-import { createIgnitionFx, createFlameMaterial, type IgnitionFxOptions } from './ignition.ts';
 import { firePillarFrame } from '#presentation/combat/effects/area/fire-pillar.ts';
-import { createFlyingShots } from './flying-shots.ts';
-import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { brushMaskTexture } from './brush-mask.ts';
 import { setRangeLine } from './range-line.ts';
 import { lightSpriteMaterial, warmLightSprite } from './light-sprite.ts';
 import { warmEffectModel } from './effect-models.ts';
-import { createFrozeEffects } from './heroes/froze/froze-effects.ts';
-import { createHammerThrow } from './heroes/hammer/hammer-throw.ts';
-import { createStatusEffects } from './status-effects.ts';
 import { showsActionBody } from '#presentation/combat/effects/action-body.ts';
 import {
   Color3,
@@ -42,22 +34,17 @@ import {
   Vector3,
   type LinesMesh,
   type Scene,
-  type TransformNode,
 } from '@babylonjs/core';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import {
-  createFxHomingSampler,
   currentActorPosition,
   fixedGroundPoint,
   flatFxGround,
   type FxGround,
   type FxActorPosition,
   type FxObjectiveContact,
-  type FxObjectiveBodyOf,
-  type FxHomingSampler,
 } from '#presentation/combat/effects/effect-space.ts';
 import { heroEffectModels, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import { createHitEffects } from './hit-effects.ts';
 import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 
@@ -88,13 +75,6 @@ interface CombatEffectsOptions {
   groundPointAfter?: (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
   actorPosition?: FxActorPosition;
   objectiveContact?: FxObjectiveContact;
-  /** The body of a target that is not a combatant, which its burn grows around. */
-  objectiveBody?: FxObjectiveBodyOf;
-  homing?: FxHomingSampler;
-  rigFor?: (slot: number) => TransformNode | undefined;
-  barHeight?: (slot: number) => number;
-  /** How much effects around the body in a slot grow, for a body bigger than a hero's. */
-  bodyScale?: IgnitionFxOptions['bodyScale'];
 }
 
 export function createCombatEffects(
@@ -105,14 +85,8 @@ export function createCombatEffects(
     groundPointAfter = fixedGroundPoint,
     actorPosition = currentActorPosition,
     objectiveContact = () => undefined,
-    objectiveBody,
-    rigFor = () => undefined,
-    barHeight = () => 2.2,
-    bodyScale = () => undefined,
-    homing = createFxHomingSampler(actorPosition, undefined, groundAt),
   }: CombatEffectsOptions = {},
 ) {
-  const drawDrizzGrasp = createDrizzGrasp(scene, actorPosition);
   const drawTurrets = createHofTurrets(
     scene,
     groundPointAfter,
@@ -122,25 +96,6 @@ export function createCombatEffects(
     // The turret models of the hero that sets them down, for its outfit.
     (hero, outfit, slot) => heroEffectModels(hero, outfit)[slot],
   );
-  const drawAirArrows = createAirArrows(scene, groundPointAfter, groundAt);
-  const drawSwiftDagger = createSwiftDaggerFx(
-    scene,
-    actorPosition,
-    objectiveContact,
-    rigFor,
-    groundAt,
-  );
-  const fire = createFlameMaterial(scene);
-  const drawIgnition = createIgnitionFx(scene, fire, {
-    actorPosition,
-    objectiveContact,
-    bodyScale,
-    objectiveBody,
-  });
-  const drawHits = createHitEffects(scene, fire, groundPointAfter);
-  const drawFroze = createFrozeEffects(scene, homing);
-  const drawHammer = createHammerThrow(scene, rigFor, actorPosition, homing);
-  const drawStatus = createStatusEffects(scene);
   const materials = new Map<
     string,
     { sigil: StandardMaterial; light: StandardMaterial; rim: StandardMaterial }
@@ -445,13 +400,6 @@ export function createCombatEffects(
   }
   const active = new Map<number, ReturnType<typeof allocate>>();
   const pool: ReturnType<typeof allocate>[] = [];
-  const drawFlyingShots = createFlyingShots(
-    scene,
-    (kit, skill) => paint(kit, combatAttackEffect(kit, skill).visual).light,
-    homing,
-    actorPosition,
-    groundAt,
-  );
   let match: CombatView | undefined;
   /**
    * Make what the effects of a match's heroes draw before the match starts: their materials,
@@ -461,8 +409,6 @@ export function createCombatEffects(
     for (const { hero, visuals } of preload.kits) for (const visual of visuals) paint(hero, visual);
     for (const { color, pattern, roughness } of preload.lights)
       lightSpriteMaterial(scene, color, pattern, roughness);
-    drawHits.warm();
-    drawStatus.warm();
     // One effect ready in the pool, with every part a cast of these kits makes.
     const ready = allocate();
     ready.warm();
@@ -479,19 +425,11 @@ export function createCombatEffects(
     localTeam: Team = 0,
     reducedMotion = false,
     groundTick = view.tick + subtick,
-    positions = view.combatants.map((combatant) =>
-      actorPosition(combatant, subtick, groundTick < view.tick + subtick),
-    ),
   ) => {
-    drawDrizzGrasp(view, subtick, localTeam, reducedMotion, groundTick);
     drawTurrets(view, subtick, outfits, groundTick, reducedMotion, localTeam);
-    drawAirArrows(view, subtick, groundTick, reducedMotion);
-    drawSwiftDagger(view, subtick, groundTick);
-    drawIgnition(view, subtick, groundTick, reducedMotion);
-    drawHits(view, subtick, localTeam, reducedMotion, groundTick);
     const now = view.tick + subtick;
-    // Rims of areas and spins, the flames of a splash and a decoy's flash are on the frame.
-    drawFlyingShots(view, subtick, reducedMotion);
+    // Rims of areas and spins, the flames of a splash, a decoy's flash and shots in flight are on
+    // the frame.
     const visible: ActionEffectFrame[] = [];
     for (const cue of view.actions) {
       if (showsActionBody(view, cue)) {
@@ -512,9 +450,6 @@ export function createCombatEffects(
       active.set(id, fx);
       fx.draw(effect, view, subtick, groundTick, reducedMotion);
     }
-    drawFroze(view, positions, subtick, localTeam, reducedMotion);
-    drawHammer(view, subtick, reducedMotion);
-    drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion, bodyScale);
   };
   return Object.assign(draw, { warm });
 }

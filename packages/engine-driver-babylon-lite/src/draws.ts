@@ -6,6 +6,7 @@ import {
   createTexture2DFromPixels,
   markMaterialUboDirty,
   setMeshVisible,
+  setStandardEmissiveTexture,
   setStandardOpacityTexture,
   updateDynamicTexture,
   updateMeshGeometryCapacity,
@@ -22,6 +23,7 @@ import type {
   CustomDraw,
   Draw,
   Ink,
+  LabelDraw,
   PolylineDraw,
   RingDraw,
   SectorDraw,
@@ -42,6 +44,11 @@ import {
   createLightMaskPixels,
   lightRoughnessLevel,
 } from '@run-and-raid/engine-core/runtime/light-mask.ts';
+import {
+  labelCanvas,
+  labelPainter,
+  labelQuad,
+} from '@run-and-raid/engine-core/runtime/label-painter.ts';
 import { srgbRgb } from './colors.ts';
 import { meterParts } from './meter.ts';
 import {
@@ -330,6 +337,58 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
     }
   }
 
+  /**
+   * Labels are quads with a canvas each, whose colours light them and whose alpha shapes them.
+   * Each keeps the words it last painted. The first is made now, so the scene builds its pipeline.
+   */
+  const labelItems: {
+    item: Item;
+    canvas: HTMLCanvasElement;
+    texture: ReturnType<typeof createDynamicTexture>;
+    paint: ReturnType<typeof labelPainter>;
+  }[] = [];
+  let labelsUsed = 0;
+  function makeLabel() {
+    const canvas = document.createElement('canvas');
+    canvas.width = labelCanvas.width;
+    canvas.height = labelCanvas.height;
+    const texture = createDynamicTexture(engine, canvas.width, canvas.height);
+    updateDynamicTexture(engine, texture, canvas);
+    const made = material(false);
+    made.emissiveColor = [0, 0, 0];
+    setStandardEmissiveTexture(made, texture);
+    setStandardOpacityTexture(made, texture);
+    const { positions, normals, indices, uvs } = screenSquare();
+    const mesh = createMeshFromData(engine, 'label', positions, normals, indices, uvs);
+    mesh.material = made;
+    addToScene(scene, mesh);
+    setMeshVisible(mesh, false);
+    const item: Item = { mesh, material: made, shown: false, opaque: false };
+    const label = { item, canvas, texture, paint: labelPainter(canvas.getContext('2d')!) };
+    labelItems.push(label);
+    return label;
+  }
+  makeLabel();
+  function label(draw: LabelDraw) {
+    const made = labelItems[labelsUsed] ?? makeLabel();
+    labelsUsed++;
+    if (!made.item.shown) {
+      setMeshVisible(made.item.mesh, true);
+      made.item.shown = true;
+    }
+    const { width, height, center } = labelQuad(draw);
+    faceCamera(made.item, center, width, height, 0);
+    if (made.paint(draw)) updateDynamicTexture(engine, made.texture, made.canvas);
+  }
+  function finishLabels() {
+    for (const { item } of labelItems.slice(labelsUsed))
+      if (item.shown) {
+        setMeshVisible(item.mesh, false);
+        item.shown = false;
+      }
+    labelsUsed = 0;
+  }
+
   let camera: CameraPose = { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } };
   /**
    * Turn a quad to face the camera at `center`, moved `right` and `up` in the screen plane and
@@ -510,10 +569,12 @@ export function createDrawPools(engine: EngineContext, scene: SceneContext, docu
       else if (item.kind === 'veil') veil.draw(item);
       // Lite measures no bone edges and answers no bone points, so no frame builder sends it a
       // trail; one that arrives anyway is left out.
+      else if (item.kind === 'label') label(item);
       else if (item.kind !== 'trail') bar(item);
     },
     /** Hide what this frame did not draw. */
     finish() {
+      finishLabels();
       for (const used of [
         rings,
         ...brushed.values(),

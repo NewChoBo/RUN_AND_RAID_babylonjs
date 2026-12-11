@@ -90,12 +90,9 @@ const combat: BabylonCustom = ({ scene, node, watchLook }) => {
   const wears = new Map<HeroId, ReturnType<typeof createHeroWear>>();
   /** The wear of the hero each slot plays in the frame being drawn. */
   const worn: (ReturnType<typeof createHeroWear> | undefined)[] = [];
-  let shown: RaidSceneLocal | undefined;
   const effects = createCombatEffects(scene, {
     hasBladeTrail: (hero) => wears.get(hero)?.hasBladeTrail ?? false,
     ...raidEffectSpace,
-    rigFor: (slot) => worn[slot]?.rig,
-    barHeight: (slot) => shown!.barHeight(slot),
   });
   const paint = (draws: readonly CustomDraw[]) => {
     const local = sceneOf(draws);
@@ -110,9 +107,8 @@ const combat: BabylonCustom = ({ scene, node, watchLook }) => {
         wear.wear(mark.node === undefined ? undefined : node(mark.node), mark.animated);
       }
     if (!local) return;
-    shown = local;
-    const { view, subtick, outfits, player, reducedMotion, roadTick, positions } = local.frame;
-    effects(view, subtick, outfits, player.team, reducedMotion, roadTick, positions);
+    const { view, subtick, outfits, player, reducedMotion, roadTick } = local.frame;
+    effects(view, subtick, outfits, player.team, reducedMotion, roadTick);
   };
   /** What the roster's heroes wear and cast, made while the match loads. */
   async function warm(params: JsonValue) {

@@ -489,3 +489,31 @@ test('the C# contract in the Unity project is the one the schema generates', asy
   for (const name of Object.keys(wireSchema))
     assert.match(written, new RegExp(`public (sealed class|struct) ${name}\\b`));
 });
+
+test('a label crosses with its lines of coloured words and its outline', () => {
+  const label = {
+    kind: 'label',
+    anchor: { x: 1, y: 3.1, z: -2 },
+    size: 0.285,
+    lines: [
+      [
+        { text: 'Stunned', color: '#ffc457' },
+        { text: 'Burning', color: '#ff955c' },
+      ],
+      [{ text: 'Slowed', color: '#86baff' }],
+    ],
+    outline: '#211d26',
+  };
+  const wire = encodeFrame({ ...conformanceFrame(), draws: [label] });
+  conforms(wire, 'Frame', 'Frame');
+  assert.deepEqual(
+    wire.labels[0].spans.map(({ line }) => line),
+    [0, 0, 1],
+  );
+  assert.deepEqual(decodeFrame(carried(wire)).draws, [label]);
+  const plain = { ...label };
+  delete plain.outline;
+  const sent = encodeFrame({ ...conformanceFrame(), draws: [plain] });
+  assert.equal(sent.labels[0].outline, '');
+  assert.deepEqual(decodeFrame(carried(sent)).draws, [plain]);
+});

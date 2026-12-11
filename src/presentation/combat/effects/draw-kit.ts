@@ -20,16 +20,39 @@ export const lightInk = ({ color, pattern, roughness }: LightInk, opacity: numbe
   blend: lightBlend(pattern),
 });
 
-/** A light facing the camera, `width` wide and `height` tall, or none when it would not show. */
+/**
+ * A light facing the camera, `width` wide and `height` tall, or none when it would not show. A
+ * `texture` shapes it in place of its pattern; `blend` overrides how its pattern lays it on.
+ */
 export function lightSprite(
   center: Vec3,
   width: number,
   opacity: number,
   ink: LightInk,
-  { height = width, rotation = 0 }: { height?: number; rotation?: number } = {},
+  {
+    height = width,
+    rotation = 0,
+    texture,
+    blend,
+  }: {
+    height?: number;
+    rotation?: number;
+    texture?: string | undefined;
+    blend?: Ink['blend'];
+  } = {},
 ): SpriteDraw[] {
   if (opacity <= 0 || width <= 0 || height <= 0) return [];
-  return [{ kind: 'sprite', center, width, height, rotation, ink: lightInk(ink, opacity) }];
+  const look = lightInk(ink, opacity);
+  return [
+    {
+      kind: 'sprite',
+      center,
+      width,
+      height,
+      rotation,
+      ink: { ...look, ...(texture && { texture }), ...(blend && { blend }) },
+    },
+  ];
 }
 
 /**
@@ -58,6 +81,38 @@ export function tiltedBand(
     offsets.push({ x: (out.x * band) / 2, y: (out.y * band) / 2, z: (out.z * band) / 2 });
   }
   return [{ kind: 'polyline', points, offsets, closed: true, width: 0, ink }];
+}
+
+/**
+ * A flat polygon filled from its middle to each corner, drawn as a ribbon whose edges run from the
+ * middle to the outline. The corners go round the outline in order.
+ */
+export function fan(outline: readonly Vec3[], ink: Ink): PolylineDraw[] {
+  if (outline.length < 3 || ink.opacity <= 0) return [];
+  let [x, y, z] = [0, 0, 0];
+  for (const corner of outline) [x, y, z] = [x + corner.x, y + corner.y, z + corner.z];
+  const middle = { x: x / outline.length, y: y / outline.length, z: z / outline.length };
+  const half = (corner: Vec3) => ({
+    x: (corner.x - middle.x) / 2,
+    y: (corner.y - middle.y) / 2,
+    z: (corner.z - middle.z) / 2,
+  });
+  // The first corner closes the ribbon again, so it is no closed outline.
+  const corners = [...outline, outline[0]!];
+  return [
+    {
+      kind: 'polyline',
+      points: corners.map((corner) => ({
+        x: middle.x + (corner.x - middle.x) / 2,
+        y: middle.y + (corner.y - middle.y) / 2,
+        z: middle.z + (corner.z - middle.z) / 2,
+      })),
+      offsets: corners.map(half),
+      closed: false,
+      width: 0,
+      ink,
+    },
+  ];
 }
 
 /**

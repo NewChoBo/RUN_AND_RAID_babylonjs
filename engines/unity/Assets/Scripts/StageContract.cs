@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "2.5";
+        public const string Version = "2.6";
 
         [Serializable]
         public struct Vec3
@@ -183,6 +183,22 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct LabelSpan
+        {
+            public int line;
+            public string text, color;
+        }
+
+        [Serializable]
+        public struct Label
+        {
+            public Vec3 anchor;
+            public float size;
+            public LabelSpan[] spans;
+            public string outline;
+        }
+
+        [Serializable]
         public struct Custom
         {
             public string key, parameters;
@@ -211,6 +227,7 @@ namespace RunAndRaid.UnityHost
             public Blob[] blobs;
             public Veil[] veils;
             public Trail[] trails;
+            public Label[] labels;
             public Custom[] customs;
             public StaticPlace[] statics;
             public bool fogged;

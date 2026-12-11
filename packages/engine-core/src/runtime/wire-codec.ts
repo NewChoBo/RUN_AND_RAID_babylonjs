@@ -144,6 +144,7 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
     blobs: [] as Wire<'Blob'>[],
     veils: [] as Wire<'Veil'>[],
     trails: [] as Wire<'Trail'>[],
+    labels: [] as Wire<'Label'>[],
     customs: [] as Wire<'Custom'>[],
     statics: [...(frame.statics ?? [])],
     fogged: !!frame.fog,
@@ -239,6 +240,13 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
           version: draw.version,
         });
       else if (draw.kind === 'trail') wire.trails.push(trailOut(draw));
+      else if (draw.kind === 'label')
+        wire.labels.push({
+          anchor: draw.anchor,
+          size: draw.size,
+          spans: draw.lines.flatMap((spans, line) => spans.map((span) => ({ line, ...span }))),
+          outline: draw.outline ?? '',
+        });
       else if (custom.includes(draw.key))
         wire.customs.push({ key: draw.key, parameters: JSON.stringify(draw.params) });
       else add(draw.fallback);
@@ -316,6 +324,17 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
       })),
       ...wire.veils.map((veil): Draw => ({ kind: 'veil', ...veil })),
       ...wire.trails.map(trailIn),
+      ...wire.labels.map(({ anchor, size, spans, outline }): Draw => {
+        const lines: { text: string; color: string }[][] = [];
+        for (const { line, text, color } of spans) (lines[line] ??= []).push({ text, color });
+        return {
+          kind: 'label',
+          anchor,
+          size,
+          lines: Array.from(lines, (spans) => spans ?? []),
+          ...(outline && { outline }),
+        };
+      }),
       ...wire.customs.map(({ key, parameters }): Draw => ({
         kind: 'custom',
         key,

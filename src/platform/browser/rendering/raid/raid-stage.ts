@@ -4,6 +4,7 @@ import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createRaidScene, RAID_COMBAT_FX, raidStageSpec } from '#presentation/raid/raid-scene.ts';
 import { combatWarmSpec, type CombatFxSeat } from '#presentation/combat/effects/fx-preload.ts';
+import { t } from '#content/locales/locale.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createStageOptions, stageViewOptions } from '../stage-options.ts';
 import { showActiveStage } from '../active-stage.ts';
@@ -43,6 +44,7 @@ export async function openRaidStage(
       bonePoints: session.bonePoints,
       enabled: () => devicePreferences.get().weaponTrails,
     },
+    statusName: (name) => t('combat', name),
   });
   const aim = createRaidAim(rect);
   const presentation = createRaidPresentation(

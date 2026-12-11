@@ -1,16 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import {
-  LoadAssetContainerAsync,
-  NullEngine,
-  Scene,
-  TransformNode,
-  Vector3,
-} from '@babylonjs/core';
-import '@babylonjs/loaders/glTF/index.js';
-import { createHammerThrow } from '../../../src/platform/browser/babylon/effects/heroes/hammer/hammer-throw.ts';
-import { ModelMotion } from '../../../src/platform/browser/babylon/actors/model-motion.ts';
+import { thrownWeaponDraws } from '#presentation/combat/effects/motion/thrown-weapon-draws.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
@@ -36,69 +26,52 @@ test('heroes borrowing Hammer’s ultimate deal its damage without animating his
   }
 });
 
-test('each Hammer skin launches its equipped weapon and restores it after contact', async (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  for (const skin of ['default', 'doomguard', 'royalguard', 'warmachine']) {
-    const scene = new Scene(engine);
-    const rig = new TransformNode('hammer facing', scene);
-    const path = new URL(
-      `../../../public/assets/raid/characters/hammer/models/hammer-${skin}.glb`,
-      import.meta.url,
-    );
-    const model = await LoadAssetContainerAsync(new Uint8Array(readFileSync(path)), scene, {
-      pluginExtension: '.glb',
-      pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
+test('Hammer R gathers light, then throws a hammer that tumbles along its flight until contact', () => {
+  const scene = (view, reducedMotion = false) =>
+    thrownWeaponDraws({
+      view,
+      subtick: 0,
+      positions: view.combatants,
+      height: () => 0,
+      camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+      reducedMotion,
     });
-    model.addAllToScene();
-    model.meshes[0].parent = rig;
-    const motion = new ModelMotion(model.animationGroups, ['fury'], 'fury');
-    motion.once('fury', 17 / 30, 0);
-    const body = model.meshes.find((mesh) => mesh.skeleton);
-    const prop = model.transformNodes.find((node) => node.name === 'wp_bn');
-    const original = [...body.getIndices()];
-    const unrelated = body.clone('unused loaded actor mesh');
-    const draw = createHammerThrow(scene, (slot) => (slot === 0 ? rig : undefined));
-    const launchTick = 17;
-    const shot = {
-      hero: 'hammer',
-      caster: 0,
-      target: 'wagon',
-      skill: 3,
-      launchTick,
-      metersPerTick: 0.5,
-      previous: { x: 0, height: 1.3, z: 0 },
-      x: 0,
-      height: 1.3,
-      z: 0,
-      impactTick: null,
-    };
-    draw({ tick: 16, combatants: [], actions: [], homingShots: [] }, 0);
-    assert.equal(scene.getMeshByName('Hammer thrown weapon'), null);
-    draw({ tick: 17, combatants: [], actions: [], homingShots: [shot] }, 0);
-    const thrown = scene.getMeshByName('Hammer thrown weapon');
-    const wake = scene.getMeshByName('Hammer flight wake');
-    assert.ok(thrown?.isEnabled(), skin);
-    assert.ok(wake?.isEnabled(), skin);
-    assert.ok(thrown.getTotalVertices() > 100, skin);
-    assert.equal(thrown.getTotalIndices() + body.getTotalIndices(), original.length, skin);
-    assert.equal(thrown.material, body.material, skin);
-    assert.deepEqual([...unrelated.getIndices()], original, skin);
-    const origin = prop.computeWorldMatrix(true).getTranslation();
-    assert.ok(Vector3.Distance(thrown.position, origin) < 2, skin);
-    const launchRotation = thrown.rotationQuaternion.clone();
-    shot.x = 1;
-    shot.z = 3;
-    draw({ tick: 21, combatants: [], actions: [], homingShots: [shot] }, 0);
-    assert.deepEqual(thrown.position.asArray(), [1, 1.3, 3], skin);
-    assert.ok(!launchRotation.equals(thrown.rotationQuaternion), skin);
-    shot.impactTick = 26;
-    draw({ tick: 26, combatants: [], actions: [], homingShots: [shot] }, 0);
-    assert.ok(!thrown.isEnabled(), skin);
-    assert.ok(!wake.isEnabled(), skin);
-    assert.deepEqual([...body.getIndices()], original, skin);
-    scene.dispose();
-  }
+  const shot = {
+    hero: 'hammer',
+    caster: 0,
+    target: 'wagon',
+    skill: 3,
+    launchTick: 17,
+    metersPerTick: 0.5,
+    origin: { x: 0, height: 1.3, z: 0 },
+    previous: { x: 0, height: 1.3, z: 0 },
+    x: 0,
+    height: 1.3,
+    z: 0,
+    impactTick: null,
+  };
+  const frame = (tick) => ({ tick, combatants: [], actions: [], homingShots: [shot] });
+  assert.deepEqual(scene({ tick: 16, combatants: [], actions: [], homingShots: [] }), []);
+  const parts = (draws) => draws.filter(({ kind }) => kind === 'shape');
+  const launch = scene(frame(17));
+  // A haft, an iron head and three bands, in a glow with a glint behind.
+  assert.deepEqual(
+    parts(launch).map(({ shape }) => shape),
+    ['cylinder', 'box', 'box', 'box', 'box'],
+  );
+  assert.equal(launch.filter(({ kind }) => kind === 'sprite').length, 2);
+  assert.equal(parts(launch)[2].ink.color, hammerFx.tint);
+  shot.previous = { x: 0, height: 1.3, z: 0 };
+  shot.x = 1;
+  shot.z = 3;
+  const flying = parts(scene(frame(21)));
+  // The haft's middle and the head lie either side of where the shot is.
+  const head = flying[1].center;
+  assert.ok(Math.hypot(head.x - 1, head.y - 1.3, head.z - 3) - 0.56 < 1e-9);
+  assert.notEqual(flying[0].pitch, parts(launch)[0].pitch);
+  assert.equal(parts(scene(frame(21), true))[0].pitch, 0);
+  shot.impactTick = 26;
+  assert.deepEqual(scene(frame(26)), []);
 });
 
 for (const targetMovesAway of [false, true]) {

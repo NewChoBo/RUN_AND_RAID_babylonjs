@@ -6,6 +6,7 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { flareFx } from '#content/combat/hero-fx/flare.ts';
+import { combatParticle } from '#content/combat/asset-paths.ts';
 import { frozeFx } from '#content/combat/hero-fx/froze.ts';
 import { kaliFx } from '#content/combat/hero-fx/kali.ts';
 import { burstLeadTicks } from '#content/combat/hero-fx/types.ts';
@@ -17,7 +18,6 @@ import {
   NullEngine,
   Scene,
   StandardMaterial,
-  Vector3,
 } from '@babylonjs/core';
 import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import {
@@ -42,6 +42,9 @@ import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { combatSharedDraws } from '#presentation/combat/effects/combat-shared-draws.ts';
+import { statusMarkDraws } from '#presentation/combat/effects/status/status-marks.ts';
+import { flyingShotDraws } from '#presentation/combat/effects/motion/flying-shot-draws.ts';
+import { airArrowDraws } from '#presentation/combat/effects/motion/air-arrow-draws.ts';
 import { swordCutColor } from '#presentation/combat/effects/motion/sword-cut.ts';
 import { ringBrushRoughness } from '#presentation/combat/effects/area/area-impact-rim.ts';
 
@@ -58,12 +61,16 @@ function accents(match, { groundPointAfter, reducedMotion = false } = {}) {
   });
 }
 
-/** The effects every renderer draws that once were Babylon's alone. */
+/**
+ * The effects every renderer draws that once were Babylon's alone, without the marks of the
+ * statuses they leave (status-marks.test.mjs), the shots in flight (`flight`) and the arrows shot
+ * into the air.
+ */
 function shared(
   match,
   { groundPointAfter, viewerTeam, reducedMotion = false, subtick = 0, hasBladeTrail } = {},
 ) {
-  return combatSharedDraws({
+  const scene = {
     view: match,
     subtick,
     hasBladeTrail,
@@ -73,8 +80,37 @@ function shared(
     reducedMotion,
     groundPointAfter,
     viewerTeam,
+  };
+  const marks = new Set(
+    [...statusMarkDraws(scene), ...flyingShotDraws(scene), ...airArrowDraws(scene)].map((draw) =>
+      JSON.stringify(draw),
+    ),
+  );
+  return combatSharedDraws(scene).filter((draw) => !marks.has(JSON.stringify(draw)));
+}
+
+/** The shots in flight every renderer draws, followed by the raid's homing rules by default. */
+function flight(
+  match,
+  { subtick = 0, reducedMotion = false, homing = raidEffectSpace.homing } = {},
+) {
+  return flyingShotDraws({
+    view: match,
+    subtick,
+    positions: match.combatants.map(({ x, z }) => ({ x, z })),
+    height: () => 0,
+    camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+    reducedMotion,
+    ...(homing && { homing }),
   });
 }
+const xyz = ({ x, y, z }) => [x, y, z];
+/** The heads of the arrows in flight. */
+const arrowHeads = (draws) => draws.filter((draw) => draw.shape === 'cone');
+
+/** The lights of one colour, as hits and burns light them. */
+const lightsOf = (draws, color) =>
+  draws.filter((draw) => draw.kind === 'sprite' && draw.ink.color.toUpperCase() === color);
 
 /** The light a ground pulse of this colour spreads over its blast. */
 const pulseLight = (draws, color) =>
@@ -177,9 +213,14 @@ test('Flare Q draws one fire burst on contact within the actual splash rim and n
   for (const hit of [true, false]) {
     const { match } = new HeroPractice('flare');
     const [caster, ally, target, other] = match.combatants;
-    /** Where each tongue of fire stands: its body, without its core. */
+    /** Where each tongue of fire stands on the ground: its body, without its core. */
     const flames = () =>
-      shared(match).filter((draw) => draw.kind === 'sprite' && draw.ink.blend === 'normal');
+      shared(match).filter(
+        (draw) =>
+          draw.kind === 'sprite' &&
+          draw.ink.blend === 'normal' &&
+          Math.abs(draw.center.y - draw.height / 2) < 1e-9,
+      );
     for (const runner of match.combatants) runner.basic = 999;
     Object.assign(caster, { x: 0, z: -10 });
     Object.assign(ally, { x: -7, z: -15 });
@@ -206,11 +247,7 @@ test('Flare Q draws one fire burst on contact within the actual splash rim and n
   }
 });
 
-test('Freesia W blinds basic-hit skills at contact, including an already released Vallet round', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Freesia W blinds basic-hit skills at contact, including an already released Vallet round', () => {
   for (const hero of ['rildin', 'vallet', 'flare']) {
     const match = new RaidMatch(['freesia', 'jade', hero, 'hammer']);
     const [caster, ally, attacker, other] = match.combatants;
@@ -230,15 +267,13 @@ test('Freesia W blinds basic-hit skills at contact, including an already release
     }
     const blinded = match.tick;
     assert.ok(match.cast(0, 1, 2));
-    draw(match, 0);
-    assert.ok(!scene.getMeshByName('skill contact burst')?.isEnabled());
+    assert.equal(lightsOf(shared(match), '#FFC5E6').length, 0);
     match.step(3);
     assert.equal(attacker.blindUntil - match.tick, 75);
-    draw(match, 0);
-    const flash = scene.getMeshByName('skill contact burst');
-    assert.ok(flash.isEnabled());
-    assert.equal(flash.material.emissiveColor.toHexString(), '#FFC5E6');
-    assert.ok(!scene.getMeshByName('magic hit')?.isEnabled());
+    const contact = shared(match);
+    assert.ok(lightsOf(contact, '#FFC5E6').length > 0);
+    // The blinding flash is all the contact shows: no burst of magic.
+    assert.ok(!contact.some(({ ink }) => ink?.texture === combatParticle('magic_01')));
     const before = caster.hp;
     if (hero !== 'vallet') assert.ok(attack());
     while (match.tick < blinded + 14) match.step(3);
@@ -417,11 +452,7 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   assert.ok(hits.every((hit) => hit.tick <= 120));
 });
 
-test('Freesia Q applies three target-bound pulses to the allies and opponents it first reaches', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Freesia Q applies three target-bound pulses to the allies and opponents it first reaches', () => {
   const match = new RaidMatch(['freesia', 'hammer', 'flare', 'longshot']);
   const [freesia, ally, victim, late] = match.combatants;
   for (const r of match.combatants) Object.assign(r, { z: -18, basic: 9999 });
@@ -446,12 +477,9 @@ test('Freesia Q applies three target-bound pulses to the allies and opponents it
     match.step();
     for (const change of match.healthChanges) if (change.tick === match.tick) pulses.push(change);
     if (match.tick === match.tickRate) {
-      draw(match, 0);
       assert.equal(pulseLight(shared(match, space), '#F28EAC'), undefined);
-      const glint = scene.getMeshByName('skill contact burst');
-      assert.ok(glint.isEnabled());
-      assert.equal(glint.material.emissiveColor.toHexString(), '#D1E882');
-      assert.equal(glint.position.x, victim.x);
+      const [glint] = lightsOf(shared(match, space), '#D1E882');
+      assert.equal(glint.center.x, victim.x);
     }
   }
   const schedule = [1, 2, 3].map((seconds) => seconds * match.tickRate);
@@ -543,30 +571,35 @@ test('Freesia R spends one rage bar and closes the unused recast after three sec
   assert.ok(freesia.cooldowns[3] > 0);
 });
 
-test('Abyss E follows the phased runner and ends with the active phase', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Abyss E follows the phased runner and ends with the active phase', () => {
   const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
   for (const r of match.combatants) r.basic = 999;
   assert.ok(match.cast(0, 2));
   const expires = match.combatants[0].heroView.phasedUntil;
   const positions = [{ x: 2, z: -5 }, ...match.combatants.slice(1)];
-  draw(match, 0, [], 0, false, match.tick, positions);
-  const aura = scene.getMeshByName('runner phase aura');
-  assert.ok(aura?.isEnabled());
-  assert.deepEqual([aura.position.x, aura.position.z], [2, -5]);
-  assert.ok(!scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()));
+  const aura = (reducedMotion = false) =>
+    statusMarkDraws({
+      view: match,
+      subtick: 0,
+      positions,
+      height: () => 0,
+      camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+      reducedMotion,
+    }).find(({ kind, ink }) => kind === 'disc' && ink.pattern === 'void');
+  const look = abyssFx.skills.e.phaseAura;
+  let shown = aura();
+  assert.deepEqual([shown.center.x, shown.center.z], [2, -5]);
+  assert.equal(shown.ink.color, look.color);
+  assert.equal(shown.ink.blend, 'normal');
+  assert.ok(Math.abs(shown.radius - (look.diameterInRadii * 2) / 2) < 1e-9);
+  assert.ok(!shared(match).some(({ kind }) => kind === 'ring'));
   while (match.tick < expires - 1) match.step();
   positions[0] = { x: -2, z: -8 };
-  draw(match, 0, [], 0, true, match.tick, positions);
-  assert.ok(aura.isEnabled());
-  assert.deepEqual([aura.position.x, aura.position.z], [-2, -8]);
-  assert.equal(aura.rotation.y, 0);
+  shown = aura(true);
+  assert.deepEqual([shown.center.x, shown.center.z], [-2, -8]);
+  assert.equal(shown.yaw, 0);
   match.step();
-  draw(match, 0);
-  assert.ok(!aura.isEnabled());
+  assert.equal(aura(), undefined);
 });
 
 test('Abyss W lays a dark pit with a violet rim without moving the damage boundary', (t) => {
@@ -591,67 +624,47 @@ test('Abyss W lays a dark pit with a violet rim without moving the damage bounda
   assert.equal(rim.position.z, ground.position.z);
 });
 
-test('Abyss Q bursts at first damage and leaves other magic contacts using their own effects', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Abyss Q bursts at first damage and leaves other magic contacts using their own effects', () => {
   const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
   for (const r of match.combatants) Object.assign(r, { basic: 999, x: 8, z: -20 });
   Object.assign(match.combatants[0], { x: 0, z: -20 });
   Object.assign(match.combatants[2], { x: 0, z: -15 });
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
-  const burst = () => scene.meshes.find((m) => m.name === 'skill contact burst' && m.isEnabled());
+  const burst = () => lightsOf(shared(match), '#E854BD')[0];
   const hit = () =>
     match.healthChanges.find(
       ({ from, target, skill }) => from === 0 && target === 2 && skill === 0,
     );
   for (let i = 0; i < 30 && !hit(); i++) {
-    draw(match, 0);
     assert.equal(burst(), undefined);
     match.step();
   }
   assert.equal(hit()?.tick, match.tick);
-  draw(match, 0);
-  const flash = burst();
-  assert.equal(flash.material.emissiveColor.toHexString(), '#E854BD');
-  assert.equal(flash.position.x, hit().x);
+  assert.equal(burst().center.x, hit().x);
   for (let i = 0; i < 8; i++) match.step();
-  draw(match, 0);
   assert.equal(burst(), undefined);
   assert.equal(contactLight(hit(), 'hammer', 0, false), undefined);
 });
 
-test('Swift R places its crossed glint on the single recorded contact', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Swift R places its crossed glint on the single recorded contact', () => {
   const match = new RaidMatch(['swift', 'hammer', 'flare', 'longshot']);
   const [swift, , target, neighbor] = match.combatants;
   for (const runner of match.combatants) runner.basic = 999;
   Object.assign(swift, { x: 0, z: -18, rage: 100 });
   Object.assign(target, { x: 0, z: -13 });
   Object.assign(neighbor, { x: 0.5, z: -13 });
-  const flashName = 'skill contact burst';
-  draw(match, 0);
-  assert.equal(scene.getMeshByName(flashName), null);
+  const flash = () => lightsOf(shared(match), '#EDFAFF')[0];
+  assert.equal(flash(), undefined);
   assert.ok(match.cast(0, 3, target.slot));
-  draw(match, 0);
-  assert.equal(scene.getMeshByName(flashName), null);
+  assert.equal(flash(), undefined);
   match.step();
   const hits = match.healthChanges.filter((hit) => hit.from === swift.slot && hit.skill === 3);
   assert.equal(hits.length, 1);
   assert.equal(hits[0].target, target.slot);
-  draw(match, 0);
-  const flash = scene.getMeshByName(flashName);
-  assert.ok(flash?.isEnabled());
-  assert.equal(flash.rotation.z, Math.PI / 4);
-  assert.equal(flash.material.emissiveColor.toHexString(), '#EDFAFF');
-  assert.equal(flash.position.x, hits[0].x);
+  assert.equal(flash().rotation, Math.PI / 4);
+  assert.equal(flash().center.x, hits[0].x);
   for (let i = 0; i < 5; i++) match.step();
-  draw(match, 0);
-  assert.ok(!flash.isEnabled());
+  assert.equal(flash(), undefined);
 });
 
 test('Jade E highlights recorded link endpoints without adding damage to its ally relay', () => {
@@ -665,7 +678,9 @@ test('Jade E highlights recorded link endpoints without adding damage to its all
   assert.ok(match.cast(0, 2));
   // Each hop is its own link, lit at its end as the chain moves on every 6 ticks.
   const frame = () => shared(match, { groundPointAfter: raidGroundPointAfter });
-  const lights = () => frame().filter((draw) => draw.kind === 'sprite');
+  // The ends of the links are lit at the height the links run; hits glint lower on the bodies.
+  const lights = () =>
+    frame().filter((draw) => draw.kind === 'sprite' && Math.abs(draw.center.y - 1.45) < 1e-9);
   const seen = new Map();
   const hops = [];
   for (let i = 0; i < 4 * 6; i++) {
@@ -701,20 +716,14 @@ test('Jade E highlights recorded link endpoints without adding damage to its all
   assert.equal(lights().length, 0);
 });
 
-test('Jade basic uses pale blue flight on the existing basic shot timetable', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Jade basic uses pale blue flight on the existing basic shot timetable', () => {
   const practice = new HeroPractice('jade');
   const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
   practice.step(input);
   const release = practice.action.releaseTick;
   while (practice.tick < release) practice.step({ ...input, auto: false });
-  draw(practice.match, 0);
-  const mesh = scene.getMeshByName('basic projectile');
-  assert.ok(mesh?.isEnabled());
-  assert.equal(mesh.material.diffuseColor.toHexString(), '#B9E9FF');
+  const body = flight(practice.match).find(({ kind }) => kind === 'shape');
+  assert.equal(body?.ink.color.toUpperCase(), '#B9E9FF');
   const shot = practice.match.homingShots[0];
   assert.equal(shot.impactTick, null);
   assert.equal(practice.damage, 0);
@@ -825,28 +834,23 @@ test('Freesia W uses the cyan ward for both receivers and removes it at expiry',
   }
 });
 
-test('Alice basic carries its warm glint in flight and hides it on contact', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Alice basic carries its warm glint in flight and hides it on contact', () => {
   const practice = new HeroPractice('alice');
   const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
   practice.step(input);
   while (practice.tick < practice.action.releaseTick) practice.step({ ...input, auto: false });
-  draw(practice.match, 0);
-  const body = scene.getMeshByName('basic projectile');
-  const glint = scene.getMeshByName('basic flight light');
-  assert.equal(glint.material.emissiveColor.toHexString(), '#FFF4DC');
-  assert.ok(glint.isEnabled() && glint.position.equals(body.position));
+  const draws = flight(practice.match);
+  const body = draws.find(({ kind }) => kind === 'shape');
+  const glints = lightsOf(draws, '#FFF4DC');
+  assert.equal(glints.length, 1);
+  assert.deepEqual(xyz(glints[0].center), xyz(body.center));
   const shot = practice.match.homingShots[0];
   assert.equal(practice.damage, 0);
   while (shot.impactTick === null && practice.tick < shot.launchTick + 8)
     practice.step({ ...input, auto: false });
-  draw(practice.match, 0);
   assert.equal(shot.impactTick, practice.tick);
   assert.ok(practice.damage > 0);
-  assert.equal(glint.isEnabled(), false);
+  assert.equal(lightsOf(flight(practice.match), '#FFF4DC').length, 0);
 });
 
 test('Alice Q places a gold-white burst on its 3-metre knockback footprint', () => {
@@ -872,11 +876,7 @@ test('Alice Q places a gold-white burst on its 3-metre knockback footprint', () 
   );
 });
 
-test('Vallet basic flashes at the shot origin and then hits on arrival', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Vallet basic flashes at the shot origin and then hits on arrival', () => {
   const match = new RaidMatch(['vallet', 'hammer', 'flare', 'longshot']);
   for (const runner of match.combatants) Object.assign(runner, { basic: 999, x: 0, z: -20 });
   const [vallet, , target, other] = match.combatants;
@@ -885,34 +885,30 @@ test('Vallet basic flashes at the shot origin and then hits on arrival', (t) => 
   other.x = 12;
   match.step(0);
   const cue = match.actions.at(-1);
-  draw(match, 0);
+  const flashes = () => lightsOf(flight(match), '#FFF0BF');
   assert.equal(cue.skill, 'basic');
-  assert.equal(scene.getMeshByName('projectile release light'), null);
+  assert.equal(flashes().length, 0);
   while (match.tick < cue.releaseTick) match.step(0);
   const [shot] = match.homingShots;
   const origin = [shot.previous.x, shot.previous.height, shot.previous.z];
-  draw(match, 0);
-  const flash = scene.getMeshByName('projectile release light');
-  assert.ok(flash?.isEnabled());
-  assert.equal(flash.material.emissiveColor.toHexString(), '#FFF0BF');
-  assert.deepEqual(flash.position.asArray(), origin);
+  assert.deepEqual(
+    flashes().map(({ center }) => xyz(center)),
+    [origin],
+  );
   assert.equal(shot.impactTick, null);
   match.step(0);
-  draw(match, 0);
-  assert.deepEqual(flash.position.asArray(), origin);
+  assert.deepEqual(
+    flashes().map(({ center }) => xyz(center)),
+    [origin],
+  );
   match.step(0);
-  draw(match, 0);
-  assert.ok(!flash.isEnabled());
+  assert.equal(flashes().length, 0);
   for (let i = 0; i < 4 && shot.impactTick === null; i++) match.step(0);
   assert.equal(shot.impactTick, match.tick);
   assert.ok(match.healthChanges.some((hit) => hit.target === target.slot && hit.amount < 0));
 });
 
-test('Vallet W fires forward and deals the same damage once along the actual recoil path', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createCombatEffects(scene);
+test('Vallet W fires forward and deals the same damage once along the actual recoil path', () => {
   const { match } = new HeroPractice('vallet');
   const [vallet, forward, rear, outside, airborne, ...other] = match.combatants;
   Object.assign(forward, { x: 0, z: vallet.z + 4.5 });
@@ -927,16 +923,14 @@ test('Vallet W fires forward and deals the same damage once along the actual rec
   assert.equal(match.projectiles.length, 3);
   assert.ok(match.projectiles.every((shot) => shot.dz > 0));
   assert.ok(vallet.dash.to.z < vallet.z);
-  draw(match, 0);
-  const lights = () =>
-    scene.meshes.filter((m) => m.name === 'projectile release light' && m.isEnabled());
-  assert.equal(lights().length, 1);
-  assert.equal(lights()[0].material.emissiveColor.toHexString(), '#FFDB79');
-  assert.deepEqual(lights()[0].position.asArray(), [vallet.x, 1, vallet.z]);
+  const lights = () => lightsOf(flight(match, { homing: undefined }), '#FFDB79');
+  assert.deepEqual(
+    lights().map(({ center }) => xyz(center)),
+    [[vallet.x, 1, vallet.z]],
+  );
   assert.equal(match.healthChanges.length, 0);
 
   for (let i = 0; i < 10; i++) match.step(-1);
-  draw(match, 0);
   assert.equal(lights().length, 0);
   const hits = match.healthChanges.filter((hit) => hit.from === 0 && hit.skill === 1);
   assert.deepEqual(
@@ -966,11 +960,7 @@ test('interrupting Vallet W stops the recoil collision but leaves its released p
   );
 });
 
-test('Vallet R attenuates piercing rounds and flashes only on the two magical bleed pulses', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Vallet R attenuates piercing rounds and flashes only on the two magical bleed pulses', () => {
   const match = new RaidMatch(['vallet', 'hammer', 'flare', 'longshot'], undefined, [], {
     2: { hp: 1000 },
     3: { hp: 1000 },
@@ -992,11 +982,9 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
       const contacts = byVictim.get(hit.target);
       if (!contacts || hit.from !== 0 || hit.skill !== 3 || hit.tick !== match.tick) continue;
       contacts.push(hit);
-      draw(match, 0);
-      const bursts = scene.meshes.filter((m) => m.name === 'skill contact burst' && m.isEnabled());
-      if (hit.damageType === 'magic') {
-        assert.ok(bursts.some((m) => m.material.emissiveColor.toHexString() === '#CF5242'));
-      } else assert.equal(bursts.length, 0);
+      const bursts = lightsOf(shared(match), '#CF5242');
+      if (hit.damageType === 'magic') assert.ok(bursts.length > 0);
+      else assert.equal(bursts.length, 0);
     }
   }
   for (const [slot, expected] of [
@@ -1283,14 +1271,10 @@ test('Flare Q draws the splash at the actual projectile contact and keeps its ra
   assert.ok(faded.opacity < rim.opacity);
 });
 
-test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    draw = createRaidEffects(scene);
-  for (const [hero, material] of [
-    ['abyss', 'Abyss dark orb'],
-    ['flare', 'Flare fireball'],
+test('an incoming orb keeps its shape at first contact, then is gone the next tick', () => {
+  for (const [hero, style] of [
+    ['abyss', abyssFx.skills.q.orbFlight],
+    ['flare', flareFx.skills.q.orbFlight],
   ]) {
     const match = new RaidMatch(['hammer', 'hof', hero, 'jade']);
     const [target, , caster] = match.combatants;
@@ -1303,18 +1287,16 @@ test('an incoming orb keeps its shape at first contact, then its pooled mesh swi
     while (match.tick < release) match.step();
     target.stunned = 2;
     match.step();
-    draw(match, 0.9);
-    const body = scene.getMeshByName('raid projectile');
+    const ball = (subtick) =>
+      flight(match, { subtick }).find(
+        ({ kind, ink }) => kind === 'shape' && ink.color === style.center,
+      );
     const [contact] = match.endedProjectiles;
-    assert.ok(body.isEnabled());
-    assert.equal(body.material.name, material);
-    assert.deepEqual(body.position.asArray(), [contact.x, 1, contact.z]);
-    if (hero === 'abyss') assert.equal(body.scaling.x, body.scaling.z);
+    assert.deepEqual(xyz(ball(0.9).center), [contact.x, 1, contact.z]);
+    if (hero === 'abyss') assert.equal(ball(0.9).size.x, ball(0.9).size.z);
     match.step();
-    draw(match, 0);
-    assert.ok(!body.isEnabled());
+    assert.equal(ball(0), undefined);
   }
-  assert.equal(scene.meshes.filter((m) => m.name === 'raid projectile').length, 1);
 });
 
 test('a lunge cut is drawn where the lunge arrives and gives way to the blade trail', (t) => {
@@ -1361,15 +1343,16 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   const radius = match.skillRange(0, 1).radius;
   const { fieldTicks } = match.actions.at(-1);
   assert.equal(fieldTicks, arrowRain.firstPulseTicks + 3 * arrowRain.intervalTicks);
-  draw(match, 0);
-  const shots = scene.meshes.filter((m) => m.name === 'raid flying arrow' && m.isEnabled());
+  const shots = arrowHeads(flight(match));
   assert.equal(shots.length, 7);
-  const skillInk = shots[0].material;
+  const volley = longshotFx.skills.q.arrowVolley;
+  assert.deepEqual([volley.width, volley.length], [1.18, 1.28]);
   for (const [i, shot] of shots.entries()) {
-    assert.equal(shot.material, skillInk);
-    assert.deepEqual(shot.scaling.asArray(), [1.18, 1.28, 1.18]);
-    const d = Vector3.TransformNormal(Vector3.Down(), shot.computeWorldMatrix(true)).normalize();
-    assert.ok(Math.hypot(d.x - match.projectiles[i].dx, d.z - match.projectiles[i].dz) < 1e-6);
+    assert.equal(shot.ink.color, longshotFx.arrowColors.arrow);
+    assert.ok(Math.abs(shot.size.x - 0.15 * volley.width) < 1e-9);
+    assert.ok(Math.abs(shot.size.y - 0.18 * volley.length) < 1e-9);
+    const { dx, dz } = match.projectiles[i];
+    assert.ok(Math.hypot(Math.sin(shot.yaw) - dx, Math.cos(shot.yaw) - dz) < 1e-6);
   }
   const landed = new Set();
   const landingTicks = new Set();
@@ -1406,9 +1389,7 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   while (match.tick < fieldTicks + 5) match.step();
   draw(match, 0);
   assert.equal(rainArrows(shared(match, { groundPointAfter: raidGroundPointAfter })).length, 0);
-  assert.ok(
-    scene.meshes.filter((m) => m.name === 'raid flying arrow').every((m) => !m.isEnabled()),
-  );
+  assert.equal(arrowHeads(flight(match)).length, 0);
 });
 
 test('arrow rain picks a precomputed layout per cast and reproduces it after seeking', () => {
@@ -1467,30 +1448,24 @@ test('Arrow Rain first damages on landing and pulses four times in the same foot
   );
 });
 
-test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the skill palette', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the skill palette', () => {
   const practice = new HeroPractice('longshot');
   const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
   practice.step(input);
   const release = practice.action.releaseTick;
   while (practice.tick < release) practice.step({ ...input, auto: false });
-  draw(practice.match, 0);
-  const basic = scene.getMeshByName('Longshot basic arrow');
-  assert.ok(basic?.isEnabled());
-  assert.equal(basic.material.emissiveColor.toHexString(), '#000000');
-  assert.equal(basic.material.diffuseColor.toHexString(), '#E7E0CA');
-  assert.ok(scene.meshes.every((mesh) => mesh.name !== 'Longshot arrow wake' || !mesh.isEnabled()));
+  const [basic] = arrowHeads(flight(practice.match));
+  assert.equal(basic.surface, 'lit');
+  assert.equal(basic.ink.color.toUpperCase(), '#E7E0CA');
+  assert.equal(flight(practice.match).filter(({ kind }) => kind === 'sprite').length, 0);
   const shot = practice.match.homingShots[0];
   assert.equal(shot.impactTick, null);
   assert.equal(practice.damage, 0);
   for (let i = 0; i < 4 && shot.impactTick === null; i++) practice.step({ ...input, auto: false });
   assert.equal(shot.impactTick, practice.tick);
   assert.ok(practice.damage > 0);
-  draw(practice.match, 0);
-  assert.deepEqual(basic.position.asArray(), [shot.x, shot.height, shot.z]);
+  const tip = arrowTip(arrowHeads(flight(practice.match))[0]);
+  assert.ok(Math.hypot(tip.x - shot.x, tip.y - shot.height, tip.z - shot.z) < 1e-9);
   assert.ok(
     practice.match.healthChanges.some(
       (hit) => hit.skill === 'basic' && hit.tick === shot.impactTick,
@@ -1500,31 +1475,41 @@ test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the 
   const dash = new RaidMatch('longshot');
   assert.ok(dash.cast(0, 2));
   for (let i = 0; i < 9; i++) dash.step();
-  draw(dash, 0);
-  const skill = scene.getMeshByName('descending arrow');
-  assert.ok(skill?.isEnabled());
-  assert.equal(skill.material.name, 'Longshot skill arrow');
-  assert.equal(skill.getTotalVertices(), basic.getTotalVertices());
+  const skill = arrowHeads(
+    airArrowDraws({
+      view: dash,
+      subtick: 0,
+      positions: dash.combatants,
+      height: () => 0,
+      camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+      reducedMotion: false,
+    }),
+  );
+  assert.ok(skill.length > 0);
+  // The same arrow, glowing in the skill's colour.
+  assert.deepEqual(
+    skill.map(({ size, surface, ink }) => [size, surface, ink.color]),
+    skill.map(() => [basic.size, 'flat', longshotFx.arrowColors.arrow]),
+  );
 });
 
-test('Longshot R uses the normal arrow geometry, trails its actual path and holds back basic fire', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+test('Longshot R uses the normal arrow geometry, trails its actual path and holds back basic fire', () => {
   const practice = new HeroPractice('longshot');
   const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
   practice.step(input);
   const firstRelease = practice.action.releaseTick;
   while (practice.tick < firstRelease) practice.step({ ...input, auto: false });
-  draw(practice.match, 0);
-  const basic = scene.getMeshByName('Longshot basic arrow');
+  const [basic] = arrowHeads(flight(practice.match));
   const basicSpeed = practice.match.homingShots[0].metersPerTick;
   practice.combatant.basic = 0;
   practice.step({ ...input, skill: 'r', skillTarget: 2 });
   const cue = practice.action;
-  draw(practice.match, 0);
-  assert.equal(scene.getMeshByName('projectile release light'), null);
+  const launches = () => lightsOf(flight(practice.match), '#D9F3FF');
+  const lasers = () =>
+    flight(practice.match).filter(
+      ({ kind, ink }) => kind === 'beam' && ink.color === longshotFx.arrowColors.beam,
+    );
+  assert.equal(launches().length, 0);
   const charge = () => chargeOf(practice.match);
   assert.ok(charge().arcs.length > 0 && charge().core);
   const still = chargeOf(practice.match, true);
@@ -1532,29 +1517,24 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   const startingRadius = charge().spread;
   const startingWidth = charge().core.width;
   while (practice.tick < cue.releaseTick - 2) practice.step(input);
-  draw(practice.match, 0);
   assert.ok(charge().spread < startingRadius / 2);
   assert.ok(charge().core.width > 2 * startingWidth);
-  assert.equal(scene.getMeshByName('projectile release light'), null);
+  assert.equal(launches().length, 0);
   while (practice.tick < cue.releaseTick) practice.step(input);
   const [shot] = practice.match.projectiles;
   assert.ok(shot.metersPerTick > 2 * basicSpeed);
   assert.ok(!practice.match.homingShots.length);
   assert.equal(cue.flightTrace, shot.trace);
   assert.equal(cue.flightTrace.tick, cue.releaseTick);
-  draw(practice.match, 0);
-  const arrow = scene.getMeshByName('raid flying arrow');
-  assert.ok(arrow?.isEnabled());
-  assert.equal(arrow.getTotalVertices(), basic.getTotalVertices());
-  assert.deepEqual(arrow.scaling.asArray(), basic.scaling.asArray());
-  assert.equal(arrow.material.name, 'Longshot ultimate arrow');
-  assert.ok(arrow.material.emissiveColor.g > 1);
-  assert.ok(!basic.isEnabled());
-  assert.equal(scene.getMeshByName('Longshot laser trail'), null);
-  const launch = scene.getMeshByName('projectile release light');
-  assert.ok(launch?.isEnabled());
-  assert.equal(launch.material.emissiveColor.toHexString(), '#D9F3FF');
-  assert.deepEqual([launch.position.x, launch.position.z], [shot.x, shot.z]);
+  // The ultimate's arrow is the plain arrow's shape in its own bright colour, and alone.
+  const arrows = arrowHeads(flight(practice.match));
+  assert.equal(arrows.length, 1);
+  assert.deepEqual(arrows[0].size, basic.size);
+  assert.equal(arrows[0].ink.color, longshotFx.arrowColors.ultimate);
+  assert.equal(arrows[0].surface, 'flat');
+  assert.equal(lasers().length, 0);
+  const [launch] = launches();
+  assert.deepEqual([launch.center.x, launch.center.z], [shot.x, shot.z]);
   assert.ok(charge().arcs.length > 0);
   assert.equal(charge().core, undefined);
   const burstRadius = charge().spread;
@@ -1563,13 +1543,12 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
     assert.ok(Math.hypot(outer.x - shot.x, outer.z - shot.z) <= burstRadius + 1e-9);
 
   practice.step(input);
-  draw(practice.match, 0);
   assert.ok(charge().spread > burstRadius);
-  const laser = scene.getMeshByName('Longshot laser trail');
-  assert.ok(laser?.isEnabled());
-  assert.equal(laser.scaling.z, shot.metersPerTick);
+  const span = ({ from, to }) => Math.hypot(to.x - from.x, to.z - from.z);
+  const [laser] = lasers();
+  assert.ok(Math.abs(span(laser) - shot.metersPerTick) < 1e-9);
   assert.deepEqual(
-    [laser.position.x, laser.position.z],
+    [(laser.from.x + laser.to.x) / 2, (laser.from.z + laser.to.z) / 2],
     [(cue.flightTrace.from.x + shot.x) / 2, (cue.flightTrace.from.z + shot.z) / 2],
   );
   while (practice.match.projectiles.length) {
@@ -1577,22 +1556,20 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
     assert.ok(!practice.match.homingShots.length);
   }
   practice.step(input);
-  draw(practice.match, 0);
-  assert.ok(!arrow.isEnabled());
-  assert.ok(laser.isEnabled());
-  assert.equal(laser.scaling.z, cue.flightTrace.stop.distance);
+  assert.equal(arrowHeads(flight(practice.match)).length, 0);
+  const [faded] = lasers();
+  assert.equal(span(faded), cue.flightTrace.stop.distance);
   // The arrow pierces its target and runs its whole reach.
-  assert.ok(Math.abs(laser.scaling.z - shot.attack.flight.reach) < 1e-9);
-  assert.ok(laser.visibility < 1);
+  assert.ok(Math.abs(span(faded) - shot.attack.flight.reach) < 1e-9);
+  assert.ok(faded.ink.opacity < 1);
 
   while (practice.tick < cue.recoveryUntil - 1) {
     practice.step(input);
     assert.ok(!practice.match.homingShots.length);
   }
   practice.step(input);
-  draw(practice.match, 0);
-  assert.ok(!laser.isEnabled());
-  assert.ok(!launch.isEnabled());
+  assert.equal(lasers().length, 0);
+  assert.equal(launches().length, 0);
   assert.equal(charge().arcs.length, 0);
   const basicCue = practice.action;
   assert.equal(basicCue.tick, cue.recoveryUntil);
@@ -1622,11 +1599,7 @@ test('an interrupted Longshot charge clears its wind without a release burst', (
   assert.equal(scene.getMeshByName('projectile release light'), null);
 });
 
-test('Ignite marks one target, flashes separately from periodic damage, and clears on expiry', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    draw = createRaidEffects(scene);
+test('Ignite marks one target, flashes separately from periodic damage, and clears on expiry', () => {
   const match = new RaidMatch(['flare', 'hammer', 'hammer', 'jade']);
   for (const r of match.combatants) r.basic = 1000;
   const target = match.combatants[2];
@@ -1634,43 +1607,48 @@ test('Ignite marks one target, flashes separately from periodic damage, and clea
   target.z = match.combatants[0].z + 2;
   assert.equal(match.skillRange(0, 2).range, 10);
   assert.ok(match.cast(0, 2, 2));
-  draw(match, 0);
-  const flames = scene.meshes.filter((m) => m.name === 'ignite flame');
-  const flash = scene.getMeshByName('ignite mark flash');
-  const ember = scene.getMeshByName('ignite ember');
-  assert.equal(flames.length, 5);
-  assert.ok(flash.isEnabled());
-  assert.ok(ember.isEnabled());
-  assert.equal(flash.position.x, target.x);
-  assert.equal(flash.material.emissiveColor.toHexString(), '#FFF1AF');
-  assert.equal(scene.getMeshByName('skill contact burst'), null);
+  /**
+   * The tongues of the burn round the target: their red bodies, without their cores, and not the
+   * tongue a fire hit bursts in front of it.
+   */
+  const flames = (draws) =>
+    draws.filter(
+      ({ kind, ink, center }) =>
+        kind === 'sprite' &&
+        ink.pattern === 'flame' &&
+        ink.blend === 'normal' &&
+        Math.hypot(center.x - target.x, center.z - target.z) < 0.4,
+    );
+  const ember = (draws) => lightsOf(draws, flareFx.burn.ember.color.toUpperCase())[0];
+  let draws = shared(match);
+  assert.equal(flames(draws).length, 5);
+  const [flash] = lightsOf(draws, '#FFF1AF');
+  assert.equal(flash.center.x, target.x);
+  assert.equal(ember(draws).center.x, target.x);
+  assert.equal(lightsOf(draws, '#FFAD50').length, 0);
   target.x += 4;
   match.step();
-  draw(match, 0);
-  assert.ok(flames.every((m) => m.isEnabled() && Math.abs(m.position.x - target.x) < 0.4));
-  assert.equal(ember.position.x, flash.position.x);
+  draws = shared(match);
+  assert.ok(flames(draws).every(({ center }) => Math.abs(center.x - target.x) < 0.4));
+  assert.equal(ember(draws).center.x, lightsOf(draws, '#FFF1AF')[0].center.x);
   while (match.tick < 29) match.step();
-  draw(match, 0);
-  assert.ok(!flash.isEnabled());
-  assert.equal(scene.getMeshByName('skill contact burst'), null);
+  draws = shared(match);
+  assert.equal(lightsOf(draws, '#FFF1AF').length, 0);
+  assert.equal(lightsOf(draws, '#FFAD50').length, 0);
   match.step();
-  draw(match, 0);
-  const pulse = scene.getMeshByName('skill contact burst');
-  assert.ok(pulse.isEnabled());
-  assert.equal(pulse.material.emissiveColor.toHexString(), '#FFAD50');
-  draw(match, 0, [], 0, true);
-  assert.equal(flames.filter((m) => m.isEnabled()).length, 1);
-  assert.ok(pulse.isEnabled());
+  assert.ok(lightsOf(shared(match), '#FFAD50').length > 0);
+  draws = shared(match, { reducedMotion: true });
+  assert.equal(flames(draws).length, 1);
+  assert.ok(lightsOf(draws, '#FFAD50').length > 0);
   const hits = match.healthChanges.filter((hit) => hit.skill === 2);
   assert.deepEqual(
     hits.map(({ tick, target: slot }) => [tick, slot]),
     [[30, 2]],
   );
   while (match.tick < 120) match.step();
-  draw(match, 0);
-  assert.ok(flames.every((m) => !m.isEnabled()));
-  assert.ok(!ember.isEnabled());
-  assert.ok(pulse.isEnabled());
+  draws = shared(match);
+  assert.equal(flames(draws).length, 0);
+  assert.equal(ember(draws), undefined);
 });
 
 test('Fire Pillar warns at its full radius, then hits the current occupants once', () => {
@@ -1962,11 +1940,7 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   assert.deepEqual(cracks(), []);
 });
 
-test('Magnus shield Q hits along the charge at half-second intervals with contact light', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createCombatEffects(scene);
+test('Magnus shield Q hits along the charge at half-second intervals with contact light', () => {
   const { match } = new HeroPractice('magnus');
   const [magnus, near, outside, ...other] = match.combatants;
   for (const runner of other) Object.assign(runner, { x: -12, z: -12 });
@@ -1987,11 +1961,9 @@ test('Magnus shield Q hits along the charge at half-second intervals with contac
     assert.equal(current[0].target, near.slot);
     assert.equal(current[0].beforeDefense, 50);
     assert.equal(near.slowed, magnus.tickRate);
-    draw(match, 0);
-    const glow = scene.getMeshByName('skill contact burst');
-    assert.ok(glow?.isEnabled());
-    assert.equal(glow.material.emissiveColor.toHexString(), '#FFDDA0');
-    assert.ok(!scene.getMeshByName('raid impact rim')?.isEnabled());
+    const draws = shared(match);
+    assert.ok(lightsOf(draws, '#FFDDA0').length > 0);
+    assert.ok(!draws.some(({ kind }) => kind === 'ring'));
     hits.push(match.tick - started);
   }
   assert.deepEqual(hits, [1, 16, 31, 46]);

@@ -31,6 +31,7 @@ import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatSharedDraws } from '../combat/effects/combat-shared-draws.ts';
+import type { StatusName } from '../combat/effects/status/status-marks.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
 import { heroAttachmentDraws } from '../combat/effects/hero-attachment-draws.ts';
@@ -188,6 +189,8 @@ export interface RaidSceneHost {
   prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
   /** Where the stage posed the heroes' weapons, for their trails. No trails when absent. */
   readonly trails?: WeaponTrailHost;
+  /** The words a status is named by over a combatant. No names when absent. */
+  statusName?(name: StatusName): string;
 }
 
 interface HeroModel {
@@ -689,6 +692,9 @@ export function createRaidScene(host: RaidSceneHost) {
         dashPosition: raidEffectSpace.dashPosition,
         barHeight: state.barHeight,
         objectiveMark: raidEffectSpace.objectiveMark,
+        objectiveContact: raidEffectSpace.objectiveContact,
+        objectiveBody: raidEffectSpace.objectiveBody,
+        ...(host.statusName && { statusName: (name: StatusName) => host.statusName!(name) }),
         shoulders(slot: number) {
           const node = marks[slot]?.node;
           return host.trails && node !== undefined && models.get(marks[slot]!.hero)?.authored

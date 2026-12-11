@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-12T22:00+09:00',
+    tag: 'arena',
+    title: 'Babylon Lite도 투사체, 피격, 상태 표시를 그립니다',
+    body: '날아가는 화살·구체·탄환, 피격 파편, 화상 불꽃, 기절·침묵 같은 상태 표시와 이름, 드리즈의 손, 프로즈의 얼음, 스위프트의 추적 단검, 해머의 투척이 Babylon Lite에서도 보입니다. 드리즈의 손과 던진 해머는 단순한 도형으로 그립니다.',
+  },
+  {
     updatedAt: '2026-12-12T21:00+09:00',
     tag: 'arena',
     title: 'Babylon Lite도 지면 충격파, 회복 문양, 해머 내려찍기를 그립니다',

@@ -8,7 +8,7 @@ import type { ModelSpec, StageSpec, TextureSpec } from './stage.ts';
 import type { Vec3 } from '../vec3.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
-export const ENGINE_CONTRACT_VERSION = '2.5';
+export const ENGINE_CONTRACT_VERSION = '2.6';
 
 export interface Capabilities {
   /** `CustomDraw.key` values this driver draws itself. */

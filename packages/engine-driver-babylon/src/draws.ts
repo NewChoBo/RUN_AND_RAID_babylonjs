@@ -23,6 +23,7 @@ import type {
   DiscDraw,
   Draw,
   Ink,
+  LabelDraw,
   PolylineDraw,
   RingDraw,
   SectorDraw,
@@ -35,6 +36,7 @@ import type { TextureSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
+import { labelQuad } from '@run-and-raid/engine-core/runtime/label-painter.ts';
 import {
   createBarrierMaskPixels,
   type BarrierSurface,
@@ -47,6 +49,7 @@ import {
 import type { SunShadows } from './sun-shadows.ts';
 import { createVeilSheet } from './veil.ts';
 import { createBarQuad } from './bar-quad.ts';
+import { createLabelQuad } from './label-quad.ts';
 
 const ringSegments = 64;
 /** Trail strips are made in steps of this many rows, so a longer trail takes a larger strip. */
@@ -599,6 +602,16 @@ export function createDrawPools(
     return { ...quad, paint: barPainter(quad.context, quad.width, quad.height) };
   });
 
+  // Labels are made when a frame first shows one. Each keeps the words it last painted.
+  const labels = lazily(() => pooled((index) => createLabelQuad(scene, 'label ' + index)));
+  function label(draw: LabelDraw) {
+    const item = labels().take();
+    const { width, height, center } = labelQuad(draw);
+    item.mesh.position.set(center.x, center.y, center.z);
+    item.mesh.scaling.set(width, height, 1);
+    if (item.paint(draw)) item.texture.update();
+  }
+
   function ring({ center, radius, thickness, ink }: RingDraw) {
     if (thickness === undefined) {
       const { mesh } = hairlines.take();
@@ -813,6 +826,7 @@ export function createDrawPools(
       else if (item.kind === 'beam') beam(item);
       else if (item.kind === 'veil') veil.draw(item);
       else if (item.kind === 'trail') trail(item);
+      else if (item.kind === 'label') label(item);
       else bar(item);
     },
     /** Hide what this frame did not draw. */
@@ -878,6 +892,7 @@ export function createDrawPools(
           roughness: 0.75,
           ...(colours && { ramp: colours }),
         });
+      label({ kind: 'label', anchor: at, size: 0.3, lines: [] });
       bar({
         kind: 'bar',
         anchor: at,

@@ -6,6 +6,8 @@ import type { WarmSpec } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { TextureSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { combatParticle } from '#content/combat/asset-paths.ts';
 import { healingSpark } from './status/healing.ts';
+import { silenceIcon } from './status/status-marks.ts';
+import { hitTextures } from './hit-draws.ts';
 import { lightPatterns, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
 
 /** One player of a match: the hero and the outfit id it wears, such as `hof/western`. */
@@ -129,11 +131,11 @@ export function effectTexture(url: string): TextureSpec {
 }
 
 /**
- * The images the effects of a preload draw: their lights' images, the kits' particle sheets and
- * the spark every heal shows.
+ * The images the effects of a preload draw: their lights' images, the kits' particle sheets, the
+ * spark every heal shows, the icon of silence and the bursts of magic and lightning hits.
  */
 export function preloadTextures(preload: Pick<CombatFxPreload, 'kits' | 'textures'>) {
-  const urls = new Set([...preload.textures, healingSpark]);
+  const urls = new Set([...preload.textures, healingSpark, silenceIcon, ...hitTextures]);
   for (const { hero } of preload.kits) {
     const sheet = heroFx(hero).sprite;
     if (sheet) urls.add(combatParticle(sheet));

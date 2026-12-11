@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { championDamage } from '../../../src/content/combat/hero-defenses.ts';
-import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import { daggerReleaseTicks } from '../../../src/game/heroes/swift/tuning.ts';
 import { RaidMatch, RAID_HZ, WAGON } from '../../../src/game/raid/raid-match.ts';
-import { createSwiftDaggerFx } from '../../../src/platform/browser/babylon/effects/heroes/swift/swift-dagger.ts';
+import { trackingDaggerDraws } from '#presentation/combat/effects/motion/tracking-dagger-draws.ts';
 import { advance } from '../../support/match.mjs';
 
 function practice() {
@@ -85,37 +84,37 @@ test('deflection, interruption during the throw and deaths leave no stray mark',
   }
 });
 
-test('released dagger flies from the throwing hand and disappears at wagon impact and on rematch', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine),
-    draw = createSwiftDaggerFx(
-      scene,
-      raidEffectSpace.actorPosition,
-      raidEffectSpace.objectiveContact,
-    );
+test('released dagger flies point first and disappears at wagon impact and on rematch', () => {
+  const draw = (match, subtick) =>
+    trackingDaggerDraws({
+      view: match,
+      subtick,
+      positions: match.combatants,
+      height: () => 0,
+      camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+      reducedMotion: false,
+      objectiveContact: raidEffectSpace.objectiveContact,
+    });
+  const blade = (match, subtick = 0) => draw(match, subtick).find(({ shape }) => shape === 'cone');
   const match = practice(),
     [caster] = match.combatants;
-  const rig = new TransformNode('swift facing', scene);
-  const hand = new TransformNode('Bip001 L Hand', scene);
-  hand.parent = rig;
-  hand.position.set(0.6, 1.4, 0.4);
   assert.ok(match.cast(0, 2, 'wagon'));
-  draw(match, 0);
-  assert.equal(scene.getTransformNodeByName('Swift tracking dagger'), null);
+  assert.equal(blade(match), undefined);
   advance(match, daggerReleaseTicks);
-  draw(match, 0);
-  const dagger = scene.getTransformNodeByName('Swift tracking dagger');
-  assert.ok(dagger.isEnabled());
-  assert.ok(dagger.position.equalsWithEpsilon(hand.position, 1e-5));
-  const leaving = dagger.position.clone();
+  const { trackingDagger: shot } = caster.heroView;
+  const leaving = blade(match).center;
+  assert.deepEqual([leaving.x, leaving.z], [shot.x, shot.z]);
+  // Blade, guard and grip, the point leading towards the wagon.
+  assert.deepEqual(
+    draw(match, 0).map(({ shape }) => shape),
+    ['cone', 'box', 'cylinder'],
+  );
+  assert.ok(draw(match, 0)[2].center.z < leaving.z);
   advance(match, 2);
-  draw(match, 0.4);
-  assert.ok(dagger.position.z > leaving.z && dagger.position.z < WAGON.z);
-  draw(practice(), 0);
-  assert.equal(dagger.isEnabled(), false);
+  const flying = blade(match, 0.4).center;
+  assert.ok(flying.z > leaving.z && flying.z < WAGON.z);
+  assert.equal(draw(practice(), 0).length, 0);
   while (caster.heroView.trackingDagger) match.step();
-  draw(match, 0);
-  assert.equal(dagger.isEnabled(), false);
+  assert.equal(draw(match, 0).length, 0);
   assert.equal(caster.heroView.quarry, 'wagon');
 });

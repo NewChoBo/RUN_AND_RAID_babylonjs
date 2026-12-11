@@ -51,7 +51,7 @@ export const longshotFx = {
       weaponImpact: 'arrow',
       shotDraw: {
         color: arrowColors.ultimate,
-        beam: { color: arrowColors.beam, glow: arrowColors.trail },
+        beam: { color: arrowColors.beam, glow: arrowColors.beamGlow },
       },
 
       releaseLight: {

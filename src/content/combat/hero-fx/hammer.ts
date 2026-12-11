@@ -1,3 +1,4 @@
+import { attackTiming } from '../attack-timing.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const hammerFx = {
@@ -191,7 +192,13 @@ export const hammerFx = {
       },
     },
     r: {
-      shotDraw: { block: { color: '#ffd17a', size: { x: 0.45, y: 0.22, z: 0.29 } } },
+      shotDraw: {
+        block: {
+          color: '#ffd17a',
+          size: { x: 0.45, y: 0.22, z: 0.29 },
+          spinPerTick: attackTiming.hammer.throwSpinPerTick,
+        },
+      },
       weaponImpact: 'blunt',
 
       hammerImpact: {

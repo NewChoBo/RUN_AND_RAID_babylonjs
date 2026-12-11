@@ -23,6 +23,15 @@ import { dashWindDraws } from './motion/dash-wind.ts';
 import { shadowBladeDraws } from './motion/shadow-blades.ts';
 import { quarryMarkDraws } from './status/quarry-mark.ts';
 import { healingDraws } from './status/healing.ts';
+import { statusMarkDraws } from './status/status-marks.ts';
+import { hitDraws } from './hit-draws.ts';
+import { flyingShotDraws } from './motion/flying-shot-draws.ts';
+import { airArrowDraws } from './motion/air-arrow-draws.ts';
+import { trackingDaggerDraws } from './motion/tracking-dagger-draws.ts';
+import { graspDraws } from './motion/hand-draws.ts';
+import { iceDraws } from './status/ice-draws.ts';
+import { thrownWeaponDraws } from './motion/thrown-weapon-draws.ts';
+import { burnDraws } from './status/burn-draws.ts';
 import { chargeWindDraws, sampleChargeWind } from './status/charge-wind.ts';
 import { fadeOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import { longshotEffectColors } from '#content/combat/effect-colors.ts';
@@ -123,6 +132,33 @@ export function combatSharedDraws(scene: CombatEffectScene): Draw[] {
 
   // Healing flies, seals and lands.
   draws.push(...healingDraws(scene));
+
+  // Statuses mark their combatants: mist, auras, a glow underfoot, glyphs and names overhead.
+  draws.push(...statusMarkDraws(scene));
+
+  // What burns flickers with flame.
+  draws.push(...burnDraws(scene));
+
+  // Hits burst where they land.
+  draws.push(...hitDraws(scene));
+
+  // Shots fly with their lights and wakes; a laser lingers along its path.
+  draws.push(...flyingShotDraws(scene));
+
+  // Arrows shot into the air fall on the road, splash and stay planted.
+  draws.push(...airArrowDraws(scene));
+
+  // A thrown dagger flies point first at the target it follows.
+  draws.push(...trackingDaggerDraws(scene));
+
+  // A hand holds what it caught on its way back; a rush by a skill that throws hands trails mist.
+  draws.push(...graspDraws(scene));
+
+  // Ice orbits the hero who keeps it, circles it as swords while it counters and flies as lances.
+  draws.push(...iceDraws(scene));
+
+  // A thrown weapon tumbles at its target after light gathers round its hero.
+  draws.push(...thrownWeaponDraws(scene));
 
   // A trap its own side has set lights the ground it covers.
   for (const { point, diameter, style } of visiblePlacedTrapLights(

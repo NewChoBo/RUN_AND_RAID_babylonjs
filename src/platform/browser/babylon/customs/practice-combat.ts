@@ -22,7 +22,6 @@ const draw: BabylonCustom = async ({ scene, model }) => {
   const heroModel = model(PRACTICE_HERO_MODEL);
   if (!heroModel) throw new Error('The practice stage has no hero model');
   const { hero, outfit } = heroModel.spec.finish!.params as unknown as HeroModelFinish;
-  const { parent: rig } = heroModel;
   // The frame draws the weapon's trail, so the effects it replaces stay off.
   const bladeTrail = hasWeaponTrail(hero, heroModel.report.edges);
   let shown: PracticeCombatLocal | undefined;
@@ -30,10 +29,6 @@ const draw: BabylonCustom = async ({ scene, model }) => {
   const options: Parameters<typeof createCombatEffects>[1] = {
     actorPosition: (combatant, ticks) => shown!.source.positionAfter(combatant, ticks),
     hasBladeTrail: (id) => id === hero && bladeTrail,
-    rigFor: (slot) => (slot === 0 ? rig : undefined),
-    barHeight: (slot) =>
-      slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
-    bodyScale: (slot) => shown?.state.actors[slot]?.bodyScale,
   };
   /** Effects made while the field loads, on flat ground; a field with terrain makes its own. */
   let warmed: ReturnType<typeof createCombatEffects> | undefined;
@@ -46,17 +41,13 @@ const draw: BabylonCustom = async ({ scene, model }) => {
     const { source, state } = local;
     const { subtick } = state;
     const { combatView } = source;
-    const { position } = state.actors[source.playerSlot]!;
     effects ??=
       (!state.groundAt && warmed) ||
       createCombatEffects(scene, {
         ...options,
         ...(state.groundAt && { groundAt: state.groundAt }),
       });
-    effects(combatView, subtick, [outfit ?? undefined], 0, state.reducedMotion, undefined, [
-      position,
-      ...combatView.combatants.slice(1),
-    ]);
+    effects(combatView, subtick, [outfit ?? undefined], 0, state.reducedMotion);
   };
   /** What the field's heroes and monsters cast, made while the field loads. */
   async function warm(params: JsonValue) {

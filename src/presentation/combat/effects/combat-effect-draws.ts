@@ -1,15 +1,11 @@
 import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
-import type { Draw, Ink, Shape } from '@run-and-raid/engine-core/contract/frame.ts';
-import { lightBlend, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import type { Draw, Shape } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
-import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
-import { arrowColors, elementLook, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
+import { elementLook, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Skill, Team } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import {
   areaEffectColors,
@@ -20,24 +16,23 @@ import {
   sampleVortexField,
   visibleActionEffect,
 } from './action-effects.ts';
-import { airArrowPath, sampleAirVolleyArrow } from './motion/air-volley.ts';
 import { rangeLineMetres } from './area/area-impact-rim.ts';
-import { contactBurstLights, contactLight } from './burst-light.ts';
-import { cameraPlane } from './draw-kit.ts';
 import {
   createFxHomingSampler,
   fixedGroundPoint,
-  fxTraceHeight,
   flatFxGround,
   type FxActorPosition,
   type FxGround,
   type FxHomingSampler,
+  type FxObjectiveBodyOf,
+  type FxObjectiveContact,
 } from './effect-space.ts';
 import type { ShellBody } from './status/barrier-shell.ts';
+import type { FxBodyScale } from './body-scale.ts';
+import type { StatusName } from './status/status-marks.ts';
 import type { FxObjectiveMark } from './status/quarry-mark.ts';
 import { firePillarFrame } from './area/fire-pillar.ts';
-import { impactBurstDuration, impactFragments } from './impact-shape.ts';
-import { projectileAdvance, shotElement, visibleProjectileTrace } from '../projectile-view.ts';
+import { shotElement } from '../projectile-view.ts';
 
 /** The shared-primitive look of the shot of a hero's skill. */
 const shotDraw = ({ hero, skill }: { hero: HeroId; skill: Skill | 'basic' }) =>
@@ -84,35 +79,19 @@ export interface CombatEffectScene {
   shoulders?(slot: number): readonly [Vec3, Vec3] | undefined;
   /** How high a combatant's health bar stands above its feet. 2.2 m when absent. */
   barHeight?(slot: number): number;
+  /** How much the marks around a body bigger than a hero's grow. A hero's size when absent. */
+  bodyScale?(slot: number): FxBodyScale | undefined;
+  /** The words a status is named by over a combatant. No names are written when absent. */
+  statusName?(name: StatusName): string;
   /** Where marks over a target that is not a combatant stand. None when absent. */
   readonly objectiveMark?: FxObjectiveMark;
+  /** Where an effect on a target that is not a combatant touches it. None when absent. */
+  readonly objectiveContact?: FxObjectiveContact;
+  /** The body of a target that is not a combatant, which effects on it grow around. */
+  readonly objectiveBody?: FxObjectiveBodyOf;
 }
 
-const volley = longshotFx.skills.e.airVolley;
 const defaultHoming = createFxHomingSampler();
-
-interface LightInk {
-  readonly color: string;
-  readonly pattern: LightPattern;
-  readonly roughness?: number | undefined;
-}
-
-/** Light of a pattern. Every pattern adds to the scene except mist, which lies over it. */
-const lightInk = ({ color, pattern, roughness }: LightInk, opacity: number): Ink => ({
-  color,
-  opacity: Math.min(1, opacity),
-  pattern,
-  ...(roughness !== undefined && { roughness }),
-  blend: lightBlend(pattern),
-});
-
-/** The turn that points a shape's upward axis along a direction. */
-function along(dx: number, dy: number, dz: number) {
-  const length = Math.hypot(dx, dy, dz);
-  return length
-    ? { yaw: Math.atan2(dx, dz), pitch: Math.acos(Math.max(-1, Math.min(1, dy / length))) }
-    : { yaw: 0, pitch: Math.PI / 2 };
-}
 
 /**
  * Attack, flight and hit effects of a combat view as draws any driver can show. It decides what
@@ -131,8 +110,6 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   const at = (point: CombatPoint, y: number): Vec3 => ({ x: point.x, y, z: point.z });
   const onGround = (point: CombatPoint, offset: number) =>
     at(point, groundAt(point.x, point.z) + offset);
-  /** The position of a sample, without the sample's other fields. */
-  const spot = ({ x, y, z }: Vec3): Vec3 => ({ x, y, z });
 
   function streak(from: Vec3, to: Vec3, color: string, opacity: number, radius: number) {
     if (Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) < 0.001) return;
@@ -158,8 +135,6 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   }
   const ball = (center: Vec3, radius: number, color: string, opacity: number) =>
     solid('sphere', center, { x: 2 * radius, y: 2 * radius, z: 2 * radius }, color, opacity);
-  const arrow = (point: Vec3, dx: number, dy: number, dz: number, color: string, opacity = 1) =>
-    solid('cone', point, { x: 0.24, y: 0.66, z: 0.24 }, color, opacity, along(dx, dy, dz));
   /** A thin ring whose outer edge is `radius`. */
   /** The line that marks where a range ends: thin, and as wide whatever the radius. */
   function rim(point: CombatPoint, radius: number, color: string, opacity: number, y = 0.055) {
@@ -172,43 +147,9 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       ink: { color, opacity },
     });
   }
-  function sprite(
-    center: Vec3,
-    width: number,
-    tall: number,
-    opacity: number,
-    ink: LightInk,
-    rotation = 0,
-  ) {
-    if (opacity <= 0 || width <= 0 || tall <= 0) return;
-    draws.push({
-      kind: 'sprite',
-      center,
-      width,
-      height: tall,
-      rotation,
-      ink: lightInk(ink, opacity),
-    });
-  }
-  /** A light lying on the ground. */
-  function glow(center: Vec3, diameter: number, opacity: number, ink: LightInk) {
-    if (opacity <= 0 || diameter <= 0) return;
-    draws.push({ kind: 'disc', center, radius: diameter / 2, ink: lightInk(ink, opacity) });
-  }
 
   for (const action of view.actions) {
-    const beam = action.flightTrace && shotDraw(action)?.beam;
-    if (beam) {
-      const trace = action.flightTrace!;
-      const sample = visibleProjectileTrace(trace, now);
-      if (sample) {
-        const { length, opacity } = sample;
-        const from = at(trace.from, fxTraceHeight(trace.from, groundAt, action.fromY));
-        const to = { x: from.x + trace.dx * length, y: from.y, z: from.z + trace.dz * length };
-        streak(from, to, beam.glow, 0.45 * opacity, 0.16);
-        streak(from, to, beam.color, opacity, 0.052);
-      }
-    }
+    // A laser along a shot's path is drawn for every renderer (combatSharedDraws).
     const effect = visibleActionEffect(view, action, now);
     if (!effect) continue;
     const { age, duration } = effect;
@@ -297,159 +238,36 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         streak(onCircle(angle - 0.7), onCircle(angle), color, 0.68, 0.085);
       }
     }
-    for (const shot of combatant.heroView.airArrows ?? []) {
-      const age = now - shot.tick;
-      const path = airArrowPath(
-        shot,
-        age,
-        groundTick,
-        groundPointAfter,
-        combatant.tickRate,
-        undefined,
-        groundAt,
-      );
-      const sample = sampleAirVolleyArrow(volley, age, path, reducedMotion);
-      if (!sample) continue;
-      const { from, end } = path;
-      arrow(
-        at(sample.arrow, sample.arrow.y),
-        end.x - from.x,
-        end.y - from.y,
-        end.z - from.z,
-        longshot.arrow,
-        sample.arrow.opacity,
-      );
-      for (const light of sample.beam)
-        sprite(spot(light), light.width, light.height, light.opacity, sample.beamInk);
-      if (sample.glow)
-        glow(
-          { x: sample.glow.x, y: groundAt(sample.glow.x, sample.glow.z) + 0.07, z: sample.glow.z },
-          sample.glow.width,
-          sample.glow.opacity,
-          sample.glowInk,
-        );
-      for (const blade of sample.blades)
-        sprite(
-          spot(blade),
-          blade.width,
-          blade.height,
-          blade.opacity,
-          sample.splayInk,
-          blade.rotation,
-        );
-    }
+    // Arrows shot into the air are drawn for every renderer (combatSharedDraws).
   }
 
   // The flames of a splash are drawn for every renderer (combatSharedDraws); its rim is an accent.
 
-  for (const shot of view.projectiles) {
-    const travel = projectileAdvance(shot, subtick);
-    const point = { x: shot.x + shot.dx * travel, z: shot.z + shot.dz * travel };
-    const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
-    const altitude = (shot.height ?? trace?.fromY ?? 0.95) + (shot.slope ?? 0) * travel;
-    const tip = at(point, altitude);
-    const arrows = arrowColors(shot.hero, shotElement(view.combatants, shot));
-    const color = arrows
-      ? (shotDraw(shot)?.color ?? arrows.arrow)
-      : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual);
-    if (arrows) arrow(tip, shot.dx, shot.slope ?? 0, shot.dz, color);
-    else ball(tip, 0.19, color, 0.95);
-    streak(
-      at(
-        { x: point.x - shot.dx * 1.05, z: point.z - shot.dz * 1.05 },
-        altitude - (shot.slope ?? 0) * 1.05,
-      ),
-      tip,
-      arrows?.trail ?? color,
-      0.5,
-      0.055,
-    );
-  }
+  // Shots in flight are drawn for every renderer (combatSharedDraws).
 
   for (const recorded of view.homingShots) {
     const { shot, point } = homing.frame(recorded, view.combatants, view.tick, subtick);
     if (shot.impactTick !== null) continue;
-
-    const tip = at(point, point.height);
-    const arrows = arrowColors(shot.hero, shotElement(view.combatants, shot));
-    const block = shotDraw(shot)?.block;
-    if (arrows) {
-      arrow(
-        tip,
-        point.x - shot.previous.x,
-        point.height - shot.previous.height,
-        point.z - shot.previous.z,
-        arrows.basic,
-      );
-    } else if (block) {
-      // The thrown hammer tumbles as it flies.
-      solid('box', tip, block.size, block.color, 1, {
-        yaw: -now * 0.22,
-        pitch: now * 0.48,
-        roll: -0.3,
-      });
-      streak(at(shot.previous, shot.previous.height), tip, block.color, 0.55, 0.11);
-    } else {
-      // A shot laid over with an element takes the element's colour.
-      const element = shotElement(view.combatants, shot);
-      ball(
-        tip,
-        0.17,
-        element
-          ? elementLook(element).color
-          : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual),
-        0.9,
-      );
-    }
-  }
-
-  // Hit fragments spread across the plane that faces the camera.
-  const { right, rise } = cameraPlane(scene.camera);
-  for (const hit of view.healthChanges) {
-    const outcome = impactOutcome(hit);
-    if (!outcome || hit.visual === 'heal' || hit.visual === 'support') continue;
-    const age = now - hit.tick;
-    const source = hit.from === null ? undefined : view.combatants[hit.from];
-    const skillContact = contactLight(hit, source?.hero, age, reducedMotion);
-    if (skillContact) {
-      const point = groundPointAfter(hit, Math.max(0, groundTick - hit.tick));
-      const onCombatant = typeof hit.target === 'number';
-      for (const sample of contactBurstLights(hit, point, source, onCombatant, skillContact))
-        sprite(spot(sample), sample.width, sample.width, sample.opacity, sample, sample.rotation);
-      if (skillContact.only) continue;
-    }
-    const duration = impactBurstDuration(hit.visual);
-    if (age < 0 || age >= duration) continue;
-    const life = age / duration;
-    const opacity = Math.min(1, (1 - life) * 2);
-    const size = reducedMotion ? 0.95 : 0.55 + 1.05 * Math.sin((life * Math.PI) / 2);
-    const color = outcome === 'damage' ? attackColors[hit.visual] : '#74cef5';
-    const contact = at(hit, hit.elevation + 0.85);
-    if (hit.visual !== 'physical') {
-      ball(contact, size * 0.44, color, opacity * 0.65);
+    // Basic shots and the balls of skills that follow their targets are drawn for every renderer
+    // (combatSharedDraws).
+    if (shot.skill === 'basic' || skillFx(`${shot.hero}:${skillKeys[shot.skill]}`)?.homingFlight)
       continue;
-    }
-    for (const { angle, width, height: tall } of impactFragments(hit.visual)) {
-      const turned = angle + (reducedMotion ? 0 : life * 0.17);
-      const out = {
-        x: right.x * Math.sin(turned) + rise.x * Math.cos(turned),
-        y: right.y * Math.sin(turned) + rise.y * Math.cos(turned),
-        z: right.z * Math.sin(turned) + rise.z * Math.cos(turned),
-      };
-      const spread = 0.34 * size;
-      solid(
-        'octahedron',
-        {
-          x: contact.x + out.x * spread,
-          y: contact.y + out.y * spread,
-          z: contact.z + out.z * spread,
-        },
-        { x: 2 * size * width, y: 2 * size * tall, z: 2 * size * width },
-        color,
-        opacity,
-        along(out.x, out.y, out.z),
-      );
-    }
+    // Lances of ice are drawn for every renderer (combatSharedDraws).
+    if (heroFx(shot.hero)?.ice) continue;
+    // A thrown weapon is drawn for every renderer (combatSharedDraws).
+    if (shotDraw(shot)?.block) continue;
+    // A shot laid over with an element takes the element's colour.
+    const element = shotElement(view.combatants, shot);
+    ball(
+      at(point, point.height),
+      0.17,
+      element
+        ? elementLook(element).color
+        : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual),
+      0.9,
+    );
   }
+
+  // Hits burst for every renderer (combatSharedDraws).
   return draws;
 }

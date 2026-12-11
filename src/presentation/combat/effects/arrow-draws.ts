@@ -1,4 +1,4 @@
-import type { ShapeDraw } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { ShapeDraw, ShapeSurface } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 
 /** An arrow's head and shaft, in metres: the point is at the arrow's position. */
@@ -7,13 +7,19 @@ const shaft = { length: 0.74, width: 0.044, behind: 0.49 } as const;
 
 /**
  * An arrow flying or stuck along `direction`, with its point at `tip`: a four-sided head and a
- * thin shaft behind it, lit by its own colour.
+ * thin shaft behind it, lit by its own colour. `width` and `length` stretch it across and along its
+ * flight; a `lit` arrow is shaded by the stage's lights instead of glowing.
  */
 export function arrowDraws(
   tip: Vec3,
   direction: Vec3,
   color: string,
   opacity: number,
+  {
+    width = 1,
+    length: stretch = 1,
+    surface = 'flat',
+  }: { width?: number; length?: number; surface?: ShapeSurface } = {},
 ): ShapeDraw[] {
   const length = Math.hypot(direction.x, direction.y, direction.z);
   if (!length || opacity <= 0) return [];
@@ -30,19 +36,27 @@ export function arrowDraws(
     {
       kind: 'shape',
       shape: 'cone',
-      center: back(head.length / 2),
-      size: { x: head.width, y: head.length, z: head.width },
+      center: back((head.length / 2) * stretch),
+      size: {
+        x: head.width * width,
+        y: head.length * stretch,
+        z: head.width * width,
+      },
       ...turn,
-      surface: 'flat',
+      surface,
       ink,
     },
     {
       kind: 'shape',
       shape: 'cylinder',
-      center: back(shaft.behind),
-      size: { x: shaft.width, y: shaft.length, z: shaft.width },
+      center: back(shaft.behind * stretch),
+      size: {
+        x: shaft.width * width,
+        y: shaft.length * stretch,
+        z: shaft.width * width,
+      },
       ...turn,
-      surface: 'flat',
+      surface,
       ink,
     },
   ];

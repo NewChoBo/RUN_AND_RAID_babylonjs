@@ -1,4 +1,3 @@
-import { fixedGroundPoint } from '#presentation/combat/effects/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { CombatPoint, HealthChange, CombatTarget, Team } from '#game/combat/combat-state.ts';
@@ -124,7 +123,7 @@ function fragments(scene: Scene, kind: ImpactFragmentShape) {
 export function createHitEffects(
   scene: Scene,
   fire: StandardMaterial,
-  groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
+  groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = (point) => point,
 ) {
   const sources = new Map<ImpactShape, Mesh>();
   function source(kind: ImpactShape) {

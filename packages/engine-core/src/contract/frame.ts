@@ -302,6 +302,29 @@ export interface TrailDraw {
   };
 }
 
+/** A run of words in one colour, inside a line of a label. */
+export interface LabelSpan {
+  readonly text: string;
+  /** sRGB hex. */
+  readonly color: string;
+}
+
+/**
+ * Words that face the camera, such as the names of a combatant's statuses. Each line lays its
+ * spans left to right, about half its height apart, centred on `anchor`; the lines stack upward
+ * from the first. Letters are bold and unlit, outlined in `outline` when it is given. `anchor` is the bottom middle of the first line, whose box is `size` metres tall with
+ * the letters standing a quarter of it above its bottom.
+ */
+export interface LabelDraw {
+  readonly kind: 'label';
+  readonly anchor: Vec3;
+  /** The height of a line in metres. Letters are about four fifths of it. */
+  readonly size: number;
+  readonly lines: readonly (readonly LabelSpan[])[];
+  /** sRGB hex of a dark edge round each letter. None when absent. */
+  readonly outline?: string;
+}
+
 /**
  * Something only some drivers can draw. A driver without an implementation for `key` draws
  * `fallback` instead.
@@ -330,6 +353,7 @@ export type Draw =
   | BlobDraw
   | VeilDraw
   | TrailDraw
+  | LabelDraw
   | CustomDraw;
 
 /** How far a static of the stage has moved this frame from where the stage put it. */
