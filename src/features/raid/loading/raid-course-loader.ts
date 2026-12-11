@@ -23,11 +23,7 @@ interface CoursePreparation {
   prepareSounds?: (heroes: readonly HeroId[]) => Promise<void>;
 }
 
-export function createRaidCourseLoader(
-  canvas: HTMLCanvasElement,
-  fpsLimit: () => number | null,
-  onResize: () => void,
-) {
+export function createRaidCourseLoader(canvas: HTMLCanvasElement, onResize: () => void) {
   let course: RaidStage | undefined;
   let loading: { controller: AbortController; ready: Promise<RaidStage> } | undefined;
 
@@ -49,7 +45,7 @@ export function createRaidCourseLoader(
       canvas.before(surface);
       let arena: RaidStage;
       try {
-        arena = await openRaidStage(surface, fpsLimit(), onResize, signal);
+        arena = await openRaidStage(surface, onResize, signal);
       } catch (error) {
         surface.remove();
         throw error;

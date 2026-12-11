@@ -30,7 +30,7 @@ export interface BabylonModel {
   readonly container: AssetContainer;
   /** What the body hangs from: the node, or a rig a finish put in between. */
   parent: TransformNode;
-  /** Subscribes to the quality and strength the stage draws with. */
+  /** Subscribes to the look features the stage draws with. */
   readonly watchLook: WatchBattleLook;
   /** Sample pose layers in order, each over the pose so far. */
   pose(layers: readonly PoseLayer[]): void;

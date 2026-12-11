@@ -1,66 +1,58 @@
 import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
-import {
-  graphicsQuality,
-  graphicsStrength,
-  type GraphicsLevel,
-  type GraphicsStrength,
-} from '../device/battle-settings.ts';
+import { graphicsSettings, type GraphicsSettings } from '../device/battle-settings.ts';
 import { battlePixelRatio } from './battle-pixel-ratio.ts';
 
 /** Device and debug choices the host reads for a renderer. */
 export interface StageViewOptions {
   /** Read when needed: the settings menu can change them during a session. */
-  readonly quality: () => GraphicsLevel;
-  readonly strength: () => GraphicsStrength;
+  readonly graphics: () => GraphicsSettings;
   /** Keep the drawing buffer readable for screenshots. */
   readonly capture: boolean;
   /** Comma-separated look features to switch off for comparison. */
   readonly lookOff: string;
   /** Comma-separated candidates to enable for a lighting comparison. */
   readonly lookTrial?: string;
-  /**
-   * The graphics interface a renderer that has a choice draws with. `auto` tries WebGPU first and
-   * falls back on WebGL; `webgpu` and `webgl` insist, for comparison.
-   */
-  readonly api: 'auto' | 'webgpu' | 'webgl';
+  /** `?renderer=webgpu` or `?renderer=webgl` overrides the setting, for comparison captures. */
+  readonly api?: RenderOptions['api'];
 }
 
-const rendererApi = (asked: string | null): StageViewOptions['api'] =>
-  asked === 'webgpu' || asked === 'webgl' ? asked : 'auto';
+const rendererApi = (asked: string | null) =>
+  asked === 'webgpu' || asked === 'webgl' ? asked : undefined;
 
 /** Device and debug choices for a renderer, read from settings and the page address. */
 export function stageViewOptions(): StageViewOptions {
   const params = new URLSearchParams(location.search);
+  const api = rendererApi(params.get('renderer'));
   return {
-    quality: graphicsQuality,
-    strength: graphicsStrength,
+    graphics: graphicsSettings,
     capture: params.get('capture') === '1',
     // ?raidLookOff=materials,ground switches look features off for comparison.
     lookOff: params.get('raidLookOff') ?? '',
     lookTrial: params.get('lookTrial') ?? '',
     // ?renderer=webgpu or ?renderer=webgl insists on one interface where the engine has both.
-    api: rendererApi(params.get('renderer')),
+    ...(api && { api }),
   };
 }
 
 /** The options a stage driver draws with, as the device settings stand now. */
 export function stageRenderOptions(
   canvas: HTMLCanvasElement,
-  { quality, strength, capture, lookOff, lookTrial, api }: StageViewOptions,
+  { graphics, capture, lookOff, lookTrial, api }: StageViewOptions,
   reducedMotion: boolean,
   previous?: RenderOptions,
-  fpsLimit: number | null = null,
 ): RenderOptions {
   const { width, height } = canvas.getBoundingClientRect();
+  const settings = graphics();
+  const { resolutionScale, ...features } = settings.detail;
   return {
-    quality: quality(),
-    strength: strength(),
+    ...features,
     // A canvas without a size keeps its ratio until it is laid out.
     pixelRatio:
       width && height
-        ? battlePixelRatio(width, height, window.devicePixelRatio || 1, quality())
+        ? battlePixelRatio(width, height, window.devicePixelRatio || 1, resolutionScale)
         : (previous?.pixelRatio ?? 1),
-    fpsLimit,
+    fpsLimit: settings.fpsLimit,
+    api: api ?? settings.api,
     reducedMotion,
     capture,
     debug: [
@@ -71,7 +63,6 @@ export function stageRenderOptions(
             .filter(Boolean)
             .map((name) => 'trial-' + name)
         : []),
-      api !== 'auto' && api,
     ]
       .filter(Boolean)
       .join(','),
@@ -98,9 +89,8 @@ export function createStageOptions(
   canvas: HTMLCanvasElement,
   view: StageViewOptions,
   reducedMotion: boolean,
-  fpsLimit: number | null = null,
 ) {
-  let options = stageRenderOptions(canvas, view, reducedMotion, undefined, fpsLimit);
+  let options = stageRenderOptions(canvas, view, reducedMotion);
   return {
     /** The options as last read. Open the stage with them. */
     get current() {
@@ -108,7 +98,7 @@ export function createStageOptions(
     },
     /** Read the settings again and pass what changed to the stage. */
     refresh(stage: { setOptions(changed: Partial<RenderOptions>): void }, reducedMotion: boolean) {
-      const next = stageRenderOptions(canvas, view, reducedMotion, options, fpsLimit);
+      const next = stageRenderOptions(canvas, view, reducedMotion, options);
       const changed = changedOptions(options, next);
       if (changed) stage.setOptions(changed);
       options = next;

@@ -129,7 +129,7 @@ function roadJolt(distance: number) {
   return Math.max(0, (wave + 0.12) / 1.12) ** 2 * 0.058;
 }
 
-/** `watchLook` reports the quality and strength the stage draws with. */
+/** `watchLook` reports the look features the stage draws with. */
 export function createRaidWagonVisual(
   scene: Scene,
   watchLook: WatchBattleLook,

@@ -27,7 +27,7 @@ import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
-import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
+import { setRaidSurfaceMetals } from './arena/raid-surface-light.ts';
 import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRaidWagonVisual, raidWagonMarkerHeight } from './arena/raid-wagon-visual.ts';
 import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
@@ -41,7 +41,7 @@ const sceneOf = (draws: readonly CustomDraw[]) => draws[0]?.local as RaidSceneLo
 
 const wagon: BabylonCustom = async ({ scene, shadows, watchLook }) => {
   const visual = createRaidWagonVisual(scene, watchLook, shadows);
-  watchLook(({ quality }) => setRaidSurfaceQuality(scene, quality));
+  watchLook(({ metals }) => setRaidSurfaceMetals(scene, metals));
   // The course loads with its wagon whole, not filling in after the match starts.
   await visual.loadCommander().catch(() => {
     // Keep the temporary rig if the optional asset cannot be loaded.

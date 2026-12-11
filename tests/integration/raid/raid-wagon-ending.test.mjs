@@ -6,7 +6,7 @@ import { observeGraphicsSettings } from '../../../src/platform/browser/device/ba
 import { createRaidWagonVisual } from '../../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
 import { raidSunShadowProfile } from '../../fixtures/raid-sun-shadow-profile.ts';
 import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
-import { setRaidSurfaceQuality } from '../../../src/platform/browser/babylon/raid/arena/raid-surface-light.ts';
+import { setRaidSurfaceMetals } from '../../../src/platform/browser/babylon/raid/arena/raid-surface-light.ts';
 import { RaidBoss, RAID_COUNTERS } from '../../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../../src/content/raid/arena/boss-lightning.ts';
 import { wagonCenter } from '../../../src/game/raid/arena/wagon.ts';
@@ -45,7 +45,7 @@ test('wagon breakup carries its final wheel orientation into settled debris and 
   const guards = scene.meshes.filter((m) => m.name === 'wagon curved tail guard');
   assert.equal(guards.length, 2);
   const [wheel] = wheels;
-  setRaidSurfaceQuality(scene, 'high');
+  setRaidSurfaceMetals(scene, 'reflective');
   assert.match(wheel.material.albedoTexture.name, /wagon-weathered-iron\.webp$/);
   assert.equal(wheel.material.reflectionTexture, null);
   assert.ok(wheel.material.roughness >= 0.86);

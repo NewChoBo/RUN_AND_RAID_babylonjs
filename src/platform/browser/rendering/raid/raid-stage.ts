@@ -15,7 +15,6 @@ import { createStageOptions, stageViewOptions } from '../stage-options.ts';
 export async function openRaidStage(
   driver: EngineDriver<HTMLCanvasElement>,
   canvas: HTMLCanvasElement,
-  fpsLimit: number | null,
   onResize: () => void,
   loadSignal: AbortSignal,
 ) {
@@ -31,7 +30,7 @@ export async function openRaidStage(
 
   const rect = () => canvas.getBoundingClientRect();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const options = createStageOptions(canvas, stageViewOptions(), reducedMotion.matches, fpsLimit);
+  const options = createStageOptions(canvas, stageViewOptions(), reducedMotion.matches);
   const session = await openStage(driver, canvas, raidStageSpec(), options.current, signal, rect);
   const scene = createRaidScene({
     capabilities: session.capabilities,

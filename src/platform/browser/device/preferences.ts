@@ -37,8 +37,6 @@ export interface InputSettings {
   pointerLock: boolean;
   showPerformance: boolean;
   hitCameraShake: boolean;
-  shadowQuality: 'performance' | 'balanced' | 'sharp';
-  fpsLimit: number | null;
   bindings: Record<InputAction, string>;
 }
 export const skillAimModes = ['pad', 'drag'] as const;
@@ -57,8 +55,6 @@ const DEFAULTS: InputSettings = {
   pointerLock: true,
   showPerformance: true,
   hitCameraShake: false,
-  shadowQuality: 'balanced',
-  fpsLimit: null,
   bindings: {
     forward: 'KeyW',
     back: 'KeyS',
@@ -166,16 +162,6 @@ export function sanitizePreferences(raw: unknown): InputSettings {
       Number(value.version) >= 12 && typeof value.showPerformance === 'boolean'
         ? value.showPerformance
         : DEFAULTS.showPerformance,
-    shadowQuality:
-      value.shadowQuality === 'performance' ||
-      value.shadowQuality === 'balanced' ||
-      value.shadowQuality === 'sharp'
-        ? value.shadowQuality
-        : DEFAULTS.shadowQuality,
-    fpsLimit:
-      typeof value.fpsLimit === 'number' && Number.isFinite(value.fpsLimit)
-        ? Math.max(30, Math.min(300, Math.round(value.fpsLimit)))
-        : DEFAULTS.fpsLimit,
     bindings: good ? (bindings as InputSettings['bindings']) : { ...DEFAULTS.bindings },
   };
 }

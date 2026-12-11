@@ -331,8 +331,13 @@ namespace RunAndRaid.UnityHost
         [Serializable]
         public sealed class Options
         {
-            public string quality, strength;
+            public string shadows;
+            public bool postProcessing;
+            public string grading;
+            public bool rimLight;
+            public string surfaceRelief, characterFinish, metals;
             public float pixelRatio, fpsLimit;
+            public string api;
             public bool reducedMotion, capture;
             public string debug;
         }
@@ -376,6 +381,7 @@ namespace RunAndRaid.UnityHost
             public string version;
             public string[] custom, finishes, assets;
             public bool poseLayers;
+            public string[] features, apis;
         }
     }
 }

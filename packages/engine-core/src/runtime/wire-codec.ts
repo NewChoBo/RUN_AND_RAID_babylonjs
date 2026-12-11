@@ -9,7 +9,14 @@ import type {
   ShapeSurface,
 } from '../contract/frame.ts';
 import type { JsonValue } from '../contract/json.ts';
-import type { GraphicsLevel, GraphicsStrength, RenderOptions } from '../contract/options.ts';
+import {
+  graphicsApis,
+  graphicsFeatures,
+  type GraphicsStrength,
+  type MetalMode,
+  type RenderOptions,
+  type ShadowMode,
+} from '../contract/options.ts';
 import type { AssetReport, ModelReport } from '../contract/report.ts';
 import type { InstancesSpec, ModelSpec, Rgb, StageSpec, StaticSpec } from '../contract/stage.ts';
 import type { Wire } from '../contract/wire.ts';
@@ -443,8 +450,12 @@ export const encodeOptions = (options: RenderOptions): Wire<'Options'> => ({
 
 export const decodeOptions = (wire: Wire<'Options'>): RenderOptions => ({
   ...wire,
-  quality: wire.quality as GraphicsLevel,
-  strength: wire.strength as GraphicsStrength,
+  shadows: wire.shadows as ShadowMode,
+  grading: wire.grading as GraphicsStrength,
+  surfaceRelief: wire.surfaceRelief as GraphicsStrength,
+  characterFinish: wire.characterFinish as GraphicsStrength,
+  metals: wire.metals as MetalMode,
+  api: wire.api as RenderOptions['api'],
   fpsLimit: wire.fpsLimit || null,
 });
 
@@ -466,5 +477,7 @@ export function decodeHello(wire: Wire<'Hello'>): Capabilities {
     finishes: wire.finishes,
     poseLayers: wire.poseLayers,
     sameProcess: false,
+    features: graphicsFeatures.filter((feature) => wire.features.includes(feature)),
+    apis: graphicsApis.filter((api) => wire.apis.includes(api)),
   };
 }

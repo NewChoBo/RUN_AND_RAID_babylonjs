@@ -199,10 +199,16 @@ export const wireSchema = {
 
   // fpsLimit: 0 is unlimited.
   Options: {
-    quality: 'string',
-    strength: 'string',
+    shadows: 'string',
+    postProcessing: 'bool',
+    grading: 'string',
+    rimLight: 'bool',
+    surfaceRelief: 'string',
+    characterFinish: 'string',
+    metals: 'string',
     pixelRatio: 'float',
     fpsLimit: 'float',
+    api: 'string',
     reducedMotion: 'bool',
     capture: 'bool',
     debug: 'string',
@@ -222,6 +228,8 @@ export const wireSchema = {
     finishes: 'string[]',
     assets: 'string[]',
     poseLayers: 'bool',
+    features: 'string[]',
+    apis: 'string[]',
   },
 } as const;
 

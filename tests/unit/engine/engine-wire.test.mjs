@@ -283,10 +283,16 @@ test('fog, a larger shadow box, model instances and moving statics cross the bri
 
 test('options, reports and greetings cross the bridge', () => {
   const options = {
-    quality: 'medium',
-    strength: 'weak',
+    shadows: 'near',
+    postProcessing: false,
+    grading: 'weak',
+    rimLight: true,
+    surfaceRelief: 'medium',
+    characterFinish: 'off',
+    metals: 'polished',
     pixelRatio: 1.5,
     fpsLimit: null,
+    api: 'webgl',
     reducedMotion: false,
     capture: true,
     debug: 'ground',
@@ -310,6 +316,8 @@ test('options, reports and greetings cross the bridge', () => {
     finishes: [],
     assets: ['hammer', 'slime'],
     poseLayers: true,
+    features: ['shadows', 'grading', 'unknown'],
+    apis: ['webgpu'],
   };
   conforms(hello, 'Hello', 'Hello');
   assert.throws(() => decodeHello({ ...hello, version: '0.3' }), /Expected engine contract/);
@@ -318,6 +326,8 @@ test('options, reports and greetings cross the bridge', () => {
     finishes: [],
     poseLayers: true,
     sameProcess: false,
+    features: ['shadows', 'grading'],
+    apis: ['webgpu'],
   });
 });
 

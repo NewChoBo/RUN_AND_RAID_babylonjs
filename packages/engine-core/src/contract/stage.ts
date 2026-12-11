@@ -32,7 +32,7 @@ export interface LightingSpec {
     readonly color: readonly [number, number, number, number];
   };
   readonly bloom: { readonly threshold: number; readonly kernel: number; readonly scale: number };
-  /** The host picks one with `RenderOptions.strength`. */
+  /** The host picks one with `RenderOptions.grading`. */
   readonly levels: Readonly<Record<GraphicsStrength, LightLevels>>;
 }
 

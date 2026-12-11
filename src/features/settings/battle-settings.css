@@ -155,7 +155,8 @@
     .battle-quality,
     .battle-performance,
     .raid-hud-range,
-    .battle-volume
+    .battle-volume,
+    .battle-details
   )
   ~ :is(
     .settings-row,
@@ -163,10 +164,35 @@
     .battle-quality,
     .battle-performance,
     .raid-hud-range,
-    .battle-volume
+    .battle-volume,
+    .battle-details
   ) {
   padding-top: 4px;
   background: linear-gradient(#938c795e, #938c795e) top / 100% 1px no-repeat;
+}
+
+.battle-settings-note {
+  margin: 0;
+  color: inherit;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+.battle-details > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-touch-target);
+  cursor: pointer;
+}
+.battle-details > summary:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: -2px;
+}
+.battle-details > :not(summary) {
+  padding-inline-start: 0.75em;
+}
+.battle-details label:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .battle-settings[hidden] {

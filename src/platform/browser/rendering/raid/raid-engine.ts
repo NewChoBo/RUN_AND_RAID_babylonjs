@@ -5,7 +5,6 @@ import type { RaidStage } from './raid-stage.ts';
 
 type OpenRaidStage = (
   canvas: HTMLCanvasElement,
-  fpsLimit: number | null,
   onResize: () => void,
   signal: AbortSignal,
 ) => Promise<RaidStage>;
@@ -23,7 +22,7 @@ const raidStages = new Map<BattleRenderer, OpenRaidStage>();
 function raidStageOpener(renderer: BattleRenderer) {
   const driver = raidDrivers[renderer];
   if (!driver || raidStages.has(renderer)) return raidStages.get(renderer);
-  const open: OpenRaidStage = async (canvas, fpsLimit, onResize, signal) => {
+  const open: OpenRaidStage = async (canvas, onResize, signal) => {
     const [{ openRaidStage }, stage] = await Promise.all([import('./raid-stage.ts'), driver()]);
     // A renderer this browser cannot run leaves the untouched canvas to the fallback.
     if (
@@ -31,8 +30,8 @@ function raidStageOpener(renderer: BattleRenderer) {
       stage.available &&
       !(await stage.available({ assets: [] }))
     )
-      return raidStageOpener(fallbackRenderer)!(canvas, fpsLimit, onResize, signal);
-    return openRaidStage(stage, canvas, fpsLimit, onResize, signal);
+      return raidStageOpener(fallbackRenderer)!(canvas, onResize, signal);
+    return openRaidStage(stage, canvas, onResize, signal);
   };
   raidStages.set(renderer, open);
   return open;

@@ -172,3 +172,63 @@ test('the first graphics preset follows the primary pointer and a saved choice o
   assert.equal(migrated.graphicsQuality(), 'high');
   assert.equal(values.get('run-and-raid.graphics'), 'high');
 });
+
+test('changing one detail shows the preset as custom until a preset is chosen again', async (t) => {
+  const values = new Map([
+    ['run-and-raid.graphics', 'high'],
+    ['run-and-raid.graphics.strength', 'weak'],
+  ]);
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+    },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  const settings = await import('../../../src/platform/browser/device/battle-settings.ts?detail');
+  const seen = [];
+  const stop = settings.observeGraphicsSettings((next) => seen.push(next));
+  assert.equal(seen[0].custom, false);
+  assert.equal(seen[0].detail.shadows, 'near');
+  assert.equal(seen[0].detail.resolutionScale, 1);
+
+  settings.setGraphicsDetail('shadows', 'off');
+  settings.setGraphicsDetail('resolutionScale', 0.75);
+  settings.setGraphicsDetail('metals', 'shiny');
+  assert.equal(settings.graphicsSettings().custom, true);
+  assert.equal(settings.graphicsSettings().detail.shadows, 'off');
+  assert.equal(settings.graphicsSettings().detail.resolutionScale, 0.75);
+  assert.equal(settings.graphicsSettings().detail.metals, 'reflective');
+
+  const reloaded =
+    await import('../../../src/platform/browser/device/battle-settings.ts?detail-reload');
+  assert.equal(reloaded.graphicsSettings().custom, true);
+  assert.equal(reloaded.graphicsSettings().detail.shadows, 'off');
+
+  // Setting an item back to the preset's value leaves only the other change.
+  settings.setGraphicsDetail('shadows', 'near');
+  assert.equal(settings.graphicsSettings().custom, true);
+  settings.setGraphicsDetail('resolutionScale', 1);
+  assert.equal(settings.graphicsSettings().custom, false);
+
+  settings.setGraphicsDetail('rimLight', false);
+  settings.setGraphicsStrength('strong');
+  assert.equal(settings.graphicsSettings().custom, false);
+  assert.equal(settings.graphicsSettings().detail.rimLight, true);
+  assert.equal(settings.graphicsSettings().detail.shadows, 'wide');
+
+  settings.setFpsLimit(60);
+  settings.setFpsLimit(75);
+  settings.setGraphicsApi('webgl');
+  settings.setGraphicsApi('vulkan');
+  stop();
+  const kept = await import('../../../src/platform/browser/device/battle-settings.ts?fps');
+  assert.equal(kept.graphicsSettings().fpsLimit, 60);
+  assert.equal(kept.graphicsSettings().api, 'webgl');
+  assert.equal(seen.at(-1).api, 'webgl');
+});

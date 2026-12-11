@@ -43,6 +43,8 @@ export function createRecordingDriver(
       finishes: [],
       poseLayers: true,
       sameProcess: true,
+      features: [],
+      apis: [],
       ...capabilities,
     },
     async open(_surface, options) {

@@ -14,11 +14,16 @@ import {
   createRecordingDriver,
   serializableFrame,
 } from '@run-and-raid/engine-core/testing/recording-driver.ts';
+import { graphicsPreset } from '@run-and-raid/engine-core/runtime/graphics-preset.ts';
 
-const options = {
+const { resolutionScale: _scale, ...features } = graphicsPreset({
   quality: 'high',
   strength: 'weak',
+});
+const options = {
+  ...features,
   pixelRatio: 1,
+  api: 'auto',
   fpsLimit: null,
   reducedMotion: false,
   capture: false,
@@ -94,9 +99,9 @@ test('a stage session loads the stage, presents frames and answers from the last
   recording.tick();
   assert.equal(drawn, 1);
 
-  session.setOptions({ quality: 'low' });
-  assert.equal(recording.options.at(-1).quality, 'low');
-  assert.equal(recording.options.at(-1).strength, 'weak');
+  session.setOptions({ shadows: 'off' });
+  assert.equal(recording.options.at(-1).shadows, 'off');
+  assert.equal(recording.options.at(-1).grading, 'weak');
   controller.abort();
   assert.equal(recording.disposed, true);
 });

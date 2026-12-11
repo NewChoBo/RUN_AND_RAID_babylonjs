@@ -3,11 +3,16 @@ import test from 'node:test';
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
 import { conformanceStage } from '@run-and-raid/engine-core/testing/conformance.ts';
 import { createRecordingDriver } from '@run-and-raid/engine-core/testing/recording-driver.ts';
+import { graphicsPreset } from '@run-and-raid/engine-core/runtime/graphics-preset.ts';
 
-const options = {
+const { resolutionScale: _scale, ...features } = graphicsPreset({
   quality: 'high',
   strength: 'weak',
+});
+const options = {
+  ...features,
   pixelRatio: 1,
+  api: 'auto',
   fpsLimit: null,
   reducedMotion: false,
   capture: false,

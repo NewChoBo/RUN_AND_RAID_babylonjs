@@ -31,6 +31,11 @@ export async function practiceRenderers(hero: string, encounter: string) {
   return available.filter((renderer) => renderer !== undefined);
 }
 
+/** What the settings screen can offer on a renderer, known before the renderer loads. */
+export function rendererGraphics(renderer: BattleRenderer) {
+  return engines[renderer].graphics;
+}
+
 export function fieldStageDriver(renderer: BattleRenderer) {
   return engines[renderer].fieldDriver;
 }

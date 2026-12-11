@@ -1,4 +1,4 @@
-import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
+import type { Capabilities, EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { CreatePracticeView } from './practice-view.ts';
 
 /** A stage driver that draws into a canvas, loaded when a mode first needs it. */
@@ -17,6 +17,8 @@ export interface PracticeEngine {
  * that driver in its own host folder (`rendering/<mode>/`).
  */
 export interface BattleEngine {
+  /** The look features and graphics interfaces the settings screen offers for this engine. */
+  readonly graphics: Pick<Capabilities, 'features' | 'apis'>;
   /** The engine's plain stage driver, with no mode's custom draws. */
   readonly fieldDriver?: LoadStageDriver;
   readonly practice?: PracticeEngine;

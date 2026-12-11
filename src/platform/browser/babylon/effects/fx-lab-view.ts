@@ -26,13 +26,16 @@ import { createFlightLights } from './flight-lights.ts';
 import { createEditableLight } from './light-sprite.ts';
 import { createFlameMaterial } from './ignition.ts';
 import { createHitEffects } from './hit-effects.ts';
-import {
-  addressRendererChoice,
-  createRenderRuntime,
-} from '@run-and-raid/engine-driver-babylon/renderer.ts';
+import { createRenderRuntime } from '@run-and-raid/engine-driver-babylon/renderer.ts';
+import { graphicsSettings } from '../../device/battle-settings.ts';
+import { stageViewOptions } from '../../rendering/stage-options.ts';
 
 export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSignal) {
-  const { engine, runtime } = await createRenderRuntime(canvas, addressRendererChoice());
+  const view = stageViewOptions();
+  const { engine, runtime } = await createRenderRuntime(canvas, {
+    capture: view.capture,
+    api: view.api ?? graphicsSettings().api,
+  });
   if (signal.aborted) {
     runtime.dispose();
     signal.throwIfAborted();

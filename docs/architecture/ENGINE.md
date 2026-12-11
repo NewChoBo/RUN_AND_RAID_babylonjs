@@ -51,6 +51,10 @@ interface EngineStage {
 - 좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 색은 sRGB 16진수이고 선형 변환은 드라이버가 한다.
 - 정의: [`contract/`](../../packages/engine-core/src/contract/frame.ts). 모드 화면은 드라이버 대신 [`StageSession`](../../packages/engine-core/src/runtime/stage-session.ts)을 쓴다.
 
+### 그래픽 설정
+
+`RenderOptions`는 품질·강도 대신 기능별 값(그림자, 후처리, 색 보정, 윤곽광, 돌 질감, 영웅 재질, 금속)과 해상도 비율, 프레임 제한, 그래픽 API를 넘긴다. 품질·효과 강도 프리셋을 기능 값으로 바꾸는 일은 공용 [`graphicsPreset`](../../packages/engine-core/src/runtime/graphics-preset.ts)이 맡고, 드라이버는 받은 값만 적용한다. 드라이버는 적용하는 기능과 고를 수 있는 그래픽 API를 `capabilities.features`·`apis`로 알리고, 설정 화면은 나머지를 비활성으로 보인다. 엔진을 불러오기 전에 설정 화면이 읽도록 각 드라이버는 SDK를 가져오지 않는 `graphics.ts`에 이 목록을 둔다.
+
 ### 에셋 준비
 
 경기 중에는 아무것도 불러오거나 컴파일하지 않는다. 로딩이 끝나기 전에 `load`가 무대를 컴파일하고, 편성이 정해지면 `prepare`와 `warm`이 영웅 모델과 FX 재질을 준비한다. 무엇을 준비할지는 [`combatFxPreload`](../../src/presentation/combat/effects/fx-preload.ts)가 편성과 영웅 FX 설정에서 만든다. 준비는 최대 10초를 기다린다.
@@ -94,15 +98,15 @@ Babylon Lite는 계약만으로 그리므로, Lite가 Babylon과 같은 화면�
 
 ## 드라이버
 
-| 항목       | Babylon                | Babylon Lite                                  | Unity                     |
-| ---------- | ---------------------- | --------------------------------------------- | ------------------------- |
-| 모드       | 전부                   | 전부                                          | 해머·슬라임 생존전        |
-| 계약       | `EngineStage`          | `EngineStage`                                 | `PracticeView`, 평면 JSON |
-| 전투 FX    | 공용 + `custom`        | 공용 드로와 대체 표현                         | 공격 예고와 피격 색       |
-| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                                      | WebGL 2(Web)              |
-| 빠진 것    |                        | 그림자, 강도별 조명, 모션 레이어 혼합, 외곽선 | 계약 1.0                  |
+| 항목       | Babylon                | Babylon Lite                                      | Unity                            |
+| ---------- | ---------------------- | ------------------------------------------------- | -------------------------------- |
+| 모드       | 전부                   | 전부                                              | 해머·슬라임 생존전               |
+| 계약       | `EngineStage`          | `EngineStage`                                     | `PracticeView`, 평면 JSON        |
+| 전투 FX    | 공용 + `custom`        | 공용 드로와 대체 표현                             | 공격 예고와 피격 색              |
+| 그래픽 API | WebGPU, 없으면 WebGL 2 | WebGPU만                                          | WebGL 2(Web)                     |
+| 빠진 것    |                        | 기능별 그래픽 설정 전부, 모션 레이어 혼합, 외곽선 | 계약 1.0, 색 보정 외 그래픽 설정 |
 
-- **Babylon**은 [`renderer.ts`](../../packages/engine-driver-babylon/src/renderer.ts)에서 WebGPU를 먼저 열고 실패하면 같은 캔버스에 WebGL을 만든다. `?renderer=webgpu|webgl`로 고정한다. 직접 쓴 셰이더(마차 전기)는 GLSL과 WGSL 두 벌을 둔다.
+- **Babylon**은 [`renderer.ts`](../../packages/engine-driver-babylon/src/renderer.ts)에서 WebGPU를 먼저 열고 실패하면 같은 캔버스에 WebGL을 만든다. 설정의 그래픽 API나 `?renderer=webgpu|webgl`로 고정한다. 직접 쓴 셰이더(마차 전기)는 GLSL과 WGSL 두 벌을 둔다.
 - **Babylon Lite**는 `custom`을 등록하지 않는다. WebGPU가 없으면 Babylon으로 실행한다. 메인 스레드 시간은 Babylon의 약 절반, 번들(gzip)은 Babylon 2,026kB 대비 104kB다.
 - **Unity**는 Web(`SendMessage`), Windows(WebView2 위에 UI 번들), PuerTS(에디터 연습장) 세 경로로 프레임을 받는다. 빌드는 [Unity 안내](../../engines/unity/README.md)에 있다. 계약 1.0으로 옮기면 이전 경로([`practice-frame.ts`](../../src/presentation/field/practice-frame.ts), [`practice-transport.ts`](../../src/presentation/field/practice-transport.ts))를 지운다.
 - **Unreal**은 아직 없다. 좌표는 +Z 전방 → +X, +X 오른쪽 → +Y, +Y 위 → +Z, ×100으로 바꾼다.

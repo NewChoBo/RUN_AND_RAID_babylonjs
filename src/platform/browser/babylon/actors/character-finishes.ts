@@ -38,8 +38,8 @@ function observeCharacterFinish(
   };
   let mask: Texture | undefined;
   let amount = 0;
-  const stop = watch(({ quality, strength }) => {
-    amount = quality === 'low' ? 0 : graphicsStrengthScale[strength];
+  const stop = watch(({ characterFinish }) => {
+    amount = graphicsStrengthScale[characterFinish];
     if (!amount) {
       material.specularIntensity = specularIntensity;
       material.roughness = roughness;

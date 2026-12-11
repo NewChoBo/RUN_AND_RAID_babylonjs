@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { t } from '#content/locales/locale.ts';
+  import type { TranslationKey } from '#content/locales/resources.ts';
   import { CONTROL_RANGES } from '#content/combat/control-ranges.ts';
   import {
     devicePreferences,
@@ -10,21 +11,31 @@
   } from '../../platform/browser/device/preferences.ts';
   import {
     audioVolume,
+    battleRenderer,
+    fpsLimits,
+    graphicsApis,
+    graphicsDetailChoices,
     graphicsLevels,
-    graphicsQuality,
-    graphicsStrength,
+    graphicsSettings,
     graphicsStrengths,
     musicVolume,
     observeAudioVolume,
     observeGraphicsSettings,
     observeMusicVolume,
+    resolutionScaleRange,
     setAudioEnabled,
     setAudioVolume,
+    setFpsLimit,
+    setGraphicsApi,
+    setGraphicsDetail,
     setGraphicsQuality,
     setGraphicsStrength,
     setMusicEnabled,
     setMusicVolume,
+    type BattleRenderer,
+    type GraphicsApi,
   } from '../../platform/browser/device/battle-settings.ts';
+  import { rendererGraphics } from '../../platform/browser/rendering/battle-renderer.ts';
   import UiButton from '../../ui/UiButton.svelte';
   import UiIcon from '../../ui/UiIcon.svelte';
   import UiTabs from '../../ui/UiTabs.svelte';
@@ -38,8 +49,11 @@
     graphicsHeader,
     afterPanels,
     previewControls,
+    renderer = battleRenderer(),
   }: {
     prefix: string;
+    /** The renderer whose supported features the graphics tab shows. */
+    renderer?: BattleRenderer;
     bodyClass: string;
     beforePanels?: Snippet;
     graphicsHeader?: Snippet;
@@ -62,9 +76,9 @@
     ['weaponTrails', 'weaponTrails', 'weapon-trails'],
   ] as const;
   const qualityLabels = {
-    low: ['qualityLow', 'qualityLowEffects', 'enhancedLowEffects'],
-    medium: ['qualityMedium', 'qualityMediumEffects', 'enhancedMediumEffects'],
-    high: ['qualityHigh', 'qualityHighEffects', 'enhancedHighEffects'],
+    low: 'qualityLow',
+    medium: 'qualityMedium',
+    high: 'qualityHigh',
   } as const;
   const skillAimLabels = { pad: 'skillAimPad', drag: 'skillAimDrag' } as const;
   const strengthLabels = {
@@ -73,15 +87,39 @@
     medium: 'graphicsStrengthMedium',
     strong: 'graphicsStrengthStrong',
   } as const;
+  const choiceLabels: Record<string, TranslationKey<'ui'>> = {
+    ...strengthLabels,
+    near: 'shadowsNear',
+    wide: 'shadowsWide',
+    plain: 'metalsPlain',
+    polished: 'metalsPolished',
+    reflective: 'metalsReflective',
+  };
+  const detailLabels = {
+    shadows: 'featureShadows',
+    postProcessing: 'featurePostProcessing',
+    grading: 'featureGrading',
+    rimLight: 'featureRimLight',
+    surfaceRelief: 'featureSurfaceRelief',
+    characterFinish: 'featureCharacterFinish',
+    metals: 'featureMetals',
+  } as const;
+  const detailItems = Object.entries(graphicsDetailChoices) as [
+    keyof typeof detailLabels,
+    readonly (string | boolean)[],
+  ][];
+  const apiLabels: Record<GraphicsApi, string> = { webgpu: 'WebGPU', webgl: 'WebGL' };
 
   let preferences = $state.raw(devicePreferences.get());
   let drafts = $state<Partial<HudSettings>>({});
-  let quality = $state(graphicsQuality());
-  let strength = $state(graphicsStrength());
+  let graphics = $state.raw(graphicsSettings());
+  const quality = $derived(graphics.quality);
+  const support = $derived(rendererGraphics(renderer));
   let music = $state(musicVolume());
   let effects = $state(audioVolume());
   const qualityIndex = $derived(graphicsLevels.indexOf(quality));
-  const [qualityName, classicEffects, enhancedEffects] = $derived(qualityLabels[quality]);
+  const qualityName = $derived(graphics.custom ? 'graphicsCustom' : qualityLabels[quality]);
+  let resolutionDraft = $state<number>();
 
   function receivePreferences(next: InputSettings) {
     preferences = next;
@@ -93,10 +131,7 @@
   onMount(() => {
     const stopPreferences = devicePreferences.subscribe(receivePreferences);
     receivePreferences(devicePreferences.get());
-    const stopGraphics = observeGraphicsSettings((next) => {
-      quality = next.quality;
-      strength = next.strength;
-    });
+    const stopGraphics = observeGraphicsSettings((next) => (graphics = next));
     const stopMusic = observeMusicVolume((volume) => (music = volume));
     const stopEffects = observeAudioVolume((volume) => (effects = volume));
     return () => {
@@ -208,7 +243,7 @@
                 type="radio"
                 name={`${prefix}-graphics-strength`}
                 {value}
-                checked={strength === value}
+                checked={!graphics.custom && graphics.strength === value}
                 onchange={() => setGraphicsStrength(value)}
               />
               <span>{t('ui', strengthLabels[value])}</span>
@@ -239,10 +274,102 @@
         >
           <UiIcon name="next" />
         </UiButton>
-        <small id={`${prefix}-graphics-effects`}>
-          {t('ui', strength === 'off' ? classicEffects : enhancedEffects)}
-        </small>
+        <small id={`${prefix}-graphics-effects`}>{t('ui', 'graphicsPresetNote')}</small>
       </div>
+      {@const resolution = resolutionDraft ?? graphics.detail.resolutionScale}
+      <label class="raid-hud-range">
+        <span>{t('ui', 'graphicsResolution')}</span>
+        <input
+          type="range"
+          min={resolutionScaleRange.min}
+          max={resolutionScaleRange.max}
+          step={resolutionScaleRange.step}
+          value={resolution}
+          aria-valuetext={`${Math.round(resolution * 100)}%`}
+          oninput={(event) => (resolutionDraft = event.currentTarget.valueAsNumber)}
+          onchange={(event) => {
+            resolutionDraft = undefined;
+            setGraphicsDetail('resolutionScale', event.currentTarget.valueAsNumber);
+          }}
+        />
+        <span aria-hidden="true">{Math.round(resolution * 100)}%</span>
+      </label>
+      <label class="settings-row">
+        <span>{t('ui', 'graphicsFpsLimit')}</span>
+        <select
+          class="ui-field"
+          value={String(graphics.fpsLimit ?? 0)}
+          onchange={(event) => setFpsLimit(Number(event.currentTarget.value) || null)}
+        >
+          {#each fpsLimits as limit (limit)}
+            <option value={String(limit ?? 0)}>
+              {limit === null ? t('ui', 'graphicsFpsUnlimited') : `${limit} FPS`}
+            </option>
+          {/each}
+        </select>
+      </label>
+      <label class="settings-row">
+        <span>{t('ui', 'graphicsApi')}</span>
+        <select
+          class="ui-field"
+          value={graphics.api}
+          disabled={support.apis.length === 0}
+          aria-describedby={`${prefix}-graphics-api-note`}
+          onchange={(event) => setGraphicsApi(event.currentTarget.value as GraphicsApi | 'auto')}
+        >
+          <option value="auto">{t('ui', 'graphicsApiAuto')}</option>
+          {#each graphicsApis as api (api)}
+            <option value={api} disabled={!support.apis.includes(api)}>{apiLabels[api]}</option>
+          {/each}
+        </select>
+      </label>
+      <p class="battle-settings-note" id={`${prefix}-graphics-api-note`}>
+        {t('ui', 'graphicsApiNote')}
+      </p>
+      <details class="battle-details">
+        <summary>{t('ui', 'graphicsDetails')}</summary>
+        {#each detailItems as [key, choices] (key)}
+          {@const supported = support.features.includes(key)}
+          {@const value = graphics.detail[key]}
+          {#if typeof value === 'boolean'}
+            <label
+              class="battle-performance"
+              title={supported ? undefined : t('ui', 'graphicsUnsupported')}
+            >
+              <span>{t('ui', detailLabels[key])}</span>
+              <input
+                type="checkbox"
+                id={`${prefix}-detail-${key}`}
+                checked={value}
+                disabled={!supported}
+                onchange={(event) => setGraphicsDetail(key, event.currentTarget.checked)}
+              />
+            </label>
+          {:else}
+            <label
+              class="settings-row"
+              title={supported ? undefined : t('ui', 'graphicsUnsupported')}
+            >
+              <span>{t('ui', detailLabels[key])}</span>
+              <select
+                class="ui-field"
+                id={`${prefix}-detail-${key}`}
+                {value}
+                disabled={!supported}
+                onchange={(event) =>
+                  setGraphicsDetail(key, event.currentTarget.value as typeof value)}
+              >
+                {#each choices as choice (choice)}
+                  <option value={choice}>{t('ui', choiceLabels[String(choice)]!)}</option>
+                {/each}
+              </select>
+            </label>
+          {/if}
+        {/each}
+        {#if support.features.length < detailItems.length}
+          <p class="battle-settings-note">{t('ui', 'graphicsUnsupported')}</p>
+        {/if}
+      </details>
       {#each toggles as [key, label, id] (key)}
         <label class="battle-performance">
           <span>{t('ui', label)}</span>

@@ -19,6 +19,7 @@ import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
 import { createDrawPools } from './draws.ts';
 import { loadModel, type LiteModel, type LiteModelInstance } from './models.ts';
 import { createRenderRuntime, liteAvailable } from './renderer.ts';
+import { liteGraphics } from './graphics.ts';
 import { addEnvironment, addStatics } from './statics.ts';
 
 /** Lite objects of a running stage, for tools that work with Lite itself. */
@@ -44,6 +45,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
     finishes: [],
     poseLayers: true,
     sameProcess: true,
+    ...liteGraphics,
   };
   return {
     id: 'babylon-lite',

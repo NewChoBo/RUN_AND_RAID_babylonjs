@@ -1,6 +1,6 @@
 import { arenaEnvironment } from '#content/terrain/texture-url.ts';
 import { Color3, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
-import type { GraphicsLevel } from '@run-and-raid/engine-core/contract/options.ts';
+import type { MetalMode } from '@run-and-raid/engine-core/contract/options.ts';
 
 const finishes = {
   steel: { specular: '#bfdbf0', power: 48 },
@@ -10,7 +10,7 @@ const finishes = {
 export type RaidSurface = keyof typeof finishes;
 
 interface SurfaceLighting {
-  quality: GraphicsLevel;
+  metals: MetalMode;
   reflection: Texture | null;
 }
 const lighting = new WeakMap<Scene, SurfaceLighting>();
@@ -22,7 +22,7 @@ interface Surface {
 const surfaces = new WeakMap<StandardMaterial, Surface>();
 
 function applyFinish(material: StandardMaterial, surface: Surface, state: SurfaceLighting) {
-  if (state.quality === 'low') {
+  if (state.metals === 'plain') {
     material.specularColor = surface.originalSpecular;
     material.specularPower = surface.originalPower;
     material.reflectionTexture = null;
@@ -30,10 +30,10 @@ function applyFinish(material: StandardMaterial, surface: Surface, state: Surfac
   }
   const finish = finishes[surface.finish];
   material.specularColor = Color3.FromHexString(finish.specular).scale(
-    state.quality === 'high' ? 0.84 : 0.62,
+    state.metals === 'reflective' ? 0.84 : 0.62,
   );
   material.specularPower = finish.power;
-  if (state.quality === 'high' && !state.reflection) {
+  if (state.metals === 'reflective' && !state.reflection) {
     // Reuse the distant canyon artwork as a static environment. No extra scene render.
     const texture = new Texture(arenaEnvironment('canyon-horizon.webp'), material.getScene());
     texture.coordinatesMode = Texture.EQUIRECTANGULAR_MODE;
@@ -41,7 +41,7 @@ function applyFinish(material: StandardMaterial, surface: Surface, state: Surfac
     texture.level = 0.18;
     state.reflection = texture;
   }
-  material.reflectionTexture = state.quality === 'high' ? state.reflection : null;
+  material.reflectionTexture = state.metals === 'reflective' ? state.reflection : null;
 }
 
 export function registerRaidSurface(material: StandardMaterial, finish: RaidSurface) {
@@ -55,17 +55,17 @@ export function registerRaidSurface(material: StandardMaterial, finish: RaidSurf
   if (state) applyFinish(material, surface, state);
 }
 
-export function setRaidSurfaceQuality(scene: Scene, quality: GraphicsLevel) {
-  const state = lighting.get(scene) ?? { quality: 'low', reflection: null };
-  if (state.quality === quality) return;
-  state.quality = quality;
+export function setRaidSurfaceMetals(scene: Scene, metals: MetalMode) {
+  const state = lighting.get(scene) ?? { metals: 'plain', reflection: null };
+  if (state.metals === metals) return;
+  state.metals = metals;
   lighting.set(scene, state);
   for (const material of scene.materials) {
     if (!(material instanceof StandardMaterial)) continue;
     const surface = surfaces.get(material);
     if (surface) applyFinish(material, surface, state);
   }
-  if (quality !== 'high') {
+  if (metals !== 'reflective') {
     state.reflection?.dispose();
     state.reflection = null;
   }

@@ -2,7 +2,7 @@ import type { LightPattern } from '../fx.ts';
 import type { RenderRuntime } from '../render-runtime.ts';
 import type { Frame } from './frame.ts';
 import type { JsonValue } from './json.ts';
-import type { RenderOptions } from './options.ts';
+import type { GraphicsApi, GraphicsFeature, RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
 import type { ModelSpec, StageSpec } from './stage.ts';
 
@@ -18,6 +18,10 @@ export interface Capabilities {
   readonly poseLayers: boolean;
   /** Whether custom draws can receive `CustomDraw.local`. */
   readonly sameProcess: boolean;
+  /** The look features this driver applies. Settings show the others as unavailable. */
+  readonly features: readonly GraphicsFeature[];
+  /** The graphics interfaces `RenderOptions.api` may insist on. Empty when the engine chooses. */
+  readonly apis: readonly GraphicsApi[];
 }
 
 /** The part of an `AbortSignal` a stage uses to stop loading and release what it owns. */

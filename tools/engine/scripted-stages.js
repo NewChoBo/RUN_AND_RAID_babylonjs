@@ -128,7 +128,6 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
   if (engine.renderer !== renderer) return null;
   const course = await engine.openRaidStage(
     canvas,
-    null,
     () => {},
     new globalThis.AbortController().signal,
   );

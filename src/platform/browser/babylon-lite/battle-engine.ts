@@ -1,3 +1,4 @@
+import { liteGraphics } from '@run-and-raid/engine-driver-babylon-lite/graphics.ts';
 import type { BattleEngine } from '../rendering/battle-engine.ts';
 
 const driver = async () => (await import('./stage-driver.ts')).babylonLiteStageDriver;
@@ -9,6 +10,7 @@ export async function babylonLiteAvailable() {
 }
 
 export const babylonLiteBattleEngine = {
+  graphics: liteGraphics,
   fieldDriver: driver,
   practice: { driver, supports: () => babylonLiteAvailable() },
 } satisfies BattleEngine;

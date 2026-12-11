@@ -96,7 +96,7 @@ async function openView(player, mode, renderer, wire) {
   if (mode === 'raid') {
     const { openRaidStage } =
       await import('../../src/platform/browser/rendering/raid/raid-stage.ts');
-    const stage = await openRaidStage(measured, canvas, null, () => {}, lifetime.signal);
+    const stage = await openRaidStage(measured, canvas, () => {}, lifetime.signal);
     const outfits = raidFile.outfits.map((outfit) => outfit ?? undefined);
     const loaded = await Promise.all(
       raidFile.tape.heroes.map((hero, i) => stage.prepareRunner(hero, outfits[i])),
@@ -218,8 +218,9 @@ export async function runView(mode, renderer, wire) {
       backend: 'webgl2',
       width: gl.drawingBufferWidth,
       height: gl.drawingBufferHeight,
-      quality: options.quality(),
-      strength: options.strength(),
+      quality: options.graphics().quality,
+      strength: options.graphics().strength,
+      custom: options.graphics().custom,
       ...timings,
       presentationMs: percentiles(assembly),
       driverMs: percentiles(draws),

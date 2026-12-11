@@ -8,14 +8,14 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
 import type { Camera } from '@babylonjs/core/Cameras/camera.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
+import type { GraphicsFeature, RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
 import type { EnvironmentSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 
-/** The quality and strength a battle scene is lit and graded for. */
-export type BattleLook = Pick<RenderOptions, 'quality' | 'strength' | 'debug'>;
+/** The look features a battle scene is drawn with. */
+export type BattleLook = Pick<RenderOptions, GraphicsFeature | 'debug'>;
 
 /**
- * Subscribes to the quality and strength a scene is drawn with. It calls `apply` at once and on
+ * Subscribes to the look features a scene is drawn with. It calls `apply` at once and on
  * every change, and returns how to stop.
  */
 export type WatchBattleLook = (apply: (look: BattleLook) => void) => () => void;
@@ -75,14 +75,11 @@ export function createBattleLighting(
     }
     scene.environmentTexture = enabled && radiance ? radiance : null;
   }
-  function setEffects({ quality, strength, debug }: BattleLook) {
-    const enhanced = strength !== 'off';
+  function setEffects({ grading, postProcessing: post, rimLight, debug }: BattleLook) {
     const switches = debug.split(',');
-    setProbe(
-      quality === 'high' && enhanced && switches.includes('trial-ibl') && !switches.includes('ibl'),
-    );
-    const levels = tuning.levels[strength];
-    const postProcessing = enhanced && quality === 'high' && supportsHdr;
+    setProbe(post && switches.includes('trial-ibl') && !switches.includes('ibl'));
+    const levels = tuning.levels[grading];
+    const postProcessing = post && supportsHdr;
     if (!postProcessing && pipeline) {
       pipeline.dispose();
       pipeline = undefined;
@@ -92,13 +89,13 @@ export function createBattleLighting(
     processing.contrast = levels.contrast;
     // Half a stop of exposure, independent of the tone curve, for the weak-preset comparison.
     const liftExposure =
-      strength === 'weak' && switches.includes('trial-exposure') && !switches.includes('exposure');
+      grading === 'weak' && switches.includes('trial-exposure') && !switches.includes('exposure');
     processing.exposure = levels.exposure * (liftExposure ? Math.SQRT2 : 1);
     processing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
     // Compare the ACES shoulder at the current exposure without changing other grading.
     processing.toneMappingEnabled =
       !switches.includes('aces') &&
-      (levels.toneMapping || (strength === 'weak' && switches.includes('trial-aces')));
+      (levels.toneMapping || (grading === 'weak' && switches.includes('trial-aces')));
     processing.vignetteStretch = tuning.vignette.stretch;
     processing.vignetteWeight = levels.vignetteWeight;
     processing.vignetteColor = new Color4(...tuning.vignette.color);
@@ -106,7 +103,7 @@ export function createBattleLighting(
     fill.intensity = levels.fillIntensity;
     sun.intensity = levels.sunIntensity;
     rim.intensity = levels.rimIntensity;
-    rim.setEnabled(enhanced && quality !== 'low');
+    rim.setEnabled(rimLight);
     if (!postProcessing) return;
     const fxaa = switches.includes('trial-fxaa') && !switches.includes('fxaa');
     const samples =

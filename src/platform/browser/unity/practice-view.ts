@@ -77,7 +77,7 @@ export async function createPracticeView(
           bounds.width || innerWidth,
           bounds.height || innerHeight,
           devicePixelRatio || 1,
-          options.quality(),
+          options.graphics().detail.resolutionScale,
         ),
         signal,
       );
@@ -94,10 +94,11 @@ export async function createPracticeView(
     signal.throwIfAborted();
     await ready;
     signal.throwIfAborted();
-    const strength = options.strength();
+    // Unity grades the field by the same strength scale; tone mapping is part of the grade.
+    const { grading } = options.graphics().detail;
     const stage = practiceEngineStage(
-      graphicsStrengthScale[strength],
-      strength === 'medium' || strength === 'strong',
+      graphicsStrengthScale[grading],
+      grading === 'medium' || grading === 'strong',
     );
     stageTransport.configure(JSON.stringify({ ...stage, look: options.lookOff }));
     const models = await loaded;

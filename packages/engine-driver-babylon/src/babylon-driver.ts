@@ -6,14 +6,18 @@ import type {
 } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { JsonValue } from '@run-and-raid/engine-core/contract/json.ts';
 import type { CustomDraw, Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
+import {
+  graphicsFeatures,
+  type RenderOptions,
+} from '@run-and-raid/engine-core/contract/options.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { FogSpec, ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
 import { createBattleLighting, type BattleLook, type WatchBattleLook } from './battle-lighting.ts';
 import { observeBattleResolution } from './battle-resolution.ts';
-import { createRenderRuntime, type GraphicsApi } from './renderer.ts';
+import { createRenderRuntime } from './renderer.ts';
+import { babylonGraphics } from './graphics.ts';
 import { createSceneCamera } from './scene-camera.ts';
 import { classicSurfacesFinish } from './classic-surfaces.ts';
 import { createSunShadows, type SunShadows } from './sun-shadows.ts';
@@ -42,7 +46,7 @@ declare module '@run-and-raid/engine-core/contract/driver.ts' {
 
 export interface BabylonCustomContext extends BabylonStageHandles {
   options(): RenderOptions;
-  /** Subscribes to the quality and strength the stage draws with. */
+  /** Subscribes to the look features the stage draws with. */
   readonly watchLook: WatchBattleLook;
 }
 
@@ -89,11 +93,6 @@ function castShadows(model: LoadedBabylonModel, shadows: SunShadows | undefined)
   if (mode === 'cast') for (const mesh of meshes) mesh.receiveShadows = false;
 }
 
-function graphicsApiOf(debug: string): GraphicsApi {
-  const flags = debug.split(',');
-  return flags.includes('webgpu') ? 'webgpu' : flags.includes('webgl') ? 'webgl' : 'auto';
-}
-
 /**
  * The Babylon stage driver. It places and poses models and draws primitives. A model is loaded
  * once for each of its `ModelSpec.instances`, and each instance is shown by one node.
@@ -108,6 +107,7 @@ export function createBabylonDriver(
     finishes: Object.keys(finishes),
     poseLayers: true,
     sameProcess: true,
+    ...babylonGraphics,
   };
   return {
     id: 'babylon',
@@ -118,7 +118,7 @@ export function createBabylonDriver(
       const { engine, runtime } = await createRenderRuntime(canvas, {
         fpsLimit: options.fpsLimit,
         capture: options.capture,
-        api: graphicsApiOf(options.debug),
+        api: options.api,
       });
       const scene = new Scene(engine);
       function dispose() {
@@ -269,10 +269,10 @@ export function createBabylonDriver(
           let contactEnabled = false;
           watchLook((settings) => {
             look.setEffects(settings);
-            shadows?.setEnabled(settings.quality === 'high', settings.strength === 'strong');
+            shadows?.setEnabled(settings.shadows !== 'off', settings.shadows === 'wide');
             const switches = settings.debug.split(',');
             contactEnabled =
-              settings.strength !== 'off' &&
+              settings.grading !== 'off' &&
               switches.includes('trial-contact') &&
               !switches.includes('contact');
           });
@@ -376,9 +376,8 @@ export function createBabylonDriver(
           if (options.pixelRatio !== previous.pixelRatio) resolution.refresh();
           if (options.fpsLimit !== previous.fpsLimit) engine.maxFPS = options.fpsLimit ?? undefined;
           if (
-            options.quality !== previous.quality ||
-            options.strength !== previous.strength ||
-            options.debug !== previous.debug
+            options.debug !== previous.debug ||
+            graphicsFeatures.some((feature) => options[feature] !== previous[feature])
           )
             for (const apply of lookWatchers) apply(options);
         },

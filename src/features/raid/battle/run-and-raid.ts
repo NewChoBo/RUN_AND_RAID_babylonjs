@@ -36,11 +36,7 @@ export function prepareRaid(
   music: MusicPlayer,
 ) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-  const courseLoader = createRaidCourseLoader(
-    canvas,
-    () => device.get().fpsLimit,
-    () => aim.resize(),
-  );
+  const courseLoader = createRaidCourseLoader(canvas, () => aim.resize());
   const preferences = device.get();
   const audio = createRaidAudio(music);
 

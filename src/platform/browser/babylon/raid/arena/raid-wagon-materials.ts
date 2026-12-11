@@ -59,8 +59,8 @@ export function createRaidWagonMaterials(scene: Scene, watchLook: WatchBattleLoo
   };
   let detail:
     { wood: ReturnType<typeof loadDetail>; iron: ReturnType<typeof loadDetail> } | undefined;
-  const stop = watchLook(({ quality }) => {
-    if (quality === 'high') {
+  const stop = watchLook(({ metals }) => {
+    if (metals === 'reflective') {
       if (detail) return;
       const added = { wood: loadDetail(scene, 'wood'), iron: loadDetail(scene, 'iron') };
       detail = added;

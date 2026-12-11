@@ -73,10 +73,10 @@ const finish: BabylonFinish = {
           material.invertNormalMapY = source.invertNormalMapY;
           const level = relief.level;
           const surface = material;
-          model.watchLook(({ quality, strength }) => {
-            const shown = quality !== 'low' && strength !== 'off';
+          model.watchLook(({ surfaceRelief }) => {
+            const shown = surfaceRelief !== 'off';
             surface.bumpTexture = shown ? relief : null;
-            relief.level = level * graphicsStrengthScale[strength];
+            relief.level = level * graphicsStrengthScale[surfaceRelief];
           });
         }
         classic.set(source, material);

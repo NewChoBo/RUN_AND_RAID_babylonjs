@@ -155,6 +155,7 @@
   bodyClass="ui-dialog-body settings-body"
   bind:this={battleSettings}
   previewControls={session?.previewControls}
+  {renderer}
 >
   {#snippet beforePanels()}
     {#if session?.notice}
