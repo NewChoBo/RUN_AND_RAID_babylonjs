@@ -7,6 +7,7 @@ import type { MapScenario } from '#game/session/map-scenario.ts';
 import type { MapStructureSpec } from '#game/structures/map-structures.ts';
 import { emptyMapScenario, type MapDocument, type MapMeta } from '#game/terrain/map-document.ts';
 import { readMapDocument } from '#game/terrain/map-document-io.ts';
+import { clamp } from '../../shared/math.ts';
 
 /** Model units to metres at 100% in the palette. */
 export const palette = {
@@ -57,7 +58,6 @@ export function pieceSize(asset: MapPiece['asset']) {
     height: bounds.height * metres,
   };
 }
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 export function maxPieceScale(asset: MapPiece['asset']) {
   const { halfX, halfZ } = pieceSize(asset);
   return Math.min(3, mapSize.x / (2 * halfX), mapSize.z / (2 * halfZ));

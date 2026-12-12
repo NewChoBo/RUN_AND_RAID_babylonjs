@@ -8,6 +8,7 @@ import {
   type RaidCounterCell,
 } from '#game/raid/arena/raid-boss.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
+import { clamp01, smoothstep } from '../../shared/math.ts';
 import type { RaidPresentationFrame } from './raid-presentation.ts';
 
 /**
@@ -123,11 +124,9 @@ export function raidHazardTiles(
   return tiles;
 }
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-const smoothstep = (edge0: number, edge1: number, value: number) => {
-  const t = clamp01((value - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-};
+/** 0 at edge0, 1 at edge1, smooth between. */
+const smoothBetween = (edge0: number, edge1: number, value: number) =>
+  smoothstep(clamp01((value - edge0) / (edge1 - edge0)));
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
   a[0] + (b[0] - a[0]) * t,
   a[1] + (b[1] - a[1]) * t,
@@ -194,7 +193,7 @@ function groundStrike(tile: RaidHazardTile, glow: Rgb, core: Rgb, jag: ReturnTyp
     return draws;
   }
   const frame = 7 * Math.floor(tile.age / 3);
-  const discharge = smoothstep(0.6, 0.92, strength);
+  const discharge = smoothBetween(0.6, 0.92, strength);
   draws.push(
     {
       kind: 'disc',
@@ -268,7 +267,7 @@ function pillarStrike(tile: RaidHazardTile, glow: Rgb, core: Rgb, jag: ReturnTyp
     for (let i = 0; i <= steps; i++) {
       const h = (top * i) / steps;
       points.push(point(u(h), h));
-      offsets.push(across(reach * (1 - smoothstep(0.7 * top, top, h))));
+      offsets.push(across(reach * (1 - smoothBetween(0.7 * top, top, h))));
     }
     draws.push({
       kind: 'polyline',
@@ -315,7 +314,7 @@ function pillarStrike(tile: RaidHazardTile, glow: Rgb, core: Rgb, jag: ReturnTyp
   const trunk = (h: number) =>
     widthScale *
     (0.14 * jag(h * 7, frame) + 0.07 * jag(h * 19, frame + 15)) *
-    smoothstep(0, 0.15, h);
+    smoothBetween(0, 0.15, h);
   // A blue column has a violet fringe; a zigzag one keeps its yellow-green glow.
   const blue = glow[2] - glow[0] > 0.5;
   const corona: Rgb = blue ? [0.08, 0.38, 1] : scaleRgb(glow, 1.45);

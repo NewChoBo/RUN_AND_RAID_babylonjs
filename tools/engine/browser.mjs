@@ -3,7 +3,7 @@ import { basename, delimiter, join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-async function loadPlaywright() {
+export async function loadPlaywright() {
   for (const name of ['playwright', 'playwright-core']) {
     try {
       return await import(name);

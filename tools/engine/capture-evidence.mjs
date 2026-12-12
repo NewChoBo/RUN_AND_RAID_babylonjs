@@ -13,9 +13,10 @@
 import { spawnSync } from 'node:child_process';
 import console from 'node:console';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, delimiter, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
+import { loadPlaywright } from './browser.mjs';
 import { ORIGINAL_HERO_IDS } from '../../src/game/heroes/hero-id.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -54,21 +55,6 @@ if (unknown.length) {
   process.exit(1);
 }
 const clips = asked.length ? asked : all;
-
-async function loadPlaywright() {
-  for (const name of ['playwright', 'playwright-core']) {
-    try {
-      return await import(name);
-    } catch {
-      // Not a dependency of this project; look at what npx put on PATH instead.
-    }
-  }
-  for (const entry of (process.env.PATH ?? '').split(delimiter)) {
-    const module = join(entry, '..', 'playwright', 'index.mjs');
-    if (basename(entry) === '.bin' && existsSync(module)) return import(pathToFileURL(module).href);
-  }
-  throw new Error('Playwright was not found. Run this through npx -y -p playwright.');
-}
 
 /** Width, height and frame count of the GIF a clip replaces, read by the GIF decoder. */
 function replaced(path) {

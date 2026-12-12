@@ -1,3 +1,4 @@
+import { clamp } from '../../shared/math.ts';
 import { diskEntry, diskTouches, hitsBox } from './box-collision.ts';
 import {
   bodyHeight,
@@ -22,8 +23,6 @@ interface Cell {
   hills?: TerrainHill[];
   boxes?: PlacedBox[];
 }
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 // In ellipse coordinates the nearest point on the segment is also its highest ground.
 // For an inclined line, subdivide only where the crest could reach above the lower end.

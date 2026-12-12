@@ -8,10 +8,11 @@
 // a browser page and exported with the Babylon glTF serializer. Change a builder and bake again.
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, delimiter, join, posix, resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, posix, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
+import { loadPlaywright } from '../engine/browser.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = resolve(root, 'public/assets/raid/arena');
@@ -155,21 +156,6 @@ function linkWebpImages(glb, colors) {
     chunkHeader(binChunk.length, 0x004e4942),
     binChunk,
   ]);
-}
-
-async function loadPlaywright() {
-  for (const name of ['playwright', 'playwright-core']) {
-    try {
-      return await import(name);
-    } catch {
-      // Not a dependency of this project; look at what npx put on PATH instead.
-    }
-  }
-  for (const entry of (process.env.PATH ?? '').split(delimiter)) {
-    const module = join(entry, '..', 'playwright', 'index.mjs');
-    if (basename(entry) === '.bin' && existsSync(module)) return import(pathToFileURL(module).href);
-  }
-  throw new Error('Playwright was not found. Run this through npx -y -p playwright.');
 }
 
 process.chdir(root);

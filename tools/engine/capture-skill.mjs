@@ -8,10 +8,11 @@
 // output/playwright/skill-fx/<hero>-<key>-<renderer>/. `--webgpu=1` asks the renderer for WebGPU and
 // adds `-webgpu` to the folder.
 import console from 'node:console';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, delimiter, join, resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
+import { loadPlaywright } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const options = { renderer: 'babylon', frames: '24', every: '2', scale: '1', rival: 'near' };
@@ -31,21 +32,6 @@ if (!slots.length || slots.some((slot) => !/^[a-z]+-[qwerx]$/.test(slot))) {
     'usage: capture-skill.mjs <hero>-<q|w|e|r|x>... [--renderer=] [--frames=] [--every=] [--webgpu=1]',
   );
   process.exit(1);
-}
-
-async function loadPlaywright() {
-  for (const name of ['playwright', 'playwright-core']) {
-    try {
-      return await import(name);
-    } catch {
-      // Not a dependency of this project; look at what npx put on PATH instead.
-    }
-  }
-  for (const entry of (process.env.PATH ?? '').split(delimiter)) {
-    const module = join(entry, '..', 'playwright', 'index.mjs');
-    if (basename(entry) === '.bin' && existsSync(module)) return import(pathToFileURL(module).href);
-  }
-  throw new Error('Playwright was not found. Run this through npx -y -p playwright.');
 }
 
 process.chdir(root);

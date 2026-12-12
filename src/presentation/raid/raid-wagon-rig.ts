@@ -13,6 +13,7 @@ import { RAID_COUNTERS, type RaidCounter } from '#game/raid/arena/raid-boss.ts';
 import { wagonHeading } from '#game/raid/arena/wagon.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { clamp01 } from '../../shared/math.ts';
 import {
   composeRotations,
   pitchRotation,
@@ -54,7 +55,6 @@ export const raidWagonMarkerHeight = deckHeight + 3.4 * rider.scale;
 /** Node ids of the wagon's parts. Runner nodes use their slots and the scenery starts at 2000. */
 const WAGON_NODE = 1000;
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => {
   const t = clamp01(value);
   return t * t * (3 - 2 * t);

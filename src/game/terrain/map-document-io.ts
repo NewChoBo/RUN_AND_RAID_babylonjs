@@ -344,12 +344,8 @@ function readStructure(value: unknown, path: string): MapStructure {
   return {
     id: text(v.id, `${path}.id`),
     body: text(v.body, `${path}.body`),
-    team: number(v.team, `${path}.team`, { min: 0, integer: true }),
-    x: number(v.x, `${path}.x`),
-    z: number(v.z, `${path}.z`),
-    halfX: number(v.halfX, `${path}.halfX`, size),
-    halfZ: number(v.halfZ, `${path}.halfZ`, size),
-    height: number(v.height, `${path}.height`, size),
+    team: number(v.team, `${path}.team`, whole),
+    ...readBounds(value, path),
   };
 }
 

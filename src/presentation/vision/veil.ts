@@ -1,4 +1,5 @@
 import type { VeilDraw } from '@run-and-raid/engine-core/contract/frame.ts';
+import { clamp01, smoothstep } from '../../shared/math.ts';
 
 /** What one side sees, cell by cell: the part of a vision grid the veil reads. */
 export interface VeilGrid {
@@ -31,8 +32,6 @@ export const veilLook = {
   /** Seconds for a cell to settle halfway to its new shade. */
   halfLife: 0.08,
 };
-
-const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /**
  * The fog of war over the ground: each cell darkens by what its side has seen of it, softened
@@ -93,7 +92,10 @@ export function createVeil(grid: SightGrid, radius: number) {
           const x = minX + (c + 0.5) * cell;
           const z = minZ + (r + 0.5) * cell;
           for (const other of eyes) near = Math.min(near, Math.hypot(x - other.x, z - other.z));
-          target[id] = Math.max(base[id]!, veilLook.before * smoothstep((near - inner) / span));
+          target[id] = Math.max(
+            base[id]!,
+            veilLook.before * smoothstep(clamp01((near - inner) / span)),
+          );
         }
     }
   }
