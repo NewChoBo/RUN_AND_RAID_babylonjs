@@ -1,4 +1,6 @@
 import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
+import { phaseAuras } from '../phase-aura.ts';
+import { shockwaves } from '../shockwave.ts';
 import type { HeroFxProfile } from './types.ts';
 
 // Near black with a trace of violet, laid over the picture in soft puffs.
@@ -108,23 +110,16 @@ export const abyssFx = {
       // Original E: a black pool under Abyss, edged in violet. The darkness stays on Abyss for
       // as long as an aura may.
       castAura: { ...darkAura, ticks: 30, ribbons: 4 },
+      // The rim wave in violet, a little stronger and longer against the dark.
       shockwave: {
-        startScale: 0.3,
-        expandTicks: 5,
+        ...shockwaves.rim,
         lifeTicks: 10,
         rings: [
-          { radiusScale: 1, width: 0.035, height: 0.08, opacity: 0.85, color: '#8a4fe0' },
-          { radiusScale: 0.78, width: 0.02, height: 0.08, opacity: 0.45, color: '#5b2aa8' },
+          { ...shockwaves.rim.rings[0], opacity: 0.85, color: '#8a4fe0' },
+          { ...shockwaves.rim.rings[1], opacity: 0.45, color: '#5b2aa8' },
         ],
       },
-      phaseAura: {
-        color: '#07030d',
-        pattern: 'void',
-        roughness: 0.5,
-        opacity: 1,
-        diameterInRadii: 2.3,
-        rotationPerTick: 0.075,
-      },
+      phaseAura: phaseAuras.void,
     },
   },
 } as const satisfies HeroFxProfile;

@@ -1,4 +1,4 @@
-import { shieldGuard } from './guard-mark.ts';
+import { shieldGuard } from '../guard-mark.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const bastionFx = {

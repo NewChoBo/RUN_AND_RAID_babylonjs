@@ -29,7 +29,7 @@
 
 ## 요소
 
-효과는 아래 요소로 조립한다. 새 스타일 필드는 어느 요소인지 정하고 그 요소의 크기와 수명을 따른다. 스타일 필드는 [`hero-fx/types.ts`](../../src/content/combat/hero-fx/types.ts)에 있다.
+효과는 아래 요소로 조립한다. 새 스타일 필드는 어느 요소인지 정하고 그 요소의 크기와 수명을 따른다. 스타일 필드는 [`hero-fx/types.ts`](../../src/content/combat/hero-fx/types.ts)에, 요소마다 고를 수 있는 모양은 [공용 모양](#공용-모양)에 있다.
 
 | 요소             | 등급 | 하는 일                                   | 크기와 수명                                                        |
 | ---------------- | ---- | ----------------------------------------- | ------------------------------------------------------------------ |
@@ -94,10 +94,36 @@
 
 보호막 재질은 `crackle`(전기), `facets`(단단한 것), `ripple`(물과 빛)이고 모양은 `sphere`(기본, 원작 보호막이 구였다)와 `egg`다. 모양은 영웅 FX 설정에서만 정한다. 껍질·반짝임·표면은 [`barrier-shell-draws.ts`](../../src/presentation/combat/effects/status/barrier-shell-draws.ts)가 공용 드로로 그리고, 표면 무늬는 `shape` 드로의 `surface`로 넘겨 모양을 `yaw`로 돌려 흐르게 한다. 빛 무늬와 붓결은 흑백 마스크([`light-mask.ts`](../../packages/engine-core/src/runtime/light-mask.ts), [`brush-mask.ts`](../../packages/engine-core/src/runtime/brush-mask.ts))로 굽고 재질에서 색을 입힌다.
 
+## 공용 모양
+
+스타일은 세 층으로 재사용한다([Effekseer 검토 합의](EFFEKSEER.md#검토-합의)와 같다).
+
+1. **요소의 모양.** 요소마다 모양 이름을 키로 한 표를 `src/content/combat/<요소>.ts`에 둔다. 이름은 모양으로 짓고 영웅·모드 이름을 넣지 않는다.
+2. **조합.** 한 스킬의 효과는 여러 요소의 모양을 고른 묶음이다(회전 = 바닥광 + 몸 폭발 + 베기 호 여럿).
+3. **연결.** 영웅 모듈(`hero-fx/<영웅>.ts`)은 모양을 통째로 펼쳐(`...slashArcs.whirl`) 색·크기·시간·세기만 바꾼다. 다른 영웅 모듈을 가져오지 않는다. 둘 이상이 같은 값을 쓰게 되면 그 값을 표로 올린다.
+
+| 요소        | 표                                                                | 모양                                                                                |
+| ----------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 피격 폭발   | [`hit-burst.ts`](../../src/content/combat/hit-burst.ts)           | `HitKind`마다 하나. 스킬은 `hitBurst`로 색만 바꾸거나 끈다                          |
+| 몸 폭발     | [`body-burst.ts`](../../src/content/combat/body-burst.ts)         | `radiant`. 맞은 것이 아니라 몸에서 사방으로 터지는 것이라 `HitKind`가 없다          |
+| 베기 호     | [`slash-arc.ts`](../../src/content/combat/slash-arc.ts)           | `cut`(베는 스킬의 기본), `whirl`(거의 한 바퀴), `hairline`(회전에 흩뿌리는 가는 선) |
+| 충격파      | [`shockwave.ts`](../../src/content/combat/shockwave.ts)           | `rim`(제 효과가 없는 범위 타격의 기본), `slam`(무거운 착지), `sweep`(장판 펄스마다) |
+| 무기 궤적   | [`weapon-trail.ts`](../../src/content/combat/weapon-trail.ts)     | 모델이 무기를 쥐는 방식. `bipedBlade`(Biped 리그 소품 뼈의 칼)                      |
+| 위상 안개   | [`phase-aura.ts`](../../src/content/combat/phase-aura.ts)         | `void`                                                                              |
+| 흩날리는 획 | [`stray-strokes.ts`](../../src/content/combat/stray-strokes.ts)   | `burstStrays`, `whirlStrays`                                                        |
+| 질주 자취   | [`dash-wake.ts`](../../src/content/combat/dash-wake.ts)           | 기본 자취와 날아가는 것의 속도선                                                    |
+| 검기        | [`blade-wave.ts`](../../src/content/combat/blade-wave.ts)         | `level`, `upright`, `crescent`, `cross`, `fang`                                     |
+| 보호막      | [`barrier-styles.ts`](../../src/content/combat/barrier-styles.ts) | 전기, 자기                                                                          |
+| 방어 표식   | [`guard-mark.ts`](../../src/content/combat/guard-mark.ts)         | 칼, 방패                                                                            |
+| 돌진 리본   | [`dash-ribbon.ts`](../../src/content/combat/dash-ribbon.ts)       | 기본                                                                                |
+
+[`fx-standard.test.mjs`](../../tests/content/fx-standard.test.mjs)가 표의 수명·불투명도·반경과, 이름에 영웅 ID·모드 이름이 없는지, `hero-fx/`에 영웅 모듈 밖의 파일이 없고 영웅 모듈이 서로 가져오지 않는지 검사한다.
+
 ## 코드에서의 자리
 
 | 내용                                 | 자리                                                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| 요소의 모양(공용 표)                 | `src/content/combat/<요소>.ts`. 위 [공용 모양](#공용-모양)                                              |
 | 영웅과 스킬의 색·크기·시간·요소 선택 | `src/content/combat/hero-fx/<영웅>.ts`                                                                  |
 | 시간과 위치 계산(표본 함수)          | `src/presentation/combat/`                                                                              |
 | 모든 렌더러가 같이 그릴 요소         | 프레임의 드로(`combatAccentDraws`, `combatEffectDraws`, `hitDraws`)                                     |
@@ -108,7 +134,7 @@
 새 요소를 넣을 때:
 
 1. 위 표의 요소를 고른다. 맞는 것이 없을 때만 새 스타일 타입을 만든다.
-2. 스타일에 영웅 이름을 넣지 않는다.
+2. 그 요소의 공용 표에서 모양을 골라 색·크기·시간만 바꾼다. 맞는 모양이 없으면 모양 이름으로 표에 더한다. 스타일에 영웅 이름을 넣지 않는다.
 3. 표본 함수는 표현 계층에 두고 시드와 틱만으로 계산한다.
 4. 엔진 계약의 드로로 그릴 수 있으면 프레임에 올린다. 그러면 모든 드라이버가 같이 그린다.
 5. 경기 중에 처음 불러오는 것이 없게 설정에 선언한다(`texture`, `effectModels`).
@@ -121,7 +147,10 @@
 
 ## 남은 일
 
-- 피격 폭발 밖의 스타일 타입은 아직 스킬별로 묶여 있고 요소별로 나뉘어 있지 않다. 카이켄 R의 회전 섬광은 피격 폭발 스타일을 쓰지만 종류(`HitKind`)가 아니다.
+- 아래 스타일은 아직 스킬마다 값을 따로 적는다. 구조는 같지만 숫자가 모두 달라, 모양 표로 올리려면 값을 맞춰야 하고 그러면 화면이 바뀐다. 원작 프레임과 다시 대조하며 맞춘다.
+  - 바닥 펄스(`groundPulse`, 10곳): 무늬(`burst`·`fire-rim`·`frost`·`mist`)와 고리 구성이 다르다. 부 요소인 불티(`particles`, 거의 `glint`), 균열(`cracks`, 거의 같은 어두운 색 넷), 섬광(`flash`, 불투명도 0.95)이 표 후보다. 거칠기 0.3·0.35·0.45·0.65·0.85는 다섯 단계 규칙에 맞지 않는다.
+  - 접촉·발사·주기 빛(`contactLight`·`releaseLight`·`periodicContactLight`·`linkEndpoint`, 15곳): 같은 것은 무늬(`glint`, `status-spread`, `halo`, `haze`)뿐이다.
+  - 구체 비행(`orbFlight`, 2곳)의 높이·물결, 물결 보호막(`ripple`, 2곳), 시전 기운(`castAura`, 2개 영웅)은 둘씩만 같다.
 - 피격 폭발의 Effekseer 효과 파일과 드라이버 연결이 없어 코드 그리기 대체본만 그린다.
 - 피격 폭발 핵을 맞은 방향으로 돌리는 스프라이트 회전(화면 오른쪽에서 위쪽으로)의 부호를 드라이버마다 확인하지 않았다.
 - 장판의 기본 바닥광(0.18~0.36)이 본체 기준에 못 미친다.

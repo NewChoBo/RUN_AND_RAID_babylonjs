@@ -1,5 +1,5 @@
 import type { HeroFxProfile } from './types.ts';
-import { defaultDashRibbon } from './dash-ribbon.ts';
+import { defaultDashRibbon } from '../dash-ribbon.ts';
 
 export const theresaFx = {
   tint: '#f0d168',

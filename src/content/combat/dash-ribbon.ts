@@ -1,4 +1,4 @@
-import type { DashRibbonStyle } from './types.ts';
+import type { DashRibbonStyle } from './hero-fx/types.ts';
 
 export const defaultDashRibbon = {
   curve: 0.33,

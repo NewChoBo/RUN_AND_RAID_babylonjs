@@ -1,4 +1,4 @@
-import type { GuardMarkStyle } from './types.ts';
+import type { GuardMarkStyle } from './hero-fx/types.ts';
 
 /** A blade held up to block: two thin lines of steel crossing at the chest. */
 export const bladeGuard = {

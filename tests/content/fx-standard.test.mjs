@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { fxLifeTicks } from '#content/combat/hero-fx/types.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
-import { KIT_IDS } from '../../src/game/heroes/hero-id.ts';
+import { HERO_IDS, KIT_IDS } from '../../src/game/heroes/hero-id.ts';
 
 // docs/architecture/FX.md: the element a style field belongs to decides how long it may stay.
 const cores = new Set([
@@ -35,37 +36,132 @@ function* fields(value, name = '', path = '') {
     yield* fields(child, Array.isArray(value) ? name : key, path ? path + '.' + key : key);
 }
 
+/** Checks every style under `root` against the lifetime of its element; returns how many it checked. */
+function checkLifetimes(root, prefix, rootName = '') {
+  let checked = 0;
+  for (const { name, path, value } of fields(root, rootName)) {
+    const where = prefix + '.' + path;
+    if (cores.has(name) && typeof value.ticks === 'number') {
+      assert.ok(value.ticks <= fxLifeTicks.brief, `${where}: a core lasts ${value.ticks} ticks`);
+      checked++;
+    }
+    if (secondary.has(name)) {
+      const life = value.lifeTicks ?? value.ticks;
+      if (typeof life === 'number') {
+        assert.ok(life <= fxLifeTicks.linger, `${where}: lasts ${life} ticks`);
+        checked++;
+      }
+    }
+    if (typeof value.lightTicks === 'number') {
+      assert.ok(value.lightTicks <= fxLifeTicks.action, `${where}: outlives its action`);
+      if (typeof value.holdTicks === 'number')
+        assert.ok(value.holdTicks < value.lightTicks, `${where}: holds for its whole life`);
+      checked++;
+    }
+    if (typeof value.opacity === 'number')
+      assert.ok(value.opacity > 0 && value.opacity <= 1, `${where}: opacity ${value.opacity}`);
+    if (typeof value.roughness === 'number')
+      assert.ok(value.roughness >= 0 && value.roughness <= 1, `${where}: roughness`);
+  }
+  return checked;
+}
+
 test('every hero style keeps to the lifetime of its element', () => {
   let checked = 0;
-  for (const hero of KIT_IDS) {
-    for (const { name, path, value } of fields(heroFx(hero))) {
-      const where = hero + '.' + path;
-      if (cores.has(name) && typeof value.ticks === 'number') {
-        assert.ok(value.ticks <= fxLifeTicks.brief, `${where}: a core lasts ${value.ticks} ticks`);
-        checked++;
-      }
-      if (secondary.has(name)) {
-        const life = value.lifeTicks ?? value.ticks;
-        if (typeof life === 'number') {
-          assert.ok(life <= fxLifeTicks.linger, `${where}: lasts ${life} ticks`);
-          checked++;
-        }
-      }
-      if (typeof value.lightTicks === 'number') {
-        assert.ok(value.lightTicks <= fxLifeTicks.action, `${where}: outlives its action`);
-        if (typeof value.holdTicks === 'number')
-          assert.ok(value.holdTicks < value.lightTicks, `${where}: holds for its whole life`);
-        checked++;
-      }
-      if (typeof value.opacity === 'number')
-        assert.ok(value.opacity > 0 && value.opacity <= 1, `${where}: opacity ${value.opacity}`);
-      if (typeof value.roughness === 'number')
-        assert.ok(value.roughness >= 0 && value.roughness <= 1, `${where}: roughness`);
-    }
-  }
+  for (const hero of KIT_IDS) checked += checkLifetimes(heroFx(hero), hero);
   // The check found the styles it is about.
   assert.ok(checked > 30, `checked ${checked}`);
   for (const style of [burstStrays, whirlStrays]) assert.ok(style.lifeTicks <= fxLifeTicks.brief);
+});
+
+/** The mode names of tests/unit/architecture/mode-boundary.test.mjs. */
+function modeNames() {
+  const boundary = readFileSync(
+    new URL('../unit/architecture/mode-boundary.test.mjs', import.meta.url),
+    'utf8',
+  );
+  const list = boundary.match(/const modes = \[([^\]]*)\]/)?.[1];
+  assert.ok(list, 'mode-boundary.test.mjs lists its modes as `const modes = [...]`');
+  return [...list.matchAll(/'([^']+)'/g)].map(([, name]) => name);
+}
+
+/** The words of a camelCase or kebab-case name, in lower case. */
+const words = (name) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+// The shared style tables a skill picks a shape from (docs/architecture/FX.md), with the field of
+// a skill's style each entry stands in.
+const sharedTables = [
+  ['slash-arc.ts', 'slashArcs', 'slashArc'],
+  ['shockwave.ts', 'shockwaves', 'shockwave'],
+  ['body-burst.ts', 'bodyBursts', 'flash'],
+  ['weapon-trail.ts', 'weaponTrails', 'weaponTrail'],
+  ['phase-aura.ts', 'phaseAuras', 'phaseAura'],
+  ['hit-burst.ts', 'hitBursts', 'hitBurst'],
+];
+// Every module of shared styles, whether a table or single shapes.
+const sharedModules = [
+  ...sharedTables.map(([file]) => file),
+  'stray-strokes.ts',
+  'dash-wake.ts',
+  'blade-wave.ts',
+  'barrier-styles.ts',
+  'guard-mark.ts',
+  'dash-ribbon.ts',
+];
+
+test('the shared style tables keep to their elements', async () => {
+  let checked = 0;
+  for (const [file, table, field] of sharedTables) {
+    const kinds = (await import(`#content/combat/${file}`))[table];
+    assert.ok(Object.keys(kinds).length > 0, table);
+    for (const [kind, style] of Object.entries(kinds)) {
+      // Each entry stands where a skill's own style would, so the same element rules hold.
+      checked += checkLifetimes({ [field]: style }, `${table}.${kind}`);
+    }
+  }
+  assert.ok(checked > 10, `checked ${checked}`);
+  const { shockwaves } = await import('#content/combat/shockwave.ts');
+  for (const [kind, wave] of Object.entries(shockwaves)) {
+    // A shockwave leaves part of the way out and stops at the edge of the hit.
+    assert.ok(wave.startScale >= 0.3 && wave.startScale <= 0.8, `${kind}: starts`);
+    assert.ok(wave.expandTicks <= wave.lifeTicks, `${kind}: spreads within its life`);
+    assert.ok(wave.lifeTicks <= fxLifeTicks.linger, `${kind}: lasts`);
+    for (const ring of wave.rings) assert.ok(ring.radiusScale <= 1, `${kind}: past the edge`);
+  }
+  const { slashArcs } = await import('#content/combat/slash-arc.ts');
+  for (const [kind, arc] of Object.entries(slashArcs))
+    assert.ok(arc.reachInRadii >= 0.85 && arc.reachInRadii <= 1, `${kind}: reach`);
+  const { bodyBursts } = await import('#content/combat/body-burst.ts');
+  // A body burst is not a hit: it leans no way.
+  for (const [kind, burst] of Object.entries(bodyBursts))
+    assert.equal(burst.spray.spread, Math.PI, `${kind}: leans`);
+});
+
+test('shared styles are named by shape, and a hero binding picks from them, not from another hero', async () => {
+  const forbidden = new Set([...HERO_IDS, ...modeNames()]);
+  assert.ok(forbidden.has('raid') && forbidden.has('kaiken'));
+  for (const file of sharedModules) {
+    const module = await import(`#content/combat/${file}`);
+    const names = [file, ...Object.keys(module)];
+    for (const [, table] of sharedTables.filter(([own]) => own === file))
+      names.push(...Object.keys(module[table]));
+    for (const name of names)
+      for (const word of words(name)) assert.ok(!forbidden.has(word), `${file}: ${name}`);
+  }
+  // The hero folder holds a module per hero and nothing shared: shared shapes live a level up.
+  const folder = new URL('../../src/content/combat/hero-fx/', import.meta.url);
+  for (const file of readdirSync(folder)) {
+    if (file === 'catalog.ts' || file === 'types.ts') continue;
+    assert.ok(HERO_IDS.includes(file.replace(/\.ts$/, '')), `hero-fx/${file} is not a hero`);
+    const source = readFileSync(new URL(file, folder), 'utf8');
+    for (const [, imported] of source.matchAll(/from '\.\/([^']+)\.ts'/g))
+      assert.equal(imported, 'types', `hero-fx/${file} borrows from ${imported}`);
+  }
 });
 
 test('an area effect takes its colours by role: the skill, then the hero, then the attack kind', async () => {

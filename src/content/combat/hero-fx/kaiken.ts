@@ -1,4 +1,7 @@
 import { crescentBladeWave, fangBladeWave } from '../blade-wave.ts';
+import { bodyBursts } from '../body-burst.ts';
+import { slashArcs } from '../slash-arc.ts';
+import { weaponTrails } from '../weapon-trail.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const kaikenFx = {
@@ -6,13 +9,7 @@ export const kaikenFx = {
   sprite: 'twirl_01',
   suppressDefaultDash: true,
   basic: { weaponImpact: 'slash' },
-  weaponTrail: {
-    bones: ['Bip001 Prop1'],
-    axis: 'z',
-    innerFraction: 0.22,
-    ink: 'steel',
-    phases: ['spin'],
-  },
+  weaponTrail: { ...weaponTrails.bipedBlade, phases: ['spin'] },
 
   skills: {
     // Original R (EaEP6Gz9U6U 2:25.14-2:28.01, docs/ORIGINAL.md): it all comes
@@ -40,49 +37,10 @@ export const kaikenFx = {
         },
         // The streaks out of his body are white (#fffdfe at their brightest), not the orange
         // rays that stand on whoever is hit.
-        flash: {
-          color: '#ffffff',
-          height: 1,
-          core: {
-            color: '#ffffff',
-            pattern: 'glint',
-            opacity: 0.9,
-            width: [0.9, 2.4],
-            stretch: 1,
-            ticks: 4,
-          },
-          // All round him: the streaks leave his body every way.
-          spray: {
-            form: 'streak',
-            count: 10,
-            lifeTicks: 7,
-            spread: Math.PI,
-            strays: 0,
-            length: [0.8, 2.4],
-            width: 0.035,
-            start: 0.3,
-            reach: 1.2,
-            fall: 0,
-            bend: 0.25,
-            breakChance: 0.36,
-            opacity: 0.9,
-          },
-        },
+        flash: { ...bodyBursts.radiant, height: 1 },
         slashes: {
-          slashArc: {
-            color: '#ffffff',
-            echoColor: '#e6ebf5',
-            ticks: 10,
-            reachInRadii: 1,
-            sweep: 2.4,
-            thickness: 0.3,
-            // A thin hot line in a soft halo, not a band.
-            core: 0.35,
-            tilt: 0,
-            layers: 2,
-            height: 0,
-            opacity: 0.85,
-          },
+          // A thin hot line in a soft halo, not a band.
+          slashArc: { ...slashArcs.hairline, echoColor: '#e6ebf5' },
           // Few enough that each cut still reads as its own stroke.
           perBeat: 4,
           // The cuts sweep the whole field, out to its rim, not about his knees.
@@ -157,18 +115,7 @@ export const kaikenFx = {
       },
       // Original E, the finishing turn: a broad white crescent swings almost the whole way
       // round Kaiken and stands for a quarter of a second, with more behind it.
-      slashArc: {
-        color: '#ffffff',
-        echoColor: '#cfe6ff',
-        ticks: 10,
-        reachInRadii: 1,
-        sweep: 5.6,
-        thickness: 0.8,
-        tilt: 0.14,
-        layers: 5,
-        height: 1,
-        opacity: 1,
-      },
+      slashArc: { ...slashArcs.whirl, echoColor: '#cfe6ff' },
       dashRibbon: {
         curve: 0.08,
         flare: -0.22,

@@ -279,8 +279,8 @@ test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => 
 
 test('a slash arc is drawn in along the cut, stands, and wears away from where it began', async () => {
   const { sampleSlashArc } = await import('#presentation/combat/effects/motion/slash-arc.ts');
-  const { defaultSlashArc } = await import('#content/combat/slash-arc.ts');
-  const style = defaultSlashArc;
+  const { slashArcs } = await import('#content/combat/slash-arc.ts');
+  const style = slashArcs.cut;
   const span = ([main]) => [main.points[0].along, main.points.at(-1).along];
   const early = sampleSlashArc(style, 3, 0.5, 3, 2);
   const full = sampleSlashArc(style, 3, 3, 3, 2);
@@ -642,8 +642,8 @@ test('a skill hit bursts on its target from the hit draws, and the accents add n
 
 test('a shockwave leaves fast, stops at the radius of the hit and never runs past it', async () => {
   const { sampleShockwave } = await import('#presentation/combat/effects/area/shockwave.ts');
-  const { defaultShockwave } = await import('#content/combat/shockwave.ts');
-  const style = defaultShockwave;
+  const { shockwaves } = await import('#content/combat/shockwave.ts');
+  const style = shockwaves.rim;
   const outer = (age, reduced = false) => sampleShockwave(style, 4, age, reduced)[0];
   assert.equal(outer(0).radius, 4 * style.startScale);
   assert.equal(outer(style.expandTicks).radius, 4);
@@ -847,7 +847,7 @@ test('the grain of an effect follows its travel and its turn', async () => {
 test('a line that marks a range is thin and as wide whatever the range', async () => {
   const { rangeLineMetres } = await import('#presentation/combat/effects/area/area-impact-rim.ts');
   const { combatEffectDraws } = await import('#presentation/combat/effects/combat-effect-draws.ts');
-  const { defaultShockwave } = await import('#content/combat/shockwave.ts');
+  const { shockwaves } = await import('#content/combat/shockwave.ts');
   assert.ok(rangeLineMetres <= 0.04);
   // The rim of a small hit and of a large one are the same width, with its outer edge on the radius.
   const rims = (hero, skill) => {
@@ -885,7 +885,7 @@ test('a line that marks a range is thin and as wide whatever the range', async (
     assert.ok(rim.every(({ thickness }) => Math.abs(thickness - rangeLineMetres) < 1e-9));
   }
   // The default shockwave is a line of one width too, not a band that grows with the hit.
-  const widths = defaultShockwave.rings.map(({ width }) => width);
+  const widths = shockwaves.rim.rings.map(({ width }) => width);
   assert.ok(widths.every((width) => width > 0 && width <= 0.04));
   for (const { waves } of [small, large])
     assert.deepEqual(
@@ -1185,7 +1185,7 @@ test('the Jade R column moves with its carrier while it gathers and parts from t
 });
 
 test('a guard held with a blade is strokes in front of the body, never a shell around it', async () => {
-  const { bladeGuard } = await import('#content/combat/hero-fx/guard-mark.ts');
+  const { bladeGuard } = await import('#content/combat/guard-mark.ts');
   const { sampleGuardMark } = await import('#presentation/combat/effects/status/guard-mark.ts');
   const { standsInShell } = await import('#presentation/combat/effects/status/barrier-shell.ts');
   const { healthMeter } = await import('#presentation/combat/hud/health-display.ts');

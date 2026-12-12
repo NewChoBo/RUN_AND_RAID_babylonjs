@@ -340,9 +340,9 @@ export interface SpinFieldStyle {
     readonly fadeTicks: number;
   };
   /**
-   * What bursts out of the caster's body on each beat of the spin, the first with the cast: a
-   * hit burst whose pieces leave all round, across the picture. `height` is how high the middle
-   * of the body stands above the feet, in metres.
+   * What bursts out of the caster's body on each beat of the spin, the first with the cast: one
+   * of `bodyBursts`, whose pieces leave all round, across the picture. It is not a hit, so it has
+   * no `HitKind`. `height` is how high the middle of the body stands above the feet, in metres.
    */
   readonly flash?: HitBurstStyle & { readonly height: number };
   /**
@@ -510,7 +510,8 @@ export type HitMarkStyle =
  * A hit burst (피격 폭발): what a hit does where it lands. A core at the contact, the mark of its
  * kind, and pieces thrown away from whoever struck. Every hit has one, for its kind; a heavier hit
  * is bigger, a hit that repeats is small, a basic attack is smaller than a skill and an ultimate
- * is the biggest. With reduced motion only the core shows.
+ * is the biggest. With reduced motion only the core shows. A burst out of a body that is not a hit
+ * (`bodyBursts`) is made of the same parts.
  */
 export interface HitBurstStyle {
   /** The colour of the pieces and the mark. A hero may tint it. */
@@ -716,6 +717,12 @@ export type BarrierLightStyle = {
   /** How much wider than the body the shell stands, as a share of the body. The shape's own unless said. */
   shellMargin?: number;
 };
+
+/** A mist under a phased combatant. Its width is this many radii of the area the skill hits. */
+export interface PhaseAuraStyle extends LightStyle {
+  readonly diameterInRadii: number;
+  readonly rotationPerTick: number;
+}
 
 export interface DecoyStyle {
   skill: Skill;
@@ -939,8 +946,8 @@ export interface SkillFxProfile {
    */
   readonly anchor?: 'ground';
   /**
-   * Replaces the default arc of a skill that cuts. `false` draws none. A skill that throws a
-   * blade wave has no arc: the blade is its cut.
+   * Replaces the arc of a skill that cuts, `slashArcs.cut`, with another of `slashArcs`. `false`
+   * draws none. A skill that throws a blade wave has no arc: the blade is its cut.
    */
   readonly slashArc?: SlashArcStyle | false;
   /** Replaces the default speed lines behind what this skill sends flying. `false` draws none. */
@@ -963,12 +970,11 @@ export interface SkillFxProfile {
     readonly seconds: number;
   };
   readonly groundPulse?: GroundPulseStyle;
-  /** A ring that runs out to the hit radius on every damage pulse of a field. */
   /** The wave that runs out to a field's hit radius on each of its damage pulses. */
   readonly pulseWave?: ShockwaveStyle & { readonly color: string };
   /**
-   * Replaces the default shockwave of an area hit that has no pulse, pillar or vortex of its
-   * own. `false` draws none.
+   * Replaces the shockwave of an area hit that has no pulse, pillar or vortex of its own,
+   * `shockwaves.rim`, with another of `shockwaves`. `false` draws none.
    */
   readonly shockwave?: ShockwaveStyle | false;
   readonly alliedHealPulse?: GroundPulseStyle & {
@@ -1017,11 +1023,8 @@ export interface SkillFxProfile {
     readonly wispCount: number;
     readonly cycleSeconds: number;
   };
-  /** A mist under a phased combatant. Its width is this many radii of the area the skill hits. */
-  readonly phaseAura?: LightStyle & {
-    readonly diameterInRadii: number;
-    readonly rotationPerTick: number;
-  };
+  /** A mist under a phased combatant: one of `phaseAuras`. */
+  readonly phaseAura?: PhaseAuraStyle;
   readonly dashRibbon?: DashRibbonStyle;
   readonly swordStroke?: SwordStroke;
   /** Rolling Shot arrows: the beam from the bow, the splash on the road and the rim of the hit area. */

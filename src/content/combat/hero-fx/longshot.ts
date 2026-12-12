@@ -1,5 +1,6 @@
 import { arrowRain } from '#game/heroes/longshot/tuning.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
+import { shockwaves } from '../shockwave.ts';
 import type { HeroFxProfile } from './types.ts';
 
 const arrowColors = {
@@ -98,14 +99,8 @@ export const longshotFx = {
       // Original 0:37.4-0:39.5: a green ring runs out across the area every 0.5 s while the
       // arrows fall. Each ring starts on a damage pulse and stops at the 6 m hit radius.
       // A ring runs from 0.8 of the radius to its edge over 0.35 s, fading all the way.
-      pulseWave: {
-        color: '#7dff4f',
-        startScale: 0.8,
-        expandTicks: 10.5,
-        lifeTicks: 10.5,
-        holdTicks: 0,
-        rings: [{ radiusScale: 1, thickness: 0.04, height: 0.1, opacity: 0.85 }],
-      },
+      pulseWave: { ...shockwaves.sweep, color: '#7dff4f' },
+
       arrowRain: {
         drops: 72,
         layouts: 12,

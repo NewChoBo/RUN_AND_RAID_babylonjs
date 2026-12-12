@@ -1,6 +1,6 @@
 import { magneticBarrier } from '../barrier-styles.ts';
 import type { HeroFxProfile } from './types.ts';
-import { defaultDashRibbon } from './dash-ribbon.ts';
+import { defaultDashRibbon } from '../dash-ribbon.ts';
 
 export const magnusFx = {
   tint: '#eab251',

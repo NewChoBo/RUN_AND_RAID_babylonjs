@@ -5,15 +5,19 @@ import { sampleFieldPulseWaves } from './area/field-pulse.ts';
 import { lightBlend } from '@run-and-raid/engine-core/fx.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import type { AuraWispStyle, StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
+import type {
+  AuraWispStyle,
+  SlashArcStyle,
+  StrayStrokeStyle,
+} from '#content/combat/hero-fx/types.ts';
 import {
   dashWakeSpeed,
   defaultDashWake,
   defaultFlightLines,
   flightLineSpeed,
 } from '#content/combat/dash-wake.ts';
-import { defaultSlashArc, slashArcReach } from '#content/combat/slash-arc.ts';
-import { defaultShockwave } from '#content/combat/shockwave.ts';
+import { slashArcReach, slashArcs } from '#content/combat/slash-arc.ts';
+import { shockwaves } from '#content/combat/shockwave.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import { shotHeight } from '#game/combat/combat-ground.ts';
@@ -348,10 +352,10 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       }
     }
   }
-  const arcStyle = (skillId: CombatAction['skillId']) => {
+  const arcStyle = (skillId: CombatAction['skillId']): SlashArcStyle | undefined => {
     const fx = skillFx(skillId);
     if (fx?.slashArc === false) return;
-    return fx?.slashArc ?? (fx?.weaponImpact === 'slash' ? defaultSlashArc : undefined);
+    return fx?.slashArc ?? (fx?.weaponImpact === 'slash' ? slashArcs.cut : undefined);
   };
 
   // An area hit with no effect of its own still sends a shockwave out to its edge.
@@ -367,7 +371,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const style =
       fx?.shockwave === false
         ? undefined
-        : (fx?.shockwave ?? (hasOwn ? undefined : defaultShockwave));
+        : (fx?.shockwave ?? (hasOwn ? undefined : shockwaves.rim));
     const effect = style && visibleActionEffect(view, action, now);
     if (!effect) continue;
     const center = isFullMoonSpin(action)

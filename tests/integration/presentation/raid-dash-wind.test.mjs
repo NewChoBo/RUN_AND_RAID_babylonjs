@@ -3,7 +3,7 @@ import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { RaidMatch, raidRunnerPositionAfter } from '../../../src/game/raid/raid-match.ts';
 import { dashWindDraws } from '#presentation/combat/effects/motion/dash-wind.ts';
-import { defaultDashRibbon } from '#content/combat/hero-fx/dash-ribbon.ts';
+import { defaultDashRibbon } from '#content/combat/dash-ribbon.ts';
 
 /** The wind of every rush in a match, as every renderer draws it. */
 const windOf = (match, subtick, shoulders) =>

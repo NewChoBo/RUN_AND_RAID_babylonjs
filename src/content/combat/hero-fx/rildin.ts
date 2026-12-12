@@ -1,6 +1,7 @@
 import type { HeroFxProfile } from './types.ts';
-import { defaultDashRibbon } from './dash-ribbon.ts';
-import { bladeGuard } from './guard-mark.ts';
+import { defaultDashRibbon } from '../dash-ribbon.ts';
+import { bladeGuard } from '../guard-mark.ts';
+import { weaponTrails } from '../weapon-trail.ts';
 
 export const rildinFx = {
   tint: '#ffd575',
@@ -8,13 +9,7 @@ export const rildinFx = {
   basic: { weaponImpact: 'slash' },
   // He blocks with the sword; no shell stands around him.
   guard: bladeGuard,
-  weaponTrail: {
-    bones: ['Bip001 Prop1'],
-    axis: 'z',
-    innerFraction: 0.22,
-    ink: 'steel',
-    skills: [0],
-  },
+  weaponTrail: { ...weaponTrails.bipedBlade, skills: [0] },
 
   unboundBlade: {
     extension: 1.55,

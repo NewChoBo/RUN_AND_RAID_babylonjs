@@ -1,4 +1,5 @@
 import { crossedBladeWave } from '../blade-wave.ts';
+import { weaponTrails } from '../weapon-trail.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const swiftFx = {
@@ -6,13 +7,7 @@ export const swiftFx = {
   sprite: 'spark_05',
   quarryMark: { color: '#ff49e7', core: '#ffddfb', width: 0.8, height: 1.25, coreWidth: 0.18 },
   basic: { weaponImpact: 'slash' },
-  weaponTrail: {
-    bones: ['Bip001 Prop1'],
-    axis: 'z',
-    innerFraction: 0.22,
-    ink: 'steel',
-    skills: [1],
-  },
+  weaponTrail: { ...weaponTrails.bipedBlade, skills: [1] },
   ownTrackingDagger: true,
 
   skills: {
