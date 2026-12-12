@@ -3,7 +3,7 @@ import type { RenderRuntime } from '../render-runtime.ts';
 import type { Frame } from './frame.ts';
 import type { GraphicsApi, GraphicsFeature, RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
-import type { ModelSpec, StageSpec, TextureSpec } from './stage.ts';
+import type { EffectFormat, EffectSpec, ModelSpec, StageSpec, TextureSpec } from './stage.ts';
 import type { Vec3 } from '../vec3.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
@@ -23,6 +23,11 @@ export interface Capabilities {
   readonly features: readonly GraphicsFeature[];
   /** The graphics interfaces `RenderOptions.api` may insist on. Empty when the engine chooses. */
   readonly apis: readonly GraphicsApi[];
+  /**
+   * The authored effect formats the driver plays (`EffectDraw`). It may still draw an effect's
+   * fallback where its graphics interface cannot play one. None when absent.
+   */
+  readonly effects?: readonly EffectFormat[];
 }
 
 /** The part of an `AbortSignal` a stage uses to stop loading and release what it owns. */
@@ -72,6 +77,8 @@ export interface WarmSpec {
   readonly lights?: readonly { readonly pattern: LightPattern; readonly roughness?: number }[];
   /** Images inks of the frames will name, loaded beside the stage's own `StageSpec.textures`. */
   readonly textures?: readonly TextureSpec[];
+  /** Authored effects frames will name (`EffectDraw.effect`). Experimental. */
+  readonly effects?: readonly EffectSpec[];
 }
 
 export interface EngineStage extends RenderRuntime {

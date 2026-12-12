@@ -161,7 +161,10 @@ export function encodeFrame(frame: Frame, bones: readonly Wire<'BoneRef'>[] = []
     fogEnd: frame.fog?.end ?? 0,
     bones: [...bones],
   };
-  for (const draw of frame.draws) {
+  // An authored effect crosses as its fallback: no engine behind a bridge plays effects yet.
+  for (const draw of frame.draws.flatMap((item) =>
+    item.kind === 'effect' ? item.fallback : [item],
+  )) {
     if (draw.kind === 'ring')
       wire.rings.push({
         center: draw.center,

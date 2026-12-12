@@ -342,7 +342,37 @@ export interface LabelDraw {
   readonly outline?: string;
 }
 
-export type Draw =
+/**
+ * An authored effect (`EffectSpec`) at a moment of its own timeline. The frame builder keeps the
+ * time: `frame` counts 60ths of a second since this playing began, and `seed` fixes its randomness,
+ * so the same moment looks the same however it was reached. A driver that cannot play the effect
+ * draws `fallback` instead, as does one whose file has not loaded or failed. Experimental: only the
+ * FX lab draws it, and wire messages carry the fallback alone.
+ */
+export interface EffectDraw {
+  readonly kind: 'effect';
+  /** An `EffectSpec.id` the stage's warm listed. */
+  readonly effect: string;
+  /** Names this one playing across frames, such as an event and its target. */
+  readonly instance: string;
+  /** 60ths of a second since the playing began. */
+  readonly frame: number;
+  readonly seed: number;
+  readonly position: Vec3;
+  /** Turns like a node: `roll`, then `pitch`, then `yaw` from +Z toward +X. */
+  readonly yaw: number;
+  readonly pitch?: number;
+  readonly roll?: number;
+  /** Uniform scale after the file's own. 1 when absent. */
+  readonly scale?: number;
+  /** sRGB hex and opacity multiplied into every particle. */
+  readonly tint?: { readonly color: string; readonly opacity: number };
+  /** What shows where the effect cannot be played. Never itself an effect. */
+  readonly fallback: readonly PlainDraw[];
+}
+
+/** Every draw but an effect: what every driver draws. */
+export type PlainDraw =
   | RingDraw
   | DiscDraw
   | SectorDraw
@@ -355,6 +385,8 @@ export type Draw =
   | VeilDraw
   | TrailDraw
   | LabelDraw;
+
+export type Draw = EffectDraw | PlainDraw;
 
 /** How far a static of the stage has moved this frame from where the stage put it. */
 export interface StaticFrame {

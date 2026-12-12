@@ -186,6 +186,29 @@ export interface TextureSpec {
   readonly mask: 'luminance' | 'alpha';
 }
 
+/** A file format of authored effects that a driver may play (`Capabilities.effects`). */
+export type EffectFormat = 'effekseer';
+
+/** One file of an authored effect, in a format some engines play. */
+export interface EffectFile {
+  readonly format: EffectFormat;
+  readonly url: string;
+  /** Name of the file in engines that import their assets ahead of time. */
+  readonly asset: string;
+  /** Metres per unit of the file. 1 when absent. */
+  readonly scale?: number;
+}
+
+/**
+ * An authored effect an `EffectDraw` can name: the same effect as files in the formats engines
+ * play. A driver that plays none of them, or has not loaded its file, draws the draw's fallback.
+ * Experimental: only the FX lab names effects.
+ */
+export interface EffectSpec {
+  readonly id: string;
+  readonly files: readonly EffectFile[];
+}
+
 /**
  * Ground centred on `center`, or on the origin: `size` along X and along Z, or `length` along Z.
  * Flat at `y`, or raised at each vertex by `heights`.

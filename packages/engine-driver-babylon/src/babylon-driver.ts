@@ -29,6 +29,7 @@ import {
 } from './models.ts';
 import { addStatics } from './statics.ts';
 import { warmScene } from './warm-scene.ts';
+import type { EffectPlayer } from './effects/effect-player.ts';
 
 /** Babylon objects of a running stage, for tools that work with Babylon itself. */
 export interface BabylonStageHandles {
@@ -63,11 +64,21 @@ function castShadows(model: LoadedBabylonModel, shadows: SunShadows | undefined)
   if (mode === 'cast') for (const mesh of meshes) mesh.receiveShadows = false;
 }
 
+export interface BabylonDriverOptions {
+  /**
+   * Where the Effekseer web runtime is served, ending in `/`. With it the driver plays authored
+   * effects in that format, loading the runtime only when a stage warms one. Experimental.
+   */
+  readonly effekseer?: string;
+}
+
 /**
  * The Babylon stage driver. It places and poses models and draws primitives. A model's file is
  * loaded once and copied for each of its `ModelSpec.instances`; each instance is shown by one node.
  */
-export function createBabylonDriver(): EngineDriver<HTMLCanvasElement> {
+export function createBabylonDriver(
+  driverOptions: BabylonDriverOptions = {},
+): EngineDriver<HTMLCanvasElement> {
   const finishes: Readonly<Record<string, BabylonFinish>> = Object.fromEntries([
     classicSurfacesFinish,
     characterSurfacesFinish,
@@ -76,6 +87,7 @@ export function createBabylonDriver(): EngineDriver<HTMLCanvasElement> {
     finishes: Object.keys(finishes),
     poseLayers: true,
     ...babylonGraphics,
+    ...(driverOptions.effekseer && { effects: ['effekseer'] }),
   };
   return {
     id: 'babylon',
@@ -92,8 +104,12 @@ export function createBabylonDriver(): EngineDriver<HTMLCanvasElement> {
         antialias: false,
       });
       const scene = new Scene(engine);
+      /** Plays authored effects once a warm has listed one. */
+      let effects: Promise<EffectPlayer | undefined> | undefined;
+      let player: EffectPlayer | undefined;
       function dispose() {
         signal.removeEventListener('abort', dispose);
+        player?.dispose();
         runtime.dispose();
       }
       signal.addEventListener('abort', dispose, { once: true });
@@ -266,9 +282,26 @@ export function createBabylonDriver(): EngineDriver<HTMLCanvasElement> {
         },
         async warm(spec) {
           if (!loaded) throw new Error('The stage has not loaded');
-          const { lights = [], textures = [] } = spec;
+          const { lights = [], textures = [], effects: listed = [] } = spec;
           await loaded.pools.loadTextures(textures);
           signal.throwIfAborted();
+          const runtime = driverOptions.effekseer;
+          if (runtime && listed.length) {
+            effects ??= import('./effects/effect-player.ts')
+              .then(({ createEffectPlayer }) =>
+                createEffectPlayer(scene, runtime, api, () => options.debug),
+              )
+              .then(
+                (made) => (player = made),
+                (error: unknown) => {
+                  // Frames draw each effect's fallback.
+                  console.warn('Authored effects cannot play here', error);
+                  return undefined;
+                },
+              );
+            await (await effects)?.load(listed);
+            signal.throwIfAborted();
+          }
           loaded.pools.warm(lights);
           await warmScene(scene);
           signal.throwIfAborted();
@@ -313,8 +346,12 @@ export function createBabylonDriver(): EngineDriver<HTMLCanvasElement> {
           for (const { instances } of models.values())
             for (const instance of instances)
               if (!shown.has(instance)) instance.node.setEnabled(false);
-          for (const draw of frame.draws) loaded.pools.draw(draw);
+          for (const draw of frame.draws)
+            if (draw.kind !== 'effect') loaded.pools.draw(draw);
+            else if (!player?.show(draw))
+              for (const shown of draw.fallback) loaded.pools.draw(shown);
           loaded.pools.finish();
+          player?.finish();
           // Outside the render loop a frame opens and closes itself: WebGPU submits its work only
           // when a frame ends.
           const looping = engine.activeRenderLoops.length > 0;

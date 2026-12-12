@@ -1,3 +1,4 @@
+import { authoredEffects, type AuthoredEffect } from '#content/combat/authored-effects.ts';
 import { fxLifeTicks, type BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
 import { swiftFx } from '#content/combat/hero-fx/swift.ts';
@@ -186,6 +187,34 @@ export function mountFxLab(parent: HTMLElement) {
   });
   impactButton.setAttribute('aria-pressed', String(showImpact));
   tools.append(impactButton);
+  // An authored effect in place of the edited burst, as the X1 experiment measures it.
+  let authored: AuthoredEffect | undefined;
+  let authoredCount = 1;
+  const pickAuthored = uiButton('', { variant: 'compact' });
+  const authoredPicker = touchPicker(pickAuthored, '제작 효과', (value) => {
+    authored = authoredEffects.find(({ id }) => id === value);
+    manyButton.disabled = !authored;
+    cancelAnimationFrame(animation);
+    draw(effectTick);
+  });
+  authoredPicker.set(
+    [
+      { value: '', label: '제작 효과 없음' },
+      ...authoredEffects.map(({ id }) => ({ value: id, label: id })),
+    ],
+    '',
+  );
+  const manyButton = uiButton('10개 동시 재생', {
+    variant: 'compact',
+    action: () => {
+      authoredCount = authoredCount === 1 ? 10 : 1;
+      manyButton.setAttribute('aria-pressed', String(authoredCount > 1));
+      draw(timeline.valueAsNumber);
+    },
+  });
+  manyButton.setAttribute('aria-pressed', 'false');
+  manyButton.disabled = true;
+  tools.append(pickAuthored, manyButton);
 
   const labels = new Map<LightPattern, HTMLButtonElement>();
   const patternGroup = element('div', editor);
@@ -325,6 +354,7 @@ export function mountFxLab(parent: HTMLElement) {
       motionTicks,
       effectTick + shownStyle().ticks,
       effectTick + (showImpact ? fxLifeTicks.brief : 0),
+      effectTick + (authored ? Math.ceil((authored.frames * authoredCombatHz) / 60) : 0),
     );
   }
   function draw(age: number) {
@@ -332,7 +362,14 @@ export function mountFxLab(parent: HTMLElement) {
     timeline.max = String(endTick());
     const frame = Math.min(age, endTick());
     timeline.value = String(frame);
-    view?.draw(current, frame - effectTick, frame / authoredCombatHz, atCaster, showImpact);
+    view?.draw(
+      current,
+      frame - effectTick,
+      frame / authoredCombatHz,
+      atCaster,
+      showImpact,
+      authored && { effect: authored, count: authoredCount },
+    );
   }
   function play() {
     if (!view) return;
@@ -421,6 +458,7 @@ export function mountFxLab(parent: HTMLElement) {
     loadingMotion = undefined;
     picker.close();
     motionPicker.close();
+    authoredPicker.close();
     cancelAnimationFrame(animation);
     view?.dispose();
     view = undefined;

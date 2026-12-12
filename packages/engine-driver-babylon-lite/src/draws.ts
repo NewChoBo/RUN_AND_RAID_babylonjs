@@ -599,20 +599,28 @@ export function createDrawPools(
     begin(pose: CameraPose) {
       camera = pose;
     },
-    draw(item: Draw) {
-      if (item.kind === 'ring') ring(item);
-      else if (item.kind === 'disc')
-        groundMark(item.center, item.radius, item.ink, shaped(item.ink)?.ground ?? discs, item.yaw);
-      else if (item.kind === 'blob') groundMark(item.center, item.radius, item.ink, blobs);
-      else if (item.kind === 'sector') sector(item);
-      else if (item.kind === 'polyline') polyline(item);
-      else if (item.kind === 'shape') shape(item);
-      else if (item.kind === 'sprite') sprite(item);
-      else if (item.kind === 'beam') beam(item);
-      else if (item.kind === 'veil') veil.draw(item);
-      else if (item.kind === 'trail') trails.draw(item);
-      else if (item.kind === 'label') label(item);
-      else bar(item);
+    draw(given: Draw) {
+      // Lite plays no authored effects: it draws what stands in for them.
+      for (const item of given.kind === 'effect' ? given.fallback : [given])
+        if (item.kind === 'ring') ring(item);
+        else if (item.kind === 'disc')
+          groundMark(
+            item.center,
+            item.radius,
+            item.ink,
+            shaped(item.ink)?.ground ?? discs,
+            item.yaw,
+          );
+        else if (item.kind === 'blob') groundMark(item.center, item.radius, item.ink, blobs);
+        else if (item.kind === 'sector') sector(item);
+        else if (item.kind === 'polyline') polyline(item);
+        else if (item.kind === 'shape') shape(item);
+        else if (item.kind === 'sprite') sprite(item);
+        else if (item.kind === 'beam') beam(item);
+        else if (item.kind === 'veil') veil.draw(item);
+        else if (item.kind === 'trail') trails.draw(item);
+        else if (item.kind === 'label') label(item);
+        else bar(item);
     },
     /** Hide what this frame did not draw. */
     finish() {

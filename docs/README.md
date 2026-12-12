@@ -11,6 +11,7 @@
 | [엔진 기능 대조표](architecture/ENGINE-MATRIX.md) | 계약 기능마다 엔진의 기능과 드라이버의 지금 상태           |
 | [맵 규격](architecture/MAP.md)                    | 엔진 중립 맵 문서, 구역 나누기, 저작 도구의 내보내기       |
 | [FX 표준](architecture/FX.md)                     | 효과의 단계, 요소, 불규칙성, 코드에서의 자리               |
+| [Effekseer 제작 효과](architecture/EFFEKSEER.md)  | 실험 X1 결과, 계약·드라이버 제안, 효과 에셋 배치           |
 | [전투 사운드](architecture/AUDIO.md)              | 소리 단계, 섞기, 재생                                      |
 | [공용 UI](architecture/UI.md)                     | 공통 컴포넌트와 확인 기준                                  |
 | [품질 예산과 lint](architecture/QUALITY.md)       | `npm run audit`, 크기·할당·시간 예산, lint 단계            |

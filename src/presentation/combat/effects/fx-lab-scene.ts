@@ -13,6 +13,7 @@ import type {
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
+import type { AuthoredEffect } from '#content/combat/authored-effects.ts';
 import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { HealthChange, Skill } from '#game/combat/combat-state.ts';
@@ -20,6 +21,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { createActorPoses } from '../../actors/actor-poses.ts';
 import { heroModelSpec, type HeroModelSource } from '../../actors/hero-model.ts';
 import { screenLighting } from '../../rendering/screen-lighting.ts';
+import { authoredEffectDraw } from './authored-effect-draw.ts';
 import { sampleBurstLight } from './burst-light.ts';
 import { lightSprite } from './draw-kit.ts';
 import { effectTexture } from './fx-preload.ts';
@@ -131,6 +133,23 @@ export interface FxLabMoment {
   readonly showImpact: boolean;
   /** The id the stage knows the burst's image by, when it has one. */
   readonly texture?: string;
+  /**
+   * An authored effect in place of the edited burst: the first half sunk into the dummy, so the
+   * dummy and the floor hide part of it, and the rest in a row behind. The burst is its fallback.
+   */
+  readonly authored?: { readonly effect: AuthoredEffect; readonly count: number };
+}
+
+/** Where the FX lab shows the index	h copy of an authored effect. */
+function authoredPlace(index: number, effect: AuthoredEffect): Vec3 {
+  // A hit shows on the dummy's body, its back half behind it; the rest stand on the floor.
+  if (index === 0)
+    return effect.kind === 'hit'
+      ? { x: dummy.x, y: 1, z: dummy.z - 0.3 }
+      : { x: dummy.x, y: 0.01, z: dummy.z };
+  const column = (index - 1) % 5;
+  const row = Math.floor((index - 1) / 5);
+  return { x: -3.2 + column * 1.6, y: 0.01, z: 2.2 + row * 1.8 };
 }
 
 /** How long a clip of the hero's model lasts, in seconds. 0 when it has none by that name. */
@@ -162,16 +181,37 @@ export function fxLabFrame(moment: FxLabMoment): Frame {
   }
   const draws: Draw[] = [];
   const light = sampleBurstLight(style, age, false);
-  if (light)
-    draws.push(
-      ...lightSprite(
-        { x: atCaster ? caster.x : dummy.x, y: burstHeight, z: burstDepth },
-        light.width,
-        light.opacity,
-        light,
-        { rotation: light.rotation ?? 0, texture: moment.texture },
-      ),
-    );
+  const burst = (center: Vec3) =>
+    light
+      ? lightSprite(center, light.width, light.opacity, light, {
+          rotation: light.rotation ?? 0,
+          texture: moment.texture,
+        })
+      : [];
+  const { authored } = moment;
+  if (!authored)
+    draws.push(...burst({ x: atCaster ? caster.x : dummy.x, y: burstHeight, z: burstDepth }));
+  else
+    for (let index = 0; index < authored.count; index++) {
+      const position = authoredPlace(index, authored.effect);
+      const draw = authoredEffectDraw({
+        effect: authored.effect,
+        instance: `fx-lab/${index}`,
+        age,
+        position,
+        yaw: 0,
+        fallback: burst({ ...position, y: burstHeight }),
+      });
+      if (draw) draws.push(draw);
+      // A code-drawn ring marks where the effect stands, to check that both meet.
+      draws.push({
+        kind: 'ring',
+        center: position,
+        radius: 0.25,
+        thickness: 0.03,
+        ink: { color: '#ffffff', opacity: 0.9 },
+      });
+    }
   const skill = fxLabSkill(clip);
   const hit: HealthChange | undefined =
     showImpact && report && skill !== undefined

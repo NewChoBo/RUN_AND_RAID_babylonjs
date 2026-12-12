@@ -1,4 +1,5 @@
 import type { ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import { authoredEffectSpec } from '#content/combat/authored-effects.ts';
 import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import { ORIGINAL_HERO_IDS, type HeroId } from '#game/heroes/hero-id.ts';
 import {
@@ -27,6 +28,7 @@ export interface FxLabView {
     motionSeconds: number,
     atCaster: boolean,
     showImpact: boolean,
+    authored?: FxLabMoment['authored'],
   ): void;
   dispose(): void;
 }
@@ -53,6 +55,8 @@ export async function openFxLabView(surface: HTMLElement, signal: AbortSignal): 
   let actor: { hero: HeroId; report: ModelReport } | undefined;
   let clip = '';
   let last: Omit<FxLabMoment, 'hero' | 'report' | 'clip' | 'texture'> | undefined;
+  /** Authored effects asked of the stage, by id. Until one is ready its fallback shows. */
+  const effects = new Set<string>();
   /** The ids the stage knows the burst's images by, by address. */
   const textures = new Map<string, string>();
   const warmed = new Set<HeroId>();
@@ -106,8 +110,14 @@ export async function openFxLabView(surface: HTMLElement, signal: AbortSignal): 
       present();
       return fxLabClipSeconds(actor.report, clip);
     },
-    draw(style, age, motionSeconds, atCaster, showImpact) {
-      last = { style, age, motionSeconds, atCaster, showImpact };
+    draw(style, age, motionSeconds, atCaster, showImpact, authored) {
+      last = { style, age, motionSeconds, atCaster, showImpact, ...(authored && { authored }) };
+      if (authored && !effects.has(authored.effect.id)) {
+        effects.add(authored.effect.id);
+        void session
+          .warm({ effects: [authoredEffectSpec(authored.effect)] })
+          .then(present, () => {});
+      }
       present();
     },
     dispose() {

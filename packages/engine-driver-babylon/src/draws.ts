@@ -17,7 +17,7 @@ import type {
   BeamDraw,
   BlobDraw,
   DiscDraw,
-  Draw,
+  PlainDraw,
   Ink,
   LabelDraw,
   PolylineDraw,
@@ -759,7 +759,7 @@ export function createDrawPools(
   }
 
   return {
-    draw(item: Draw) {
+    draw(item: PlainDraw) {
       if (item.kind === 'ring') ring(item);
       else if (item.kind === 'disc') disc(item);
       else if (item.kind === 'blob') {
