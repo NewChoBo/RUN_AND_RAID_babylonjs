@@ -6,7 +6,7 @@ import {
   raidDisplayStats,
 } from '../../src/content/raid/balance/hero-display.ts';
 import { heroBattleStats, heroSkill } from '../../src/game/heroes/hero-catalog.ts';
-import { raidSkillCooldown } from '../../src/game/raid/heroes/hero-catalog.ts';
+import { raidSkillCooldown } from '../raid-helpers.mjs';
 import { HERO_IDS, ORIGINAL_HERO_IDS } from '../../src/game/heroes/hero-id.ts';
 
 test('public stats and skill numbers agree with the combat rules', () => {

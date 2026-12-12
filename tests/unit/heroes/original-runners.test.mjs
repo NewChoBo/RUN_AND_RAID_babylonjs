@@ -7,7 +7,7 @@ import {
   ultimateGatherTicks,
   ultimateSpreadTicks,
 } from '../../../src/game/heroes/jade/tuning.ts';
-import { raidSkillCooldown } from '../../../src/game/raid/heroes/hero-catalog.ts';
+import { raidSkillCooldown } from '../../raid-helpers.mjs';
 import { originalCooldownSeconds } from '../../../src/content/combat/hero-cooldowns.ts';
 import { HEROES } from '../../../src/game/heroes/hero-catalog.ts';
 import { RaidMatch, ROUND_TICKS, RAID_HZ } from '../../../src/game/raid/raid-match.ts';

@@ -13,7 +13,7 @@ import {
 import { createRaidRunnerRoster } from '#game/raid/session/raid-runner-roster.ts';
 import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-rules.ts';
 import { moveOnField } from '#game/session/field-movement.ts';
-import { raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
+import { raidSkillCooldown } from '../../raid-helpers.mjs';
 import { projectileReleaseTicks, skillRecoveryTicks } from '#content/combat/attack-timing.ts';
 import { applyAuthoredCrowdControl, slow, stagger } from '#game/combat/crowd-control.ts';
 

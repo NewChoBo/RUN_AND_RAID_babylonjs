@@ -39,16 +39,12 @@ import { WAGON_BODY } from '../../../src/game/structures/wagon.ts';
 import { BASIC_HALF_ANGLE } from '../../../src/game/combat/combat-ground.ts';
 import { chainSlash } from '../../../src/game/heroes/rildin/tuning.ts';
 import { fullMoonDashMetres } from '../../../src/game/heroes/kaiken/tuning.ts';
-import { createRaidFeature } from '../../../src/game/raid/session/raid-feature.ts';
-import { GameSession } from '../../../src/game/session/game-session.ts';
+import { raidOrders } from '../../raid-helpers.mjs';
 import { advance } from '../../support/match.mjs';
 
 function battle(hero, playerAspect) {
   const match = new RaidMatch(hero, playerAspect);
-  const session = new GameSession([createRaidFeature(match)]);
-  for (const r of match.combatants) session.addPlayer(String(r.slot), { slot: r.slot });
-  const send = (slot, action, payload) =>
-    session.dispatch(String(slot), { kind: 'raid.' + action, payload }).ok;
+  const send = raidOrders(match);
   return { match, send };
 }
 

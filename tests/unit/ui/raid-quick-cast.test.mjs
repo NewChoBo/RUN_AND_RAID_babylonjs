@@ -11,7 +11,7 @@ import {
   raidRoadTravel,
 } from '../../../src/game/raid/raid-match.ts';
 import { RAID_FRONT_Z } from '../../../src/game/raid/movement/runner-motion.ts';
-import { createRaidFeature } from '../../../src/game/raid/session/raid-feature.ts';
+import { raidOrders } from '../../raid-helpers.mjs';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 
 test('four-player replay resolves drag-out from the same accepted inputs as the host', () => {
@@ -48,7 +48,7 @@ function battle(hero) {
   const match = new RaidMatch([hero, 'jade', 'rime', 'hammer']);
   for (const r of match.combatants)
     Object.assign(r, { basic: 9999, brake: 0.4, appliedBrake: 0.4, x: 0, z: r.slot === 2 ? 3 : 0 });
-  const cast = (payload) => createRaidFeature(match).commands.cast({ slot: 0 }, payload).ok;
+  const cast = (payload) => raidOrders(match)(0, 'cast', payload);
   return { match, cast, r: match.combatants[0], enemy: match.combatants[2] };
 }
 

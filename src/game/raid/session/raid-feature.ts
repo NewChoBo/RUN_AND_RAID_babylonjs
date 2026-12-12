@@ -1,16 +1,6 @@
-import type { CommandHandler, GameFeature } from '../../session/game-feature.ts';
 import { heroSkillAimKind } from '../../heroes/hero-catalog.ts';
 import type { RaidMatch } from '../raid-match.ts';
-import {
-  readRaidCommand,
-  type RaidCastInput,
-  type RaidCommand,
-  type RaidCommandName,
-} from './raid-command.ts';
-
-export interface RaidPlayer {
-  readonly slot: number;
-}
+import type { RaidCastInput, RaidCommand } from './raid-command.ts';
 
 function cast(match: RaidMatch, slot: number, aim: RaidCastInput) {
   const { skill } = aim;
@@ -39,25 +29,4 @@ export function applyRaidCommand(match: RaidMatch, slot: number, command: RaidCo
     case 'cast':
       return cast(match, slot, payload);
   }
-}
-
-/** Only the session binding identifies the runner; the payload contains intent. */
-export function createRaidFeature(match: RaidMatch): GameFeature<RaidPlayer, RaidCommand> {
-  const handle =
-    (action: RaidCommandName): CommandHandler<RaidPlayer, RaidCommand> =>
-    ({ slot }, payload) => {
-      const command = readRaidCommand(action, payload, match.combatants.length);
-      return command && applyRaidCommand(match, slot, command)
-        ? { ok: true, event: command }
-        : { ok: false, error: 'raid.unavailable' };
-    };
-  return {
-    id: 'raid',
-    commands: {
-      move: handle('move'),
-      jump: handle('jump'),
-      call: handle('call'),
-      cast: handle('cast'),
-    },
-  };
 }

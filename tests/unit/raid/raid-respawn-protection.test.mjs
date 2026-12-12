@@ -7,8 +7,8 @@ import {
   raidRespawnProtectionTicks,
   raidRespawnTicks,
 } from '../../../src/game/raid/raid-rules.ts';
-import { healthMeter } from '#presentation/combat/hud/health-display.ts';
-import { healthMeterPainter } from '../../../src/presentation/combat/hud/health-meter.ts';
+import { healthBarLook, healthMeter } from '#presentation/combat/hud/health-display.ts';
+import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 
 function arena(heroes) {
   const match = new RaidMatch(heroes);
@@ -170,7 +170,8 @@ test('shared HUD and overhead meter repaint on entry and expiry even at full hea
       rects.push(this.fillStyle);
     },
   };
-  const paint = healthMeterPainter(ctx, 256, 32);
+  const bars = barPainter(ctx, 256, 32);
+  const paint = (vitals, ally) => bars(healthBarLook(vitals, ally));
   assert.ok(paint(healthMeter(runner, 0), true));
   runner.respawn = 1;
   match.step();

@@ -7,18 +7,14 @@ import { RaidMatch, ROUND_TICKS, WAGON_HP } from '../../src/game/raid/raid-match
 import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import { planarDistance } from '../../src/shared/math.ts';
 import { wagonContact, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
-import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
-import { GameSession } from '../../src/game/session/game-session.ts';
+import { raidOrders } from '../raid-helpers.mjs';
 
 // A sweep of full matches (every hero, every cast offset, both sides): minutes, not seconds.
 // `npm run test:balance` runs it; `npm test` leaves it out.
 
 function battle(hero) {
   const match = new RaidMatch(hero);
-  const session = new GameSession([createRaidFeature(match)]);
-  for (const r of match.combatants) session.addPlayer(String(r.slot), { slot: r.slot });
-  const send = (slot, action, payload) =>
-    session.dispatch(String(slot), { kind: 'raid.' + action, payload }).ok;
+  const send = raidOrders(match);
   return { match, send };
 }
 

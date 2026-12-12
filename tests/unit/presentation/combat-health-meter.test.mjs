@@ -7,7 +7,7 @@ import {
   healthBarLook,
   healthMeter,
 } from '#presentation/combat/hud/health-display.ts';
-import { healthMeterPainter } from '../../../src/presentation/combat/hud/health-meter.ts';
+import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 
 test('HUD and overhead bars track remaining absorption, expiry, guard and respawn independently of HP', () => {
   const runner = new RaidMatch(['magnus', 'jade', 'swift', 'rildin']).combatants[0];
@@ -68,7 +68,8 @@ test('health and shield share a segmented row, losing shield shortens only its c
       rects.push({ color: this.fillStyle, x, y, w, h });
     },
   };
-  const paint = healthMeterPainter(context, 169, 32);
+  const bars = barPainter(context, 169, 32);
+  const paint = (vitals, ally) => bars(healthBarLook(vitals, ally));
   const full = {
     hp: 1240,
     max: 1320,
