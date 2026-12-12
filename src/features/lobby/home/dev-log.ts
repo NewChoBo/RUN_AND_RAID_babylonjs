@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T06:30+09:00',
+    tag: 'arena',
+    title: '타격 조각이 고르게 흩어지고 평타 불꽃이 잘 보입니다',
+    body: '프로즈의 얼음창처럼 얼음 조각이 한 덩어리로 몰리던 문제를 고쳐, 조각이 맞은 쪽으로 넓고 들쭉날쭉하게 흩어집니다. 평타의 타격 불꽃이 조금 커지고 굵어져, 특히 화살과 총알이 맞는 순간이 잘 보입니다. 궁극기가 가장 크고 평타가 가장 작은 순서는 그대로입니다. 여러 공격이 한꺼번에 맞을 때는 작은 파편을 줄여 화면이 가벼워졌고, 장판 바닥의 빛이 더 밝아졌습니다. Babylon Lite에서 타격 섬광이 반대쪽으로 기울던 문제도 고쳤습니다.',
+  },
+  {
     updatedAt: '2026-12-13T06:15+09:00',
     tag: 'arena',
     title: 'Unreal 호스트가 늦게 떠도 알아서 넘어갑니다',
