@@ -7,7 +7,10 @@ import {
   WAGON_HP,
   type RaidView,
 } from '#game/raid/raid-match.ts';
-import { createKillCalloutTracker } from '#presentation/combat/hud/kill-callout.ts';
+import {
+  createKillCalloutTracker,
+  killCalloutDisplay,
+} from '#presentation/combat/hud/kill-callout.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 import { createKillCallout } from '../../../ui/kill-callout.ts';
@@ -174,25 +177,13 @@ export function createRaidScoreboard(root: HTMLElement) {
     const step = calloutTracker.update(view, runner.slot, elapsedTicks);
     if (step.pulseKill) pulseStat('kill');
     if (step.pulseAssist) pulseStat('assist');
-    const active = step.active;
-    if (!active) {
-      killCallout.show(null);
-      return;
-    }
-    const victimHero = view.combatants[active.victim]?.hero;
-    if (!victimHero) {
-      killCallout.show(null);
-      return;
-    }
-    killCallout.show({
-      id: active.id,
-      kind: active.kind,
-      count: active.count,
-      victim: victimHero,
-      victimName: t('combat', victimHero),
-      leaving: active.leaving,
-      announce: step.triggered?.id === active.id,
-    });
+    killCallout.show(
+      killCalloutDisplay(
+        step,
+        (slot) => view.combatants[slot]?.hero,
+        (hero) => t('combat', hero),
+      ),
+    );
   }
   function updateActivity(view: RaidView, runner: CombatantView, elapsedTicks = 0) {
     updateBattleActivity(view, runner, elapsedTicks);

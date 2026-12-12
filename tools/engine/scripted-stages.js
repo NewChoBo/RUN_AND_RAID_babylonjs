@@ -127,7 +127,7 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
     import('/src/game/raid/raid-match.ts'),
     import('/src/game/heroes/hero-catalog.ts'),
   ]);
-  const engine = raidEngine(renderer);
+  const engine = await raidEngine(renderer);
   if (engine.renderer !== renderer) return null;
   const course = await engine.openRaidStage(
     canvas,

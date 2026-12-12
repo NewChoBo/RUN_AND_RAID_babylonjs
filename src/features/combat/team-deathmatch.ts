@@ -8,7 +8,10 @@ import {
   Deathmatch,
   deathmatchRoom,
 } from '#game/arena/deathmatch.ts';
-import { createKillCalloutTracker } from '#presentation/combat/hud/kill-callout.ts';
+import {
+  createKillCalloutTracker,
+  killCalloutDisplay,
+} from '#presentation/combat/hud/kill-callout.ts';
 import './arena.css';
 import '../../ui/styles/kill-callout.css';
 import { mountArenaStandings, mountArenaHistory } from './arena-standings.ts';
@@ -235,20 +238,12 @@ function deathmatchScenario(
             draw = () => {
               standings?.paint();
               const step = calloutTracker.update(game.match, room.slot);
-              const active = step.active;
-              const victimHero = active ? game.match.combatants[active.victim]?.hero : undefined;
               killCallout.show(
-                active && victimHero
-                  ? {
-                      id: active.id,
-                      kind: active.kind,
-                      count: active.count,
-                      victim: victimHero,
-                      victimName: t('combat', victimHero),
-                      leaving: active.leaving,
-                      announce: step.triggered?.id === active.id,
-                    }
-                  : null,
+                killCalloutDisplay(
+                  step,
+                  (slot) => game.match.combatants[slot]?.hero,
+                  (hero) => t('combat', hero),
+                ),
               );
               saveStatus.hidden = !saveFailed;
               const count = t('teamArena', 'online', { online: room.online, total: seats.length });

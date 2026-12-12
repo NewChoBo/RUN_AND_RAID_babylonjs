@@ -84,6 +84,21 @@ export function healthBarLook(vitals: CombatVitals, ally: boolean, trail?: numbe
   };
 }
 
+/** The health bar of a decoy: only health, with no barrier or guard of its own. */
+export const decoyBarLook = (decoy: { hp: number; maxHp: number; ally: boolean }) =>
+  healthBarLook(
+    {
+      hp: decoy.hp,
+      barrier: 0,
+      total: decoy.hp,
+      max: decoy.maxHp,
+      invulnerable: false,
+      reducedDamage: false,
+      guarding: false,
+    },
+    decoy.ally,
+  );
+
 /** What the shared combat numbers ask about each change. */
 export const combatNumberRules = { age: combatNumberAge, look: combatNumberStyle };
 

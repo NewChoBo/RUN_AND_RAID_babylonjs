@@ -19,6 +19,7 @@ import {
   type StandardMaterialProps,
   type Texture2D,
 } from '@babylonjs/lite';
+import { ribbonEdges } from '@run-and-raid/engine-core/runtime/ribbon.ts';
 import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 import type {
   BarDraw,
@@ -35,7 +36,6 @@ import type {
 } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { TextureSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import {
   barrierSurfaces,
   createBarrierMaskPixels,
@@ -93,13 +93,6 @@ const shapeNames: readonly Shape[] = ['box', 'sphere', 'cylinder', 'cone', 'dome
  * lit shapes take the stage lights. Every pool makes its first mesh before the scene registers,
  * so Lite builds the pipeline of each material it will need.
  */
-/** The mean of some points. */
-function centroid(points: readonly Vec3[]): Vec3 {
-  let [x, y, z] = [0, 0, 0];
-  for (const point of points) [x, y, z] = [x + point.x, y + point.y, z + point.z];
-  return { x: x / points.length, y: y / points.length, z: z / points.length };
-}
-
 export function createDrawPools(
   engine: EngineContext,
   scene: SceneContext,
@@ -502,32 +495,15 @@ export function createDrawPools(
 
   function polyline({ points, offsets, closed, width, ink }: PolylineDraw) {
     if (points.length < 2) return;
-    const count = points.length + (closed ? 1 : 0);
-    const point = (index: number) => points[index % points.length]!;
-    const spread = width > 0 ? width : hairline;
-    const neighbour = (index: number) =>
-      closed
-        ? point((index + points.length) % points.length)
-        : point(Math.max(0, Math.min(points.length - 1, index)));
-    // The ribbon stands at the middle of its points, so the transparent sort finds it there.
-    const middle = centroid(points);
-    const side = (index: number, sign: number) => {
-      const at = point(index);
-      const [x, y, z] = [at.x - middle.x, at.y - middle.y, at.z - middle.z];
-      const offset = offsets?.[index % points.length];
-      if (offset) return [x + sign * offset.x, y + sign * offset.y, z + sign * offset.z];
-      const before = neighbour(index - 1);
-      const after = neighbour(index + 1);
-      const dx = after.x - before.x;
-      const dz = after.z - before.z;
-      const reach = (sign * spread) / 2 / (Math.hypot(dx, dz) || 1);
-      return [x + dz * reach, y, z - dx * reach];
-    };
+    const { count, middle, edges } = ribbonEdges(
+      { points, offsets, closed },
+      width > 0 ? width : hairline,
+    );
+    // Corner 0 and 1 are a point's left and right edge, 2 and 3 the next point's.
     const triangles: number[] = [];
-    for (let index = 0; index < count - 1; index++) {
-      const corners = [side(index, 1), side(index, -1), side(index + 1, 1), side(index + 1, -1)];
-      for (const corner of [0, 1, 2, 1, 3, 2]) triangles.push(...corners[corner]!);
-    }
+    for (let index = 0; index < count - 1; index++)
+      for (const corner of [0, 1, 2, 1, 3, 2])
+        triangles.push(...edges.subarray(6 * index + 3 * corner, 6 * index + 3 * corner + 3));
     const item = ribbons.take();
     item.built = undefined;
     const { positions, normals, indices, uvs } = groundTriangles(triangles);

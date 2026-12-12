@@ -5,10 +5,11 @@
 // Each scene opens a run whose only round brings the named monsters once, puts them where the
 // shot wants them and steps the real session, drawing every tick through the real scene.
 import { log } from 'node:console';
-import { existsSync, mkdirSync } from 'node:fs';
-import { basename, delimiter, join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
+import { loadPlaywright, routeBaselinePage, startToolServer } from '../engine/browser.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 process.chdir(root);
@@ -76,22 +77,9 @@ const scenes = {
   },
 };
 
-const { createServer } = await import('vite');
-const server = await createServer({
-  logLevel: 'warn',
-  server: { port: 5331, strictPort: false, hmr: false },
-});
-await server.listen();
-let playwright;
-for (const entry of (process.env.PATH ?? '').split(delimiter)) {
-  const module = join(entry, '..', 'playwright', 'index.mjs');
-  if (basename(entry) === '.bin' && existsSync(module)) {
-    playwright = await import(pathToFileURL(module).href);
-    break;
-  }
-}
-if (!playwright) throw new Error('Run through `npx -y -p playwright node …`');
-const browser = await playwright.chromium.launch({
+const server = await startToolServer(5331);
+const { chromium } = await loadPlaywright();
+const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
 });
@@ -99,12 +87,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', (error) => log('page error:', error.message));
   page.on('console', (message) => message.type() === 'error' && log('console:', message.text()));
-  await page.route('**/engine-baseline.html*', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: '<!doctype html><style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>',
-    }),
-  );
+  await routeBaselinePage(page);
   for (const [name, scene] of Object.entries(scenes)) {
     if (only && !only.includes(name)) continue;
     await page.goto(server.resolvedUrls.local[0] + 'engine-baseline.html?capture=1');

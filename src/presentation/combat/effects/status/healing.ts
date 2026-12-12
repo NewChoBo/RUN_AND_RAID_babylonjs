@@ -9,6 +9,7 @@ import { sampleAlliedHealPulse } from '../action-effects.ts';
 import type { CombatEffectScene } from '../combat-effect-draws.ts';
 import { cameraPlane, lightInk, lightSprite } from '../draw-kit.ts';
 import { fixedGroundPoint, flatFxGround } from '../effect-space.ts';
+import { hexByte } from '../../../../shared/color.ts';
 
 /** The spark that heads a flight of healing and glows where a heal lands. */
 export const healingSpark = combatParticle('spark_05');
@@ -30,10 +31,6 @@ const spark = (color: string): Ink => ({
   texture: healingSpark,
   blend: 'normal',
 });
-const hex = (value: number) =>
-  Math.round(Math.min(1, Math.max(0, value)) * 255)
-    .toString(16)
-    .padStart(2, '0');
 
 /**
  * Healing: the green energy that flies from a fallen rival to whoever finished it, the seal of
@@ -91,7 +88,7 @@ export function healingDraws(scene: CombatEffectScene): Draw[] {
           closed: false,
           width: 0,
           ink: {
-            color: `#${hex(0.18 + u * 0.5)}ff${hex(0.16 + u * 0.35)}`,
+            color: `#${hexByte(0.18 + u * 0.5)}ff${hexByte(0.16 + u * 0.35)}`,
             opacity: 0.1 + u * 0.85,
           },
         });

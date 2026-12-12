@@ -46,6 +46,7 @@ import {
 import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/hud/fuel-gauge.ts';
 import {
   damageTrail,
+  decoyBarLook,
   healthBarLook,
   healthMeter,
   type CombatVitals,
@@ -449,18 +450,7 @@ export function createRaidScene(host: RaidSceneHost) {
               anchor: { x: decoy.point.x, y: heights.bar, z: decoy.point.z },
               width: barSize.width,
               thickness: barSize.thickness,
-              ...healthBarLook(
-                {
-                  hp: decoy.hp,
-                  barrier: 0,
-                  total: decoy.hp,
-                  max: decoy.maxHp,
-                  invulnerable: false,
-                  reducedDamage: false,
-                  guarding: false,
-                },
-                decoy.ally,
-              ),
+              ...decoyBarLook(decoy),
             });
         }
         if (!body) continue;

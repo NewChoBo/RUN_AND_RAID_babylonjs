@@ -7,18 +7,11 @@
 // point ahead of a body with no bones) moves fastest. A clip whose weapon moves about as fast at another moment, as a staff twirl or a
 // combo, gets none: a single frame would be a guess there. docs/architecture/FX.md#단계
 import console from 'node:console';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
-import {
-  LoadAssetContainerAsync,
-  NullEngine,
-  Scene,
-  TransformNode,
-  Vector3,
-} from '@babylonjs/core';
-import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
+import { NullEngine, Vector3 } from '@babylonjs/core';
 import { borrowedKits, KIT_IDS } from '../../../src/game/heroes/hero-id.ts';
+import { loadWeaponProbe } from './weapon-probe.mjs';
 
 const output = 'src/content/combat/clip-swings.ts';
 /** Frames per second the clips were authored at. */
@@ -33,34 +26,17 @@ const settle = 2;
 const apart = 5;
 
 async function swings(engine, hero) {
-  const url = `public/assets/raid/characters/${hero}/models/${hero}-default.glb`;
-  if (!existsSync(url)) return undefined;
-  const scene = new Scene(engine);
-  const asset = await LoadAssetContainerAsync(new Uint8Array(readFileSync(url)), scene, {
-    pluginExtension: '.glb',
-    pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
-  });
-  const node = (name) => asset.transformNodes.find((each) => each.name === name);
-  // A body with no bones lunges and turns as a whole: follow a point a metre ahead of it.
-  const body = node('Battle motion');
-  const ahead = body && new TransformNode('strike probe', scene);
-  if (ahead) {
-    ahead.parent = body;
-    ahead.position.set(0, 1, 1);
-  }
-  const weapon = node('Bip001 Prop1') ?? node('Bip001 R Hand') ?? ahead;
+  const probe = await loadWeaponProbe(engine, hero);
+  if (!probe) return undefined;
+  const { scene, clips, weaponAt } = probe;
   const found = {};
-  if (weapon) {
-    const sampler = createPoseSampler(asset.animationGroups, {});
-    for (const { name, seconds } of sampler.clips) {
+  if (weaponAt) {
+    for (const { name, seconds } of clips) {
       if (moving.test(name)) continue;
       const speeds = [];
       let last;
       for (let frame = 0; frame <= Math.round(seconds * fps); frame++) {
-        sampler.pose([{ clip: name, seconds: frame / fps, loop: false, weight: 1 }]);
-        for (const each of asset.transformNodes) each.computeWorldMatrix(true);
-        weapon.computeWorldMatrix(true);
-        const point = weapon.getAbsolutePosition().clone();
+        const point = weaponAt(name, frame / fps);
         if (last) speeds.push(Vector3.Distance(point, last) * fps);
         last = point;
       }

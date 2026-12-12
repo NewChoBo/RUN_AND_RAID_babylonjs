@@ -10,6 +10,7 @@ import {
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { clamp01, smoothstep } from '../../shared/math.ts';
 import type { RaidPresentationFrame } from './raid-presentation.ts';
+import { rgbHex } from '../../shared/color.ts';
 
 /**
  * The boss's lightning on the road: which cells show a tell or a strike, and how each is drawn
@@ -133,17 +134,8 @@ const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
   a[2] + (b[2] - a[2]) * t,
 ];
 const scaleRgb = (a: Rgb, s: number): Rgb => [a[0] * s, a[1] * s, a[2] * s];
-const hex = ([r, g, b]: Rgb) =>
-  '#' +
-  [r, g, b]
-    .map((channel) =>
-      Math.round(255 * clamp01(channel))
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('');
 const glowInk = (color: Rgb, opacity: number): Ink => ({
-  color: hex(color),
+  color: rgbHex(...color),
   opacity: clamp01(opacity),
   blend: 'add',
 });

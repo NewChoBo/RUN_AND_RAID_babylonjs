@@ -35,6 +35,29 @@ export interface KillCalloutView {
   readonly combatants?: readonly { readonly kills: number }[];
 }
 
+/**
+ * What the banner shows after a tracker step: the active callout with its victim's hero and name,
+ * announced when it has just begun, or nothing when there is none or its victim has no hero.
+ */
+export function killCalloutDisplay<Hero>(
+  step: KillCalloutUpdate,
+  heroOf: (slot: number) => Hero | undefined,
+  nameOf: (hero: Hero) => string,
+) {
+  const { active } = step;
+  const victim = active && heroOf(active.victim);
+  if (!active || victim === undefined || victim === null) return null;
+  return {
+    id: active.id,
+    kind: active.kind,
+    count: active.count,
+    victim,
+    victimName: nameOf(victim),
+    leaving: active.leaving,
+    announce: step.triggered?.id === active.id,
+  };
+}
+
 /** Whether `event` belongs to `observerSlot`'s personal kill or assist callout. */
 export function isPersonalKnockout(event: EliminationEvent, observerSlot: number) {
   return (

@@ -170,13 +170,7 @@ function readSpace(value: unknown, path: string): MapSpace {
 
 function readBounds(value: unknown, path: string): MapAssetBounds {
   const v = fields(value, path);
-  return {
-    x: number(v.x, `${path}.x`),
-    z: number(v.z, `${path}.z`),
-    halfX: number(v.halfX, `${path}.halfX`, size),
-    halfZ: number(v.halfZ, `${path}.halfZ`, size),
-    height: number(v.height, `${path}.height`, size),
-  };
+  return { ...readRectShape(v, path), height: number(v.height, `${path}.height`, size) };
 }
 
 function readAsset(value: unknown, path: string): MapAsset {
@@ -260,10 +254,7 @@ export function readShape(value: unknown, path: string): TerrainShape {
 function readBox(value: unknown, path: string): MapBox {
   const v = fields(value, path);
   return {
-    x: number(v.x, `${path}.x`),
-    z: number(v.z, `${path}.z`),
-    halfX: number(v.halfX, `${path}.halfX`, size),
-    halfZ: number(v.halfZ, `${path}.halfZ`, size),
+    ...readRectShape(v, path),
     height: number(v.height, `${path}.height`),
     ...optional(v, 'bottom', path, number),
     kind: oneOf(v.kind, `${path}.kind`, ['wall', 'platform']),

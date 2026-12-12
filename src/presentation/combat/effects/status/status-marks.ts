@@ -7,6 +7,7 @@ import type { CombatantView, CombatPoint } from '#game/combat/combat-state.ts';
 import type { CombatEffectScene } from '../combat-effect-draws.ts';
 import { cameraPlane, fan, lightInk, lightSprite } from '../draw-kit.ts';
 import { createRestMistSampler, phaseAura, restMistLook } from './status-aura.ts';
+import { rgbHex } from '../../../../shared/color.ts';
 
 type Point = readonly [number, number, number];
 /** The strokes of a glyph in its own plane: x to the right, y up, in metres. */
@@ -158,12 +159,6 @@ const groundGlow = { lift: 0.024, diameter: 3.8, spreadTicks: 10, opacity: 0.62 
 const glyphStroke = 0.05;
 const defaultBarHeight = 2.2;
 
-const hex = (value: number) =>
-  Math.round(Math.min(1, Math.max(0, value)) * 255)
-    .toString(16)
-    .padStart(2, '0');
-const rgb = (r: number, g: number, b: number) => '#' + hex(r) + hex(g) + hex(b);
-
 /**
  * The arcs that circle a combatant: three bands around the crown with a star at the head of each
  * for a stun, around the ankles with a drip under each for a slow, rising curls for haste. Points
@@ -201,7 +196,7 @@ function circlingBands(kind: MarkedStatus) {
       bands.push({
         points,
         offsets,
-        color: stun ? rgb(0.5 + 0.5 * t, 0.21 + 0.5 * t, 0.03) : statusMarkColors[kind],
+        color: stun ? rgbHex(0.5 + 0.5 * t, 0.21 + 0.5 * t, 0.03) : statusMarkColors[kind],
       });
     }
     if (kind === CombatEffectKind.Slow) {

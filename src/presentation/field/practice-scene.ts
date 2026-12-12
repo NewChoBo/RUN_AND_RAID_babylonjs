@@ -38,7 +38,7 @@ import type { StatusName } from '../combat/effects/status/status-marks.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
 import { createFxHomingSampler } from '../combat/effects/effect-space.ts';
 import { fuelGaugeDraws } from '../combat/hud/fuel-gauge.ts';
-import { damageTrail, healthBarLook } from '../combat/hud/health-display.ts';
+import { damageTrail, decoyBarLook, healthBarLook } from '../combat/hud/health-display.ts';
 import { aimedCombatant, aimTargetMarkDraws } from '../combat/aim/target-mark.ts';
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { barrierShellDraws } from '../combat/effects/status/barrier-shell-draws.ts';
@@ -715,18 +715,7 @@ export function createPracticeScene(
           anchor: { ...position, y: position.y + hero.barHeight },
           width: hero.bar.width,
           thickness: hero.bar.thickness,
-          ...healthBarLook(
-            {
-              hp: decoy.hp,
-              barrier: 0,
-              total: decoy.hp,
-              max: decoy.maxHp,
-              invulnerable: false,
-              reducedDamage: false,
-              guarding: false,
-            },
-            decoy.ally,
-          ),
+          ...decoyBarLook(decoy),
         });
     }
     // What the hero keeps with it: an orb, a jet's flames, a ring at its range.

@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
-import { loadPlaywright } from './browser.mjs';
+import { loadPlaywright, routeBaselinePage, startToolServer } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const options = { renderer: 'babylon', frames: '24', every: '2', scale: '1', rival: 'near' };
@@ -35,12 +35,7 @@ if (!slots.length || slots.some((slot) => !/^[a-z]+-[qwerx]$/.test(slot))) {
 }
 
 process.chdir(root);
-const { createServer } = await import('vite');
-const server = await createServer({
-  logLevel: 'warn',
-  server: { port: 5321, strictPort: false, hmr: false },
-});
-await server.listen();
+const server = await startToolServer(5321);
 const { chromium } = await loadPlaywright();
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? 'chrome',
@@ -64,14 +59,7 @@ try {
     page.on('pageerror', (error) => console.log('page error:', error.message));
     // The page clock stands still between ticks, so effects that read it draw the same frame.
     await page.clock.install({ time: 0 });
-    await page.route('**/engine-baseline.html*', (route) =>
-      route.fulfill({
-        contentType: 'text/html',
-        body:
-          '<!doctype html><style>html,body{margin:0;background:#000}' +
-          'canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>',
-      }),
-    );
+    await routeBaselinePage(page);
     await page.goto(
       server.resolvedUrls.local[0] +
         'engine-baseline.html?capture=1' +

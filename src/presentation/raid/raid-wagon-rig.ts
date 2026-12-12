@@ -24,6 +24,7 @@ import {
   type Rotation,
 } from '../rendering/turn.ts';
 import type { RaidPresentationFrame } from './raid-presentation.ts';
+import { rgbHex } from '../../shared/color.ts';
 
 /**
  * The siege wagon and its commander as baked parts (tools/assets/raid-arena/wagon-pieces.ts). The
@@ -102,15 +103,6 @@ const gesture = {
 } as const;
 
 /** sRGB hex of a colour whose channels run from 0 to 1. */
-const hex = (rgb: readonly number[]) =>
-  '#' +
-  rgb
-    .map((channel) =>
-      Math.round(clamp01(channel) * 255)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('');
 
 /** The commander's joints on its seat, and how bright the band of its staff glows. */
 function commanderJoints(
@@ -214,7 +206,7 @@ function commanderJoints(
     casting,
     free,
     staff,
-    glow: { color: hex(color), amount: clamp01(light) },
+    glow: { color: rgbHex(color[0]!, color[1]!, color[2]!), amount: clamp01(light) },
   };
 }
 

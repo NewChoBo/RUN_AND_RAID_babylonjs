@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
-import { loadPlaywright } from './browser.mjs';
+import { loadPlaywright, routeBaselinePage, startToolServer } from './browser.mjs';
 import { ORIGINAL_HERO_IDS } from '../../src/game/heroes/hero-id.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -74,12 +74,7 @@ function replaced(path) {
 }
 
 process.chdir(root);
-const { createServer } = await import('vite');
-const server = await createServer({
-  logLevel: 'warn',
-  server: { port: 5341, strictPort: false, hmr: false },
-});
-await server.listen();
+const server = await startToolServer(5341);
 const { chromium } = await loadPlaywright();
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? 'chromium',
@@ -119,14 +114,7 @@ try {
     page.on('pageerror', (error) => console.log('page error:', error.message));
     // The page clock stands still between ticks, so effects that read it draw the same frame.
     await page.clock.install({ time: 0 });
-    await page.route('**/engine-baseline.html*', (route) =>
-      route.fulfill({
-        contentType: 'text/html',
-        body:
-          '<!doctype html><style>html,body{margin:0;background:#000}' +
-          'canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>',
-      }),
-    );
+    await routeBaselinePage(page);
     await page.goto(server.resolvedUrls.local[0] + 'engine-baseline.html?capture=1');
     await page.evaluate(async () => void (await import('/@vite/env')));
     const opened = await page.evaluate(

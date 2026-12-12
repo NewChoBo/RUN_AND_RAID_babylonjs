@@ -7,18 +7,12 @@ import { actionLocked } from '#game/combat/crowd-control.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import { currentActorPosition, type FxActorPosition } from '../effect-space.ts';
+import { rgbHex } from '../../../../shared/color.ts';
 
 /** How many cross-sections each streak is drawn with, from the shoulder to its tail. */
 const sections = 12;
 /** Where the shoulders stand without a posed body: half their span across, and their heights. */
 const standIn = { half: 0.29, left: 0.76, right: 1 } as const;
-
-const byte = (share: number) =>
-  Math.round(Math.max(0, Math.min(1, share)) * 255)
-    .toString(16)
-    .padStart(2, '0');
-const hex = (red: number, green: number, blue: number) =>
-  '#' + byte(red) + byte(green) + byte(blue);
 
 /**
  * The streaks of wind a rushing hero leaves off both shoulders: for each a strip that bends out
@@ -119,8 +113,8 @@ function streak(
     strips.push({
       kind: 'trail',
       rows,
-      innerColor: hex(inner[0]!, inner[1]!, inner[2]!),
-      outerColor: hex(outer[0]!, outer[1]!, outer[2]!),
+      innerColor: rgbHex(inner[0]!, inner[1]!, inner[2]!),
+      outerColor: rgbHex(outer[0]!, outer[1]!, outer[2]!),
       innerOpacity: inner[3]! * opacity,
       outerOpacity: outer[3]! * opacity,
       roughness: 0,

@@ -12,6 +12,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { ribbonEdges } from '@run-and-raid/engine-core/runtime/ribbon.ts';
 import type {
   BarDraw,
   BeamDraw,
@@ -94,13 +95,6 @@ const ringRatioStep = Math.log(1.12);
  * grows every frame then reuses a few tori instead of making one for each new share, and a band
  * too thin for its radius keeps the thinnest rung instead of dividing by zero.
  */
-/** The mean of some points. */
-function centroid(points: readonly Vec3[]): Vec3 {
-  let [x, y, z] = [0, 0, 0];
-  for (const point of points) [x, y, z] = [x + point.x, y + point.y, z + point.z];
-  return { x: x / points.length, y: y / points.length, z: z / points.length };
-}
-
 export function ringRatio(share: number) {
   const clamped = Math.min(1, Math.max(thinnestRing, Number.isFinite(share) ? share : 1));
   const rung = Math.round(Math.log(clamped / thinnestRing) / ringRatioStep);
@@ -691,27 +685,9 @@ export function createDrawPools(
       ribbons.set(count, sized);
     }
     const item = sized.take();
-    const neighbour = (index: number) =>
-      closed
-        ? point((index + points.length) % points.length)
-        : point(Math.max(0, Math.min(points.length - 1, index)));
-    // The ribbon stands at the middle of its points, so the transparent sort finds it there.
-    const middle = centroid(points);
+    const { middle, edges } = ribbonEdges({ points, offsets, closed }, width);
     item.mesh.position.set(middle.x, middle.y, middle.z);
-    for (let index = 0; index < count; index++) {
-      const { x: px, y: py, z: pz } = point(index);
-      const [x, y, z] = [px - middle.x, py - middle.y, pz - middle.z];
-      const before = neighbour(index - 1);
-      const after = neighbour(index + 1);
-      const dx = after.x - before.x;
-      const dz = after.z - before.z;
-      const reach = width / 2 / (Math.hypot(dx, dz) || 1);
-      const offset = offsets?.[index % points.length];
-      const ox = offset?.x ?? dz * reach;
-      const oy = offset?.y ?? 0;
-      const oz = offset?.z ?? -dx * reach;
-      item.positions.splice(6 * index, 6, x + ox, y + oy, z + oz, x - ox, y - oy, z - oz);
-    }
+    for (let index = 0; index < edges.length; index++) item.positions[index] = edges[index]!;
     item.mesh.updateVerticesData(VertexBuffer.PositionKind, item.positions);
     paint(item.material, ink);
   }

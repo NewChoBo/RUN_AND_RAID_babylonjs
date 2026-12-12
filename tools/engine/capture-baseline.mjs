@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
 import { conformanceShots, stages, timeline } from './scripted-stages.js';
-import { launch } from './browser.mjs';
+import { launch, routeBaselinePage, startToolServer } from './browser.mjs';
 import { profileStage } from './profile-stage.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -141,13 +141,7 @@ function revision() {
 
 async function capture(label, only, { lookTrial, lookOff, profile }) {
   process.chdir(root);
-  const { createServer } = await import('vite');
-  const server = await createServer({
-    cacheDir: 'node_modules/.vite-capture',
-    logLevel: 'warn',
-    server: { port: 5320, strictPort: false, hmr: false },
-  });
-  await server.listen();
+  const server = await startToolServer(5320, { cacheDir: 'node_modules/.vite-capture' });
   const base = server.resolvedUrls.local[0];
   const folder = join(outputRoot, label);
   mkdirSync(folder, { recursive: true });
@@ -177,14 +171,7 @@ async function capture(label, only, { lookTrial, lookOff, profile }) {
           )
             problems.push(text.slice(0, 300));
         });
-        await page.route('**/engine-baseline.html*', (route) =>
-          route.fulfill({
-            contentType: 'text/html',
-            body:
-              '<!doctype html><style>html,body{margin:0;background:#000}' +
-              'canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>',
-          }),
-        );
+        await routeBaselinePage(page);
         const open = async (captureFrames) => {
           const url = new URL('engine-baseline.html', base);
           if (captureFrames) url.searchParams.set('capture', '1');
