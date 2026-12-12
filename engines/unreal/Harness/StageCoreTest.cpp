@@ -157,6 +157,20 @@ void WriteColor(Json::Writer& writer, const char* key, const LinearColor& c)
     writer.EndArray();
 }
 
+/** Bytes as two hex digits each, for the script to read back. */
+std::string Hex(const std::vector<std::uint8_t>& bytes)
+{
+    static const char digits[] = "0123456789abcdef";
+    std::string text;
+    text.reserve(bytes.size() * 2);
+    for (const std::uint8_t value : bytes)
+    {
+        text += digits[value >> 4];
+        text += digits[value & 15];
+    }
+    return text;
+}
+
 const char* BlendName(BlendMode blend)
 {
     return blend == BlendMode::Opaque ? "opaque" : blend == BlendMode::Additive ? "additive" : "translucent";
@@ -337,6 +351,20 @@ void Snapshot(Json::Writer& writer, const Stage& stage)
         WriteColor(writer, "outline", item.Outline);
         writer.Key("outlineWidth");
         writer.Float(item.OutlineWidth);
+        writer.Key("mask");
+        writer.String(item.Mask);
+        writer.Key("maskRoughness");
+        writer.Float(item.MaskRoughness);
+        writer.Key("image");
+        writer.String(item.Image);
+        writer.Key("imageLuminance");
+        writer.Boolean(item.ImageLuminance);
+        writer.Key("painted");
+        writer.String(Hex(item.Painted));
+        writer.Key("paintedWidth");
+        writer.Integer(item.PaintedWidth);
+        writer.Key("paintedHeight");
+        writer.Integer(item.PaintedHeight);
         writer.EndObject();
     }
     writer.EndArray();
@@ -660,6 +688,27 @@ int main(int argc, char** argv)
         out.Raw(message.second);
         out.EndObject();
     }
+    out.EndArray();
+    // Every light mask at three roughnesses, for the script to compare with the shared pixels.
+    out.Key("lightMasks");
+    out.BeginArray();
+    for (const char* pattern : {"halo", "glint", "haze", "mist", "status-spread", "fire-rim", "frost", "burst", "void", "gloom",
+                                "flame", "no such pattern"})
+        for (const float roughness : {0.0f, 0.5f, 0.9f})
+        {
+            const LightMask mask = MakeLightMask(pattern, roughness);
+            const std::string alpha = Hex(mask.Alpha);
+            out.BeginObject();
+            out.Key("pattern");
+            out.String(pattern);
+            out.Key("roughness");
+            out.Float(roughness);
+            out.Key("size");
+            out.Integer(mask.Size);
+            out.Key("alpha");
+            out.String(alpha);
+            out.EndObject();
+        }
     out.EndArray();
     out.Key("checks");
     out.BeginArray();

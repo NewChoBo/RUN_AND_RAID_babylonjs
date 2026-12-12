@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T06:00+09:00',
+    tag: 'arena',
+    title: '빛 효과 가장자리의 각진 얼룩을 없앴습니다',
+    body: '거친 테두리를 가진 빛 효과 뒤에 각진 황갈색 얼룩이 비치던 문제를 고쳤습니다. Unreal 렌더러에서도 타격 불꽃이 네모난 빛 대신 Babylon과 같은 별 모양으로 보이고, 체력 막대에 칸 구분선이 보입니다.',
+  },
+  {
     updatedAt: '2026-12-13T05:45+09:00',
     tag: 'arena',
     title: 'Unreal로 보는 경기 화면이 Babylon과 더 비슷해졌습니다',

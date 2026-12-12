@@ -471,7 +471,10 @@ std::string BakedKey(const std::string& url)
     return key;
 }
 
-LinearColor HexColor(const std::string& hex, float alpha)
+namespace
+{
+/** The bytes of an sRGB hex colour (#rgb, #rgba, #rrggbb, #rrggbbaa); false when it cannot be read. */
+bool HexBytes(const std::string& hex, int (&channels)[4])
 {
     const auto Digit = [](char c) {
         if (c >= '0' && c <= '9') return c - '0';
@@ -480,8 +483,8 @@ LinearColor HexColor(const std::string& hex, float alpha)
         return -1;
     };
     const std::size_t count = hex.size() > 0 ? hex.size() - 1 : 0;
-    if (hex.empty() || hex[0] != '#' || (count != 3 && count != 4 && count != 6 && count != 8)) return {1, 1, 1, alpha};
-    int channels[4] = {255, 255, 255, 255};
+    if (hex.empty() || hex[0] != '#' || (count != 3 && count != 4 && count != 6 && count != 8)) return false;
+    for (int& channel : channels) channel = 255;
     const bool shortForm = count <= 4;
     for (std::size_t channel = 0; channel < (shortForm ? count : count / 2); ++channel)
     {
@@ -489,19 +492,170 @@ LinearColor HexColor(const std::string& hex, float alpha)
         if (shortForm)
         {
             const int digit = Digit(hex[1 + channel]);
-            if (digit < 0) return {1, 1, 1, alpha};
+            if (digit < 0) return false;
             value = digit * 17;
         }
         else
         {
             const int high = Digit(hex[1 + 2 * channel]), low = Digit(hex[2 + 2 * channel]);
-            if (high < 0 || low < 0) return {1, 1, 1, alpha};
+            if (high < 0 || low < 0) return false;
             value = high * 16 + low;
         }
         channels[channel] = value;
     }
+    return true;
+}
+} // namespace
+
+LinearColor HexColor(const std::string& hex, float alpha)
+{
+    int channels[4];
+    if (!HexBytes(hex, channels)) return {1, 1, 1, alpha};
     return {SrgbToLinear(channels[0] / 255.0f), SrgbToLinear(channels[1] / 255.0f), SrgbToLinear(channels[2] / 255.0f),
             alpha * channels[3] / 255.0f};
+}
+
+// Light masks: packages/engine-core/src/runtime/light-mask.ts, line for line.
+
+namespace
+{
+const std::set<std::string>& LightPatterns()
+{
+    static const std::set<std::string> patterns = {"halo",     "glint", "haze", "mist", "status-spread", "fire-rim",
+                                                   "frost",    "burst", "void", "gloom", "flame"};
+    return patterns;
+}
+
+double LightAlpha(const std::string& shape, double pointU, double pointV, double roughness)
+{
+    double u = pointU, v = pointV;
+    const double radiusSquared = u * u + v * v;
+    if (radiusSquared >= 1 && shape != "flame") return 0;
+    double texture = 1;
+    if (roughness > 0 && radiusSquared > 0)
+    {
+        const double radius = std::sqrt(radiusSquared);
+        const double angle = std::atan2(v, u);
+        const double fringe = 0.2 * std::sin(17 * angle) + 0.12 * std::cos(29 * angle + radius * 36);
+        const double warp = 1 + roughness * radius * fringe;
+        u *= warp;
+        v *= warp;
+        const double flecks = (1 + std::sin(74 * u + std::cos(53 * v)) * std::cos(68 * v - 13 * u)) / 2;
+        texture -= 0.9 * roughness * radius * flecks;
+    }
+    const double r2 = u * u + v * v;
+    const double edge = std::max(0.0, 1 - r2);
+    if (shape == "glint")
+    {
+        const double rays = std::exp(-125 * u * u) + std::exp(-240 * v * v);
+        return texture * std::pow(edge, 2) * std::min(1.0, rays + 0.18 * std::pow(edge, 3));
+    }
+    if (shape == "haze")
+    {
+        const double bend = u - 0.24 * std::sin(4 * v + 0.6);
+        return texture * std::pow(edge, 2) * std::exp(-3 * bend * bend) * (0.8 + 0.2 * std::sin(8 * u - 3 * v));
+    }
+    if (shape == "mist")
+    {
+        const double curl = u + 0.34 * std::sin(4.5 * v);
+        const double wisps = 0.69 + 0.19 * std::sin(9 * curl + 4 * v) + 0.12 * std::cos(13 * v);
+        return texture * std::pow(edge, 2) * std::exp(-1.8 * curl * curl) * wisps;
+    }
+    if (shape == "status-spread")
+    {
+        const double radius = std::sqrt(r2);
+        const double angle = std::atan2(v, u);
+        const double length = 0.81 + 0.13 * std::sin(7 * angle + 1.2);
+        const double ray = 0.5 + 0.5 * std::cos(14 * angle + 0.75 * std::sin(5 * angle) - radius);
+        const double falloff = std::max(0.0, 1 - radius / length);
+        return texture * std::min(1.0, 0.27 * std::pow(edge, 5) + std::pow(ray, 3 + 8 * radius) * std::pow(falloff, 1.25));
+    }
+    if (shape == "fire-rim")
+    {
+        const double radius = std::sqrt(r2);
+        const double angle = std::atan2(v, u);
+        const double flame = 0.5 + 0.5 * std::sin(21 * angle + 0.9 * std::sin(9 * angle) - 19 * radius);
+        const double bed = std::exp(-70 * std::pow(radius - 0.9, 2));
+        const double tongues = std::pow(flame, 2.3) * std::exp(-37 * std::pow(radius - 0.86 - flame * 0.08, 2));
+        const double floor = 0.2 + 0.22 * flame * (0.4 + 0.6 * radius);
+        const double rim = std::min(1.0, (1 - radius) * 14);
+        return texture * std::min(1.0, 0.6 * bed + 0.7 * tongues + floor) * rim;
+    }
+    if (shape == "frost")
+    {
+        const double radius = std::sqrt(r2);
+        const double angle = std::atan2(v, u);
+        const double spoke = 0.5 + 0.5 * std::cos(23 * angle + 1.3 * std::sin(7 * angle) + 2.2 * std::sin(11 * radius));
+        const double reach = 0.92 + 0.06 * std::sin(9 * angle + 0.6);
+        const double shard = std::pow(spoke, 2.2) * std::min(1.0, std::max(0.0, (reach - radius) * 14)) * (0.2 + 0.8 * radius);
+        const double sheet = 0.3 * std::min(1.0, (0.99 - radius) * 25);
+        return texture * std::min(1.0, std::max(0.0, sheet) + 0.85 * shard);
+    }
+    if (shape == "burst")
+    {
+        const double radius = std::sqrt(r2);
+        const double angle = std::atan2(v, u);
+        const double ray = 0.5 + 0.5 * std::cos(13 * angle + 1.7 * std::sin(5 * angle) + 4 * radius);
+        const double rays = 1 - (0.25 + 0.55 * radius) * (1 - std::pow(ray, 1.5));
+        const double rim = std::min(1.0, (1 - radius) * 7);
+        return texture * std::min(1.0, (0.42 + 0.3 * radius) * rays + 0.4 * std::pow(edge, 3)) * rim;
+    }
+    if (shape == "void")
+    {
+        const double radius = std::sqrt(r2);
+        const double angle = std::atan2(v, u);
+        const double arm = 0.5 + 0.5 * std::cos(3 * angle + 7 * radius);
+        const double rim = std::min(1.0, (1 - radius) * 9);
+        return texture * 0.97 * (1 - 0.45 * radius * (1 - arm)) * rim;
+    }
+    if (shape == "gloom")
+    {
+        const double radius = std::sqrt(r2);
+        const double angle = std::atan2(v, u);
+        const double lobes = 0.82 + 0.18 * std::cos(3 * angle + 4 * radius);
+        return texture * 0.92 * std::pow(edge, 1.3) * lobes;
+    }
+    if (shape == "flame")
+    {
+        const double height = (v + 1) / 2;
+        const double width = std::pow(std::sin(HalfTurn * height), 0.47) * (1 - 0.78 * height);
+        const double bend = height * (0.23 * std::sin(7 * height) + 0.16 * std::sin(14 * height));
+        const double offset = width > 0 ? (u - bend) / width : 2;
+        const double heat = std::max(0.0, 1 - offset * offset);
+        return std::max(0.0, texture) * 0.86 * heat * std::min({1.0, height * 14, (1 - height) * 7});
+    }
+    return texture * std::pow(edge, 3);
+}
+} // namespace
+
+float LightRoughnessLevel(float roughness)
+{
+    return std::isfinite(roughness) ? std::round(4 * std::max(0.0f, std::min(1.0f, roughness))) / 4 : 0.0f;
+}
+
+LightMask MakeLightMask(const std::string& pattern, float roughness)
+{
+    LightMask mask;
+    if (!LightPatterns().count(pattern)) return mask;
+    // Patterns with fine structure cover areas many metres across and need the detail.
+    mask.Size = pattern == "fire-rim" || pattern == "frost" || pattern == "burst" || pattern == "void" ? 256
+                : pattern == "status-spread"                                                            ? 128
+                                                                                                        : 64;
+    const double level = LightRoughnessLevel(roughness);
+    const auto size = static_cast<std::size_t>(mask.Size);
+    mask.Alpha.resize(size * size);
+    for (std::size_t y = 0; y < size; ++y)
+    {
+        const double v = (static_cast<double>(y) + 0.5) * 2 / mask.Size - 1;
+        for (std::size_t x = 0; x < size; ++x)
+        {
+            const double u = (static_cast<double>(x) + 0.5) * 2 / mask.Size - 1;
+            const double alpha = LightAlpha(pattern, u, v, level);
+            // As a typed array keeps Math.round(255 * alpha): nothing for what is not a number.
+            mask.Alpha[y * size + x] = alpha > 0 ? static_cast<std::uint8_t>(std::min(255.0, std::floor(255 * alpha + 0.5))) : 0;
+        }
+    }
+    return mask;
 }
 
 const MeshData& UnitMesh(const std::string& key)
@@ -596,6 +750,8 @@ bool Stage::Load(const Contract::Stage& stage, Contract::Report& report, std::st
     Ready = true;
     ModelStates.clear();
     NodeModels.clear();
+    Images.clear();
+    for (const auto& texture : stage.textures) Images[texture.id] = texture;
     Shown = Scene();
     Light();
     BuildStatics();
@@ -698,6 +854,11 @@ bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std
     }
     error.clear();
     return true;
+}
+
+void Stage::Warm(const Contract::Warm& warm)
+{
+    for (const auto& texture : warm.textures) Images[texture.id] = texture;
 }
 
 void Stage::SetOptions(const Contract::Options& options)
@@ -1013,20 +1174,49 @@ void Stage::Ring(const Contract::Ring& draw)
 void Stage::GroundMark(const Contract::Vec3& center, double radius, double yaw, const Contract::Ink& ink, const char* kind, float scale)
 {
     DrawItem& item = Add(kind);
-    item.Mesh = ink.pattern.empty() && std::string(kind) != "blobs" ? "disc" : "soft disc";
+    const bool blob = std::string(kind) == "blobs";
+    // A patterned or textured disc is the square around its radius, shaped by its mask.
+    const bool shaped = !ink.pattern.empty() || (!blob && !ink.texture.empty());
+    item.Mesh = shaped ? "ground square" : blob ? "soft disc" : "disc";
     item.Location = ToUePoint(center);
     item.Rotation = ToUeRotator(yaw);
     item.Scale = ToUeScale({static_cast<float>(radius), 1, static_cast<float>(radius)});
     Paint(item, ink, scale);
+    if (shaped) Shine(item, ink);
+}
+
+void Stage::Shine(DrawItem& item, const Contract::Ink& ink) const
+{
+    if (!ink.pattern.empty())
+    {
+        item.Mask = ink.pattern;
+        item.MaskRoughness = LightRoughnessLevel(ink.roughness);
+    }
+    // The image shapes it in place of the mask once the engine has it.
+    const auto image = ink.texture.empty() ? Images.end() : Images.find(ink.texture);
+    if (image == Images.end()) return;
+    item.Image = BakedKey(image->second.url);
+    item.ImageLuminance = image->second.mask == "luminance";
 }
 
 void Stage::Blob(const Contract::Blob& draw)
 {
-    // With sun shadows a blob only darkens close contact.
+    // With sun shadows a blob only darkens close contact, a halo of light under the body.
     if (Lights.Shadows)
     {
         if (draw.contact <= 0 || draw.ink.opacity <= 0) return;
-        GroundMark(draw.center, draw.radius, 0, draw.ink, "blobs", draw.contact);
+        Contract::Ink contact = draw.ink;
+        contact.pattern = "halo";
+        contact.texture.clear();
+        GroundMark(draw.center, draw.radius, 0, contact, "blobs", draw.contact);
+        return;
+    }
+    if (!draw.ink.pattern.empty())
+    {
+        // A blob of its own is the soft disc whatever its ink asks.
+        Contract::Ink plain = draw.ink;
+        plain.pattern.clear();
+        GroundMark(draw.center, draw.radius, 0, plain, "blobs", 1);
         return;
     }
     GroundMark(draw.center, draw.radius, 0, draw.ink, "blobs", 1);
@@ -1138,11 +1328,12 @@ void Stage::Shape(const Contract::Shape& draw, const IPoseSource* pose)
 void Stage::Sprite(const Contract::Sprite& draw)
 {
     DrawItem& item = Add("sprites");
-    item.Mesh = draw.ink.pattern.empty() ? "screen square" : "soft square";
+    item.Mesh = "screen square";
     item.Location = ToUePoint(draw.center);
     item.Rotation = Facing(draw.rotation);
     item.Scale = ToUeScale({draw.width, draw.height, 1});
     Paint(item, draw.ink);
+    Shine(item, draw.ink);
 }
 
 void Stage::Beam(const Contract::Beam& draw)
@@ -1161,19 +1352,28 @@ void Stage::Beam(const Contract::Beam& draw)
 
 void Stage::Bar(const Contract::Bar& draw)
 {
-    // The meter Unity and Babylon Lite paint on a 256 x 32 canvas, as quads of vertex colour.
-    constexpr double width = 256, height = 32, pad = 2;
-    GameMesh meter;
-    int layer = 0;
-    const auto Fill = [&](double x, double y, double w, double h, const std::string& color, float alpha) {
-        const double left = x / width - 0.5, right = (x + w) / width - 0.5;
-        const double top = 0.5 - y / height, bottom = 0.5 - (y + h) / height;
-        // Later layers stand a little nearer the camera.
-        const double depth = -0.001 * layer++;
-        const auto at = Index(meter.Positions.size());
-        meter.Positions.insert(meter.Positions.end(), {{left, bottom, depth}, {right, bottom, depth}, {left, top, depth}, {right, top, depth}});
-        meter.Colors.insert(meter.Colors.end(), 4, HexColor(color, alpha));
-        meter.Triangles.insert(meter.Triangles.end(), {at, at + 2, at + 1, at + 1, at + 2, at + 3});
+    // The meter the browser drivers paint on a 256 x 32 canvas (engine-core bar-painter.ts),
+    // painted here pixel for pixel and shown as a picture on a quad that faces the camera.
+    constexpr int width = 256, height = 32, pad = 2;
+    std::vector<std::uint8_t> canvas(static_cast<std::size_t>(width * height * 4), 0);
+    const auto Fill = [&](double x, double y, double w, double h, const std::string& color, double alpha) {
+        int rgba[4];
+        // A colour the canvas cannot read leaves the fill style, and so the picture, as it was.
+        if (!HexBytes(color, rgba)) return;
+        const double a = alpha * rgba[3] / 255;
+        const int left = std::max(0, static_cast<int>(x)), right = std::min(width, static_cast<int>(x + w));
+        const int top = std::max(0, static_cast<int>(y)), bottom = std::min(height, static_cast<int>(y + h));
+        for (int row = top; row < bottom; ++row)
+            for (int column = left; column < right; ++column)
+            {
+                // Source over, as a canvas lays a fill on what is there.
+                std::uint8_t* pixel = &canvas[static_cast<std::size_t>((row * width + column) * 4)];
+                const double under = pixel[3] / 255.0 * (1 - a), cover = a + under;
+                for (int channel = 0; channel < 3; ++channel)
+                    pixel[channel] = static_cast<std::uint8_t>(
+                        cover > 0 ? std::floor((rgba[channel] * a + pixel[channel] * under) / cover + 0.5) : 0);
+                pixel[3] = static_cast<std::uint8_t>(std::floor(cover * 255 + 0.5));
+            }
     };
     const double max = draw.max > 0 ? draw.max : 1;
     const double inner = width - 2 * pad, fillHeight = height - 2 * pad;
@@ -1186,6 +1386,7 @@ void Stage::Bar(const Contract::Bar& draw)
         const double filled = std::round(inner * (draw.hp + draw.barrier) / max);
         Fill(pad + hpWidth, pad, std::max(1.0, filled - hpWidth), fillHeight, "#77ecf3", 1);
     }
+    // What was just lost stays white past the health and the barrier while it drains.
     if (draw.trail > draw.hp)
     {
         const double from = std::round(inner * std::min(max, static_cast<double>(draw.hp + draw.barrier)) / max);
@@ -1194,22 +1395,27 @@ void Stage::Bar(const Contract::Bar& draw)
     }
     if (draw.segment > 0)
         for (double hp = draw.segment; hp < max; hp += draw.segment)
-            Fill(pad + std::round(inner * hp / max), pad, 2, fillHeight, "#12171b", 0.78f);
+            Fill(pad + std::round(inner * hp / max), pad, 2, fillHeight, "#12171b", 0.78);
     for (std::size_t row = 0; row < draw.bottom.size(); ++row)
         Fill(0, height - (static_cast<double>(row) + 1) * pad, width, pad, draw.bottom[row], 1);
     if (!draw.top.empty()) Fill(0, 0, width, pad, draw.top, 1);
-    meter.Normals.assign(meter.Positions.size(), {0, 0, -1});
 
     DrawItem& item = Add("bars");
-    item.Own = ToUe(meter);
+    item.Mesh = "screen square";
     item.Built = "bar " + std::string(draw.ally ? "ally/" : "foe/") + Number(draw.hp) + "/" + Number(draw.max) + "/" +
                  Number(draw.barrier) + "/" + Number(draw.segment) + "/" + Number(draw.trail) + "/" + draw.top;
     for (const auto& color : draw.bottom) item.Built += "/" + color;
+    // The canvas's top row first; the quad's V runs up from its foot.
+    item.Painted.reserve(canvas.size());
+    for (int row = height - 1; row >= 0; --row)
+        item.Painted.insert(item.Painted.end(), canvas.begin() + row * width * 4, canvas.begin() + (row + 1) * width * 4);
+    item.PaintedWidth = width;
+    item.PaintedHeight = height;
+    item.Color = {1, 1, 1, 1};
     item.Location = ToUePoint(draw.anchor);
     item.Rotation = Facing();
     item.Scale = ToUeScale({draw.width, draw.thickness, 1});
 }
-
 void Stage::Veil(const Contract::Veil& draw)
 {
     const int columns = draw.columns, rows = draw.rows;
@@ -1452,10 +1658,14 @@ bool Session::Pump()
         }
         else if (kind == "warm")
         {
-            // The plugin has nothing to make ready ahead of a match; the report says so.
+            // The stage keeps the images the match will name; masks are made when first drawn.
             Contract::Warm warm;
             if (!Contract::Decode(data, warm, error)) Fail("Warm: " + error);
-            else Answer("report", Contract::Encode(Contract::Report()));
+            else
+            {
+                if (Open) Open->Warm(warm);
+                Answer("report", Contract::Encode(Contract::Report()));
+            }
         }
         else if (kind == "frame")
         {

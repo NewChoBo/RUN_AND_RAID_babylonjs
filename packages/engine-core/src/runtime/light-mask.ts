@@ -134,7 +134,10 @@ export function createLightMaskPixels(shape: LightPattern, roughness: number) {
       const u = ((x + 0.5) * 2) / size - 1;
       const offset = (y * size + x) * 4;
       pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = 255;
-      pixels[offset + 3] = Math.round(255 * lightAlpha(shape, u, v, level));
+      // A rough edge can push a pattern's rim below zero; a byte array would wrap that to opaque.
+      pixels[offset + 3] = Math.round(
+        255 * Math.max(0, Math.min(1, lightAlpha(shape, u, v, level))),
+      );
     }
   }
   return { size, pixels };

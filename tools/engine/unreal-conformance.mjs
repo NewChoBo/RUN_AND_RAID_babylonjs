@@ -25,6 +25,12 @@ import {
   decodeHello,
   decodeReport,
 } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
+import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
+import {
+  createLightMaskPixels,
+  lightRoughnessLevel,
+} from '@run-and-raid/engine-core/runtime/light-mask.ts';
+import { bakedAssetKey } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
 import {
   conformanceFrame,
   conformanceStage,
@@ -223,6 +229,12 @@ const slime = {
   keepOrigin: true,
 };
 
+/** Images the rich stage lists for inks to name: a particle sheet lit through its brightness, a picture. */
+const stageTextures = [
+  { id: 'spark', url: './assets/fx/spark%20sheet.png?v=2', asset: 'spark', mask: 'luminance' },
+  { id: 'leaf', url: './assets/fx/leaf.png', asset: 'leaf', mask: 'alpha' },
+];
+
 const options = {
   shadows: 'near',
   postProcessing: true,
@@ -324,6 +336,44 @@ function richFrame() {
         ink: { color: '#ffffff', opacity: 1 },
         socket: { node: 0, bone: 'No such bone' },
       },
+      // Sprites and discs shaped by an image, by a mask where the image is unknown, or by nothing.
+      {
+        kind: 'sprite',
+        center: { x: 0, y: 2, z: 1 },
+        width: 0.8,
+        height: 0.8,
+        rotation: 0.4,
+        ink: { color: '#ffe0a0', opacity: 1, pattern: 'halo', texture: 'spark', blend: 'add' },
+      },
+      {
+        kind: 'sprite',
+        center: { x: 1, y: 2, z: 1 },
+        width: 0.5,
+        height: 1.2,
+        rotation: 0,
+        ink: {
+          color: '#ff7040',
+          opacity: 0.8,
+          pattern: 'flame',
+          roughness: 0.6,
+          texture: 'missing',
+        },
+      },
+      {
+        kind: 'sprite',
+        center: { x: 2, y: 2, z: 1 },
+        width: 0.3,
+        height: 0.3,
+        rotation: 0,
+        ink: { color: '#ffffff', opacity: 0.5 },
+      },
+      {
+        kind: 'disc',
+        center: { x: -2, y: 0.02, z: 2 },
+        radius: 1.5,
+        yaw: 0.7,
+        ink: { color: '#80ff80', opacity: 0.6, texture: 'leaf' },
+      },
     ],
     statics: [{ id: 'corners', offset: { x: 0, y: 0, z: 3.5 } }],
     fog: { start: 44, end: 124 },
@@ -368,7 +418,7 @@ export function conformanceSession() {
 
   send(1, 'open');
   send(1, 'options', encodeOptions(options));
-  send(1, 'stage', encodeStage(conformanceStage(hero)));
+  send(1, 'stage', encodeStage({ ...conformanceStage(hero), textures: stageTextures }));
   pump();
   // Two frames in one pump: only the newer is drawn.
   send(1, 'frame', encodeFrame(conformanceFrame(hero, 0.1)));
@@ -473,6 +523,53 @@ function linearOf(hex) {
     const value = parseInt(hex.slice(at, at + 2), 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
+}
+
+/**
+ * The shared bar painter's picture of a bar on a 256 x 32 canvas that lays each fill over what is
+ * there, as RGBA bytes from the bottom row up (the quad's V).
+ */
+function paintedBar(bar) {
+  const [width, height] = [256, 32];
+  const canvas = new Uint8Array(width * height * 4);
+  const style = (fill) => {
+    const rgba = /^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(fill);
+    if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), Number(rgba[4])];
+    const hex = fill.length <= 5 ? Array.from(fill.slice(1), (digit) => digit + digit) : [];
+    const pairs = hex.length ? hex : fill.slice(1).match(/../g);
+    const [r, g, b, a = 255] = pairs.map((pair) => parseInt(pair, 16));
+    return [r, g, b, a / 255];
+  };
+  const context = {
+    fillStyle: '',
+    clearRect: () => canvas.fill(0),
+    fillRect(x, y, w, h) {
+      const [r, g, b, a] = style(this.fillStyle);
+      for (let row = Math.max(0, y); row < Math.min(height, y + h); row++)
+        for (let column = Math.max(0, x); column < Math.min(width, x + w); column++) {
+          const at = (row * width + column) * 4;
+          const under = (canvas[at + 3] / 255) * (1 - a);
+          const cover = a + under;
+          [r, g, b].forEach((value, channel) => {
+            canvas[at + channel] = Math.round((value * a + canvas[at + channel] * under) / cover);
+          });
+          canvas[at + 3] = Math.round(cover * 255);
+        }
+    },
+  };
+  // The wire carries a bar's accents as `top` and `bottom`.
+  barPainter(
+    context,
+    width,
+    height,
+  )({
+    ...bar,
+    accents: bar.accents ?? { top: bar.top || undefined, bottom: bar.bottom },
+  });
+  const rows = [];
+  for (let row = height - 1; row >= 0; row--)
+    rows.push(...canvas.subarray(row * width * 4, (row + 1) * width * 4));
+  return rows;
 }
 
 /** A label colour as the browser drivers show the painter's canvas: one sRGB step darker. */
@@ -739,6 +836,46 @@ function compare(result, session) {
               near(draw.rotation[2], -item.rotation * degrees),
             `${draw.rotation}`,
           );
+        if (list === 'bars') {
+          const shared = paintedBar(item);
+          let worst = 0;
+          for (let index = 0; index < shared.length; index++)
+            worst = Math.max(
+              worst,
+              Math.abs(parseInt(draw.painted.slice(2 * index, 2 * index + 2), 16) - shared[index]),
+            );
+          check(
+            "a bar is the shared bar painter's picture on a quad facing the camera",
+            draw.mesh === 'screen square' &&
+              draw.paintedWidth === 256 &&
+              draw.paintedHeight === 32 &&
+              draw.painted.length === 2 * shared.length &&
+              worst <= 1 &&
+              nearAll(draw.rotation.slice(0, 2), rotation.slice(0, 2)) &&
+              nearAll(draw.scale, [1, item.width, item.thickness]),
+            `bars[${order}] worst ${worst} ${draw.mesh} ${draw.scale}`,
+          );
+        }
+        if (list === 'sprites' || list === 'discs') {
+          // As the browser drivers shine them: a sprite, or a disc with a pattern or an image, is
+          // the square its image shapes once loaded, or else its light mask.
+          const { pattern, roughness, texture } = item.ink;
+          const image = texture && stageTextures.find(({ id }) => id === texture);
+          const shaped = list === 'sprites' || !!(pattern || texture);
+          check(
+            'sprites and patterned discs are squares shaped by their image or light mask',
+            draw.mesh ===
+              (list === 'sprites' ? 'screen square' : shaped ? 'ground square' : 'disc') &&
+              draw.mask === (shaped && pattern ? pattern : '') &&
+              near(
+                draw.maskRoughness,
+                shaped && pattern ? lightRoughnessLevel(roughness ?? 0) : 0,
+              ) &&
+              draw.image === (image ? bakedAssetKey(image.url) : '') &&
+              draw.imageLuminance === (image?.mask === 'luminance'),
+            `${list}[${order}] ${JSON.stringify({ ...draw, words: undefined })}`,
+          );
+        }
         if (list === 'beams') {
           const length = Math.hypot(
             item.to.x - item.from.x,
@@ -1009,6 +1146,34 @@ function compare(result, session) {
       nearAll(before.camera.location, toUe(session.drawn[4].camera.eye)),
     );
   if (plain) check('a stage without models draws no nodes', plain.nodes.length === 0);
+
+  // Light masks: the core's pixels are the shared ones, up to a step where the C++ and the
+  // JavaScript maths round differently.
+  for (const { pattern, roughness, size, alpha } of result.lightMasks ?? []) {
+    if (pattern === 'no such pattern') {
+      check('a pattern the core does not know has no mask', size === 0 && alpha === '');
+      continue;
+    }
+    const shared = createLightMaskPixels(pattern, roughness);
+    let worst = 0;
+    let differing = 0;
+    for (let index = 0; index < shared.size * shared.size; index++) {
+      const difference = Math.abs(
+        parseInt(alpha.slice(2 * index, 2 * index + 2), 16) - shared.pixels[4 * index + 3],
+      );
+      worst = Math.max(worst, Number.isNaN(difference) ? 255 : difference);
+      if (difference) differing++;
+    }
+    check(
+      'light masks are the shared mask pixels',
+      size === shared.size &&
+        alpha.length === 2 * size * size &&
+        worst <= 1 &&
+        differing <= size * size * 0.001,
+      `${pattern} ${roughness}: size ${size}/${shared.size}, worst ${worst}, ${differing} differ`,
+    );
+  }
+  check('the core makes every light mask', (result.lightMasks ?? []).length === 36);
   return checks;
 }
 

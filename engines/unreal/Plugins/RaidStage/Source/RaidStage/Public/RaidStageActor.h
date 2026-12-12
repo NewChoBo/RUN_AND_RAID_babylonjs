@@ -142,6 +142,13 @@ private:
         TArray<UTextRenderComponent*> Words;
         /** A label's text surface, with its outline. */
         UMaterialInstanceDynamic* Lettering = nullptr;
+        /** The image shaping the surface (`Shape`) and how it reads it, as last set. */
+        UTexture* Shape = nullptr;
+        float Picture = 0;
+        float Luminance = 0;
+        /** The picture the core paints for the item (a bar's meter), and the `Built` it last showed. */
+        UTexture2D* Painting = nullptr;
+        FString Painted;
     };
 
     struct FPool
@@ -172,6 +179,12 @@ private:
     /** Components made at run time, kept from garbage collection. */
     UPROPERTY()
     TArray<TObjectPtr<UObject>> Made;
+    /** Light masks made from the core's pixels, by pattern and roughness level, for every stage. */
+    UPROPERTY()
+    TMap<FString, TObjectPtr<UTexture2D>> LightMasks;
+    /** What an unshaped surface reads in place of a mask. */
+    UPROPERTY()
+    TObjectPtr<UTexture> Unshaped;
 
     TUniquePtr<RaidStage::IModelSource> Models;
     TUniquePtr<RaidStage::IPoseSource> Poses;
@@ -203,6 +216,10 @@ private:
     /** A plain lit surface of one colour, giving off `Glow` of it. */
     UMaterialInstanceDynamic* Plain(const RaidStage::LinearColor& Color, float Glow);
     void ApplyDraws(const RaidStage::Stage& Stage);
+    /** The image or light mask that shapes a draw (`DrawItem::Image`, `Mask`) on its slot. */
+    void ApplyShape(FSlot& Slot, const RaidStage::DrawItem& Item);
+    /** The light mask of a pattern at a roughness level, made once with its smaller levels. */
+    UTexture2D* LightMask(const std::string& Pattern, float Level);
     void Clear();
     FModelCopy& CopyOf(const RaidStage::Stage& Stage, const FString& Model, int32 Index);
     FSlot& Take(const RaidStage::DrawItem& Item);

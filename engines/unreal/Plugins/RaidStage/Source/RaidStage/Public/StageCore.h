@@ -97,6 +97,20 @@ UeRotator ToUeBoneRotator(double yaw, double pitch, double roll);
 LinearColor HexColor(const std::string& hex, float alpha = 1);
 float SrgbToLinear(float value);
 
+/**
+ * A light mask of packages/engine-core/src/runtime/light-mask.ts: a white square image of side
+ * `Size` whose `Alpha` (row by row, row 0 at the mask's v = -1, its foot) is how much shows.
+ * Empty for a pattern this build does not know.
+ */
+struct LightMask
+{
+    int Size = 0;
+    std::vector<std::uint8_t> Alpha;
+};
+/** A roughness from 0 to 1 in quarters, as masks are baked (`lightRoughnessLevel`). */
+float LightRoughnessLevel(float roughness);
+LightMask MakeLightMask(const std::string& pattern, float roughness);
+
 // Assets.
 
 /**
@@ -174,7 +188,7 @@ struct DrawItem
     /** A UnitMesh key, or empty when the item has its own mesh. */
     std::string Mesh;
     MeshData Own;
-    /** Changes when `Own` changes, so the plugin rebuilds a mesh only then. */
+    /** Changes when `Own` or `Painted` changes, so the plugin rebuilds a mesh or a picture only then. */
     std::string Built;
     UeVector Location;
     UeRotator Rotation;
@@ -186,6 +200,24 @@ struct DrawItem
     bool CastShadows = false;
     /** The light pattern the ink asked for. A soft mesh stands in for its mask. */
     std::string Pattern;
+    /**
+     * The light mask that shapes a sprite or a patterned disc (`MakeLightMask`), and its roughness
+     * level; the mesh's UVs span the mask, V = 0 at its foot. Empty for none.
+     */
+    std::string Mask;
+    float MaskRoughness = 0;
+    /**
+     * The baked image (`BakedKey`) that shapes the item in place of its mask when the engine has it:
+     * through its brightness when `ImageLuminance`, or as a picture tinted by the item's colour.
+     */
+    std::string Image;
+    bool ImageLuminance = false;
+    /**
+     * A picture the core painted for the item (a bar's meter): RGBA bytes, sRGB, row by row from
+     * the foot up as the mesh's V runs. It changes only when `Built` does. Empty for none.
+     */
+    std::vector<std::uint8_t> Painted;
+    int PaintedWidth = 0, PaintedHeight = 0;
     /** A shape hung on a bone: `Location` and `Rotation` are in the bone's space. */
     std::int32_t SocketNode = -1;
     std::string SocketBone;
@@ -406,6 +438,8 @@ public:
 
     bool Load(const Contract::Stage& stage, Contract::Report& report, std::string& error);
     bool Prepare(const Contract::Models& asked, Contract::Report& report, std::string& error);
+    /** Takes the images a match lists ahead of it, for inks to name. */
+    void Warm(const Contract::Warm& warm);
     void SetOptions(const Contract::Options& options);
     /** Camera, nodes, statics and fog of a frame. Draws wait for Draw, after the nodes are posed. */
     void Present(const Contract::Frame& frame);
@@ -436,6 +470,8 @@ private:
     std::vector<StaticView> StaticViews;
     std::map<std::string, ModelState> ModelStates;
     std::map<std::int32_t, std::string> NodeModels;
+    /** The images inks can name, by `TextureSpec.id`, from the stage and its warms. */
+    std::map<std::string, Contract::Texture> Images;
     Scene Shown;
     /** The camera of the last frame in game space, for draws that face it. */
     Contract::Vec3 Eye;
@@ -453,6 +489,8 @@ private:
     void Polyline(const Contract::Polyline& draw);
     void Shape(const Contract::Shape& draw, const IPoseSource* pose);
     void Sprite(const Contract::Sprite& draw);
+    /** Shapes a sprite or a patterned disc by its ink's image or light mask. */
+    void Shine(DrawItem& item, const Contract::Ink& ink) const;
     void Beam(const Contract::Beam& draw);
     void Bar(const Contract::Bar& draw);
     void Veil(const Contract::Veil& draw);

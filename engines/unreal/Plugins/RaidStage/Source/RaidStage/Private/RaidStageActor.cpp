@@ -42,6 +42,10 @@ const FName ColorParameter(TEXT("Color"));
 const FName TextureParameter(TEXT("Texture"));
 /** The lit surface's own light, as a share of its colour. */
 const FName GlowParameter(TEXT("Glow"));
+/** The image that shapes an unlit surface, and whether it is a picture or shows in its brightness. */
+const FName MaskParameter(TEXT("Mask"));
+const FName PictureParameter(TEXT("Picture"));
+const FName LuminanceParameter(TEXT("Luminance"));
 /** The label text's outline colour, and how far of its font's distance field the outline reaches. */
 const FName OutlineParameter(TEXT("Outline"));
 const FName ReachParameter(TEXT("Reach"));
@@ -778,6 +782,126 @@ ARaidStageActor::FSlot& ARaidStageActor::Take(const RaidStage::DrawItem& Item)
     return Pool.Slots[Pool.Used++];
 }
 
+UTexture2D* ARaidStageActor::LightMask(const std::string& Pattern, float Level)
+{
+    const FString Key = ToText(Pattern) + FString::Printf(TEXT("/%g"), Level);
+    if (const TObjectPtr<UTexture2D>* Found = LightMasks.Find(Key)) return *Found;
+    const RaidStage::LightMask Mask = RaidStage::MakeLightMask(Pattern, Level);
+    UTexture2D* Texture = nullptr;
+    if (Mask.Size > 0)
+    {
+        // White, with how much shows in alpha; each smaller level averages the one above, as the
+        // browser drivers' mipmaps do, so a small or distant light does not shimmer.
+        TArray<uint8> Alpha(Mask.Alpha.data(), static_cast<int32>(Mask.Alpha.size()));
+        int32 Side = Mask.Size;
+        const auto Pixels = [](const TArray<uint8>& Values) {
+            TArray<uint8> Bytes;
+            Bytes.Reserve(Values.Num() * 4);
+            for (const uint8 Value : Values) Bytes.Append({255, 255, 255, Value});
+            return Bytes;
+        };
+        Texture = UTexture2D::CreateTransient(Side, Side, PF_B8G8R8A8, NAME_None, Pixels(Alpha));
+        if (Texture)
+        {
+            FTexturePlatformData* Data = Texture->GetPlatformData();
+            while (Side > 1)
+            {
+                const int32 Half = Side / 2;
+                TArray<uint8> Smaller;
+                Smaller.SetNumUninitialized(Half * Half);
+                for (int32 Y = 0; Y < Half; ++Y)
+                    for (int32 X = 0; X < Half; ++X)
+                    {
+                        const int32 At = 2 * Y * Side + 2 * X;
+                        Smaller[Y * Half + X] = static_cast<uint8>((Alpha[At] + Alpha[At + 1] + Alpha[At + Side] + Alpha[At + Side + 1] + 2) / 4);
+                    }
+                const TArray<uint8> Bytes = Pixels(Smaller);
+                FTexture2DMipMap* Mip = new FTexture2DMipMap(Half, Half, 1);
+                Data->Mips.Add(Mip);
+                Mip->BulkData.Lock(LOCK_READ_WRITE);
+                FMemory::Memcpy(Mip->BulkData.Realloc(Bytes.Num()), Bytes.GetData(), Bytes.Num());
+                Mip->BulkData.Unlock();
+                Alpha = Smaller;
+                Side = Half;
+            }
+            Texture->AddressX = TA_Clamp;
+            Texture->AddressY = TA_Clamp;
+            Texture->Filter = TF_Trilinear;
+            Texture->UpdateResource();
+        }
+    }
+    LightMasks.Add(Key, Texture);
+    return Texture;
+}
+
+void ARaidStageActor::ApplyShape(FSlot& Slot, const RaidStage::DrawItem& Item)
+{
+    // Only the unlit surfaces are shaped.
+    if (Item.Surface == RaidStage::SurfaceKind::Lit) return;
+    UTexture* Shape = nullptr;
+    float Picture = 0, Luminance = 0;
+    if (!Item.Painted.empty())
+    {
+        // A picture the core painted: drawn without smaller levels, as the browser drivers draw
+        // their canvas, and sent again only when it changes.
+        const int32 Width = Item.PaintedWidth, Height = Item.PaintedHeight;
+        if (!Slot.Painting || Slot.Painting->GetSizeX() != Width || Slot.Painting->GetSizeY() != Height)
+        {
+            Slot.Painting = UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8);
+            if (Slot.Painting)
+            {
+                Slot.Painting->AddressX = TA_Clamp;
+                Slot.Painting->AddressY = TA_Clamp;
+                Slot.Painting->Filter = TF_Bilinear;
+                Slot.Painting->UpdateResource();
+                Made.Add(Slot.Painting);
+            }
+            Slot.Painted.Empty();
+        }
+        const FString Built = ToText(Item.Built);
+        if (Slot.Painting && Slot.Painted != Built && Item.Painted.size() == static_cast<std::size_t>(Width * Height * 4))
+        {
+            uint8* Bytes = new uint8[Item.Painted.size()];
+            for (std::size_t At = 0; At < Item.Painted.size(); At += 4)
+            {
+                Bytes[At] = Item.Painted[At + 2];
+                Bytes[At + 1] = Item.Painted[At + 1];
+                Bytes[At + 2] = Item.Painted[At];
+                Bytes[At + 3] = Item.Painted[At + 3];
+            }
+            const FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Width, Height);
+            Slot.Painting->UpdateTextureRegions(0, 1, Region, Width * 4, 4, Bytes, [](uint8* Data, const FUpdateTextureRegion2D* Regions) {
+                delete[] Data;
+                delete Regions;
+            });
+            Slot.Painted = Built;
+        }
+        Shape = Slot.Painting;
+        Picture = 1.f;
+    }
+    // An ink's image once the bake has it, else its light mask, else nothing.
+    else if (const FString* Image = Item.Image.empty() || !Models ? nullptr : BakedOf(*Models).Texture(ToText(Item.Image)))
+        if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, **Image))
+        {
+            Shape = Texture;
+            Luminance = Item.ImageLuminance ? 1.f : 0.f;
+            Picture = 1.f - Luminance;
+        }
+    if (!Shape && !Item.Mask.empty()) Shape = LightMask(Item.Mask, Item.MaskRoughness);
+    if (!Shape)
+    {
+        if (!Unshaped) Unshaped = LoadObject<UTexture>(nullptr, TEXT("/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture"));
+        Shape = Unshaped;
+    }
+    if (Slot.Shape == Shape && Slot.Picture == Picture && Slot.Luminance == Luminance) return;
+    Slot.Material->SetTextureParameterValue(MaskParameter, Shape);
+    Slot.Material->SetScalarParameterValue(PictureParameter, Picture);
+    Slot.Material->SetScalarParameterValue(LuminanceParameter, Luminance);
+    Slot.Shape = Shape;
+    Slot.Picture = Picture;
+    Slot.Luminance = Luminance;
+}
+
 void ARaidStageActor::ApplyDraws(const RaidStage::Stage& Stage)
 {
     for (TPair<FString, FPool>& Entry : Pools) Entry.Value.Used = 0;
@@ -799,6 +923,7 @@ void ARaidStageActor::ApplyDraws(const RaidStage::Stage& Stage)
         Slot.Mesh->SetCastShadow(Item.CastShadows);
         Slot.Mesh->SetVisibility(Item.Words.empty());
         Slot.Material->SetVectorParameterValue(ColorParameter, ToColor(Item.Color));
+        ApplyShape(Slot, Item);
         // Text faces +X; turn it round to face the camera.
         const FRotator Facing(-Item.Rotation.Pitch, Item.Rotation.Yaw + 180, 0);
         for (int32 Index = 0; Index < static_cast<int32>(Item.Words.size()); ++Index)

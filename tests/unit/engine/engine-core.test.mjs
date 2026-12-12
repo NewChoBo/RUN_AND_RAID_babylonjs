@@ -3,6 +3,7 @@ import test from 'node:test';
 import { ENGINE_CONTRACT_VERSION } from '@run-and-raid/engine-core/contract/driver.ts';
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
+import { createLightMaskPixels } from '@run-and-raid/engine-core/runtime/light-mask.ts';
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
 import { visibleProjectedPoint } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import {
@@ -275,4 +276,29 @@ test('the bar painter repaints only when the bar changes', () => {
   ]);
   assert.equal(paint({ ...bar, segment: undefined, trail: 60 }), true);
   assert.equal(paint({ ...bar, segment: undefined, trail: 60 }), false);
+});
+
+test('a rough light mask fades out at its rim instead of wrapping to opaque', () => {
+  // A rough edge pushes these patterns' rims below zero, which a byte array would wrap to bright
+  // specks: the outermost ring would then be as bright as the light inside it.
+  const ring = ({ size, pixels }, from, to) => {
+    let sum = 0;
+    let count = 0;
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const radius = Math.hypot(((x + 0.5) * 2) / size - 1, ((y + 0.5) * 2) / size - 1);
+        if (radius <= from || radius >= to) continue;
+        sum += pixels[(y * size + x) * 4 + 3];
+        count++;
+      }
+    return sum / count;
+  };
+  for (const pattern of ['fire-rim', 'burst', 'void'])
+    for (const roughness of [0.5, 1]) {
+      const mask = createLightMaskPixels(pattern, roughness);
+      assert.ok(
+        ring(mask, 0.97, 1) < 0.8 * ring(mask, 0.85, 0.9),
+        `${pattern} ${roughness}: ${ring(mask, 0.97, 1)} at the rim`,
+      );
+    }
 });

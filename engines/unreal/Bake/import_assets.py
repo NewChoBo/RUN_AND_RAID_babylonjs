@@ -161,6 +161,8 @@ def bake_materials():
     the texture parameter `Texture` (the ground's image) and gives off the scalar parameter `Glow`
     of its colour; `ink` is unlit, translucent and two-sided;
     `additive` adds its colour; `shell` is ink whose edges, seen side on, are the most opaque.
+    The unlit three are shaped by the texture parameter `Mask` (a light mask or an ink's image),
+    read as the scalars `Picture` and `Luminance` say.
     """
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     subsystem = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
@@ -207,6 +209,44 @@ def bake_materials():
         vertex = node(material, unreal.MaterialExpressionVertexColor, -900, 300)
         rgb = times(material, color, '', vertex, '', -600, 0)
         alpha = times(material, color, 'A', vertex, 'A', -600, 300)
+        if not lit:
+            # An image shapes the unlit surfaces: a light mask, or a picture an ink names. `Mask`
+            # gives how much shows in its alpha, or in its brightness when `Luminance` is 1; when
+            # `Picture` is 1 its colours are multiplied by the ink's. White leaves the ink as it is.
+            shape = node(
+                material,
+                unreal.MaterialExpressionTextureSampleParameter2D,
+                -1200,
+                600,
+                parameter_name='Mask',
+                texture=unreal.load_asset('/Engine/EngineResources/WhiteSquareTexture'),
+                sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS,
+            )
+            picture = node(
+                material, unreal.MaterialExpressionScalarParameter, -1200, 900, parameter_name='Picture', default_value=0.0
+            )
+            luminance = node(
+                material, unreal.MaterialExpressionScalarParameter, -1200, 1000, parameter_name='Luminance', default_value=0.0
+            )
+            shade = node(material, unreal.MaterialExpressionLinearInterpolate, -900, 600, const_a=1.0)
+            graph.connect_material_expressions(shape, 'RGB', shade, 'B')
+            graph.connect_material_expressions(picture, '', shade, 'Alpha')
+            weights = node(
+                material,
+                unreal.MaterialExpressionConstant3Vector,
+                -1200,
+                1100,
+                constant=unreal.LinearColor(0.3, 0.59, 0.11, 0),
+            )
+            brightness = node(material, unreal.MaterialExpressionDotProduct, -900, 1000)
+            graph.connect_material_expressions(shape, 'RGB', brightness, 'A')
+            graph.connect_material_expressions(weights, '', brightness, 'B')
+            cover = node(material, unreal.MaterialExpressionLinearInterpolate, -750, 900)
+            graph.connect_material_expressions(shape, 'A', cover, 'A')
+            graph.connect_material_expressions(brightness, '', cover, 'B')
+            graph.connect_material_expressions(luminance, '', cover, 'Alpha')
+            rgb = times(material, rgb, '', shade, '', -450, 0)
+            alpha = times(material, alpha, '', cover, '', -450, 300)
         if lit:
             texture = node(
                 material,
