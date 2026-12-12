@@ -62,7 +62,7 @@ import {
   uvSphereArrays,
   type MeshArrays,
 } from './geometry.ts';
-import { setUpTo, setYawPitchRoll } from './rotation.ts';
+import { setScreenFacing, setUpTo, setYawPitchRoll } from './rotation.ts';
 import { createTrailPool } from './trails.ts';
 import { createVeilSheet } from './veil.ts';
 
@@ -418,9 +418,7 @@ export function createDrawPools(
     const dx = camera.look.x - camera.eye.x;
     const dy = camera.look.y - camera.eye.y;
     const dz = camera.look.z - camera.eye.z;
-    const yaw = Math.atan2(dx, dz);
-    const pitch = Math.atan2(-dy, Math.hypot(dx, dz));
-    setYawPitchRoll(item.mesh.rotationQuaternion, yaw, pitch, -rotation);
+    const { yaw, pitch } = setScreenFacing(item.mesh.rotationQuaternion, dx, dy, dz, rotation);
     // The camera's right is level; its up tips back with the pitch.
     const [rx, rz] = [Math.cos(yaw), -Math.sin(yaw)];
     const [ux, uy, uz] = [

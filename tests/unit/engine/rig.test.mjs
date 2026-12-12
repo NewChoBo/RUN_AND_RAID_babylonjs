@@ -20,7 +20,10 @@ import {
   partFront,
 } from '../../../packages/engine-core/src/rig/part-aim.ts';
 import { readSkins } from '../../../packages/engine-driver-babylon-lite/src/bones.ts';
-import { setYawPitchRoll } from '../../../packages/engine-driver-babylon-lite/src/rotation.ts';
+import {
+  setScreenFacing,
+  setYawPitchRoll,
+} from '../../../packages/engine-driver-babylon-lite/src/rotation.ts';
 
 // What Babylon.js computes for these inputs. Every driver, and the Unity and Unreal ports, is held
 // to the same numbers.
@@ -144,6 +147,39 @@ test("Lite's own matrices place a socketed shape where the rig says", () => {
   const { center: c, size: s } = placement;
   const local = liteCompose(c.x, c.y, c.z, turn.x, turn.y, turn.z, turn.w, s.x, s.y, s.z);
   near(liteMultiply(boneWorld, local), vectors.boneSpace.socketWorld, 'lite socket');
+});
+
+test('Lite turns a sprite in the screen plane from the right toward the top, as the contract says', () => {
+  // Where a unit quaternion carries a vector: q v q*.
+  const turned = ({ x, y, z, w }, v) => {
+    const t = {
+      x: 2 * (y * v.z - z * v.y),
+      y: 2 * (z * v.x - x * v.z),
+      z: 2 * (x * v.y - y * v.x),
+    };
+    return {
+      x: v.x + w * t.x + (y * t.z - z * t.y),
+      y: v.y + w * t.y + (z * t.x - x * t.z),
+      z: v.z + w * t.z + (x * t.y - y * t.x),
+    };
+  };
+  for (const view of [
+    { x: 0, y: 0, z: 1 },
+    { x: 0.6, y: -0.5, z: -0.7 },
+  ]) {
+    const turn = {};
+    const target = { set: (x, y, z, w) => Object.assign(turn, { x, y, z, w }) };
+    setScreenFacing(target, view.x, view.y, view.z, 0);
+    const right = turned(turn, { x: 1, y: 0, z: 0 });
+    const top = turned(turn, { x: 0, y: 1, z: 0 });
+    setScreenFacing(target, view.x, view.y, view.z, Math.PI / 2);
+    // A quarter turn lays the quad's right along the screen's top.
+    near(turned(turn, { x: 1, y: 0, z: 0 }), top, 'quarter turn');
+    // The screen's right is level and to the right of the view.
+    assert.ok(Math.abs(right.y) < 1e-9);
+    assert.ok(view.z * right.x - view.x * right.z > 0);
+    assert.ok(top.y > 0);
+  }
 });
 
 test('Lite reads a skin and its inverse bind matrices from the file', () => {
