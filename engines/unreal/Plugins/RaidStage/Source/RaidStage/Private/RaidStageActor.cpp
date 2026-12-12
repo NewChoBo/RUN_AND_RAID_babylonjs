@@ -5,6 +5,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/Engine.h"
@@ -13,15 +14,21 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Engine/TextureCube.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Internationalization/Regex.h"
+#include "Components/MeshComponent.h"
+#include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "RaidStageLink.h"
+#include "RaidStagePoseInstance.h"
 #include "StageCore.h"
 #include "StageJson.h"
+#include "TextureResource.h"
 
 namespace
 {
@@ -33,6 +40,19 @@ std::string ToUtf8(const FString& Value) { return std::string(TCHAR_TO_UTF8(*Val
 
 const FName ColorParameter(TEXT("Color"));
 const FName TextureParameter(TEXT("Texture"));
+/** The lit surface's own light, as a share of its colour. */
+const FName GlowParameter(TEXT("Glow"));
+/** The label text's outline colour, and how far of its font's distance field the outline reaches. */
+const FName OutlineParameter(TEXT("Outline"));
+const FName ReachParameter(TEXT("Reach"));
+/**
+ * The distance field's fall per letter size of the baked label font. The importer spreads half the
+ * field over its scan radius (half the letters' size) and the letters' deepest inside, a few pixels
+ * more, so an outline a share of the letters wide takes a little less of the field than that share.
+ */
+constexpr float ReachPerLetter = 0.9f;
+/** The glTF importer's base colour factor of a surface. */
+const FName BaseColorFactor(TEXT("BaseColorFactor"));
 
 /** Copy a core mesh into section 0 of a procedural mesh. */
 void FillMesh(UProceduralMeshComponent* Mesh, const RaidStage::MeshData& Data)
@@ -115,9 +135,11 @@ public:
         const FModel* Model = Models.Find(ToText(Asset));
         if (!Model) return false;
         FBox Box(ForceInit);
-        if (USkeletalMesh* Skeletal = LoadObject<USkeletalMesh>(nullptr, *Model->Mesh))
+        // Loaded as what it is: asking for the wrong class logs a warning.
+        UObject* Mesh = LoadObject<UObject>(nullptr, *Model->Mesh);
+        if (const USkeletalMesh* Skeletal = Cast<USkeletalMesh>(Mesh))
             Box = Skeletal->GetImportedBounds().GetBox();
-        else if (UStaticMesh* Static = LoadObject<UStaticMesh>(nullptr, *Model->Mesh))
+        else if (const UStaticMesh* Static = Cast<UStaticMesh>(Mesh))
             Box = Static->GetBoundingBox();
         else
             return false;
@@ -131,6 +153,16 @@ public:
 
     const FModel* Model(const FString& Key) const { return Models.Find(Key); }
     const FString* Texture(const FString& Key) const { return Textures.Find(Key); }
+
+    /** The sequence imported from a clip of a model's file, loaded once while something holds it. */
+    const UAnimSequence* Sequence(const FModel* Source, const FString& Take) const
+    {
+        const FString* Path = Source ? Source->Clips.Find(Take) : nullptr;
+        if (!Path) return nullptr;
+        TWeakObjectPtr<const UAnimSequence>& Known = Sequences.FindOrAdd(*Path);
+        if (!Known.IsValid()) Known = LoadObject<UAnimSequence>(nullptr, **Path);
+        return Known.Get();
+    }
     FString LabelFont;
 
     /** The surface the bake made for a role (lit, ink, dditive, shell), if it made one. */
@@ -145,9 +177,22 @@ private:
     TMap<FString, FModel> Models;
     TMap<FString, FString> Textures;
     TMap<FString, FString> Materials;
+    mutable TMap<FString, TWeakObjectPtr<const UAnimSequence>> Sequences;
 };
 
 const FBakedAssets& BakedOf(const RaidStage::IModelSource& Models) { return static_cast<const FBakedAssets&>(Models); }
+
+/**
+ * The bone of a mesh by its glTF name. Importers keep a space in a name, or write it as `_` or, as
+ * Interchange does, as `-`. None when the mesh has no such bone.
+ */
+FName FindBone(const USkeletalMeshComponent& Skeletal, const std::string& Bone)
+{
+    const FString Name = ToText(Bone);
+    for (const FString& Candidate : {Name, Name.Replace(TEXT(" "), TEXT("-")), Name.Replace(TEXT(" "), TEXT("_"))})
+        if (Skeletal.GetBoneIndex(FName(*Candidate)) != INDEX_NONE) return FName(*Candidate);
+    return NAME_None;
+}
 
 /** The look features the actor applies with the engine's own settings, for `hello`. */
 const std::vector<std::string> AppliedFeatures = {"shadows", "postProcessing", "antialiasing", "grading", "rimLight"};
@@ -163,10 +208,7 @@ public:
     {
         const USkeletalMeshComponent* Skeletal = Actor.FindSkeletal(Node);
         if (!Skeletal) return false;
-        // Unity matches a bone with spaces for underscores; importers write either.
-        FString Name = ToText(Bone);
-        int32 Index = Skeletal->GetBoneIndex(FName(*Name));
-        if (Index == INDEX_NONE) Index = Skeletal->GetBoneIndex(FName(*Name.Replace(TEXT(" "), TEXT("_"))));
+        const int32 Index = Skeletal->GetBoneIndex(FindBone(*Skeletal, Bone));
         if (Index == INDEX_NONE) return false;
         const FVector Point = Skeletal->GetBoneTransform(Index).TransformPosition(ToVector(Local));
         Out = {Point.X, Point.Y, Point.Z};
@@ -192,6 +234,13 @@ ARaidStageActor::ARaidStageActor()
     Rim->SetCastShadows(false);
     Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
     Fog->SetupAttachment(Origin);
+    // A hemispheric fill is a sky of one colour over a ground of another.
+    Fill = CreateDefaultSubobject<USkyLightComponent>(TEXT("Fill"));
+    Fill->SetupAttachment(Origin);
+    Fill->SetMobility(EComponentMobility::Movable);
+    Fill->SourceType = SLS_SpecifiedCubemap;
+    Fill->bLowerHemisphereIsBlack = true;
+    Fill->SetCastShadows(false);
 }
 
 ARaidStageActor::~ARaidStageActor() = default;
@@ -204,6 +253,8 @@ void ARaidStageActor::BeginPlay()
     if (!InkMaterial) InkMaterial = Baked->Material(TEXT("ink"));
     if (!AdditiveMaterial) AdditiveMaterial = Baked->Material(TEXT("additive"));
     if (!ShellMaterial) ShellMaterial = Baked->Material(TEXT("shell"));
+    if (!LabelMaterial) LabelMaterial = Baked->Material(TEXT("text"));
+    if (!FlashMaterial) FlashMaterial = Baked->Material(TEXT("flash"));
     if (!LitMaterial) LitMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!InkMaterial) InkMaterial = LitMaterial;
     if (!AdditiveMaterial) AdditiveMaterial = InkMaterial;
@@ -211,6 +262,10 @@ void ARaidStageActor::BeginPlay()
     if (!LabelFont && !Baked->LabelFont.IsEmpty()) LabelFont = LoadObject<UFont>(nullptr, *Baked->LabelFont);
     // The engine's default font has no Hangul; a runtime font cannot draw text in the world.
     if (LabelFont && LabelFont->FontCacheType != EFontCacheType::Offline) LabelFont = nullptr;
+    // Text's world size is the font's tallest cell, padding and all; the letters are the size
+    // the font was rendered at.
+    if (LabelFont && LabelFont->ImportOptions.Height > 0)
+        LetterCell = LabelFont->GetMaxCharHeight() / LabelFont->ImportOptions.Height;
     Models = MoveTemp(Baked);
     Poses = MakeUnique<FRaidStagePoses>(*this);
     Bridge = MakeUnique<RaidStage::Session>(*Models);
@@ -236,6 +291,17 @@ void ARaidStageActor::BeginPlay()
     SkyMaterial = UMaterialInstanceDynamic::Create(InkMaterial, this);
     Sky->SetMaterial(0, SkyMaterial);
     Sky->SetVisibility(false);
+    // The fill's sky is white; its colour and strength are the light's.
+    FillCube = UTextureCube::CreateTransient(4, 4, PF_B8G8R8A8);
+    if (FTexturePlatformData* Data = FillCube ? FillCube->GetPlatformData() : nullptr; Data && Data->Mips.Num() > 0)
+    {
+        FByteBulkData& Bytes = Data->Mips[0].BulkData;
+        FMemory::Memset(Bytes.Lock(LOCK_READ_WRITE), 0xFF, Bytes.GetBulkDataSize());
+        Bytes.Unlock();
+        FillCube->SRGB = false;
+        FillCube->UpdateResource();
+        Fill->SetCubemap(FillCube);
+    }
     if (APlayerController* Player = GetWorld()->GetFirstPlayerController()) Player->SetViewTarget(this);
 }
 
@@ -284,11 +350,7 @@ void ARaidStageActor::Tick(float DeltaSeconds)
     if (!Bridge) return;
     Feed();
     const bool bPresented = Bridge->Pump();
-    for (const std::string& Reply : Bridge->TakeReplies())
-    {
-        if (Link) Link->Send(Reply);
-        if (Reply.find("\"kind\":\"failed\"") != std::string::npos) UE_LOG(LogTemp, Warning, TEXT("Raid stage: %s"), *ToText(Reply));
-    }
+    Reply();
     RaidStage::Stage* Stage = Bridge->Current();
     if (!Stage || !Stage->Loaded())
     {
@@ -300,8 +362,19 @@ void ARaidStageActor::Tick(float DeltaSeconds)
     ApplyEnvironment(*Stage);
     ApplyCamera(*Stage);
     ApplyNodes(*Stage);
-    Stage->Draw(Poses.Get());
+    // Draws on bones and the poses the frame asked for read the nodes as posed above.
+    Bridge->Draw(*Poses);
+    Reply();
     ApplyDraws(*Stage);
+}
+
+void ARaidStageActor::Reply()
+{
+    for (const std::string& Envelope : Bridge->TakeReplies())
+    {
+        if (Link) Link->Send(Envelope);
+        if (Envelope.find("\"kind\":\"failed\"") != std::string::npos) UE_LOG(LogTemp, Warning, TEXT("Raid stage: %s"), *ToText(Envelope));
+    }
 }
 
 void ARaidStageActor::Clear()
@@ -365,11 +438,43 @@ void ARaidStageActor::ApplyEnvironment(const RaidStage::Stage& Stage)
     Fog->SetStartDistance(static_cast<float>(Scene.FogStart));
     Fog->SetFogCutoffDistance(static_cast<float>(Scene.FogEnd));
     SkyMaterial->SetVectorParameterValue(ColorParameter, ToColor(Environment.Background));
-    // The grade, bloom and vignette are the camera's post-process settings.
+    // The fill's sky light: the sky colour above, the ground colour below, in linear light.
+    const FLinearColor FillSky = ToColor(Environment.FillSky), FillGround = ToColor(Environment.FillGround);
+    const float FillStrength = FillSky.GetMax();
+    const FLinearColor FillTint = FillStrength > 0 ? FillSky / FillStrength : FLinearColor::White;
+    const auto Ratio = [](float Ground, float Sky) { return Sky > 1e-4f ? Ground / Sky : 0.f; };
+    const FLinearColor Below(Ratio(FillGround.R, FillSky.R), Ratio(FillGround.G, FillSky.G), Ratio(FillGround.B, FillSky.B));
+    if (!FMath::IsNearlyEqual(Fill->Intensity, FillStrength) || Fill->LightColor != FillTint.ToFColor(true) || !Fill->LowerHemisphereColor.Equals(Below))
+    {
+        Fill->SetIntensity(FillStrength);
+        Fill->SetLightColor(FillTint);
+        Fill->SetLowerHemisphereColor(Below);
+        Fill->RecaptureSky();
+    }
+    // The grade, bloom and vignette are the camera's post-process settings. Exposure is fixed: the
+    // contract's lights are tuned for a white point of 1, as Babylon draws them.
     FPostProcessSettings& Post = View->PostProcessSettings;
     View->PostProcessBlendWeight = 1.f;
+    Post.bOverride_AutoExposureMethod = true;
+    Post.AutoExposureMethod = AEM_Manual;
+    Post.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+    Post.AutoExposureApplyPhysicalCameraExposure = 0;
     Post.bOverride_AutoExposureBias = true;
     Post.AutoExposureBias = FMath::Log2(FMath::Max(Environment.Exposure, 0.01f));
+    // Babylon's ACES curve when the grade tone-maps, else the frame clipped as it is.
+    Post.bOverride_ToneCurveAmount = true;
+    Post.ToneCurveAmount = Environment.ToneMapping ? 1.f : 0.f;
+    Post.bOverride_ExpandGamut = true;
+    Post.ExpandGamut = 0.f;
+    Post.bOverride_BlueCorrection = true;
+    Post.BlueCorrection = 0.f;
+    // The contract has no ambient occlusion or local exposure.
+    Post.bOverride_AmbientOcclusionIntensity = true;
+    Post.AmbientOcclusionIntensity = 0.f;
+    Post.bOverride_LocalExposureHighlightContrastScale = true;
+    Post.LocalExposureHighlightContrastScale = 1.f;
+    Post.bOverride_LocalExposureShadowContrastScale = true;
+    Post.LocalExposureShadowContrastScale = 1.f;
     Post.bOverride_ColorContrast = true;
     Post.ColorContrast = FVector4(Environment.Contrast, Environment.Contrast, Environment.Contrast, 1);
     Post.bOverride_ColorSaturation = true;
@@ -423,24 +528,32 @@ ARaidStageActor::FModelCopy& ARaidStageActor::CopyOf(const RaidStage::Stage& Sta
         Made.Add(Copy.Rig);
         const bool bBaked = Found != Stage.Models().end() && !Found->second.StandIn;
         const FBakedAssets::FModel* Source = bBaked ? BakedOf(*Models).Model(ToText(RaidStage::BakedKey(Found->second.Spec.url))) : nullptr;
-        USkeletalMesh* Skeletal = Source ? LoadObject<USkeletalMesh>(nullptr, *Source->Mesh) : nullptr;
-        UStaticMesh* Static = Source && !Skeletal ? LoadObject<UStaticMesh>(nullptr, *Source->Mesh) : nullptr;
+        UObject* Mesh = Source ? LoadObject<UObject>(nullptr, *Source->Mesh) : nullptr;
+        USkeletalMesh* Skeletal = Cast<USkeletalMesh>(Mesh);
+        UStaticMesh* Static = Cast<UStaticMesh>(Mesh);
         if (Skeletal)
         {
             Copy.Skeletal = NewObject<USkeletalMeshComponent>(this);
             Copy.Skeletal->SetupAttachment(Copy.Rig);
             Copy.Skeletal->SetSkeletalMesh(Skeletal);
-            Copy.Skeletal->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+            Copy.Skeletal->SetRelativeRotation(FRotator(0, RaidStage::ImportYaw, 0));
+            Copy.Skeletal->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+            Copy.Skeletal->SetAnimInstanceClass(URaidStagePoseInstance::StaticClass());
             Copy.Skeletal->RegisterComponent();
+            if (URaidStagePoseInstance* Pose = Cast<URaidStagePoseInstance>(Copy.Skeletal->GetAnimInstance()))
+                Pose->SetRegions(URaidStagePoseInstance::Regions(*Skeletal, Found->second.Spec.masks));
             Made.Add(Copy.Skeletal);
+            Copy.Body = Copy.Skeletal;
         }
         else if (Static)
         {
             UStaticMeshComponent* Body = NewObject<UStaticMeshComponent>(this);
             Body->SetupAttachment(Copy.Rig);
             Body->SetStaticMesh(Static);
+            Body->SetRelativeRotation(FRotator(0, RaidStage::ImportYaw, 0));
             Body->RegisterComponent();
             Made.Add(Body);
+            Copy.Body = Body;
         }
         else
         {
@@ -452,6 +565,7 @@ ARaidStageActor::FModelCopy& ARaidStageActor::CopyOf(const RaidStage::Stage& Sta
             Material->SetVectorParameterValue(ColorParameter, FLinearColor(0.32f, 0.37f, 0.42f));
             Body->SetMaterial(0, Material);
         }
+        if (Copy.Body) Dress(Copy, Found->second);
         Copy.Root->SetVisibility(false, true);
         List.Add(Copy);
     }
@@ -468,35 +582,164 @@ void ARaidStageActor::ApplyNodes(const RaidStage::Stage& Stage)
         Copy.Root->SetVisibility(bVisible, true);
         if (bVisible) Shown.Add(Copy.Root);
         if (!Node.Visible) continue;
+        ApplyLook(Copy, Node);
+        // The root's visibility reaches the body too.
+        if (Copy.bFadeHides && Copy.Body) Copy.Body->SetVisibility(false);
         Copy.Root->SetWorldLocationAndRotation(ToVector(Node.Location), ToRotator(Node.Rotation));
         Copy.Rig->SetRelativeLocation(FVector(0, 0, Node.Lift));
         Copy.Rig->SetRelativeScale3D(FVector(Node.Scale));
-        if (!Copy.Skeletal || Node.Pose.empty()) continue;
-        // One clip at a time: the full-body sample with the most weight. Layered regions need an
-        // animation blueprint that the plugin does not have yet.
-        const RaidStage::PoseSample* Best = nullptr;
+        URaidStagePoseInstance* Pose = Copy.Skeletal ? Cast<URaidStagePoseInstance>(Copy.Skeletal->GetAnimInstance()) : nullptr;
+        if (!Pose) continue;
+        // Every sample in layer order, each blended per bone over the pose before it.
+        const auto Found = Stage.Models().find(Node.Model);
+        const FBakedAssets::FModel* Source = BakedOf(*Models).Model(ToText(Node.Asset));
+        TArray<FRaidPoseLayer> Sampled;
         for (const RaidStage::PoseSample& Sample : Node.Pose)
-            if (!Best || (Sample.Region.empty() && !Best->Region.empty()) ||
-                (Sample.Region.empty() == Best->Region.empty() && Sample.Weight > Best->Weight))
-                Best = &Sample;
-        const FString Take = ToText(Best->Take);
-        if (Copy.Take != Take)
         {
-            const FBakedAssets::FModel* Source = BakedOf(*Models).Model(ToText(Node.Asset));
-            const FString* Clip = Source ? Source->Clips.Find(Take) : nullptr;
-            if (UAnimSequence* Sequence = Clip ? LoadObject<UAnimSequence>(nullptr, **Clip) : nullptr)
+            FRaidPoseLayer Layer;
+            Layer.Sequence = BakedOf(*Models).Sequence(Source, ToText(Sample.Take));
+            Layer.Seconds = Sample.Seconds;
+            Layer.Blend = Sample.Blend;
+            if (!Sample.Whole && Found != Stage.Models().end())
             {
-                Copy.Skeletal->PlayAnimation(Sequence, false);
-                Copy.Skeletal->SetPlayRate(0.f);
+                const auto& Regions = Found->second.Regions;
+                Layer.Region = static_cast<int32>(std::find(Regions.begin(), Regions.end(), Sample.Region) - Regions.begin());
             }
-            Copy.Take = Take;
+            if (Layer.Sequence) Sampled.Add(Layer);
         }
-        Copy.Skeletal->SetPosition(Best->Seconds, false);
+        Pose->SetLayers(MoveTemp(Sampled));
         Copy.Skeletal->RefreshBoneTransforms();
     }
     for (TPair<FString, TArray<FModelCopy>>& Entry : Copies)
         for (FModelCopy& Copy : Entry.Value)
             if (Copy.Root && !Shown.Contains(Copy.Root)) Copy.Root->SetVisibility(false, true);
+}
+
+UMaterialInstanceDynamic* ARaidStageActor::Plain(const RaidStage::LinearColor& Color, float Glow)
+{
+    UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(LitMaterial, this);
+    Material->SetVectorParameterValue(ColorParameter, ToColor(Color));
+    Material->SetScalarParameterValue(GlowParameter, Glow);
+    Made.Add(Material);
+    return Material;
+}
+
+void ARaidStageActor::Dress(FModelCopy& Copy, const RaidStage::ModelState& Model)
+{
+    // The importer makes a section of each material, named as the file names it.
+    for (const RaidStage::PaintView& Paint : Model.Paints)
+    {
+        const FRegexPattern Pattern(ToText(Paint.Pattern));
+        UMaterialInstanceDynamic* Material = nullptr;
+        const TArray<FName> Slots = Copy.Body->GetMaterialSlotNames();
+        for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
+        {
+            FRegexMatcher Matcher(Pattern, Slots[Slot].ToString());
+            if (!Matcher.FindNext()) continue;
+            if (!Material) Material = Plain(Paint.Color, Paint.Glow);
+            Copy.Body->SetMaterial(Slot, Material);
+        }
+    }
+    // Parts hang on bones, which only a skinned body has.
+    if (!Copy.Skeletal) return;
+    for (const RaidStage::PartView& Part : Model.Parts)
+    {
+        const FName Bone = FindBone(*Copy.Skeletal, Part.Bone);
+        if (Bone.IsNone()) continue;
+        UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(this);
+        Mesh->SetupAttachment(Copy.Skeletal, Bone);
+        Mesh->SetRelativeTransform(FTransform(ToRotator(Part.Rotation), ToVector(Part.Location), ToVector(Part.Scale)));
+        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->RegisterComponent();
+        Made.Add(Mesh);
+        FillMesh(Mesh, RaidStage::UnitMesh(Part.Mesh));
+        Mesh->SetMaterial(0, Plain(Part.Color, Part.Glow));
+    }
+}
+
+UMaterialInstanceDynamic* ARaidStageActor::MakeLook(UMaterialInterface* Parent)
+{
+    UMaterialInstanceDynamic* Look = Parent ? UMaterialInstanceDynamic::Create(Parent, this) : nullptr;
+    if (Look) Made.Add(Look);
+    return Look;
+}
+
+void ARaidStageActor::ApplyLook(FModelCopy& Copy, const RaidStage::NodeView& Node)
+{
+    if (!Copy.Body) return;
+    const RaidStage::LinearColor Tint = Node.Tinted ? Node.Tint : RaidStage::LinearColor{1, 1, 1, 1};
+    const FString Look = FString::Printf(TEXT("%g %g %g|%g|%g %g %g %g|%g %g"), Tint.R, Tint.G, Tint.B, Node.Opacity, Node.Flash.R, Node.Flash.G,
+                                         Node.Flash.B, Node.FlashAmount, Node.TextureOffset.U, Node.TextureOffset.V);
+    if (Look == Copy.Look) return;
+    Copy.Look = Look;
+    if (Copy.Surfaces.IsEmpty())
+    {
+        // The surfaces as the file has them, read once.
+        for (int32 Slot = 0; Slot < Copy.Body->GetNumMaterials(); ++Slot)
+        {
+            FSurface Surface;
+            Surface.Original = Copy.Body->GetMaterial(Slot);
+            if (Surface.Original)
+            {
+                Surface.Original->GetVectorParameterValue(FHashedMaterialParameterInfo(BaseColorFactor), Surface.Base);
+                TArray<FMaterialParameterInfo> Infos;
+                TArray<FGuid> Ids;
+                Surface.Original->GetAllVectorParameterInfo(Infos, Ids);
+                for (const FMaterialParameterInfo& Info : Infos)
+                {
+                    FLinearColor Value;
+                    if (Info.Name.ToString().EndsWith(TEXT("_OffsetScale")) && Surface.Original->GetVectorParameterValue(Info, Value))
+                        Surface.Offsets.Add({Info.Name, Value});
+                }
+            }
+            Copy.Surfaces.Add(MoveTemp(Surface));
+        }
+    }
+    const bool bTinted = Node.Tinted || Node.TextureOffset.U != 0 || Node.TextureOffset.V != 0;
+    const bool bFaded = Node.Opacity < 1;
+    Copy.bFadeHides = false;
+    for (int32 Slot = 0; Slot < Copy.Surfaces.Num(); ++Slot)
+    {
+        FSurface& Surface = Copy.Surfaces[Slot];
+        UMaterialInterface* Shown = Surface.Original;
+        if (Surface.Original && bFaded && !Surface.Faded && !Surface.bTriedFade)
+        {
+            // A see-through body: the glTF importer's translucent parent with this surface's values.
+            Surface.bTriedFade = true;
+            UMaterialInstance* Instance = Cast<UMaterialInstance>(Surface.Original);
+            const FString Parent = Instance && Instance->Parent ? Instance->Parent->GetPathName() : FString();
+            if (Parent.StartsWith(TEXT("/InterchangeAssets/gltf/MaterialInstances/MI_Default_")))
+            {
+                const FString Blend = Parent.Replace(TEXT("_Opaque"), TEXT("_Blend")).Replace(TEXT("_Mask"), TEXT("_Blend"));
+                if ((Surface.Faded = MakeLook(LoadObject<UMaterialInterface>(nullptr, *Blend))))
+                    Surface.Faded->CopyParameterOverrides(Instance);
+            }
+        }
+        UMaterialInstanceDynamic* Changed = nullptr;
+        if (bFaded) Changed = Surface.Faded;
+        else if (bTinted && Surface.Original) Changed = Surface.Solid ? Surface.Solid : (Surface.Solid = MakeLook(Surface.Original));
+        // A surface that cannot fade hides the body below about a third.
+        if (bFaded && !Changed) Copy.bFadeHides = Copy.bFadeHides || Node.Opacity < 0.35f;
+        if (Changed)
+        {
+            Changed->SetVectorParameterValue(BaseColorFactor, FLinearColor(Surface.Base.R * Tint.R, Surface.Base.G * Tint.G, Surface.Base.B * Tint.B,
+                                                                           Surface.Base.A * Node.Opacity));
+            for (const TPair<FName, FLinearColor>& Offset : Surface.Offsets)
+                Changed->SetVectorParameterValue(Offset.Key, FLinearColor(Offset.Value.R + Node.TextureOffset.U, Offset.Value.G + Node.TextureOffset.V,
+                                                                          Offset.Value.B, Offset.Value.A));
+            Shown = Changed;
+        }
+        if (Shown && Copy.Body->GetMaterial(Slot) != Shown) Copy.Body->SetMaterial(Slot, Shown);
+    }
+    // A flash covers the body with its colour, as Babylon's overlay does.
+    if (Node.FlashAmount > 0 && FlashMaterial)
+    {
+        if (!Copy.Flash) Copy.Flash = MakeLook(FlashMaterial);
+        Copy.Flash->SetVectorParameterValue(ColorParameter, FLinearColor(Node.Flash.R, Node.Flash.G, Node.Flash.B, Node.FlashAmount));
+        if (Copy.Body->GetOverlayMaterial() != Copy.Flash) Copy.Body->SetOverlayMaterial(Copy.Flash);
+    }
+    else if (Copy.Body->GetOverlayMaterial())
+        Copy.Body->SetOverlayMaterial(nullptr);
 }
 
 USkeletalMeshComponent* ARaidStageActor::FindSkeletal(int32 Node) const
@@ -549,7 +792,7 @@ void ARaidStageActor::ApplyDraws(const RaidStage::Stage& Stage)
         // A shape on a bone takes the bone's space for its place.
         USkeletalMeshComponent* Bone = Item.SocketNode >= 0 ? FindSkeletal(Item.SocketNode) : nullptr;
         USceneComponent* Parent = Bone ? static_cast<USceneComponent*>(Bone) : Origin.Get();
-        const FName Socket = Bone ? FName(*ToText(Item.SocketBone)) : NAME_None;
+        const FName Socket = Bone ? FindBone(*Bone, Item.SocketBone) : NAME_None;
         if (Slot.Mesh->GetAttachParent() != Parent || Slot.Mesh->GetAttachSocketName() != Socket)
             Slot.Mesh->AttachToComponent(Parent, FAttachmentTransformRules::KeepRelativeTransform, Socket);
         Slot.Mesh->SetRelativeTransform(FTransform(ToRotator(Item.Rotation), ToVector(Item.Location), ToVector(Item.Scale)));
@@ -568,6 +811,12 @@ void ARaidStageActor::ApplyDraws(const RaidStage::Stage& Stage)
                 Text->SetHorizontalAlignment(EHTA_Left);
                 Text->SetVerticalAlignment(EVRTA_TextCenter);
                 if (LabelFont) Text->SetFont(LabelFont);
+                if (!Slot.Lettering && LabelMaterial)
+                {
+                    Slot.Lettering = UMaterialInstanceDynamic::Create(LabelMaterial, this);
+                    Made.Add(Slot.Lettering);
+                }
+                if (Slot.Lettering) Text->SetTextMaterial(Slot.Lettering);
                 Text->RegisterComponent();
                 Made.Add(Text);
                 Slot.Words.Add(Text);
@@ -575,9 +824,15 @@ void ARaidStageActor::ApplyDraws(const RaidStage::Stage& Stage)
             UTextRenderComponent* Text = Slot.Words[Index];
             Text->SetVisibility(true);
             Text->SetText(FText::FromString(ToText(Words.Text)));
-            Text->SetTextRenderColor(ToColor(Words.Color).ToFColor(true));
-            Text->SetWorldSize(static_cast<float>(Words.Height * 0.8));
+            // Vertex colours reach the material as they are: linear bytes, not sRGB ones.
+            Text->SetTextRenderColor(ToColor(Words.Color).ToFColor(false));
+            Text->SetWorldSize(static_cast<float>(Words.Height * LetterCell));
             Text->SetWorldLocationAndRotation(ToVector(Words.Location), Facing);
+        }
+        if (Slot.Lettering && !Item.Words.empty())
+        {
+            Slot.Lettering->SetVectorParameterValue(OutlineParameter, ToColor(Item.Outline));
+            Slot.Lettering->SetScalarParameterValue(ReachParameter, Item.Outlined ? Item.OutlineWidth * ReachPerLetter : 0.f);
         }
         for (int32 Index = static_cast<int32>(Item.Words.size()); Index < Slot.Words.Num(); ++Index) Slot.Words[Index]->SetVisibility(false);
     }

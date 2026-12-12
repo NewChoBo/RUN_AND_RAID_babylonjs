@@ -182,8 +182,39 @@ const hero = {
   takes: ['idle', 'Animation', 'fall', 'basic'],
   aliases: { run: 'Animation', death: 'fall', jump: 'missing' },
   masks: { legs: { pattern: 'Thigh|Calf|Foot' } },
+  parts: [
+    {
+      bone: 'wp_bn',
+      shape: 'cone',
+      center: { x: 0.1, y: 0.2, z: 0.3 },
+      size: { x: 0.05, y: 0.6, z: 0.1 },
+      yaw: 0,
+      pitch: Math.PI / 2,
+      color: '#c0c8d0',
+      glow: 0.25,
+      metal: { specular: '#ffffff', power: 48 },
+    },
+    {
+      bone: 'Bip001 Head',
+      shape: 'nothing',
+      center: { x: 0, y: 0, z: 0 },
+      size: { x: 1, y: 1, z: 1 },
+      yaw: 0,
+      color: '#000000',
+    },
+  ],
+  paints: [{ mesh: '_(?:Cape|Cloak)$', color: '#3050a0', glow: 0.12 }],
 };
-const ghost = { id: 'ghost', url: './assets/ghost.glb', asset: 'ghost', scale: 2, instances: 2 };
+/** A missing file has no bones to carry parts or surfaces to paint. */
+const ghost = {
+  id: 'ghost',
+  url: './assets/ghost.glb',
+  asset: 'ghost',
+  scale: 2,
+  instances: 2,
+  parts: hero.parts,
+  paints: hero.paints,
+};
 const slime = {
   id: 'slime',
   url: './assets/slime.glb',
@@ -222,6 +253,8 @@ function richFrame() {
       scale: 1.5,
       tint: '#ff8080',
       opacity: 0.3,
+      flash: { color: '#ffffff', amount: 0.4 },
+      textureOffset: { u: 0.25, v: -0.5 },
     })),
     draws: [
       ...base.draws,
@@ -307,7 +340,19 @@ const node = (id, model, position, extra = {}) => ({
   ...extra,
 });
 const bare = (camera, nodes) => ({ camera, nodes, draws: [] });
+/** Bones the rich frame asks for: one the harness poses, one no model has, one of no node. */
+const richBones = [
+  { node: 0, bone: 'wp_bn' },
+  { node: 0, bone: 'No such bone' },
+  { node: 3, bone: 'wp_bn' },
+];
 const view = (eye) => ({ eye, look: at(0, 0.9, 0) });
+/** Half-weight layers over a whole one, the last on the legs only. */
+const blendedPose = [
+  { clip: 'basic', seconds: 0.2, loop: false, weight: 1 },
+  { clip: 'idle', seconds: 0.1, loop: true, weight: 0.5 },
+  { clip: 'run', seconds: 0.3, loop: true, weight: 0.5, mask: 'legs' },
+];
 
 /** The messages of the harness, in order, with the frames the core should draw. */
 export function conformanceSession() {
@@ -328,13 +373,14 @@ export function conformanceSession() {
   // Two frames in one pump: only the newer is drawn.
   send(1, 'frame', encodeFrame(conformanceFrame(hero, 0.1)));
   const rich = richFrame();
-  send(1, 'frame', encodeFrame(rich));
+  // The bones a frame asks for: the core answers with those it finds once the frame is drawn.
+  send(1, 'frame', encodeFrame(rich, richBones));
   pump();
   drawn.push(rich);
   send(1, 'models', encodeModels([ghost, slime]));
   pump();
   const crowd = bare(view(at(-8, 9, -9)), [
-    node(0, 'hero', at(1, 0, 2)),
+    node(0, 'hero', at(1, 0, 2), { pose: blendedPose }),
     node(5, 'ghost', at(-1, 0, 1)),
     node(6, 'ghost', at(-2, 0, 1)),
     node(9, 'slime', at(3, 0, 3)),
@@ -421,6 +467,42 @@ function same(back, sent, path, problems) {
   if (back !== sent) problems.push(`${path}: ${JSON.stringify(back)} != ${JSON.stringify(sent)}`);
 }
 
+/** A `#rrggbb` colour in linear light. */
+function linearOf(hex) {
+  return [1, 3, 5].map((at) => {
+    const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+}
+
+/** A label colour as the browser drivers show the painter's canvas: one sRGB step darker. */
+function shownOf(hex) {
+  return linearOf(hex).map((value) =>
+    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+  );
+}
+
+/** A direction turned by a shape's roll about +Z, then pitch about +X, then yaw about +Y. */
+function turnGame({ yaw = 0, pitch = 0, roll = 0 }, { x, y, z }) {
+  [x, y] = [x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)];
+  [y, z] = [y * Math.cos(pitch) - z * Math.sin(pitch), y * Math.sin(pitch) + z * Math.cos(pitch)];
+  [x, z] = [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)];
+  return { x, y, z };
+}
+
+/** Where an Unreal rotator in degrees takes +X, +Y and +Z (the rows of FRotationMatrix). */
+function ueAxes([pitch, yaw, roll]) {
+  const [p, w, r] = [pitch / degrees, yaw / degrees, roll / degrees];
+  const [sp, cp] = [Math.sin(p), Math.cos(p)];
+  const [sy, cy] = [Math.sin(w), Math.cos(w)];
+  const [sr, cr] = [Math.sin(r), Math.cos(r)];
+  return [
+    [cp * cy, cp * sy, sp],
+    [sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp],
+    [-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp],
+  ];
+}
+
 function cameraRotation({ eye, look }) {
   const [ex, ey, ez] = toUe(eye);
   const [lx, ly, lz] = toUe(look);
@@ -484,11 +566,12 @@ function compare(result, session) {
   // Answers.
   const replies = result.replies;
   check(
-    'the core answers hello, a report per stage and models, and failed, in order',
+    'the core answers hello, a report per stage and models, poses and failed, in order',
     JSON.stringify(replies.map(({ session: id, kind }) => `${id} ${kind}`)) ===
       JSON.stringify([
         '1 hello',
         '1 report',
+        '1 poses',
         '1 report',
         '1 report',
         '2 hello',
@@ -525,9 +608,11 @@ function compare(result, session) {
   );
   const box = (report) =>
     report && [report.box.foot, report.box.head, report.box.halfWidth, report.box.halfDepth];
+  // The harness's hammer is 60 cm along Unreal X and 80 along Y as imported; turned by the
+  // importer's yaw, X runs across the game and Y along it.
   check(
     'a model box is measured at its scale, on the game axes',
-    nearAll(box(first) ?? [], [0, 2.16, 0.48, 0.36]),
+    nearAll(box(first) ?? [], [0, 2.16, 0.36, 0.48]),
     JSON.stringify(box(first)),
   );
   check(
@@ -546,10 +631,28 @@ function compare(result, session) {
     near(reports[2]?.hero?.box.head, 1.8),
     JSON.stringify(reports[2]?.hero),
   );
+  const failed = replies.find(({ kind }) => kind === 'failed');
   check(
     'a stage of another contract version fails',
-    (replies[5]?.data ?? '').includes(`Stage contract 0.3 is not ${ENGINE_CONTRACT_VERSION}.`),
-    replies[5]?.data,
+    (failed?.data ?? '').includes(`Stage contract 0.3 is not ${ENGINE_CONTRACT_VERSION}.`),
+    failed?.data,
+  );
+  // The harness poses wp_bn of node 0 a metre above the node, with Unreal's axes: the bone's
+  // glTF X, Y and Z are Unreal's X, Z and Y, so the game's Z, Y and X.
+  const poses = replies.filter(({ kind }) => kind === 'poses').map(({ data }) => JSON.parse(data));
+  const posed = poses[0]?.bones ?? [];
+  const holder = session.drawn[0].nodes.find(({ id }) => id === 0).position;
+  check(
+    'poses answer the bones a frame asked for that the engine found, in game space',
+    poses.length === 1 &&
+      posed.length === 1 &&
+      posed[0].node === 0 &&
+      posed[0].bone === 'wp_bn' &&
+      nearAll(
+        [posed[0].origin, posed[0].x, posed[0].y, posed[0].z].flatMap(({ x, y, z }) => [x, y, z]),
+        [holder.x, holder.y + 1, holder.z, 0, 0, 1, 0, 1, 0, 1, 0, 0],
+      ),
+    JSON.stringify(poses),
   );
 
   // Frames.
@@ -599,7 +702,7 @@ function compare(result, session) {
             nearAll(draw.location, toUe(place)),
             `${list}[${order}] ${draw.location}`,
           );
-        if (list === 'shapes')
+        if (list === 'shapes' && !item.socketBone)
           check(
             'shapes turn and stretch on Unreal axes',
             nearAll(draw.rotation, [
@@ -609,6 +712,26 @@ function compare(result, session) {
             ]) && nearAll(draw.scale, [item.size.z, item.size.x, item.size.y]),
             `${draw.rotation} ${draw.scale}`,
           );
+        if (list === 'shapes' && item.socketBone) {
+          // The imported bone's space is the glTF one with Y and Z swapped: a mirror, so the
+          // shape's own X (Unreal's Y) may come out either way; the unit shapes are symmetric.
+          const [x, y, z] = ueAxes(draw.rotation);
+          const swap = ({ x, y, z }) => [x, z, y];
+          const turned = (axis) => swap(turnGame(item, axis));
+          const back = (a) => a.map((value) => -value);
+          check(
+            'shapes on a bone stand and turn in the imported bone space',
+            nearAll(
+              draw.location,
+              swap(item.center).map((value) => value * 100),
+            ) &&
+              nearAll(x, turned(at(0, 0, 1))) &&
+              nearAll(z, turned(at(0, 1, 0))) &&
+              (nearAll(y, turned(at(1, 0, 0))) || nearAll(y, back(turned(at(1, 0, 0))))) &&
+              nearAll(draw.scale, [item.size.z, item.size.x, item.size.y]),
+            `${draw.location} ${draw.rotation} ${draw.scale}`,
+          );
+        }
         if (list === 'sprites')
           check(
             'sprites face the camera and turn about it',
@@ -636,13 +759,58 @@ function compare(result, session) {
             `${draw.scale} ${draw.location}`,
           );
         }
-        if (list === 'labels')
+        if (list === 'labels') {
           check(
             'a label has a run of words per span',
             JSON.stringify(draw.words.map(({ text }) => text)) ===
               JSON.stringify(item.spans.map(({ text }) => text)),
             JSON.stringify(draw.words),
           );
+          check(
+            'label words take the colours of their spans as the browser drivers show them',
+            item.spans.every(({ color }, index) =>
+              nearAll(draw.words[index]?.color ?? [], [...shownOf(color), 1], 1e-4),
+            ),
+            JSON.stringify(draw.words.map(({ color }) => color)),
+          );
+          // Line 0 is the bottom one: each line stands above the one before it on screen.
+          const up = ueAxes(rotation)[2];
+          const height = ({ location }) =>
+            location.reduce((sum, value, axis) => sum + value * up[axis], 0);
+          const lines = Math.max(...item.spans.map(({ line }) => line)) + 1;
+          const heights = Array.from({ length: lines }, (_, line) =>
+            draw.words.filter((_, index) => item.spans[index].line === line).map(height),
+          );
+          check(
+            'label lines stack upward from line 0',
+            heights.every(
+              (line, index) => !index || Math.min(...line) > Math.max(...heights[index - 1]),
+            ),
+            JSON.stringify(heights),
+          );
+          // As the label painter letters a 48-pixel line: 38-pixel bold letters on a baseline 12
+          // above the line's foot, an 8-pixel stroke under them. The canvas, 256 pixels high,
+          // faces the camera with its middle half its height above the anchor.
+          const line = item.size * 100;
+          const half = (128 / 48) * line;
+          const foot = toUe(item.anchor).map(
+            (value, axis) => value + (axis === 2 ? half : 0) - up[axis] * half,
+          );
+          const anchor = height({ location: foot });
+          check(
+            "label words keep the label painter's measures and outline",
+            draw.words.every(({ height: letters }) => near(letters, (38 / 48) * line, 1e-3)) &&
+              heights.every((row, index) =>
+                row.every((at) =>
+                  near(at - anchor, (index + 12 / 48 + (0.36 * 38) / 48) * line, 1e-3),
+                ),
+              ) &&
+              draw.outlined &&
+              nearAll(draw.outline, [...shownOf(item.outline), 1], 1e-4) &&
+              near(draw.outlineWidth, 4 / 38),
+            JSON.stringify({ heights, anchor, words: draw.words, outline: draw.outlineWidth }),
+          );
+        }
         if (list === 'trails')
           check(
             'a trail has its rows and the live head of its bone',
@@ -716,15 +884,59 @@ function compare(result, session) {
         JSON.stringify(['basic@', 'Animation@legs']) &&
         near(hero0.pose[0].seconds, 0.2) &&
         near(hero0.pose[1].seconds, 0.5) &&
-        hero0.pose.every(({ weight }) => near(weight, 1)),
+        hero0.pose.every(({ weight, blend, whole }) => near(weight, 1) && near(blend, 1) && !whole),
       JSON.stringify(hero0?.pose),
+    );
+    // A part reads as a shape hung on its bone: place, turn and size in the imported bone space.
+    const [part, unknown] = rich.models.hero?.parts ?? [];
+    const spec = hero.parts[0];
+    const swap = ({ x, y, z }) => [x, z, y];
+    const [x, , z] = part ? ueAxes(part.rotation) : [];
+    const turned = (axis) => swap(turnGame(spec, axis));
+    check(
+      'a model carries its parts on its bones, lit and glowing in their colours',
+      rich.models.hero?.parts.length === 2 &&
+        part.bone === 'wp_bn' &&
+        part.mesh === 'shape cone' &&
+        nearAll(
+          part.location,
+          swap(spec.center).map((value) => value * 100),
+        ) &&
+        nearAll(x, turned({ x: 0, y: 0, z: 1 })) &&
+        nearAll(z, turned({ x: 0, y: 1, z: 0 })) &&
+        nearAll(part.scale, [spec.size.z, spec.size.x, spec.size.y]) &&
+        nearAll(part.color, [...linearOf('#c0c8d0'), 1], 1e-4) &&
+        near(part.glow, 0.25) &&
+        unknown.mesh === 'shape box',
+      JSON.stringify(rich.models.hero?.parts),
+    );
+    check(
+      'a model wears its paints, and a stand-in neither paints nor parts',
+      rich.models.hero?.paints.length === 1 &&
+        rich.models.hero.paints[0].pattern === hero.paints[0].mesh &&
+        nearAll(rich.models.hero.paints[0].color, [...linearOf('#3050a0'), 1], 1e-4) &&
+        near(rich.models.hero.paints[0].glow, 0.12) &&
+        crowd?.models.ghost?.parts.length === 0 &&
+        crowd.models.ghost.paints.length === 0,
+      JSON.stringify(crowd?.models.ghost),
     );
     check(
       "a model is lifted to stand on its feet, and by its node's scale",
       near(hero0?.lift, 6 * 1.5),
       `${hero0?.lift}`,
     );
-    check('a node fading below a third hides and keeps its tint', hero0?.hidden && hero0?.tinted);
+    check(
+      'a see-through node shows at its opacity, tinted, flashed and with its textures moved',
+      hero0 &&
+        !hero0.hidden &&
+        near(hero0.opacity, 0.3) &&
+        hero0.tinted &&
+        nearAll(hero0.tint, [...linearOf('#ff8080'), 1], 1e-4) &&
+        nearAll(hero0.flash, [1, 1, 1, 1]) &&
+        near(hero0.flashAmount, 0.4) &&
+        nearAll(hero0.textureOffset, [0.25, -0.5]),
+      JSON.stringify(hero0 && { ...hero0, pose: undefined }),
+    );
     check(
       'a frame moves a static and leaves the others',
       nearAll(rich.statics.find(({ id }) => id === 'corners')?.offset ?? [], [350, 0, 0]) &&
@@ -761,6 +973,29 @@ function compare(result, session) {
       copy(later, 8) === copy(crowd, 5) &&
         ![copy(crowd, 5), copy(crowd, 6)].includes(copy(moved, 7)),
       `${copy(crowd, 5)} ${copy(moved, 7)} ${copy(later, 8)}`,
+    );
+    // Shares are what each clip shows of a region; a blend is the same clip laid over the samples
+    // before it, as Babylon's sampler blends one layer at a time.
+    const blended = crowd.nodes.find(({ id }) => id === 0)?.pose ?? [];
+    const expected = [
+      ['basic', '', 0.5, 1],
+      ['basic', 'legs', 0.25, 1],
+      ['idle', '', 0.5, 0.5],
+      ['idle', 'legs', 0.25, 0.5],
+      ['Animation', 'legs', 0.5, 0.5],
+    ];
+    check(
+      'pose layers give each region its share, and the blend over the layers before',
+      blended.length === expected.length &&
+        expected.every(
+          ([take, region, weight, blend], index) =>
+            blended[index].take === take &&
+            blended[index].region === region &&
+            !blended[index].whole &&
+            near(blended[index].weight, weight) &&
+            near(blended[index].blend, blend),
+        ),
+      JSON.stringify(blended),
     );
     check('a keep-origin model is not lifted', crowd.nodes.find(({ id }) => id === 9)?.lift === 0);
     check(

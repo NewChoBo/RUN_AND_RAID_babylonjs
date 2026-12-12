@@ -215,7 +215,7 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
  */
 async function openConformance(renderer, canvas) {
   const [
-    { practiceEngine },
+    { stageDriver },
     { stageRenderOptions, stageViewOptions },
     { openStage },
     { conformanceColors, conformanceFrame, conformanceMarkers, conformanceStage },
@@ -229,7 +229,7 @@ async function openConformance(renderer, canvas) {
     import('/src/presentation/field/practice-scene.ts'),
     import('/src/platform/browser/assets/hero-model-source.ts'),
   ]);
-  const load = practiceEngine(renderer).driver;
+  const load = stageDriver(renderer);
   if (!load) return null;
   const [model] = practiceStageSpec('hammer', 'practice', heroModelSource('hammer')).models;
   const session = await openStage(

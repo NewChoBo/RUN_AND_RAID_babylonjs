@@ -409,6 +409,27 @@ double HorizontalFov(double verticalRadians, double aspect)
     return 2 * std::atan(std::tan(verticalRadians / 2) * aspect) * DegreesPerRadian;
 }
 
+UeVector ToUeBonePoint(const Contract::Vec3& point)
+{
+    return {point.x * UnitsPerMetre, point.z * UnitsPerMetre, point.y * UnitsPerMetre};
+}
+
+UeRotator ToUeBoneRotator(double yaw, double pitch, double roll)
+{
+    // Where each Unreal axis of a unit shape goes: back to the game axis it was made from (Unreal +Y
+    // is game +X, taken the other way to undo the mirror), turned in glTF space, then swapped.
+    const auto axis = [&](const Contract::Vec3& game) {
+        const Contract::Vec3 turned = RotateGame(yaw, pitch, roll, game);
+        return UeVector{turned.x, turned.z, turned.y};
+    };
+    const UeVector x = axis({0, 0, 1}), y = axis({-1, 0, 0}), z = axis({0, 1, 0});
+    // FMatrix::Rotator: yaw and pitch from where +X goes, roll from where +Y and +Z go.
+    const UeRotator flat{std::atan2(x.Z, std::hypot(x.X, x.Y)) * DegreesPerRadian, std::atan2(x.Y, x.X) * DegreesPerRadian, 0};
+    const UeVector side = RotateUe(flat, {0, 1, 0});
+    const auto dot = [](const UeVector& a, const UeVector& b) { return a.X * b.X + a.Y * b.Y + a.Z * b.Z; };
+    return {flat.Pitch, flat.Yaw, std::atan2(dot(z, side), dot(y, side)) * DegreesPerRadian};
+}
+
 float SrgbToLinear(float value)
 {
     return value <= 0.04045f ? value / 12.92f : static_cast<float>(std::pow((value + 0.055) / 1.055, 2.4));
@@ -522,6 +543,12 @@ std::vector<PoseSample> PoseSamples(const ModelState& model, const std::vector<C
             showing *= 1 - std::min(1.0f, layer.weight);
         }
     }
+    // A share laid over what comes before it: its part of what the later layers leave.
+    const auto blend = [&](std::size_t index, std::size_t r) {
+        float later = 0;
+        for (std::size_t above = index + 1; above < layers.size(); ++above) later += shares[above][r];
+        return later < 1 - 1e-6f ? std::min(1.0f, shares[index][r] / (1 - later)) : 1.0f;
+    };
     for (std::size_t index = 0; index < layers.size(); ++index)
     {
         const auto& layer = layers[index];
@@ -529,17 +556,17 @@ std::vector<PoseSample> PoseSamples(const ModelState& model, const std::vector<C
         if (take == model.TakeOf.end()) continue;
         const auto length = model.Seconds.find(take->second);
         const double duration = length == model.Seconds.end() ? 0 : length->second;
-        const double seconds = layer.loop ? Repeat(std::max(0.0f, layer.seconds), duration > 0 ? duration : 1)
-                                          : std::min(duration, std::max(0.0, static_cast<double>(layer.seconds)));
+        const auto seconds = static_cast<float>(layer.loop ? Repeat(std::max(0.0f, layer.seconds), duration > 0 ? duration : 1)
+                                                           : std::min(duration, std::max(0.0, static_cast<double>(layer.seconds))));
         bool uniform = true;
         for (std::size_t r = 1; r < regions.size(); ++r) uniform = uniform && Close(shares[index][r], shares[index][0]);
         if (!masked || uniform)
         {
-            if (shares[index][0] > 0) samples.push_back({take->second, "", static_cast<float>(seconds), shares[index][0]});
+            if (shares[index][0] > 0) samples.push_back({take->second, "", true, seconds, shares[index][0], blend(index, 0)});
             continue;
         }
         for (std::size_t r = 0; r < regions.size(); ++r)
-            if (shares[index][r] > 0) samples.push_back({take->second, regions[r], static_cast<float>(seconds), shares[index][r]});
+            if (shares[index][r] > 0) samples.push_back({take->second, regions[r], false, seconds, shares[index][r], blend(index, r)});
     }
     return samples;
 }
@@ -624,6 +651,25 @@ bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std
         model.Lift = spec.keepOrigin ? 0 : -min.Z;
         model.Regions.push_back("");
         for (const auto& mask : spec.masks) model.Regions.push_back(mask.name);
+        if (!model.StandIn)
+        {
+            static const std::set<std::string> shapes = {"box", "sphere", "cylinder", "cone", "dome", "octahedron"};
+            for (const auto& part : spec.parts)
+            {
+                if (part.bone.empty()) continue;
+                PartView view;
+                view.Bone = part.bone;
+                view.Mesh = "shape " + (shapes.count(part.shape) ? part.shape : std::string("box"));
+                view.Location = ToUeBonePoint(part.center);
+                view.Rotation = ToUeBoneRotator(part.yaw, part.pitch, part.roll);
+                view.Scale = ToUeScale(part.size);
+                view.Color = HexColor(part.color);
+                view.Glow = Clamp01(part.glow);
+                model.Parts.push_back(std::move(view));
+            }
+            for (const auto& paint : spec.paints)
+                model.Paints.push_back({paint.mesh, HexColor(paint.color), Clamp01(paint.glow)});
+        }
         model.Report.id = spec.id;
         for (const auto& clip : model.StandIn ? std::vector<Contract::Clip>() : asset.Clips)
         {
@@ -641,8 +687,9 @@ bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std
         }
         model.Report.box.foot = 0;
         model.Report.box.head = static_cast<float>((max.Z - min.Z) / UnitsPerMetre);
-        model.Report.box.halfWidth = static_cast<float>((max.Y - min.Y) / 2 / UnitsPerMetre);
-        model.Report.box.halfDepth = static_cast<float>((max.X - min.X) / 2 / UnitsPerMetre);
+        // Turned by ImportYaw, the imported X runs across the game's X and the imported Y along its Z.
+        model.Report.box.halfWidth = static_cast<float>((max.X - min.X) / 2 / UnitsPerMetre);
+        model.Report.box.halfDepth = static_cast<float>((max.Y - min.Y) / 2 / UnitsPerMetre);
         // Copies for every node that can show the model at once, made before the match.
         model.Made = std::max(1, spec.instances);
         for (std::int32_t copy = model.Made; copy-- > 0;) model.Free.push_back(copy);
@@ -667,6 +714,9 @@ void Stage::Light()
     const auto& environment = Spec.environment;
     const auto& lighting = environment.lighting;
     const auto& levels = Levels(lighting.levels, Settings.grading);
+    // Rim light, bloom and vignette follow the grade, but a feature the player turned on still
+    // shows without one (battle-lighting.ts).
+    const auto& accents = Levels(lighting.levels, Settings.grading == "off" ? "weak" : Settings.grading);
     Lights.Background = HexColor(environment.background);
     Lights.Sun.Direction = Direction(lighting.sun.direction, {0, -1, 0});
     Lights.Sun.Color = Rgb(lighting.sun.color);
@@ -674,13 +724,14 @@ void Stage::Light()
     Lights.Sun.Enabled = true;
     Lights.Rim.Direction = Direction(lighting.rim.direction, {0, 0, 1});
     Lights.Rim.Color = Rgb(lighting.rim.color);
-    Lights.Rim.Intensity = levels.rimIntensity;
-    Lights.Rim.Enabled = levels.rimIntensity > 0 && Settings.rimLight;
+    Lights.Rim.Intensity = accents.rimIntensity;
+    Lights.Rim.Enabled = accents.rimIntensity > 0 && Settings.rimLight;
     Lights.Exposure = levels.exposure > 0 ? levels.exposure : 1;
     Lights.Contrast = levels.contrast > 0 ? levels.contrast : 1;
     Lights.Saturation = static_cast<float>(std::max(0.0, 1 + levels.saturation / 100.0));
-    Lights.Bloom = Settings.postProcessing ? levels.bloomWeight : 0;
-    Lights.Vignette = Settings.postProcessing ? levels.vignetteWeight : 0;
+    Lights.ToneMapping = levels.toneMapping;
+    Lights.Bloom = Settings.postProcessing ? accents.bloomWeight : 0;
+    Lights.Vignette = Settings.postProcessing ? accents.vignetteWeight : 0;
     Lights.Antialiasing = Settings.antialiasing;
     Lights.FillSky = Rgb(lighting.fill.color, levels.fillIntensity);
     Lights.FillGround = Rgb(lighting.fill.ground, levels.fillIntensity);
@@ -789,9 +840,11 @@ void Stage::PoseNode(const ModelState& model, const Contract::Node& node, NodeVi
     if (node.posed) view.Pose = PoseSamples(model, node.pose);
     view.Tinted = !node.tint.empty();
     if (view.Tinted) view.Tint = HexColor(node.tint);
-    view.Hidden = node.opacity < 0.35f;
+    view.Opacity = Clamp01(node.opacity);
+    view.Hidden = view.Opacity <= 0;
     view.FlashAmount = Clamp01(node.flashAmount);
     if (view.FlashAmount > 0) view.Flash = HexColor(node.flashColor);
+    view.TextureOffset = {node.textureOffset.u, node.textureOffset.v};
 }
 
 void Stage::Present(const Contract::Frame& frame)
@@ -877,6 +930,27 @@ void Stage::Draw(const IPoseSource* pose)
     for (const auto& draw : Last.bars) Bar(draw);
     for (const auto& draw : Last.trails) Trail(draw, pose);
     for (const auto& draw : Last.labels) Label(draw);
+}
+
+Contract::Poses Stage::Poses(const IPoseSource& pose) const
+{
+    Contract::Poses poses;
+    for (const auto& asked : Last.bones)
+    {
+        UeVector origin, x, y, z;
+        if (!pose.BonePoint(asked.node, asked.bone, {}, origin) ||
+            !pose.BonePoint(asked.node, asked.bone, ToUeBonePoint({1, 0, 0}), x) ||
+            !pose.BonePoint(asked.node, asked.bone, ToUeBonePoint({0, 1, 0}), y) ||
+            !pose.BonePoint(asked.node, asked.bone, ToUeBonePoint({0, 0, 1}), z))
+            continue;
+        const Contract::Vec3 at = FromUePoint(origin);
+        const auto axis = [&](const UeVector& end) {
+            const Contract::Vec3 to = FromUePoint(end);
+            return Contract::Vec3{to.x - at.x, to.y - at.y, to.z - at.z};
+        };
+        poses.bones.push_back({asked.node, asked.bone, at, axis(x), axis(y), axis(z)});
+    }
+    return poses;
 }
 
 DrawItem& Stage::Add(const char* kind)
@@ -1054,8 +1128,9 @@ void Stage::Shape(const Contract::Shape& draw, const IPoseSource* pose)
     }
     item.SocketNode = draw.socketBone.empty() ? -1 : draw.socketNode;
     item.SocketBone = draw.socketBone;
-    item.Location = ToUePoint(draw.center);
-    item.Rotation = ToUeRotator(draw.yaw, draw.pitch, draw.roll);
+    const bool hung = !draw.socketBone.empty();
+    item.Location = hung ? ToUeBonePoint(draw.center) : ToUePoint(draw.center);
+    item.Rotation = hung ? ToUeBoneRotator(draw.yaw, draw.pitch, draw.roll) : ToUeRotator(draw.yaw, draw.pitch, draw.roll);
     item.Scale = ToUeScale(draw.size);
 }
 
@@ -1173,8 +1248,8 @@ void Stage::Trail(const Contract::Trail& draw, const IPoseSource* pose)
     };
     // The live edge of the posed bone, so the strip touches what leaves it.
     UeVector headInner, headOuter;
-    if (!draw.headBone.empty() && pose && pose->BonePoint(draw.headNode, draw.headBone, ToUePoint(draw.headInner), headInner) &&
-        pose->BonePoint(draw.headNode, draw.headBone, ToUePoint(draw.headOuter), headOuter))
+    if (!draw.headBone.empty() && pose && pose->BonePoint(draw.headNode, draw.headBone, ToUeBonePoint(draw.headInner), headInner) &&
+        pose->BonePoint(draw.headNode, draw.headBone, ToUeBonePoint(draw.headOuter), headOuter))
         Lay(headInner, headOuter, draw.headAlpha, draw.headAlong);
     for (const auto& row : draw.rows) Lay(ToUePoint(row.inner), ToUePoint(row.outer), row.alpha, row.along);
     const auto count = static_cast<std::int32_t>(strip.Positions.size() / 2);
@@ -1194,34 +1269,50 @@ void Stage::Trail(const Contract::Trail& draw, const IPoseSource* pose)
 void Stage::Label(const Contract::Label& draw)
 {
     DrawItem& item = Add("labels");
-    item.Location = ToUePoint(draw.anchor);
     item.Rotation = Facing();
+    // The browser drivers show the painter's canvas one sRGB step darker than the colours painted
+    // on it (#ff955c reaches the screen as #ff4e1b); the words take the colours seen there.
+    const auto Seen = [](const std::string& hex) {
+        const LinearColor color = HexColor(hex);
+        return LinearColor{SrgbToLinear(color.R), SrgbToLinear(color.G), SrgbToLinear(color.B), color.A};
+    };
     item.Outlined = !draw.outline.empty();
-    if (item.Outlined) item.Outline = HexColor(draw.outline);
+    if (item.Outlined) item.Outline = Seen(draw.outline);
+    // The label painter's measures (engine-core label-painter.ts), in lines: a line of 48 pixels
+    // holds letters of 38 with a baseline 12 above its foot, runs 26 apart, an outline 8 wide.
+    constexpr double letters = 38.0 / 48, foot = 12.0 / 48, gap = 26.0 / 48;
+    constexpr double capMiddle = 0.36 * letters;
     const double size = std::max(0.01f, draw.size);
+    const double line = size * UnitsPerMetre;
+    item.OutlineWidth = static_cast<float>(4.0 / 38);
+    // The canvas, 256 pixels high, faces the camera on a quad whose middle stands half its height
+    // above the anchor (engine-core labelQuad); its foot is there, half its height down the
+    // camera's up.
+    const double half = 128.0 / 48 * line;
+    item.Location = ToUePoint(draw.anchor);
+    const UeVector canvasFoot = Plus(Plus(item.Location, {0, 0, half}), Times(Up, -half));
     int lines = 0;
     for (const auto& span : draw.spans) lines = std::max(lines, span.line + 1);
-    for (int line = 0; line < lines; ++line)
+    for (int row = 0; row < lines; ++row)
     {
-        // Runs of a line are two spaces apart and the line is centred on the anchor.
-        constexpr double gap = 2 * 0.55;
+        // Runs of a line are centred on the anchor together.
         double width = 0;
         int runs = 0;
         for (const auto& span : draw.spans)
-            if (span.line == line) width += (runs++ ? gap : 0) + TextWidth(span.text);
+            if (span.line == row) width += (runs++ ? gap : 0) + TextWidth(span.text) * letters;
         double left = -width / 2;
-        // Line 0 is the bottom one; its middle stands half a line above the anchor.
-        const double lift = (line + 0.5) * size * UnitsPerMetre;
+        // Line 0 is the bottom one; a line's middle is half its capitals above its baseline.
+        const double lift = (row + foot + capMiddle) * line;
         for (const auto& span : draw.spans)
         {
-            if (span.line != line) continue;
+            if (span.line != row) continue;
             LabelWords words;
             words.Text = span.text;
-            words.Color = HexColor(span.color);
-            words.Height = size * UnitsPerMetre;
-            words.Location = Plus(Plus(item.Location, Times(Up, lift)), Times(Right, left * size * UnitsPerMetre));
+            words.Color = Seen(span.color);
+            words.Height = letters * line;
+            words.Location = Plus(Plus(canvasFoot, Times(Up, lift)), Times(Right, left * line));
             item.Words.push_back(std::move(words));
-            left += TextWidth(span.text) + gap;
+            left += TextWidth(span.text) * letters + gap;
         }
     }
 }
@@ -1380,6 +1471,13 @@ bool Session::Pump()
     }
     if (waiting) presented = PresentFrame(latest) || presented;
     return presented;
+}
+
+void Session::Draw(const IPoseSource& pose)
+{
+    if (!Failed.empty() || !Open || !Open->Loaded()) return;
+    Open->Draw(&pose);
+    if (Open->AsksBones()) Answer("poses", Contract::Encode(Open->Poses(pose)));
 }
 
 // Lines.

@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T05:45+09:00',
+    tag: 'arena',
+    title: 'Unreal로 보는 경기 화면이 Babylon과 더 비슷해졌습니다',
+    body: '연습장의 카메라 구도와 영웅 크기·밝기를 맞췄고, 머리 위 상태 글자는 같은 순서·위치·색으로 굵게 외곽선과 함께 보입니다. 달리면서 공격하는 것처럼 몸의 부위마다 다른 동작이 섞이고, 무기 같은 장비 부품과 색조·반투명·피격 번쩍임도 Unreal에서 그려집니다.',
+  },
+  {
     updatedAt: '2026-12-13T05:30+09:00',
     tag: 'arena',
     title: '타격 효과를 새로 다듬었습니다',

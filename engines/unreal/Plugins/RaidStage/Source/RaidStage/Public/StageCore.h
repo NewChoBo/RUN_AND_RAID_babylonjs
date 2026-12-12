@@ -28,6 +28,12 @@ namespace RaidStage
 {
 /** Centimetres in a metre. */
 inline constexpr double UnitsPerMetre = 100.0;
+/**
+ * The yaw in degrees that turns an imported model to face the game's way. Unreal's glTF importer
+ * takes a file's (x, y, z) to (x, z, y), so its front (+Z) faces Unreal's +Y; the game, as Babylon
+ * and Unity read a file, faces it along its own +Z, Unreal's +X.
+ */
+inline constexpr double ImportYaw = -90.0;
 
 struct UeVector
 {
@@ -72,6 +78,20 @@ UeVector RotateUe(const UeRotator& rotator, const UeVector& vector);
 Contract::Vec3 RotateGame(double yaw, double pitch, double roll, const Contract::Vec3& vector);
 /** Unreal's horizontal field of view in degrees from the contract's vertical one in radians. */
 double HorizontalFov(double verticalRadians, double aspect);
+
+/**
+ * A point in a bone's own space as the contract gives it (the glTF node's space, in metres) in the
+ * space of the bone Unreal's glTF importer made: glTF's (x, y, z) is Unreal's (x, z, y), in
+ * centimetres. That swap is a mirror, as glTF is right-handed and Unreal left-handed.
+ */
+UeVector ToUeBonePoint(const Contract::Vec3& point);
+/**
+ * The turn of a shape hung on a bone (yaw, then pitch, then roll in the bone's glTF space) as a
+ * rotator in the imported bone's space. The mirror between the spaces cannot be a turn; every unit
+ * shape is symmetric about its middle, so the rotator turns the shape's axes onto the mirrored
+ * ones, up to the sign of one axis.
+ */
+UeRotator ToUeBoneRotator(double yaw, double pitch, double roll);
 
 /** An sRGB hex colour (#rgb, #rgba, #rrggbb, #rrggbbaa) as linear. White when it cannot be read. */
 LinearColor HexColor(const std::string& hex, float alpha = 1);
@@ -138,7 +158,7 @@ struct LabelWords
     LinearColor Color;
     /** The middle of the left edge of the words. */
     UeVector Location;
-    /** The height of a line in centimetres. */
+    /** The letters' size (their em) in centimetres. */
     double Height = 0;
 };
 
@@ -171,19 +191,26 @@ struct DrawItem
     std::string SocketBone;
     /** A label's words, one entry per run of one colour. */
     std::vector<LabelWords> Words;
-    /** A label's outline colour, when it has one. */
+    /** A label's outline colour, when it has one, and its width each side as a share of the letters' size. */
     bool Outlined = false;
     LinearColor Outline;
+    float OutlineWidth = 0;
 };
 
-/** A clip a node shows, with the share of the bones of a region it covers. */
+/**
+ * A clip a node shows on a region of its bones. `Weight` is its share of the region's pose, the
+ * rest being the other samples and the bind pose; `Blend` is the same sample as a layer laid over
+ * the samples before it in order, which a pose blended one sample at a time uses.
+ */
 struct PoseSample
 {
     std::string Take;
-    /** "" for the whole body, or a mask by name. */
+    /** A mask by name, or "" for the bones no mask names; every bone when `Whole`. */
     std::string Region;
+    bool Whole = false;
     float Seconds = 0;
     float Weight = 0;
+    float Blend = 0;
 };
 
 struct NodeView
@@ -200,12 +227,17 @@ struct NodeView
     double Lift = 0;
     bool Posed = false;
     std::vector<PoseSample> Pose;
+    /** The tint in linear light, multiplied into the surfaces' base colours. */
     LinearColor Tint;
     bool Tinted = false;
-    /** Below about a third the body is hidden: imported materials have no fade. */
+    /** How much of the body shows, 0 to 1; a body that shows nothing is hidden. */
+    float Opacity = 1;
     bool Hidden = false;
+    /** The colour the body is painted toward, in linear light, and by how much (0 to 1). */
     LinearColor Flash;
     float FlashAmount = 0;
+    /** Added to the texture coordinates of every texture of the model's surfaces. */
+    TexCoord TextureOffset;
     /** The copy of the model the node uses; a copy freed by a node that left is used again. */
     std::int32_t Copy = 0;
 };
@@ -257,10 +289,11 @@ struct EnvironmentView
     /**
      * The grade of the chosen strength (`LightLevels`): exposure and contrast as multipliers,
      * saturation as one (-100 to 100 becomes 0 to 2), each 1 when grading is off. Bloom and
-     * vignette weights, 0 when post-processing is off.
+     * vignette weights, 0 when post-processing is off. Without tone mapping the frame is clipped.
      */
     float Exposure = 1, Contrast = 1, Saturation = 1;
     float Bloom = 0, Vignette = 0;
+    bool ToneMapping = false;
     bool Antialiasing = true;
 };
 
@@ -292,7 +325,7 @@ struct ModelAsset
 {
     /** Clip names with their length in seconds. */
     std::vector<Contract::Clip> Clips;
-    /** The model's box at a scale of 1, in Unreal centimetres, before it is lifted. */
+    /** The model's box at a scale of 1, in Unreal centimetres, as imported: before ImportYaw and the lift. */
     UeVector Min, Max;
 };
 
@@ -314,6 +347,31 @@ public:
     virtual bool BonePoint(std::int32_t node, const std::string& bone, const UeVector& local, UeVector& out) const = 0;
 };
 
+/**
+ * A solid part a model carries on a bone (`ModelSpec.parts`): a lit unit shape whose place, turn
+ * and size are in the bone's imported space, as a shape hung on a bone is.
+ */
+struct PartView
+{
+    std::string Bone;
+    /** A UnitMesh key. */
+    std::string Mesh;
+    UeVector Location;
+    UeRotator Rotation;
+    UeVector Scale{1, 1, 1};
+    LinearColor Color;
+    /** The share of its colour it gives off as its own light. */
+    float Glow = 0;
+};
+
+/** One plain lit colour for the surfaces of a model whose mesh name `Pattern` finds (`ModelSpec.paints`). */
+struct PaintView
+{
+    std::string Pattern;
+    LinearColor Color;
+    float Glow = 0;
+};
+
 /** What the stage knows of one model of the stage. */
 struct ModelState
 {
@@ -326,6 +384,9 @@ struct ModelState
     std::map<std::string, float> Seconds;
     /** "" for the rest of the body, then each mask by name. */
     std::vector<std::string> Regions;
+    /** Every copy carries the parts and wears the paints; a stand-in has neither. */
+    std::vector<PartView> Parts;
+    std::vector<PaintView> Paints;
     double Lift = 0;
     Contract::ModelReport Report;
     /** Copies in use by node id, and the copies free for the next node. */
@@ -350,6 +411,13 @@ public:
     void Present(const Contract::Frame& frame);
     /** The draws of the frame last presented. Bones are asked of `pose` when it is given. */
     void Draw(const IPoseSource* pose);
+    /**
+     * Where the bones the last frame asked for (`Frame.bones`) stand as posed now: each bone's
+     * origin and where its unit axes take a point, in game space. A bone `pose` cannot find is left
+     * out.
+     */
+    Contract::Poses Poses(const IPoseSource& pose) const;
+    bool AsksBones() const { return !Last.bones.empty(); }
 
     bool Loaded() const { return Ready; }
     const Scene& Current() const { return Shown; }
@@ -412,8 +480,10 @@ public:
     std::string Greeting() const;
     /** Queue one envelope. */
     void Receive(const std::string& envelope);
-    /** Handle what was queued. True when a frame was presented: call Stage().Draw next. */
+    /** Handle what was queued. True when a frame was presented: pose its nodes, then call Draw. */
     bool Pump();
+    /** Draw the frame presented and answer `poses` when it asked for bones. */
+    void Draw(const IPoseSource& pose);
     /** Envelopes to send back, oldest first. */
     std::vector<std::string> TakeReplies();
 

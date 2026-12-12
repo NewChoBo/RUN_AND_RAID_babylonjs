@@ -35,25 +35,26 @@ C++ 프로그램은 봉투를 코어의 세션에 넣고 혼자 할 수 있는 �
 
 ## 플러그인
 
-| 파일                                      | 역할                                                                                                                  |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `RaidStage.uplugin`, `RaidStage.Build.cs` | 런타임 모듈. `ProceduralMeshComponent`와 엔진의 `WebSocketNetworking`을 쓴다                                          |
-| `StageCore.h`, `StageCore.cpp`            | 엔진을 모르는 코어. 세션, 파일 주소, 모델 보고, 노드 복사본, 포즈 샘플, 정적 요소, 열두 드로를 Unreal 공간으로 만든다 |
-| `StageContract.h`, `StageContractJson.h`  | 생성한 계약                                                                                                           |
-| `StageJson.h`                             | JSON 읽기와 쓰기                                                                                                      |
-| `RaidStageLink.h`, `RaidStageLink.cpp`    | 127.0.0.1의 WebSocket 서버. 접속한 페이지에 `hello`로 인사하고 봉투를 주고받는다                                      |
-| `RaidStageActor.h`, `RaidStageActor.cpp`  | 구운 파일 목록과 글꼴을 읽고 코어의 장면을 컴포넌트로 옮긴다                                                          |
+| 파일                                      | 역할                                                                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RaidStage.uplugin`, `RaidStage.Build.cs` | 런타임 모듈. `ProceduralMeshComponent`와 엔진의 `WebSocketNetworking`을 쓴다                                                                 |
+| `StageCore.h`, `StageCore.cpp`            | 엔진을 모르는 코어. 세션, 파일 주소, 모델 보고, 노드 복사본, 포즈 샘플, 정적 요소, 열두 드로를 Unreal 공간으로 만든다                        |
+| `StageContract.h`, `StageContractJson.h`  | 생성한 계약                                                                                                                                  |
+| `StageJson.h`                             | JSON 읽기와 쓰기                                                                                                                             |
+| `RaidStageLink.h`, `RaidStageLink.cpp`    | 127.0.0.1의 WebSocket 서버. 접속한 페이지에 `hello`로 인사하고 봉투를 주고받는다                                                             |
+| `RaidStageActor.h`, `RaidStageActor.cpp`  | 구운 파일 목록과 글꼴을 읽고 코어의 장면을 컴포넌트로 옮긴다                                                                                 |
+| `RaidStagePoseInstance.h`, `.cpp`         | 포즈 레이어를 섞는 `UAnimInstance`. 프록시가 클립을 표본으로 뽑아 `FAnimationRuntime::BlendTwoPosesTogetherPerBone`으로 뼈마다 차례로 섞는다 |
 
 봉투는 Unity 데스크톱 호스트와 같은 `{"session", "kind", "data"}` JSON이고 WebSocket 메시지 하나에 하나다. 브라우저는 따로 중계 없이 `ws://127.0.0.1:7782`에 바로 붙는다. 호스트는 접속한 페이지마다 세션 0의 `hello`를 먼저 보내 계약 버전, 구운 파일 목록, 그래픽 기능을 알린다. 페이지가 `open`, `options`, `stage`, `warm`, `models`, `frame`, `close`를 보내면 엔진은 `open`에 `hello`, `stage`·`warm`·`models`마다 `report`(`warm`에는 모델 없는 보고), 실패하면 `failed`로 답한다. 답은 말을 건 페이지에 보내고, 말을 건 페이지가 모두 떠나면 열린 세션을 닫는다. 한 틱에 받은 프레임 중 마지막 것만 그리고, `models` 앞에 온 프레임은 모델을 불러오기 전에 그린다. `ARaidStageActor`를 레벨에 놓고 플레이하면 `Port`(기본 7782)에서 페이지를 기다린다. `ReplayFile`에 하네스의 `session.jsonl`을 주면 포트 대신 그 파일을 틱마다 한 묶음씩 재생한다.
 
 - 파일: 모델과 이미지는 Unity처럼 주소(`public` 아래 경로, `assets/monsters/green-blob.glb`)로 찾는다. 코어의 `BakedKey`가 TypeScript의 `bakedAssetKey`와 같은 규칙으로 주소를 바꾸고, 액터는 굽기가 쓴 목록 `Content/StageAssets/stage-assets.json`(`AssetList`)에서 메시, 클립 시퀀스, 텍스처 경로를 읽는다.
 - 정적 요소: 지면은 정점 색, 높이, 텍스처 반복을 담은 절차적 메시다. 바위와 블록은 단위 메시다.
-- 모델: 목록의 스켈레탈 메시, 없으면 스태틱 메시를 쓰고, 노드의 `scale`을 모델의 `scale`에 곱한다. 둘 다 없으면 Unity처럼 회색 원기둥(지름 0.8m, 높이 1.8m)으로 대신한다. 클립은 glTF 애니메이션 이름으로 목록에서 찾고, 상자는 가져온 경계 상자로 잰다.
-- 드로: 단위 메시(모양 여섯 개, 원판, 부드러운 원판, 화면 사각형)를 함께 쓰는 풀과 자기 메시를 만드는 풀(고리, 부채꼴, 폴리라인, 막대, 안개, 궤적)에서 꺼내 쓰고, 프레임이 쓰지 않은 항목은 숨긴다. 자기 메시는 모양이 바뀔 때만 다시 만든다. 글자는 `UTextRenderComponent`이고 굽기가 만든 한글 글꼴(`LabelFont`)로 그린다.
-- 카메라와 빛: 액터의 카메라를 시점으로 쓰고, 해와 윤곽광은 방향광, 안개는 지수 높이 안개, 배경은 색을 칠한 구다.
-- 그래픽 설정: `hello`가 `shadows`, `postProcessing`, `antialiasing`, `grading`, `rimLight`를 알리고 모두 엔진 기능으로 적용한다. 색 보정은 카메라 `FPostProcessSettings`의 `AutoExposureBias`(노출의 log2), `ColorContrast`, `ColorSaturation`, 블룸과 비네트는 `BloomIntensity`, `VignetteIntensity`(후처리를 끄면 0), 안티에일리어싱은 `r.AntiAliasingMethod`(켜면 TSR), 그림자 거리는 `SetDynamicShadowDistanceMovableLight`(가까이 40m, 넓게 150m)다. 윤곽광은 설정을 끄면 끈다.
+- 모델: 목록의 스켈레탈 메시, 없으면 스태틱 메시를 쓰고, 노드의 `scale`을 모델의 `scale`에 곱한다. Interchange가 가져온 모델은 게임의 +X 대신 Unreal +Y를 보므로 몸을 요 -90°(`ImportYaw`) 돌린다. 둘 다 없으면 Unity처럼 회색 원기둥(지름 0.8m, 높이 1.8m)으로 대신한다. 클립은 glTF 애니메이션 이름으로 목록에서 찾고, 상자는 가져온 경계 상자로 잰다. 포즈 레이어는 `URaidStagePoseInstance`가 코어의 `PoseSample`(몫과 앞 결과 위에 섞을 비율 `Blend`)대로 뼈마다 섞고, 마스크의 지역은 정규식(`FRegexMatcher`)으로 뼈 이름에서 나눈다. 물어본 뼈는 `Poses` 메시지로 돌려준다. 노드의 색조, 불투명도, 텍스처 이동은 glTF 머티리얼 사본의 파라미터로, 번쩍임은 오버레이 머티리얼로 그린다. 모델의 부품은 뼈 소켓에 붙인 기본 도형이고, 칠은 이름이 맞는 머티리얼 슬롯을 바꾼다.
+- 드로: 단위 메시(모양 여섯 개, 원판, 부드러운 원판, 화면 사각형)를 함께 쓰는 풀과 자기 메시를 만드는 풀(고리, 부채꼴, 폴리라인, 막대, 안개, 궤적)에서 꺼내 쓰고, 프레임이 쓰지 않은 항목은 숨긴다. 자기 메시는 모양이 바뀔 때만 다시 만든다. 글자는 `UTextRenderComponent`이고 굽기가 만든 한글 굵은 글꼴(`LabelFont`)로 그린다. 글자 크기, 줄 간격, 덩어리 사이는 Babylon이 쓰는 [글자 그림](../../packages/engine-core/src/runtime/label-painter.ts)의 치수를 코어가 옮기고, 외곽선은 글자 재질이 글꼴의 거리장을 넓혀 그린다. 줄은 Babylon의 글자 판처럼 앵커보다 판 높이 절반 위에 중심을 두고 카메라를 향한 판의 아래 끝에서 쌓는다. 브라우저 드라이버는 글자 판의 색을 sRGB 한 단계 더 어둡게 보이므로(#ff955c가 #ff4e1b로) 코어가 글자와 외곽선의 색을 그만큼 낮춘다.
+- 카메라와 빛: 액터의 카메라를 시점으로 쓰고, 해와 윤곽광은 방향광, 채움광은 흰 큐브맵의 스카이 라이트(아래 반구는 땅색), 안개는 지수 높이 안개, 배경은 색을 칠한 구다. 계약의 빛 세기 1은 π럭스(`LuxPerIntensity`)라 노출 1에서 빛을 마주한 흰 면이 희게 보인다.
+- 그래픽 설정: `hello`가 `shadows`, `postProcessing`, `antialiasing`, `grading`, `rimLight`를 알리고 모두 엔진 기능으로 적용한다. 색 보정은 카메라 `FPostProcessSettings`의 수동 노출(`AutoExposureBias`는 노출의 log2), `ColorContrast`, `ColorSaturation`, 계약의 `toneMapping`을 따르는 `ToneCurveAmount`, 블룸과 비네트는 `BloomIntensity`, `VignetteIntensity`(후처리를 끄면 0), 안티에일리어싱은 `r.AntiAliasingMethod`(켜면 TSR), 그림자 거리는 `SetDynamicShadowDistanceMovableLight`(가까이 40m, 넓게 150m)다. 윤곽광은 설정을 끄면 끈다.
 
-드로와 정적 요소의 재질은 액터 속성이다. 모두 벡터 매개변수 `Color`에 정점 색을 곱한다: `LitMaterial`(빛을 받는 불투명, 텍스처 매개변수 `Texture`), `InkMaterial`(무광, 반투명, 양면), `AdditiveMaterial`(더하기 혼합), `ShellMaterial`(옆에서 볼수록 진한 껍질). 비워 두면 굽기가 만든 `/Game/StageMaterials`의 재질을, 그것도 없으면 엔진의 `BasicShapeMaterial`을 쓴다. 모델은 가져올 때 만들어진 glTF 재질을 그대로 쓴다.
+드로와 정적 요소의 재질은 액터 속성이다. 모두 벡터 매개변수 `Color`에 정점 색을 곱한다: `LitMaterial`(빛을 받는 불투명, 텍스처 매개변수 `Texture`), `InkMaterial`(무광, 반투명, 양면), `AdditiveMaterial`(더하기 혼합), `ShellMaterial`(옆에서 볼수록 진한 껍질). `LitMaterial`은 스칼라 `Glow`만큼 제 색으로 빛나 모델 부품과 칠에도 쓴다. `LabelMaterial`(글자, 거리장의 외곽선 `Outline`·`Reach`)과 `FlashMaterial`(번쩍임 오버레이)도 있다. 비워 두면 굽기가 만든 `/Game/StageMaterials`의 재질을, 그것도 없으면 엔진의 `BasicShapeMaterial`을 쓴다. 모델은 가져올 때 만들어진 glTF 재질을 그대로 쓴다.
 
 ## 호스트 프로젝트
 
@@ -68,9 +69,9 @@ engines\unreal\setup.ps1 -SkipBuild -SkipBake -Run   # 호스트를 열어 페�
 ```
 
 1. 빌드: `Build.bat RaidHostEditor Win64 Development -Project=... -WaitMutex -NoEngineChanges`. 엔진 모듈은 다시 빌드하지 않는다.
-2. 준비([`prepare_assets.py`](Bake/prepare_assets.py), uv의 Python 3.13): Unity와 같은 [공용 준비](../../tools/engine/stage_assets.py)로 장면이 부를 수 있는 GLB와 이미지를 모두 `Intermediate/StageBake/Sources`에 쓴다. GLB의 바깥 이미지는 파일 안으로 넣고 WebP는 PNG로 바꾼다. 로캘(`src/content/locales/*.ts`)이 쓰는 글자를 모아 `Chars/chars.txt`에 쓴다.
-3. 가져오기([`import_assets.py`](Bake/import_assets.py), `UnrealEditor-Cmd -run=pythonscript`): 엔진의 glTF 가져오기(Interchange)로 모델은 `/Game/StageModels/<경로>/` 폴더에, 이미지는 `/Game/StageTextures/<경로>`에 넣는다. glTF 기본 파이프라인은 메시를 나누므로 이 과정에서만 같은 뼈대의 메시를 하나로 합친다. 내용이 그대로인 파일은 다시 가져오지 않는다. 라벨 글꼴은 `UTrueTypeFontFactory`가 설치된 글꼴(`-FontFamily`, 기본 Noto Sans KR)에서 모은 글자와 ASCII를 거리 필드 비트맵 페이지로 구운 오프라인 `UFont`(`/Game/StageFonts/LabelFont`)다. `UTextRenderComponent`는 오프라인 글꼴만 그리고, 엔진의 글자 재질은 엔진의 Roboto처럼 거리 필드를 읽는다. Noto Sans KR(SIL OFL)은 Windows 11에 들어 있어 저장소에 글꼴 파일을 두지 않는다. 설치되지 않았으면 `-FontFile`로 .ttf를 주면 그 과정에서만 쓴다.
-4. 재질: 위의 네 재질을 머티리얼 그래프로 만든다. 재질을 컴파일하려고 명령줄 도구를 렌더링과 함께 띄운다(`-AllowCommandletRendering`).
+2. 준비([`prepare_assets.py`](Bake/prepare_assets.py), uv의 Python 3.13): Unity와 같은 [공용 준비](../../tools/engine/stage_assets.py)로 장면이 부를 수 있는 GLB와 이미지를 모두 `Intermediate/StageBake/Sources`에 쓴다. GLB의 바깥 이미지는 파일 안으로 넣고 WebP는 PNG로 바꾼다. Interchange는 관절이 아닌 조상 노드의 변환을 휴식 자세에만 넣고 애니메이션에서는 빼므로, 그런 조상의 변환을 뼈대의 뿌리 관절과 그 키에 접어 넣는다(`fold_skeleton_roots`). 로캘(`src/content/locales/*.ts`)이 쓰는 글자를 모아 `Chars/chars.txt`에 쓴다.
+3. 가져오기([`import_assets.py`](Bake/import_assets.py), `UnrealEditor-Cmd -run=pythonscript`): 엔진의 glTF 가져오기(Interchange)로 모델은 `/Game/StageModels/<경로>/` 폴더에, 이미지는 `/Game/StageTextures/<경로>`에 넣는다. glTF 기본 파이프라인은 메시를 나누므로 이 과정에서만 같은 뼈대의 메시를 하나로 합친다. 내용이 그대로인 파일은 다시 가져오지 않는다. 라벨 글꼴은 `UTrueTypeFontFactory`가 설치된 글꼴(`-FontFamily`, 기본 Noto Sans KR)의 굵은 꼴에서 모은 글자와 ASCII를 거리 필드 비트맵 페이지로 구운 오프라인 `UFont`(`/Game/StageFonts/LabelFont`)다. `UTextRenderComponent`는 오프라인 글꼴만 그리고, 엔진의 글자 재질은 엔진의 Roboto처럼 거리 필드를 읽는다. Noto Sans KR(SIL OFL)은 Windows 11에 들어 있어 저장소에 글꼴 파일을 두지 않는다. 설치되지 않았으면 `-FontFile`로 .ttf를 주면 그 과정에서만 쓴다.
+4. 재질: 위의 네 재질과 글자·번쩍임 재질을 머티리얼 그래프로 만든다. 재질을 컴파일하려고 명령줄 도구를 렌더링과 함께 띄운다(`-AllowCommandletRendering`).
 
 `Content/`, `DerivedDataCache/`, `Intermediate/`, `Saved/`는 만들어지는 것이라 커밋하지 않는다. 스크립트는 엔진의 로컬 파생 데이터 캐시를 `UE-LocalDataCachePath`로 이 폴더의 `DerivedDataCache/`에 둔다. 2026-12 기준 191개 모델과 이미지 29장을 처음 모두 굽는 데 약 5분, `Content/`는 약 430MB다. 바뀐 파일이 없어도 재질과 글꼴을 다시 만드느라 2~5분 걸린다. `DerivedDataCache/`(셰이더와 가져온 메시)는 수백 MB다.
 
@@ -88,18 +89,23 @@ engines\unreal\setup.ps1 -SkipBuild -SkipBake -Run   # 호스트를 열어 페�
 
 Unreal 5.9 프리뷰 2에서 플러그인과 호스트를 경고 없이 컴파일하고, 하네스 장면을 재생해 지면, 바위, 모델 대신 원기둥, 고리, 원판, 부채꼴, 폴리라인, 모양, 막대, 글자가 제자리에 그려지는 것을 보았다. 상자와 구의 바깥면이 빛을 받으므로 감기 순서(반시계가 앞면)가 맞다.
 
-전체 에셋(모델 191개, 그림 29장, 글꼴)을 구운 뒤 개발 서버 페이지에서 렌더러를 Unreal로 고르고 생존전 연습장에 해머로 들어가, 호스트 창이 같은 경기를 그리는 것을 보았다. 설정의 렌더러 목록에 Unreal이 나오고, 지면 텍스처, 바위, 영웅과 몬스터의 모션, 평타 효과, 체력 막대가 그려진다. 구운 재질로 지면에 텍스처가 입혀지고 효과가 반투명으로 섞인다. 거리 필드 글꼴로 구운 Noto Sans KR 덕분에 `기절` 같은 한글 상태 글자가 읽힌다. 일반 알파 글꼴로 구우면 글자가 네모 덩어리로 그려진다. 같은 설정에서 레이드 훈련장은 장면 요구사항을 맞추지 못해 Babylon으로 그렸다.
+전체 에셋(모델 191개, 그림 29장, 글꼴)을 구운 뒤 개발 서버 페이지에서 렌더러를 Unreal로 고르고 생존전 연습장에 해머로 들어가, 호스트 창이 같은 경기를 그리는 것을 보았다. 거리 필드 글꼴로 구운 Noto Sans KR 덕분에 `기절` 같은 한글 상태 글자가 읽힌다. 일반 알파 글꼴로 구우면 글자가 네모 덩어리로 그려진다.
 
-글자 여러 줄의 순서가 Babylon과 반대로 쌓여 보이고, 글자 색이 Babylon보다 옅다.
+2026-12-12에 Babylon과 나란히 비교했다.
+
+- 생존전 연습장 60틱: 카메라 구도, 영웅·몬스터의 크기와 방향이 Babylon과 같다. 화면 평균 밝기는 Babylon 0.347, Unreal 0.371(전에는 0.495), 채도는 0.550과 0.628(전에는 0.656)이다. Babylon은 정적 메시를 감마 공간에서 비추고 잘라 내므로 똑같이 맞지는 않는다.
+- 뼈: 해머를 클립 하나, 몸 전체와 다리 마스크 두 레이어, 반 가중치 세 레이어로 세우고 골반·머리·손·발·종아리의 위치와 축을 `bonePoints`로 물었다. 모두 Babylon과 1mm, 축 성분 0.001 안에서 같다.
+- 글자: 줄이 Babylon처럼 0번 줄부터 위로 쌓인다. 세 줄 라벨에서 줄마다 글자 상자의 위아래가 Babylon과 2픽셀, 좌우가 5픽셀 안에서 같고, 글자 색은 채널마다 8/255 안에서 같다. 굵은 글꼴과 어두운 외곽선도 보인다.
+- 레이드 훈련장: 렌더러를 Unreal로 고르고 메뉴에서 훈련장에 들어가면 Unreal 호스트가 다리, 폭포, 영웅, 허수아비를 그린다. 코스의 요구사항(구운 파일 20개, 포즈 레이어)을 모두 맞춘다. 코스는 처음 열 때 렌더러를 한 번 고르므로, 그때 호스트가 4초 안에 `hello`로 답하지 않으면 코스를 다시 열 때까지 Babylon으로 그린다.
 
 아직 Babylon 화면과 나란히 비교하지 않은 것은 다음과 같다.
 
-- 글자 폭 추정(라틴 문자 0.55, 그 밖 1.0 줄 높이), 빛 세기 단위(`LuxPerIntensity`), 안개 거리, 원평면.
-- 뼈에 붙은 모양과 궤적 머리의 뼈 공간 축. 가져온 뼈의 축이 게임 축과 다를 수 있다.
+- 글자 폭 추정(라틴 문자 0.55, 그 밖 1.0 글자 크기), 안개 거리, 원평면. 외곽선 굵기(`ReachPerLetter`)는 글꼴 가져오기의 거리장 식에서 정했고 눈으로만 비교했다. 글자 칸 밖으로 나가는 외곽선은 칸에서 잘린다.
+- 노드의 색조, 불투명도, 번쩍임, 텍스처 이동, 모델 부품의 화면. 하네스는 코어가 만든 값만 본다.
 
 아직 하지 않은 것은 다음과 같다.
 
-- 포즈: 몸 전체 샘플 중 가중치가 가장 큰 클립 하나만 재생한다. 코어는 부위별 샘플을 만들지만, 부위별 레이어를 적용하려면 애니메이션 블루프린트가 필요하다. `bonePoints`를 `Poses` 메시지로 돌려주지 않는다.
-- 모델의 부품과 칠(`ModelSpec.parts`, `paints`): 그리지 않는다. 능력에 `modelParts: false`로 알려 그런 모델이 있는 장면(장비를 그려 넣는 대체 영웅 모델 등)은 Babylon으로 그린다.
-- 표현: 빛 무늬(`Ink.pattern`)는 가장자리로 흐려지는 메시로, 체력 막대는 정점 색 사각형으로 대신하고, 붓 결과 보호막 무늬는 없다. 색조, 번쩍임, 모델 마감(`ModelSpec.finish`), 부위 조준, 텍스처 이동, `Ink.texture`, 글자 외곽선, 채움광, 그림자 상자, 렌더링 해상도는 적용하지 않고, 무기 날 측정(`ModelReport.edges`)도 보고하지 않는다.
+- 칠: Interchange가 파일의 메시를 머티리얼별 섹션으로 합치므로, 머티리얼 슬롯 이름이 칠의 패턴에 맞을 때만 칠한다. 다른 메시와 머티리얼을 나눠 쓰는 메시(바스티온 대체 모델의 망토)는 칠하지 못한다.
+- 금속 부품의 반사광(`metals` 설정)과 반사 탐침.
+- 표현: 빛 무늬(`Ink.pattern`)는 가장자리로 흐려지는 메시로, 체력 막대는 정점 색 사각형으로 대신하고, 붓 결과 보호막 무늬는 없다. 모델 마감(`ModelSpec.finish`), 부위 조준, `Ink.texture`, 그림자 상자, 렌더링 해상도는 적용하지 않고, 무기 날 측정(`ModelReport.edges`)도 보고하지 않는다.
 - 배포: 호스트는 에디터 실행 파일로 띄운다. 쿠킹한 실행 파일과 데스크톱 셸은 없다.

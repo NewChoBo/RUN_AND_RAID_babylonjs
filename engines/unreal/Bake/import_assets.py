@@ -6,8 +6,8 @@ Models go through the engine's own glTF importer (Interchange) into one folder e
 since the last bake is not imported again. The list, `Content/StageAssets/stage-assets.json`, names
 each imported file by its path below `public` with the mesh, the clip sequences by glTF animation
 name, or the texture made from it, and the label font; ARaidStageActor reads it and its `hello`
-tells the page which files the host carries. The four surfaces the stage draws its own meshes with
-are made here too, under /Game/StageMaterials.
+tells the page which files the host carries. The surfaces the stage draws its own meshes, its labels
+and a flashing model with are made here too, under /Game/StageMaterials.
 
 The label font is an offline (bitmap) font, the only kind UTextRenderComponent draws, rendered
 from an installed font family (RAID_LABEL_FONT, Noto Sans KR when unset) with every character the
@@ -129,6 +129,8 @@ def bake_font(family: str, font_file: str, chars: str):
     for key, value in {
         'font_name': family,
         'height': 40.0,
+        # Bold, as the label painter (engine-core label-painter.ts) letters labels.
+        'enable_bold': True,
         'enable_antialiasing': True,
         'chars_file_path': chars,
         'chars_file_wildcard': 'chars.txt',
@@ -152,10 +154,12 @@ def bake_font(family: str, font_file: str, chars: str):
 
 
 def bake_materials():
-    """The four surfaces the stage draws its own meshes with (ARaidStageActor's materials).
+    """The four surfaces the stage draws its own meshes with (ARaidStageActor's materials), the
+    one its labels are drawn with and the one a flashing model is covered with.
 
-    Each multiplies the vector parameter `Color` by the vertex colour: `lit` takes light and the
-    texture parameter `Texture` (the ground's image); `ink` is unlit, translucent and two-sided;
+    Each multiplies the vector parameter `Color` by the vertex colour: `lit` takes light, matte,
+    the texture parameter `Texture` (the ground's image) and gives off the scalar parameter `Glow`
+    of its colour; `ink` is unlit, translucent and two-sided;
     `additive` adds its colour; `shell` is ink whose edges, seen side on, are the most opaque.
     """
     tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -214,6 +218,17 @@ def bake_materials():
             )
             base = times(material, rgb, '', texture, 'RGB', -300, 0)
             graph.connect_material_property(base, '', unreal.MaterialProperty.MP_BASE_COLOR)
+            # A model's parts and paints give off a share of their colour, as Babylon's emissive does.
+            share = node(
+                material, unreal.MaterialExpressionScalarParameter, -600, -450, parameter_name='Glow', default_value=0.0
+            )
+            glow = times(material, base, '', share, '', -150, -300)
+            graph.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            # Matte, as the other drivers light the stage's own meshes: no highlight, no sheen.
+            matte = node(material, unreal.MaterialExpressionConstant, -300, 300, r=0.0)
+            graph.connect_material_property(matte, '', unreal.MaterialProperty.MP_SPECULAR)
+            rough = node(material, unreal.MaterialExpressionConstant, -300, 400, r=1.0)
+            graph.connect_material_property(rough, '', unreal.MaterialProperty.MP_ROUGHNESS)
         elif surface == 'additive':
             glow = times(material, rgb, '', alpha, '', -300, 0)
             graph.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
@@ -228,6 +243,85 @@ def bake_materials():
             graph.connect_material_property(opacity, '', unreal.MaterialProperty.MP_OPACITY)
         graph.recompile_material(material)
         made[surface] = f'{path}.{name}'
+    # Label text: unlit in the colour the label gives (the vertex colour, linear), cut out of the
+    # font's distance field at its edge. The scalar `Reach` widens the cut by that much of the
+    # field, and the band it adds takes the vector `Outline`, as the label painter strokes the
+    # letters before it fills them. The engine's own text material takes light.
+    name = 'StageText'
+    path = f'{MATERIAL_FOLDER}/{name}'
+    if subsystem.does_asset_exist(path):
+        subsystem.delete_asset(path)
+    material = tools.create_asset(name, MATERIAL_FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+    material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property('two_sided', True)
+    material.set_editor_property('opacity_mask_clip_value', 0.5)
+    vertex = node(material, unreal.MaterialExpressionVertexColor, -900, 0)
+    glyphs = node(
+        material,
+        unreal.MaterialExpressionFontSampleParameter,
+        -900,
+        300,
+        parameter_name='Font',
+        font=unreal.load_asset('/Engine/EngineFonts/RobotoDistanceField'),
+        font_texture_page=0,
+    )
+    reach = node(material, unreal.MaterialExpressionScalarParameter, -900, 500, parameter_name='Reach', default_value=0.0)
+    outline = node(
+        material,
+        unreal.MaterialExpressionVectorParameter,
+        -900,
+        -250,
+        parameter_name='Outline',
+        default_value=unreal.LinearColor(0, 0, 0, 1),
+    )
+    mask = node(material, unreal.MaterialExpressionAdd, -600, 400)
+    graph.connect_material_expressions(glyphs, 'A', mask, 'A')
+    graph.connect_material_expressions(reach, '', mask, 'B')
+    graph.connect_material_property(mask, '', unreal.MaterialProperty.MP_OPACITY_MASK)
+    # The fill starts at the letters' edge (0.5 of the field) and fades into the outline over
+    # the inner half of the band, or at once without one.
+    half = node(material, unreal.MaterialExpressionMultiply, -700, 600, const_b=0.5)
+    graph.connect_material_expressions(reach, '', half, 'A')
+    start = node(material, unreal.MaterialExpressionSubtract, -550, 600, const_a=0.5)
+    graph.connect_material_expressions(half, '', start, 'B')
+    span = node(material, unreal.MaterialExpressionMax, -550, 700, const_b=0.01)
+    graph.connect_material_expressions(half, '', span, 'A')
+    inside = node(material, unreal.MaterialExpressionSubtract, -400, 600)
+    graph.connect_material_expressions(glyphs, 'A', inside, 'A')
+    graph.connect_material_expressions(start, '', inside, 'B')
+    share = node(material, unreal.MaterialExpressionDivide, -300, 600)
+    graph.connect_material_expressions(inside, '', share, 'A')
+    graph.connect_material_expressions(span, '', share, 'B')
+    fill = node(material, unreal.MaterialExpressionSaturate, -200, 600)
+    graph.connect_material_expressions(share, '', fill, '')
+    color = node(material, unreal.MaterialExpressionLinearInterpolate, -100, 0)
+    graph.connect_material_expressions(outline, '', color, 'A')
+    graph.connect_material_expressions(vertex, '', color, 'B')
+    graph.connect_material_expressions(fill, '', color, 'Alpha')
+    graph.connect_material_property(color, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    graph.recompile_material(material)
+    made['text'] = f'{path}.{name}'
+    # A model's flash: drawn over the model (its overlay material), `Color` at its alpha.
+    name = 'StageFlash'
+    path = f'{MATERIAL_FOLDER}/{name}'
+    if subsystem.does_asset_exist(path):
+        subsystem.delete_asset(path)
+    material = tools.create_asset(name, MATERIAL_FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+    material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    color = node(
+        material,
+        unreal.MaterialExpressionVectorParameter,
+        -600,
+        0,
+        parameter_name='Color',
+        default_value=unreal.LinearColor(1, 1, 1, 0),
+    )
+    graph.connect_material_property(color, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    graph.connect_material_property(color, 'A', unreal.MaterialProperty.MP_OPACITY)
+    graph.recompile_material(material)
+    made['flash'] = f'{path}.{name}'
     save_folder(MATERIAL_FOLDER)
     return made
 

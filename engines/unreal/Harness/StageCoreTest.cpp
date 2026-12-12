@@ -213,6 +213,17 @@ void Snapshot(Json::Writer& writer, const Stage& stage)
         writer.Boolean(node.Hidden);
         writer.Key("tinted");
         writer.Boolean(node.Tinted);
+        WriteColor(writer, "tint", node.Tint);
+        writer.Key("opacity");
+        writer.Float(node.Opacity);
+        WriteColor(writer, "flash", node.Flash);
+        writer.Key("flashAmount");
+        writer.Float(node.FlashAmount);
+        writer.Key("textureOffset");
+        writer.BeginArray();
+        writer.Float(node.TextureOffset.U);
+        writer.Float(node.TextureOffset.V);
+        writer.EndArray();
         writer.Key("pose");
         writer.BeginArray();
         for (const PoseSample& sample : node.Pose)
@@ -224,14 +235,58 @@ void Snapshot(Json::Writer& writer, const Stage& stage)
             writer.String(sample.Region);
             writer.Key("seconds");
             writer.Float(sample.Seconds);
+            writer.Key("whole");
+            writer.Boolean(sample.Whole);
             writer.Key("weight");
             writer.Float(sample.Weight);
+            writer.Key("blend");
+            writer.Float(sample.Blend);
             writer.EndObject();
         }
         writer.EndArray();
         writer.EndObject();
     }
     writer.EndArray();
+    writer.Key("models");
+    writer.BeginObject();
+    for (const auto& entry : stage.Models())
+    {
+        writer.Key(entry.first.c_str());
+        writer.BeginObject();
+        writer.Key("parts");
+        writer.BeginArray();
+        for (const PartView& part : entry.second.Parts)
+        {
+            writer.BeginObject();
+            writer.Key("bone");
+            writer.String(part.Bone);
+            writer.Key("mesh");
+            writer.String(part.Mesh);
+            WriteVector(writer, "location", part.Location);
+            WriteRotator(writer, "rotation", part.Rotation);
+            WriteVector(writer, "scale", part.Scale);
+            WriteColor(writer, "color", part.Color);
+            writer.Key("glow");
+            writer.Float(part.Glow);
+            writer.EndObject();
+        }
+        writer.EndArray();
+        writer.Key("paints");
+        writer.BeginArray();
+        for (const PaintView& paint : entry.second.Paints)
+        {
+            writer.BeginObject();
+            writer.Key("pattern");
+            writer.String(paint.Pattern);
+            WriteColor(writer, "color", paint.Color);
+            writer.Key("glow");
+            writer.Float(paint.Glow);
+            writer.EndObject();
+        }
+        writer.EndArray();
+        writer.EndObject();
+    }
+    writer.EndObject();
     writer.Key("counts");
     writer.BeginObject();
     for (const auto& count : scene.Counts)
@@ -271,9 +326,17 @@ void Snapshot(Json::Writer& writer, const Stage& stage)
             writer.Key("text");
             writer.String(words.Text);
             WriteVector(writer, "location", words.Location);
+            WriteColor(writer, "color", words.Color);
+            writer.Key("height");
+            writer.Float(static_cast<float>(words.Height));
             writer.EndObject();
         }
         writer.EndArray();
+        writer.Key("outlined");
+        writer.Boolean(item.Outlined);
+        WriteColor(writer, "outline", item.Outline);
+        writer.Key("outlineWidth");
+        writer.Float(item.OutlineWidth);
         writer.EndObject();
     }
     writer.EndArray();
@@ -543,7 +606,7 @@ int main(int argc, char** argv)
             if (session.Pump() && session.Current())
             {
                 pose.Shown = session.Current();
-                session.Current()->Draw(&pose);
+                session.Draw(pose);
                 Snapshot(out, *session.Current());
             }
             for (std::string& reply : session.TakeReplies()) replies.push_back(std::move(reply));

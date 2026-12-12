@@ -14,18 +14,22 @@ class UExponentialHeightFogComponent;
 class UFont;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UMeshComponent;
 class UProceduralMeshComponent;
 class USceneComponent;
 class USkeletalMeshComponent;
+class USkyLightComponent;
 class UStaticMeshComponent;
 class UTextRenderComponent;
+class UTextureCube;
 
 /**
  * Draws the engine contract's stage in a level. It takes the bridge's envelopes from the game's page
  * over a local WebSocket (FRaidStageLink) or from a recorded file, hands them to the engine-free core
  * (StageCore.h) and copies the scene the core makes onto components: procedural meshes for statics
  * and draws, the baked skeletal or static mesh of each model's file with a cylinder standing in for
- * a missing one, text for labels, a camera with the grade, two directional lights and height fog.
+ * a missing one, text for labels, a camera with the grade, two directional lights, a sky light for
+ * the fill and height fog.
  * Every decision the core can make without engine objects is made there and tested by the
  * conformance harness; this class only copies values.
  */
@@ -78,21 +82,56 @@ public:
     UPROPERTY(EditAnywhere, Category = "Raid Stage")
     TObjectPtr<UMaterialInterface> ShellMaterial;
 
-    /** Lux of a directional light at the contract's intensity 1. */
+    /**
+     * Label text: unlit, the vertex colour cut out by a font parameter. The baked one when unset,
+     * else the engine's text material, which takes light.
+     */
     UPROPERTY(EditAnywhere, Category = "Raid Stage")
-    float LuxPerIntensity = 6.f;
+    TObjectPtr<UMaterialInterface> LabelMaterial;
+
+    /** A flashing model's overlay: unlit and translucent, `Color` at its alpha. The baked one when unset. */
+    UPROPERTY(EditAnywhere, Category = "Raid Stage")
+    TObjectPtr<UMaterialInterface> FlashMaterial;
+
+    /**
+     * Lux of a directional light at the contract's intensity 1. A white surface facing a light of
+     * intensity 1 shows white at exposure 1 when this is pi: Unreal's diffuse is albedo / pi times lux.
+     */
+    UPROPERTY(EditAnywhere, Category = "Raid Stage")
+    float LuxPerIntensity = UE_PI;
 
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
+    /** A surface of a model's file, and the copies of it that show a node's look. */
+    struct FSurface
+    {
+        UMaterialInterface* Original = nullptr;
+        /** The original's parameters with the tint and texture offset. */
+        UMaterialInstanceDynamic* Solid = nullptr;
+        /** The same on the glTF importer's translucent parent, for a see-through node. */
+        UMaterialInstanceDynamic* Faded = nullptr;
+        bool bTriedFade = false;
+        FLinearColor Base = FLinearColor::White;
+        /** Each texture's offset and scale (`..._OffsetScale`) as imported. */
+        TArray<TPair<FName, FLinearColor>> Offsets;
+    };
+
     struct FModelCopy
     {
         USceneComponent* Root = nullptr;
         USceneComponent* Rig = nullptr;
         USkeletalMeshComponent* Skeletal = nullptr;
-        FString Take;
+        /** The mesh with the file's surfaces: the skeletal or the static one. */
+        UMeshComponent* Body = nullptr;
+        TArray<FSurface> Surfaces;
+        UMaterialInstanceDynamic* Flash = nullptr;
+        /** A see-through node whose surfaces cannot fade: its body is hidden instead. */
+        bool bFadeHides = false;
+        /** The look last applied, so that a frame that keeps it touches nothing. */
+        FString Look;
     };
 
     struct FSlot
@@ -101,6 +140,8 @@ private:
         UMaterialInstanceDynamic* Material = nullptr;
         FString Built;
         TArray<UTextRenderComponent*> Words;
+        /** A label's text surface, with its outline. */
+        UMaterialInstanceDynamic* Lettering = nullptr;
     };
 
     struct FPool
@@ -119,6 +160,11 @@ private:
     TObjectPtr<UDirectionalLightComponent> Rim;
     UPROPERTY()
     TObjectPtr<UExponentialHeightFogComponent> Fog;
+    /** The fill: a sky light from a white cube map, its lower half the ground colour. */
+    UPROPERTY()
+    TObjectPtr<USkyLightComponent> Fill;
+    UPROPERTY()
+    TObjectPtr<UTextureCube> FillCube;
     UPROPERTY()
     TObjectPtr<UProceduralMeshComponent> Sky;
     UPROPERTY()
@@ -133,6 +179,8 @@ private:
     TUniquePtr<RaidStage::LineReader> Lines;
     TUniquePtr<FRaidStageLink> Link;
     bool bReplaying = false;
+    /** A text's world size per size of its letters: the label font's cell over its em. */
+    float LetterCell = 1.2f;
 
     const RaidStage::Stage* Applied = nullptr;
     TMap<FString, FString> ModelKeys;
@@ -141,10 +189,19 @@ private:
     TMap<FString, FPool> Pools;
 
     void Feed();
+    /** Send what the core answered. */
+    void Reply();
     void Rebuild(const RaidStage::Stage& Stage);
     void ApplyEnvironment(const RaidStage::Stage& Stage);
     void ApplyCamera(const RaidStage::Stage& Stage);
     void ApplyNodes(const RaidStage::Stage& Stage);
+    /** Tint, opacity, flash and texture offset of a node, on its copy's surfaces. */
+    void ApplyLook(FModelCopy& Copy, const RaidStage::NodeView& Node);
+    UMaterialInstanceDynamic* MakeLook(UMaterialInterface* Parent);
+    /** Hang the model's parts on a copy's bones and paint the surfaces its paints name. */
+    void Dress(FModelCopy& Copy, const RaidStage::ModelState& Model);
+    /** A plain lit surface of one colour, giving off `Glow` of it. */
+    UMaterialInstanceDynamic* Plain(const RaidStage::LinearColor& Color, float Glow);
     void ApplyDraws(const RaidStage::Stage& Stage);
     void Clear();
     FModelCopy& CopyOf(const RaidStage::Stage& Stage, const FString& Model, int32 Index);

@@ -12,12 +12,12 @@ export const unrealGraphics = {
 } as const satisfies Pick<Capabilities, 'features' | 'apis'>;
 
 /**
- * What the Unreal stage draws, known before the host is reached. It applies no model finish and
- * draws no parts or paints on models, so stages whose models carry them are drawn elsewhere.
+ * What the Unreal stage draws, known before the host is reached. It applies no model finish; it
+ * hangs models' parts on their bones and paints their surfaces.
  */
 export const unrealCapabilities: Capabilities = {
   finishes: [],
   poseLayers: true,
-  modelParts: false,
+  modelParts: true,
   ...unrealGraphics,
 };

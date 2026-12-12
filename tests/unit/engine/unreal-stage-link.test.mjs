@@ -112,10 +112,10 @@ test('Unreal draws a stage when its host answers and baked every file the stage 
     ),
     false,
   );
-  // Parts and paints on a model are left to a renderer that draws them.
+  // The host hangs parts on bones and paints surfaces itself.
   assert.equal(
     await unrealStageAvailable({ ...needs('./assets/heroes/hammer.glb'), modelParts: true }),
-    false,
+    true,
   );
   // One greeting answers the questions, and the probe hangs up.
   assert.equal(sockets.length, 1);
