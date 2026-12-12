@@ -1,53 +1,28 @@
-import type { EffectDraw, PlainDraw } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import { hash01 } from '@run-and-raid/engine-core/runtime/hash.ts';
-import type { AuthoredEffect } from '#content/combat/authored-effects.ts';
+import type { EffectDraw } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { EffectSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { effectFrameRate } from '@run-and-raid/fx/catalog.ts';
+import {
+  effectDraws,
+  effectLength,
+  effectSpecs,
+  type EffectPlaying,
+} from '@run-and-raid/fx/play.ts';
+import { effectCatalog } from '#content/effects/effects.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 
-/** Authored effects keep time in 60ths of a second, as their editor does. */
-const effectFps = 60;
-
-export interface AuthoredEffectPlay {
-  readonly effect: AuthoredEffect;
-  /** Names this playing across frames, such as an event id and its target. */
-  readonly instance: string;
+/** A playing of one of the game's authored effects, timed in game ticks. */
+export interface AuthoredEffectPlay extends Omit<EffectPlaying, 'frame'> {
   /** Ticks since it began, with the part of a tick between two ticks. */
   readonly age: number;
-  readonly position: Vec3;
-  readonly yaw: number;
-  readonly scale?: number;
-  readonly tint?: EffectDraw['tint'];
-  /** Another look of the same effect: a different seed. */
-  readonly variant?: number;
-  /** The code-drawn look where the effect cannot play. */
-  readonly fallback: readonly PlainDraw[];
 }
 
-/** A repeatable seed for a playing, the same in every replay and on every client. */
-function seedOf(instance: string, variant: number) {
-  let code = 0;
-  for (let index = 0; index < instance.length; index++)
-    code = (code * 31 + instance.charCodeAt(index)) | 0;
-  return Math.floor(hash01(code, variant) * 0x7fffffff);
-}
+/** The game's authored effect at its moment: a draw for each part now playing. */
+export const authoredEffectDraws = ({ age, ...play }: AuthoredEffectPlay): EffectDraw[] =>
+  effectDraws(effectCatalog, { ...play, frame: (age * effectFrameRate) / authoredCombatHz });
 
-/**
- * An authored effect at its moment, or nothing once it has run its length. The seed comes from the
- * instance, so the same moment looks the same in a replay and when reached by seeking.
- */
-export function authoredEffectDraw(play: AuthoredEffectPlay): EffectDraw | undefined {
-  const frame = (play.age * effectFps) / authoredCombatHz;
-  if (frame < 0 || frame > play.effect.frames) return;
-  return {
-    kind: 'effect',
-    effect: play.effect.id,
-    instance: play.instance,
-    frame,
-    seed: seedOf(play.instance, play.variant ?? 0),
-    position: play.position,
-    yaw: play.yaw,
-    ...(play.scale !== undefined && { scale: play.scale }),
-    ...(play.tint && { tint: play.tint }),
-    fallback: play.fallback,
-  };
-}
+/** How many ticks an authored effect plays, rounded up. */
+export const authoredEffectTicks = (id: string) =>
+  Math.ceil((effectLength(effectCatalog, id) * authoredCombatHz) / effectFrameRate);
+
+/** The files a stage loads before frames name the effect. */
+export const authoredEffectSpecs = (id: string): EffectSpec[] => effectSpecs(effectCatalog, id);

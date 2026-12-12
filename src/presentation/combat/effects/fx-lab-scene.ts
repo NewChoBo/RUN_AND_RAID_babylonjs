@@ -13,7 +13,6 @@ import type {
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
-import type { AuthoredEffect } from '#content/combat/authored-effects.ts';
 import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { HealthChange, Skill } from '#game/combat/combat-state.ts';
@@ -21,7 +20,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { createActorPoses } from '../../actors/actor-poses.ts';
 import { heroModelSpec, type HeroModelSource } from '../../actors/hero-model.ts';
 import { screenLighting } from '../../rendering/screen-lighting.ts';
-import { authoredEffectDraw } from './authored-effect-draw.ts';
+import { authoredEffectDraws } from './authored-effect-draw.ts';
 import { sampleBurstLight } from './burst-light.ts';
 import { lightSprite } from './draw-kit.ts';
 import { effectTexture } from './fx-preload.ts';
@@ -137,14 +136,14 @@ export interface FxLabMoment {
    * An authored effect in place of the edited burst: the first half sunk into the dummy, so the
    * dummy and the floor hide part of it, and the rest in a row behind. The burst is its fallback.
    */
-  readonly authored?: { readonly effect: AuthoredEffect; readonly count: number };
+  readonly authored?: { readonly effect: string; readonly count: number };
 }
 
-/** Where the FX lab shows the index	h copy of an authored effect. */
-function authoredPlace(index: number, effect: AuthoredEffect): Vec3 {
+/** Where the FX lab shows the `index`th copy of an authored effect. */
+function authoredPlace(index: number, effect: string): Vec3 {
   // A hit shows on the dummy's body, its back half behind it; the rest stand on the floor.
   if (index === 0)
-    return effect.kind === 'hit'
+    return effect.startsWith('hit/')
       ? { x: dummy.x, y: 1, z: dummy.z - 0.3 }
       : { x: dummy.x, y: 0.01, z: dummy.z };
   const column = (index - 1) % 5;
@@ -194,15 +193,16 @@ export function fxLabFrame(moment: FxLabMoment): Frame {
   else
     for (let index = 0; index < authored.count; index++) {
       const position = authoredPlace(index, authored.effect);
-      const draw = authoredEffectDraw({
-        effect: authored.effect,
-        instance: `fx-lab/${index}`,
-        age,
-        position,
-        yaw: 0,
-        fallback: burst({ ...position, y: burstHeight }),
-      });
-      if (draw) draws.push(draw);
+      draws.push(
+        ...authoredEffectDraws({
+          effect: authored.effect,
+          instance: `fx-lab/${index}`,
+          age,
+          position,
+          yaw: 0,
+          fallback: [burst({ ...position, y: burstHeight })],
+        }),
+      );
       // A code-drawn ring marks where the effect stands, to check that both meet.
       draws.push({
         kind: 'ring',

@@ -20,7 +20,7 @@
 - 계약에 실험용 선택 드로 `effect`를 더했다([`frame.ts`](../../packages/engine-core/src/contract/frame.ts)의 `EffectDraw`). 효과 ID, 복사본 키(`instance`), 경과 프레임(`frame`, 1/60초), `seed`, 위치·방향·크기·색조와 코드 대체본 `fallback`(공용 드로 목록)을 담는다. 드라이버는 `Capabilities.effects`에 읽을 수 있는 형식(`'effekseer'`)을 적고, 스테이지는 `WarmSpec.effects`로 효과 파일(`EffectSpec`: ID와 형식별 파일)을 미리 싣는다.
 - 형식을 모르는 드라이버는 `fallback`을 그린다. Babylon Lite는 그 자리에서, Unity·Unreal은 [와이어 코덱](../../packages/engine-core/src/runtime/wire-codec.ts)이 대체본만 보내므로 바꿀 것이 없고 계약 버전도 그대로다.
 - Babylon 드라이버는 `createBabylonDriver({ effekseer })`로 런타임 주소를 받고, `warm`에 효과가 처음 나올 때 [`effects/effect-player.ts`](../../packages/engine-driver-babylon/src/effects/effect-player.ts)를 동적 import한다. 그 모듈이 `public/vendor/effekseer-for-web/1.80.8/`의 런타임을 받는다. 런타임은 npm 패키지가 없어 원본을 [그 폴더](../../public/vendor/effekseer-for-web/1.80.8/README.md)에 LICENSE와 함께 두었다.
-- 효과 목록은 [`authored-effects.ts`](../../src/content/combat/authored-effects.ts), 프레임·seed 계산은 [`authored-effect-draw.ts`](../../src/presentation/combat/effects/authored-effect-draw.ts)다. 표현 계층에는 엔진 이름이 없다.
+- 효과 목록은 [`effects.ts`](../../src/content/effects/effects.ts), 프레임·seed 계산은 게임을 모르는 [효과 모듈](#효과-모듈)이고, 틱을 프레임으로 바꾸는 곳은 [`authored-effect-draw.ts`](../../src/presentation/combat/effects/authored-effect-draw.ts)다. 표현 계층에는 엔진 이름이 없다.
 - FX 실험장에 `제작 효과` 선택과 `10개 동시 재생` 단추를 더했다. 예제 효과는 git에 넣지 않고 무시되는 `public/player-assets/effekseer/`에 둔다. 출처는 [`effekseer/ResourceData`](https://github.com/effekseer/ResourceData)의 `samples/*/Resources`이고, EffekseerForWeb 산출물에도 같은 파일이 들어 있다.
 - 측정은 [`tools/engine/effect-x1.mjs`](../../tools/engine/effect-x1.mjs)가 한다. 결과 JSON과 스크린숏은 `.playwright-mcp/effekseer/`(무시됨)에 남는다.
 
@@ -211,8 +211,8 @@ effekseer/
 
 ### 매니페스트
 
-- `src/content/effects/effects.ts`(공용 폴더, 모드 이름 없음) 하나에 ID → 파일과 위 [콘텐츠 필드](#콘텐츠-필드). ID는 `종류/이름`(`hit/spark`, `area/ring`). 지금 실험의 [`authored-effects.ts`](../../src/content/combat/authored-effects.ts)를 옮긴다.
-- 영웅 FX 모듈과 모드는 ID와 매개변수만 쓴다. 표현 계층 함수(`authoredEffectDraw`)가 ID, 위치, 방향, 크기, 색조, seed(경기 이벤트 ID와 `variant`에서), 경과 프레임(이벤트 틱부터)을 `EffectDraw`로 만들고, 같은 효과 종류의 기존 코드 그리기를 `fallback`으로 붙인다.
+- [`src/content/effects/effects.ts`](../../src/content/effects/effects.ts)(공용 폴더, 모드 이름 없음) 하나에 ID → 파일과 위 [콘텐츠 필드](#콘텐츠-필드). ID는 `종류/이름`(`hit/spark`, `area/ring`). 형식은 [효과 모듈](#효과-모듈)의 `EffectCatalog`다.
+- 영웅 FX 모듈과 모드는 ID와 매개변수만 쓴다. 표현 계층 함수(`authoredEffectDraws`)가 ID, 위치, 방향, 크기, 색조, seed(경기 이벤트 ID와 `variant`에서), 경과 프레임(이벤트 틱부터)을 `EffectDraw`로 만들고, 같은 효과 종류의 기존 코드 그리기를 `fallback`으로 붙인다.
 - 검사 둘:
   - 단위 검사(항상): 영웅 FX 모듈과 모드가 부르는 모든 ID가 매니페스트에 있고, 매니페스트의 ID·파일 경로가 유일하며 `kind`가 폴더와 맞다.
   - 에셋 검사(에셋 폴더가 있을 때, 배포 빌드에서는 필수): 매니페스트의 모든 파일과 각 `.efkefc`가 참조하는 텍스처·모델·재질이 `public/player-assets/effekseer/`에 있다. `.efkefc`의 참조 경로는 파일 안의 UTF-16 문자열이라 읽을 수 있다.
@@ -250,9 +250,26 @@ X1 제안과 별도 검토 둘(Claude, Codex)이 같은 결론에 닿았다. 가
   2. 조합: 요소 여러 개와 각자의 위치·지연·크기·색(예: 화염 폭발 = 충격 고리 + 섬광 + 불씨). 공용 콘텐츠에 둔다.
   3. 연결: 영웅 FX 모듈은 조합 ID와 색만 고른다.
 - **새 파일은 마지막이다.** 기존 조합을 쓰고, 안 되면 호출 매개변수로 바꾸고, 그래도 실루엣·움직임·재질이 다를 때만 파일을 만든다. 영웅 고유 모양은 `signature/` 아래 모양 이름으로 둔다(`signature/void-maw`, `abyss-r`가 아니다).
-- **떼어 쓸 수 있게 둔다.** 매니페스트 형식, 조합 풀기, 대체본 선택, 검사는 게임을 모르는 모듈(`packages/fx/` 후보)로 모으고, 영웅·모드 이름은 호출하는 쪽 설정에만 둔다.
+- **떼어 쓸 수 있게 둔다.** 매니페스트 형식, 조합 풀기, 대체본 선택, 검사는 게임을 모르는 모듈([`packages/fx/`](#효과-모듈))로 모으고, 영웅·모드 이름은 호출하는 쪽 설정에만 둔다.
 - **검사를 더한다.** 위 단위 검사에 더해, ID에 영웅 ID나 모드 이름이 없을 것, 내용(해시)이 같은 파일이 두 번 등록되지 않을 것, 쓰이지 않는 파일이 없을 것.
 - **규칙은 효과로 새지 않는다.** 판정 틱·반경·지속은 `src/game`이 정하고, 효과의 길이나 끝 알림을 판정에 쓰지 않는다. 경과 프레임은 이벤트 틱에서, seed는 이벤트 ID에서 계산한다.
+
+## 효과 모듈
+
+합의의 첫 단계로 게임을 모르는 패키지 [`packages/fx/`](../../packages/fx/src/)(`@run-and-raid/fx`)를 두었다. 자기 파일과 엔진 코어만 가져오고(lint와 [경계 검사](../../tests/unit/architecture/engine-boundary.test.mjs)), 영웅 ID·모드 이름·게임 규칙이 없어 다른 게임으로 그대로 떼어 갈 수 있다.
+
+| 파일         | 내용                                                                                                                                                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog.ts` | 요소(`EffectElement`: ID, 종류, 길이(1/60초), 형식별 파일 `EffectFile[]`, 출처)와 조합(`EffectRecipe`: 부분마다 요소 ID, 위치 차이, 지연(1/60초), 크기, 색조). 종류는 `hit`, `projectile`, `area`, `aura`, `signature`, `shared`. 둘은 ID 공간 하나를 쓴다 |
+| `play.ts`    | `effectDraws`: ID와 재생 하나(복사본 키, 경과 프레임, 위치, `yaw`·`pitch`, 크기, 색조, `variant`, 부분별 대체본)로 지금 재생 중인 부분의 `EffectDraw`. `effectLength`, `effectSpecs`(예열할 파일)                                                          |
+| `check.ts`   | `checkCatalog`: 문제를 한 줄씩 돌려준다. 금지어와 부르는 ID 목록은 호출하는 쪽이 넘긴다                                                                                                                                                                    |
+
+- 조합의 부분은 재생의 방향·크기를 따라 돌고 늘어난다. 색조는 곱한다(흰색 부분은 재생의 색 그대로). 부분의 seed는 복사본 키·`variant`·부분 번호의 정수 해시(FNV-1a)라 엔진과 기기마다 같다. 대체본은 부분 번호로 붙는다.
+- 파일 단위 → 미터 크기는 요소가 아니라 파일마다 `EffectFile.scale`에 둔다. 형식마다 단위가 다를 수 있다.
+- 검사: ID 중복, `종류/이름` 꼴(소문자 단어)과 종류 일치, 조합이 부르는 없는 요소, 부르는 ID 중 없는 것, 금지어(단어 단위라 `orc`는 `hit/force`에 걸리지 않는다), 두 요소가 같은 파일 주소나 에셋 이름을 등록한 것.
+- 게임 쪽: 카탈로그는 [`src/content/effects/effects.ts`](../../src/content/effects/effects.ts)다. 지금은 X1 예제 요소 넷(`hit/toon-sample`, `projectile/laser-sample`, `area/ring-sample`, `aura/barrier-sample`)뿐이고 FX 실험장만 부른다. 게임 틱을 아는 곳은 [`authored-effect-draw.ts`](../../src/presentation/combat/effects/authored-effect-draw.ts) 하나다. 틱을 1/60초로 바꿔 `effectDraws`를 부르고 길이를 틱으로 돌려준다.
+- [내용 검사](../../tests/content/fx-catalog.test.mjs)가 실제 카탈로그를 검사한다. 금지어는 모든 영웅 ID와 [모드 경계 검사](../../tests/unit/architecture/mode-boundary.test.mjs)의 모드 이름, 부르는 ID는 FX 실험장 목록과 `src/`의 `종류/이름` 꼴 문자열이다.
+- 아직 없는 것: 콘텐츠 필드의 `anchor`·`inputs`·`variants`·`seekable`, 파일 해시 비교, 쓰이지 않는 파일 검사, 에셋 폴더 검사.
 
 ## 위험
 

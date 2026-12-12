@@ -18,6 +18,24 @@ test('the engine core imports only itself', () => {
   }
 });
 
+test('the fx package imports only itself and the engine core', () => {
+  const folder = new URL('../../../packages/fx/src/', import.meta.url);
+  for (const file of readdirSync(folder, { recursive: true })) {
+    if (!file.endsWith('.ts')) continue;
+    const url = new URL(file.replaceAll('\\', '/'), folder);
+    for (const [, specifier] of readFileSync(url, 'utf8').matchAll(
+      /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g,
+    )) {
+      assert.ok(
+        specifier.startsWith('@run-and-raid/engine-core/') ||
+          (specifier.startsWith('.') &&
+            new URL(specifier, url).pathname.startsWith(folder.pathname)),
+        `${file} imports ${specifier}, outside fx and the engine core`,
+      );
+    }
+  }
+});
+
 test('renderer modules are imported only by their own adapter and the browser renderer boundary', () => {
   const source = new URL('../../../src/', import.meta.url);
   // An adapter is its folder here and its stage driver package.

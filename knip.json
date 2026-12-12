@@ -25,6 +25,10 @@
     "packages/engine-driver-babylon-lite": {
       "entry": [],
       "project": ["src/**/*.ts"]
+    },
+    "packages/fx": {
+      "entry": [],
+      "project": ["src/**/*.ts"]
     }
   }
 }

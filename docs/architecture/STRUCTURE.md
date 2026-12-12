@@ -8,7 +8,7 @@
 
 | 계층                | 내용                                          | 가져올 수 있는 것                                      |
 | ------------------- | --------------------------------------------- | ------------------------------------------------------ |
-| `packages/`         | 엔진 계약과 드라이버. 게임을 모른다           | 자기 파일, 코어, 자기 SDK                              |
+| `packages/`         | 엔진 계약, 드라이버, 제작 효과. 게임을 모른다 | 자기 파일, 코어, 자기 SDK                              |
 | `src/shared/`       | 수학 같은 기초 함수                           | 없음                                                   |
 | `src/game/`         | 시뮬레이션. 브라우저 타입 없이 검사한다       | `shared`, `content`의 수치                             |
 | `src/content/`      | 수치, 스킬·FX 설정, 문구, 에셋 경로           | `game`의 타입과 상수                                   |
@@ -33,6 +33,7 @@
 ```text
 packages/
   engine-core/  engine-driver-babylon/  engine-driver-babylon-lite/
+  fx/           제작 효과의 카탈로그·재생·검사(코어만 가져온다)
 src/
   shared/
   game/
@@ -42,6 +43,7 @@ src/
     raid/  survivors/                                모드
   content/
     combat/  characters/  monsters/  items/  terrain/  locales/
+    effects/                                         제작 효과 카탈로그
     raid/  survivors/
   presentation/
     actors/  combat/  field/  rendering/  terrain/  vision/

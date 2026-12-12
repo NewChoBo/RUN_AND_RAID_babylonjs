@@ -1,5 +1,4 @@
 import type { ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
-import { authoredEffectSpec } from '#content/combat/authored-effects.ts';
 import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import { ORIGINAL_HERO_IDS, type HeroId } from '#game/heroes/hero-id.ts';
 import {
@@ -11,6 +10,7 @@ import {
   fxLabTexture,
   type FxLabMoment,
 } from '#presentation/combat/effects/fx-lab-scene.ts';
+import { authoredEffectSpecs } from '#presentation/combat/effects/authored-effect-draw.ts';
 import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
 import { openScreenStage, type ScreenStage } from './screen-stage.ts';
@@ -112,10 +112,10 @@ export async function openFxLabView(surface: HTMLElement, signal: AbortSignal): 
     },
     draw(style, age, motionSeconds, atCaster, showImpact, authored) {
       last = { style, age, motionSeconds, atCaster, showImpact, ...(authored && { authored }) };
-      if (authored && !effects.has(authored.effect.id)) {
-        effects.add(authored.effect.id);
+      if (authored && !effects.has(authored.effect)) {
+        effects.add(authored.effect);
         void session
-          .warm({ effects: [authoredEffectSpec(authored.effect)] })
+          .warm({ effects: authoredEffectSpecs(authored.effect) })
           .then(present, () => {});
       }
       present();

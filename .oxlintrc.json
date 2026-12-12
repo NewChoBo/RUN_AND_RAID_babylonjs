@@ -86,7 +86,7 @@
       }
     },
     {
-      "files": ["packages/engine-core/**/*.ts", "src/game/**/*.ts"],
+      "files": ["packages/engine-core/**/*.ts", "packages/fx/**/*.ts", "src/game/**/*.ts"],
       "rules": {
         "no-param-reassign": "error"
       }
@@ -181,6 +181,7 @@
     {
       "files": [
         "packages/engine-core/**/*.ts",
+        "packages/fx/**/*.ts",
         "src/content/**/*.ts",
         "src/game/**/*.ts",
         "src/presentation/**/*.ts",
@@ -335,6 +336,30 @@
                   "**/ui/**"
                 ],
                 "message": "Keep content data independent of the application and renderer."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/fx/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@babylonjs/*",
+                  "@run-and-raid/engine-driver-*",
+                  "@run-and-raid/engine-driver-*/**",
+                  "photon-realtime",
+                  "photon-realtime/*",
+                  "#*/**",
+                  "**/src/**"
+                ],
+                "message": "The fx package knows no game: import only its own files and @run-and-raid/engine-core. Pass game values in."
               }
             ]
           }

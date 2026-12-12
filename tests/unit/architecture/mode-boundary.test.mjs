@@ -34,7 +34,7 @@ const sharedFolders = {
     'vision',
     'waves',
   ],
-  content: ['characters', 'combat', 'items', 'locales', 'monsters', 'terrain'],
+  content: ['characters', 'combat', 'effects', 'items', 'locales', 'monsters', 'terrain'],
   presentation: ['actors', 'combat', 'field', 'rendering', 'terrain', 'vision'],
   features: ['combat', 'launch', 'lobby', 'map-editor', 'settings', 'shop'],
   platform: ['browser', 'photon', 'server'],

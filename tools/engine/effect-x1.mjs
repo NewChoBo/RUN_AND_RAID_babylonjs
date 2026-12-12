@@ -23,8 +23,8 @@ const api = option('api', 'webgl');
 // `--plain`: post-processing and antialiasing off, so the scene draws straight to the canvas.
 const plain = process.argv.includes('--plain');
 const label = plain ? `${api}-plain` : api;
-const barrier = 'sample/aura-barrier';
-const laser = 'sample/projectile-laser';
+const barrier = 'aura/barrier-sample';
+const laser = 'projectile/laser-sample';
 /** The FX lab's blank preset starts its effect at this tick. */
 const effectTick = 10;
 

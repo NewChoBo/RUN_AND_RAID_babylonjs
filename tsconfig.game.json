@@ -7,6 +7,7 @@
   },
   "include": [
     "packages/engine-core/src/**/*.ts",
+    "packages/fx/src/**/*.ts",
     "src/game/**/*.ts",
     "src/presentation/**/*.ts",
     "src/shared/**/*.ts",

@@ -1,0 +1,10 @@
+{
+  "name": "@run-and-raid/fx",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Authored effects without a game: a catalog of effect files and recipes, the draws of one playing, and a check of the catalog.",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  }
+}

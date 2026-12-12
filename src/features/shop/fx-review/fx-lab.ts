@@ -1,4 +1,4 @@
-import { authoredEffects, type AuthoredEffect } from '#content/combat/authored-effects.ts';
+import { effectCatalog } from '#content/effects/effects.ts';
 import { fxLifeTicks, type BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
 import { swiftFx } from '#content/combat/hero-fx/swift.ts';
@@ -8,6 +8,7 @@ import { jadeFx } from '#content/combat/hero-fx/jade.ts';
 import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import { ko } from '#content/locales/ko.ts';
 import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
+import { authoredEffectTicks } from '#presentation/combat/effects/authored-effect-draw.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
@@ -87,6 +88,8 @@ const motionChoices = ORIGINAL_HERO_IDS.flatMap((hero) =>
     motion: { hero, clip },
   })),
 );
+/** Every authored effect and recipe, as the X1 experiment measures them. */
+const authoredIds = [...effectCatalog.elements, ...effectCatalog.recipes].map(({ id }) => id);
 const textureTypes = ['image/png', 'image/webp', 'image/jpeg'];
 const maxTextureSize = 2 * 1024 * 1024;
 const maxTextureSide = 2048;
@@ -188,11 +191,11 @@ export function mountFxLab(parent: HTMLElement) {
   impactButton.setAttribute('aria-pressed', String(showImpact));
   tools.append(impactButton);
   // An authored effect in place of the edited burst, as the X1 experiment measures it.
-  let authored: AuthoredEffect | undefined;
+  let authored: string | undefined;
   let authoredCount = 1;
   const pickAuthored = uiButton('', { variant: 'compact' });
   const authoredPicker = touchPicker(pickAuthored, '제작 효과', (value) => {
-    authored = authoredEffects.find(({ id }) => id === value);
+    authored = authoredIds.includes(value) ? value : undefined;
     manyButton.disabled = !authored;
     cancelAnimationFrame(animation);
     draw(effectTick);
@@ -200,7 +203,7 @@ export function mountFxLab(parent: HTMLElement) {
   authoredPicker.set(
     [
       { value: '', label: '제작 효과 없음' },
-      ...authoredEffects.map(({ id }) => ({ value: id, label: id })),
+      ...authoredIds.map((id) => ({ value: id, label: id })),
     ],
     '',
   );
@@ -354,7 +357,7 @@ export function mountFxLab(parent: HTMLElement) {
       motionTicks,
       effectTick + shownStyle().ticks,
       effectTick + (showImpact ? fxLifeTicks.brief : 0),
-      effectTick + (authored ? Math.ceil((authored.frames * authoredCombatHz) / 60) : 0),
+      effectTick + (authored ? authoredEffectTicks(authored) : 0),
     );
   }
   function draw(age: number) {
@@ -368,7 +371,7 @@ export function mountFxLab(parent: HTMLElement) {
       frame / authoredCombatHz,
       atCaster,
       showImpact,
-      authored && { effect: authored, count: authoredCount },
+      authored ? { effect: authored, count: authoredCount } : undefined,
     );
   }
   function play() {
