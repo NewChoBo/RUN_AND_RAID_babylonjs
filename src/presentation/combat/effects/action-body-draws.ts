@@ -3,6 +3,7 @@ import { lightBlend } from '@run-and-raid/engine-core/fx.ts';
 import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatParticle } from '#content/combat/asset-paths.ts';
+import { defaultFieldLight } from '#content/combat/field-light.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
@@ -130,12 +131,14 @@ export function actionBodyDraws(scene: CombatEffectScene): Draw[] {
       const haze = cue.visual !== 'magic';
       const swell = cue.fieldPulse ? (1 + Math.cos((tau * age) / cue.fieldPulse)) / 2 : 1 - t;
       const pattern = fieldStyle?.pattern ?? (haze ? 'haze' : 'halo');
-      const opacity = (fieldStyle?.opacity ?? 0.18 + 0.18 * swell) * fade;
+      const [faint, bright] = defaultFieldLight.opacity;
+      const [narrow, wide] = defaultFieldLight.widthInRadii;
+      const opacity = (fieldStyle?.opacity ?? faint + (bright - faint) * swell) * fade;
       if (opacity > 0)
         out.push({
           kind: 'disc',
           center: { x: to.x, y: floor + 0.065, z: to.z },
-          radius: (radius * (fieldStyle?.widthInRadii ?? 1.4 + 0.35 * swell)) / 2,
+          radius: (radius * (fieldStyle?.widthInRadii ?? narrow + (wide - narrow) * swell)) / 2,
           ink: {
             color: areaEffectColors(hero, cue.skillId, cue.visual, true).body,
             opacity: Math.min(1, opacity),

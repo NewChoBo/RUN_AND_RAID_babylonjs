@@ -187,10 +187,26 @@ test('an area effect takes its colours by role: the skill, then the hero, then t
   });
 });
 
+test("a field's ground light is its body: as bright as any body, out to the edge of the field", async () => {
+  const { defaultFieldLight } = await import('#content/combat/field-light.ts');
+  const body = (value) => value >= 0.6 && value <= 0.9;
+  assert.ok(defaultFieldLight.opacity.every(body));
+  assert.ok(defaultFieldLight.widthInRadii.every((value) => value > 0 && value <= 2));
+  for (const hero of KIT_IDS)
+    for (const { path, value } of fields(heroFx(hero)))
+      if (path.endsWith('.fieldLight')) {
+        assert.ok(body(value.opacity), `${hero}.${path}: opacity ${value.opacity}`);
+        assert.ok(value.widthInRadii <= 2, `${hero}.${path}: past its edge`);
+      }
+});
+
 test('every kind of hit bursts within a short element, leaning away from the hit but never all one way', async () => {
   const { hitBursts, hitBurstWeights } = await import('#content/combat/hit-burst.ts');
   const { hitBurstTicks } = await import('#presentation/combat/effects/hit-burst.ts');
   const heaviest = hitBurstWeights.attack.ultimate * hitBurstWeights.impact.heavy;
+  // Weight: a basic attack's burst is the smallest, an ultimate's the biggest.
+  const { basic, skill, ultimate } = hitBurstWeights.attack;
+  assert.ok(basic < skill && skill < ultimate);
   for (const [kind, style] of Object.entries(hitBursts)) {
     assert.ok(hitBurstTicks(style, heaviest) <= fxLifeTicks.brief, kind);
     assert.ok(style.core.ticks <= fxLifeTicks.instant, `${kind}: the core is a flash`);
