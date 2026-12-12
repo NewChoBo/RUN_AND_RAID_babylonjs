@@ -1,7 +1,7 @@
 import type { WeaponTrailStyle } from './hero-fx/types.ts';
 
 /** The ways a model holds the weapon whose trail is drawn. */
-export type WeaponHold = 'bipedBlade';
+type WeaponHold = 'bipedBlade';
 
 /**
  * The weapon trails a hero picks from, by how its model holds the weapon. A hero takes one whole

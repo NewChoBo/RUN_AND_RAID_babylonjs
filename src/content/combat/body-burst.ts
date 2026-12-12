@@ -1,7 +1,7 @@
 import type { HitBurstStyle } from './hero-fx/types.ts';
 
 /** The shapes of body burst. */
-export type BodyBurstKind = 'radiant';
+type BodyBurstKind = 'radiant';
 
 /**
  * Bursts out of a body that are not a hit landing on it, by shape: what a spin or a release throws

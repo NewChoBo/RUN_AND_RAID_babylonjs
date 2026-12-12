@@ -1,7 +1,7 @@
 import type { ShockwaveStyle } from './hero-fx/types.ts';
 
 /** The shapes of shockwave. */
-export type ShockwaveKind = 'rim' | 'slam' | 'sweep';
+type ShockwaveKind = 'rim' | 'slam' | 'sweep';
 
 /**
  * The shockwaves a skill picks from, by shape (docs/architecture/FX.md, 충격파). A skill takes one

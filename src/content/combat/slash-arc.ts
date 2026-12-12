@@ -1,7 +1,7 @@
 import type { SlashArcStyle } from './hero-fx/types.ts';
 
 /** The shapes of slash arc. */
-export type SlashArcKind = 'cut' | 'whirl' | 'hairline';
+type SlashArcKind = 'cut' | 'whirl' | 'hairline';
 
 /**
  * The slash arcs a skill picks from, by shape (docs/architecture/FX.md, 베기 호). A skill takes

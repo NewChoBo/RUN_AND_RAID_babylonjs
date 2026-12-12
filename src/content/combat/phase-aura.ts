@@ -1,7 +1,7 @@
 import type { PhaseAuraStyle } from './hero-fx/types.ts';
 
 /** The shapes of phase aura. */
-export type PhaseAuraKind = 'void';
+type PhaseAuraKind = 'void';
 
 /** The mist a skill lays under a phased combatant, by shape. */
 export const phaseAuras = {
