@@ -42,18 +42,31 @@ export const kaikenFx = {
         // rays that stand on whoever is hit.
         flash: {
           color: '#ffffff',
-          pattern: 'glint',
           height: 1,
-          flash: { width: [0.9, 2.4], ticks: 4 },
-          rays: {
+          core: {
+            color: '#ffffff',
+            pattern: 'glint',
+            opacity: 0.9,
+            width: [0.9, 2.4],
+            stretch: 1,
+            ticks: 4,
+          },
+          // All round him: the streaks leave his body every way.
+          spray: {
+            form: 'streak',
             count: 10,
             lifeTicks: 7,
+            spread: Math.PI,
+            strays: 0,
             length: [0.8, 2.4],
-            start: 0.3,
-            drift: 1.2,
             width: 0.035,
+            start: 0.3,
+            reach: 1.2,
+            fall: 0,
+            bend: 0.25,
+            breakChance: 0.36,
+            opacity: 0.9,
           },
-          opacity: 0.9,
         },
         slashes: {
           slashArc: {

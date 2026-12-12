@@ -66,12 +66,17 @@ const hero = practiceStageSpec('hammer', 'slime', {
 /** Draws grouped as the wire groups them. */
 function grouped(frame) {
   const kinds = ['ring', 'disc', 'sector', 'polyline', 'shape', 'sprite', 'beam', 'bar', 'blob'];
-  const draws = frame.draws.map((draw) =>
+  const draws = frame.draws.map((draw) => {
     // A bar's accents always carry a list of bottom edges once they have crossed.
-    draw.kind === 'bar' && draw.accents
-      ? { ...draw, accents: { ...draw.accents, bottom: draw.accents.bottom ?? [] } }
-      : draw,
-  );
+    if (draw.kind === 'bar' && draw.accents)
+      return { ...draw, accents: { ...draw.accents, bottom: draw.accents.bottom ?? [] } };
+    // Ink lies over the scene unless it adds: a normal blend crosses as no blend at all.
+    if (draw.ink?.blend === 'normal') {
+      const { blend: _, ...ink } = draw.ink;
+      return { ...draw, ink };
+    }
+    return draw;
+  });
   return {
     ...frame,
     draws: kinds.flatMap((kind) => draws.filter((draw) => draw.kind === kind)),

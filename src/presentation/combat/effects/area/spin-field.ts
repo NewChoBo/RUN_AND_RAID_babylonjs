@@ -5,7 +5,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
-import { sampleHitBurst, type HitBurst } from '../hit-burst.ts';
+import { sampleHitBurst, type HitBurstSample } from '../hit-burst.ts';
 import { sampleSlashArc, type SlashArcLayer } from '../motion/slash-arc.ts';
 import { scattered } from '../scatter.ts';
 
@@ -29,7 +29,7 @@ export interface SpinSlash {
 /** What bursts out of the caster's body on one beat. */
 export interface SpinFlash {
   readonly beat: number;
-  readonly burst: HitBurst;
+  readonly burst: HitBurstSample;
 }
 
 export interface SpinFieldSample {
@@ -107,8 +107,14 @@ export function sampleSpinField(
       const beat = Math.round(left * toAuthored);
       const age = (sinceBeat + subtick + back * spin.interval) * toAuthored;
       if (flash) {
-        const burst = sampleHitBurst(flash, seed + beat * 29, age, 1);
-        if (burst.flash || burst.rays.length) flashes.push({ beat, burst });
+        const burst = sampleHitBurst(flash, {
+          seed: seed + beat * 29,
+          ageTicks: age,
+          scale: 1,
+          coreOnly: false,
+          tint: { color: flash.color, opacity: 1 },
+        });
+        if (burst.core || burst.pieces.length) flashes.push({ beat, burst });
       }
       if (!cuts) continue;
       for (let index = 0; index < cuts.perBeat; index++) {

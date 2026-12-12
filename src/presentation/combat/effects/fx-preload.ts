@@ -1,13 +1,13 @@
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import { heroEffectModels, heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { elementLooks } from '#content/combat/element-looks.ts';
+import { hitBursts } from '#content/combat/hit-burst.ts';
 import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { WarmSpec } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { TextureSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { combatParticle } from '#content/combat/asset-paths.ts';
 import { healingSpark } from './status/healing.ts';
 import { silenceIcon } from './status/status-marks.ts';
-import { hitTextures } from './hit-draws.ts';
 import { lightPatterns, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
 
 /** One player of a match: the hero and the outfit id it wears, such as `hof/western`. */
@@ -91,6 +91,8 @@ export function combatFxPreload(seats: readonly CombatFxSeat[]): CombatFxPreload
   const models = new Set<string>();
   const kits = new Map<HeroKit, Set<CombatAttackVisual>>();
   const seen = new Set<object>();
+  // Every hit bursts in the look of its kind, whoever lands it.
+  collect(hitBursts, lights, textures, seen);
   collect(elementLooks, lights, textures, seen);
   for (const { hero, outfit } of seats) {
     const kit = heroKit(hero);
@@ -132,10 +134,10 @@ export function effectTexture(url: string): TextureSpec {
 
 /**
  * The images the effects of a preload draw: their lights' images, the kits' particle sheets, the
- * spark every heal shows, the icon of silence and the bursts of magic and lightning hits.
+ * spark every heal shows and the icon of silence.
  */
 export function preloadTextures(preload: Pick<CombatFxPreload, 'kits' | 'textures'>) {
-  const urls = new Set([...preload.textures, healingSpark, silenceIcon, ...hitTextures]);
+  const urls = new Set([...preload.textures, healingSpark, silenceIcon]);
   for (const { hero } of preload.kits) {
     const sheet = heroFx(hero).sprite;
     if (sheet) urls.add(combatParticle(sheet));

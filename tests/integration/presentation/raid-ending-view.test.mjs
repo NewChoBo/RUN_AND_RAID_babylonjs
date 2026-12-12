@@ -186,7 +186,7 @@ test('released bolts, ice lances and healing finish on the presentation clock wi
   assert.deepEqual(structuredClone(final), saved);
 });
 
-test('a final hit flash expands and fades at the same road coordinate after the wagon stops', () => {
+test('a final hit bursts at the same road coordinate after the wagon stops, and is soon gone', () => {
   const match = new RaidMatch('kaiken');
   match.step();
   const final = terminal(match, {
@@ -195,22 +195,18 @@ test('a final hit flash expands and fades at the same road coordinate after the 
     ],
   });
   const sample = createRaidEndingView(final);
-  // Seen level, the pieces of a hit open in a plane across the road and keep its coordinate.
   const level = { eye: { x: 0, y: 1, z: -10 }, look: { x: 0, y: 1, z: 0 } };
-  const pieces = (age, subtick) =>
-    hitDraws({ ...endingScene(sample(age), subtick, final.tick), camera: level }).filter(
-      (draw) => draw.kind === 'shape',
-    );
-  const first = pieces(0, 0);
-  assert.ok(first.length);
-  const later = pieces(4, 0.8);
-  assert.equal(later.length, first.length);
-  for (const [index, piece] of later.entries()) {
-    assert.ok(Math.abs(piece.center.z - first[index].center.z) < 1e-9);
-    assert.ok(piece.size.x > first[index].size.x);
-    assert.ok(piece.ink.opacity < first[index].ink.opacity);
-  }
-  assert.deepEqual(pieces(7, 0), []);
+  const burst = (age, subtick) =>
+    hitDraws({ ...endingScene(sample(age), subtick, final.tick), camera: level });
+  // The core shows where the hit landed and stays there while the burst plays on.
+  const core = burst(0, 0).find(({ kind }) => kind === 'sprite');
+  assert.ok(core);
+  assert.equal(core.center.x, 1);
+  const later = burst(2, 0.5);
+  assert.ok(later.length);
+  for (const { kind, center } of later)
+    if (kind === 'sprite') assert.deepEqual([center.x, center.z], [core.center.x, core.center.z]);
+  assert.deepEqual(burst(10, 0), []);
 });
 
 test('a Hammer knocked out before the downswing cannot produce a new slam during the ending', () => {

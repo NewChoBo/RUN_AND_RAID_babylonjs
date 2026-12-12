@@ -4,7 +4,7 @@ import { RaidMatch, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
 import { createLightMaskPixels } from '@run-and-raid/engine-core/runtime/light-mask.ts';
 import { sampleBurstLight } from '#presentation/combat/effects/burst-light.ts';
 import { hitDraws } from '#presentation/combat/effects/hit-draws.ts';
-import { impactShape } from '#presentation/combat/effects/impact-shape.ts';
+import { hitKind } from '#presentation/combat/effects/hit-kind.ts';
 import { HeroPractice } from '#game/session/hero-practice.ts';
 
 test('the FX lab samples the game burst envelope', () => {
@@ -46,7 +46,7 @@ test('real Q contacts in practice land with the impact of their weapon or elemen
       match.healthChanges.find((hit) => hit.from === 0 && hit.target === 1 && hit.skill === 0);
     while (!contact() && match.tick < 45) match.step(-1);
     assert.ok(contact()?.amount < 0, hero);
-    assert.equal(impactShape(contact(), hero), kind, hero);
+    assert.equal(hitKind(contact(), hero), kind, hero);
     const draws = hitDraws({
       view: match,
       subtick: 0,

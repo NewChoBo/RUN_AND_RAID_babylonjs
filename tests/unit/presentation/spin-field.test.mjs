@@ -73,7 +73,7 @@ test('cuts curl out of the body to their reach', () => {
 test('a flash bursts out of the body on every beat, the first with the cast', () => {
   const beats = (elapsed) => sample(elapsed).flashes.map(({ beat }) => beat);
   assert.deepEqual(beats(0), [75]);
-  assert.ok(sample(0).flashes[0].burst.flash, 'the flash opens with the cast');
+  assert.ok(sample(0).flashes[0].burst.core, 'the flash opens with the cast');
   for (const hit of [15, 30, 45, 60]) assert.ok(beats(hit + 1).includes(75 - hit));
   // Between beats it has gone out.
   assert.deepEqual(beats(12), []);

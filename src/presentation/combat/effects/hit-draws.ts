@@ -1,41 +1,47 @@
-import type { Draw, ShapeDraw } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
-import { fadeOut, flashOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
+import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import { combatParticle } from '#content/combat/asset-paths.ts';
-import type { CombatTarget } from '#game/combat/combat-state.ts';
+import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import type { HitBurstStyle } from '#content/combat/hero-fx/types.ts';
+import { hitBursts, hitBurstWeights } from '#content/combat/hit-burst.ts';
+import type { CombatPoint, CombatTarget } from '#game/combat/combat-state.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
+import { skillKeys } from '#game/combat/skills/skill-rule.ts';
+import { heroKit } from '#game/heroes/hero-id.ts';
+import { authoredCombatHz } from '#game/session/tick-time.ts';
 import { contactBurstLights, contactLight } from './burst-light.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { cameraPlane, lightSprite } from './draw-kit.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { flameSprites } from './flame-sprites.ts';
 import {
-  impactBurstDuration,
-  impactColor,
-  impactFragments,
-  impactGlintStyle,
-  impactShape,
-  type ImpactShape,
-} from './impact-shape.ts';
+  sampleHitBurst,
+  type HitBurstInstance,
+  type HitBurstSample,
+  type HitPoint,
+} from './hit-burst.ts';
+import { hitKind } from './hit-kind.ts';
 
-/** The painted particle a burst of light is drawn through, and the pattern without it. */
-const burstImages = {
-  magic: { texture: combatParticle('magic_01'), pattern: 'burst' },
-  lightning: { texture: combatParticle('spark_05'), pattern: 'glint' },
-} as const satisfies Partial<Record<ImpactShape, { texture: string; pattern: LightPattern }>>;
-/** The images hits draw, for a stage to load before its match. */
-export const hitTextures = Object.values(burstImages).map(({ texture }) => texture);
+/**
+ * Where a burst is drawn: the contact, the way the hit went and the way across it (unit lengths,
+ * both in the plane the burst opens in), and the angle of the way the hit went on screen, from
+ * the right toward the top.
+ */
+interface HitFrame {
+  readonly contact: Vec3;
+  readonly ahead: Vec3;
+  readonly side: Vec3;
+  readonly turn: number;
+}
 
-/** The heat shimmer, ice glint or electric afterglow that lingers by a burst. */
-const contactLights = {
-  fire: { color: '#ffad77', pattern: 'haze' },
-  ice: { color: '#e6fcff', pattern: 'glint' },
-  lightning: { color: '#8cafff', pattern: 'halo' },
-} as const;
-
-/** How long the edge of a chip is for each metre of its size: Babylon's octahedron of size 1. */
-const chipSpan = 2 * Math.SQRT2;
+/** What a shield that soaks a hit up shows in place of its burst. */
+const absorbedCore = { color: '#74cef5', pattern: 'halo' } as const;
+/** How far a spray bends up off the line of the hit, so that it never reads as falling away. */
+const upward = 0.2;
+/** A hit on the ground throws its pieces up as well as on. */
+const groundLift = 0.6;
+/** The faintest and thinnest line of a burst that is drawn. */
+const faintest = 0.12;
+const thinnest = 0.008;
 
 /** The turn that points a shape's upright axis along a direction. */
 function along({ x, y, z }: Vec3) {
@@ -45,11 +51,240 @@ function along({ x, y, z }: Vec3) {
     : { yaw: 0, pitch: 0 };
 }
 
+const place = (
+  { contact, ahead, side }: HitFrame,
+  { ahead: a, side: s, lift }: HitPoint,
+): Vec3 => ({
+  x: contact.x + ahead.x * a + side.x * s,
+  y: contact.y + ahead.y * a + side.y * s + lift,
+  z: contact.z + ahead.z * a + side.z * s,
+});
+
 /**
- * The bursts where hits land: shards, drops or chips of the hit's element or weapon opening in the
- * plane that faces the viewer, a tongue of fire or a flash of light; the sharp glint of the
- * strongest hit on each target; the light an element leaves by the burst; and the contact lights
- * of skills that have them, alone for a skill that shows nothing else.
+ * The way a hit from `from` to `to` went, as a burst takes it. On a body the burst opens in the
+ * plane that faces the viewer, so the way is the hit's as the viewer sees it, bent a little up; on
+ * the ground it rises as well as goes on. Without a way, it goes to the right of the picture.
+ */
+export function hitWay(
+  from: CombatPoint | undefined,
+  to: CombatPoint,
+  onBody: boolean,
+  camera: CombatEffectScene['camera'],
+) {
+  const { right, rise } = cameraPlane(camera);
+  const dx = from ? to.x - from.x : 0;
+  const dz = from ? to.z - from.z : 0;
+  const distance = Math.hypot(dx, dz);
+  const [wx, wz] = distance > 0.05 ? [dx / distance, dz / distance] : [right.x, right.z];
+  let way: Vec3 = { x: wx, y: groundLift, z: wz };
+  if (onBody) {
+    let across = wx * right.x + wz * right.z;
+    let up = wx * rise.x + wz * rise.z + upward;
+    const length = Math.hypot(across, up);
+    [across, up] = length > 0.05 ? [across / length, up / length] : [0, 1];
+    way = {
+      x: right.x * across + rise.x * up,
+      y: right.y * across + rise.y * up,
+      z: right.z * across + rise.z * up,
+    };
+  }
+  return {
+    yaw: Math.atan2(way.x, way.z),
+    pitch: Math.atan2(way.y, Math.hypot(way.x, way.z)),
+  };
+}
+
+/**
+ * The frame a burst is drawn in: it opens in the plane through the way the hit went that faces
+ * the viewer as squarely as it can.
+ */
+export function hitFrame(
+  { position, yaw, pitch }: Pick<HitBurstInstance, 'position' | 'yaw' | 'pitch'>,
+  camera: CombatEffectScene['camera'],
+): HitFrame {
+  const { right, rise } = cameraPlane(camera);
+  const ahead = {
+    x: Math.cos(pitch) * Math.sin(yaw),
+    y: Math.sin(pitch),
+    z: Math.cos(pitch) * Math.cos(yaw),
+  };
+  const { eye, look } = camera;
+  const view = { x: look.x - eye.x, y: look.y - eye.y, z: look.z - eye.z };
+  let side = {
+    x: view.y * ahead.z - view.z * ahead.y,
+    y: view.z * ahead.x - view.x * ahead.z,
+    z: view.x * ahead.y - view.y * ahead.x,
+  };
+  const length = Math.hypot(side.x, side.y, side.z);
+  side =
+    length > 1e-6 ? { x: side.x / length, y: side.y / length, z: side.z / length } : { ...rise };
+  return {
+    contact: position,
+    ahead,
+    side,
+    turn: Math.atan2(
+      ahead.x * rise.x + ahead.y * rise.y + ahead.z * rise.z,
+      ahead.x * right.x + ahead.z * right.z,
+    ),
+  };
+}
+
+/** Draws the core of a burst: the flash at its contact, drawn out along the hit. */
+function coreDraws(
+  draws: Draw[],
+  core: NonNullable<HitBurstSample['core']>,
+  frame: HitFrame,
+  style: HitBurstStyle['core'],
+  look: { readonly color: string; readonly pattern: HitBurstStyle['core']['pattern'] } = style,
+) {
+  draws.push(
+    ...lightSprite(
+      frame.contact,
+      core.width,
+      core.opacity,
+      { ...look, roughness: style.roughness },
+      { height: core.height, rotation: frame.turn },
+    ),
+  );
+}
+
+/**
+ * Draws a burst in `color`: its core unless `withCore` is false, its mark and its pieces. A
+ * streak, an ember's tail and a cut are brightest and widest at their heads; a shard, a chunk or a
+ * drop is a solid at the head of its wake.
+ */
+export function hitBurstDraws(
+  draws: Draw[],
+  sample: HitBurstSample,
+  frame: HitFrame,
+  style: HitBurstStyle,
+  color: string,
+  withCore = true,
+) {
+  if (sample.core && withCore) coreDraws(draws, sample.core, frame, style.core);
+  const mark = sample.mark;
+  if (mark?.kind === 'cut') {
+    for (let index = 1; index < mark.points.length; index++) {
+      const from = mark.points[index - 1]!;
+      const to = mark.points[index]!;
+      // Thin at both ends; the end it is drawn toward is the brightest.
+      const taper = Math.sin(Math.PI * ((from.along + to.along) / 2)) ** 0.6;
+      const glow = 0.35 + 0.65 * to.along;
+      const ends = { from: place(frame, from), to: place(frame, to) };
+      draws.push(
+        {
+          kind: 'beam',
+          ...ends,
+          width: mark.width * taper,
+          ink: { color, opacity: mark.opacity * glow, blend: 'add' },
+        },
+        {
+          kind: 'beam',
+          ...ends,
+          width: 0.35 * mark.width * taper,
+          ink: { color: '#ffffff', opacity: mark.opacity * glow, blend: 'add' },
+        },
+      );
+    }
+  } else if (mark?.kind === 'puff' && style.mark?.kind === 'puff') {
+    // Dust lies level, whichever way the blow went.
+    draws.push(
+      ...lightSprite(place(frame, mark.at), mark.width, mark.opacity, style.mark, {
+        height: mark.height,
+      }),
+    );
+  } else if (mark?.kind === 'tongue' && style.mark?.kind === 'tongue') {
+    // A flame stands upright; it leans part of the way toward where the hit went.
+    let toward = frame.turn - Math.PI / 2;
+    toward -= 2 * Math.PI * Math.round(toward / (2 * Math.PI));
+    const lean = Math.max(-0.7, Math.min(0.7, style.mark.lean * toward));
+    const base = place(frame, mark.at);
+    draws.push(
+      ...flameSprites(
+        { x: base.x, y: base.y + 0.4 * mark.height, z: base.z },
+        mark.width,
+        mark.height,
+        mark.opacity,
+        lean,
+      ),
+    );
+  }
+
+  const { form } = style.spray;
+  for (const piece of sample.pieces) {
+    const { points } = piece;
+    const head = place(frame, points[points.length - 1]!);
+    if (form === 'shard' || form === 'chunk' || form === 'drop') {
+      const tail = place(frame, points[0]!);
+      const way = { x: head.x - tail.x, y: head.y - tail.y, z: head.z - tail.z };
+      // A faint wake behind it, then the piece itself.
+      draws.push({
+        kind: 'beam',
+        from: tail,
+        to: head,
+        width: 0.25 * piece.width,
+        ink: { color, opacity: 0.35 * piece.opacity, blend: 'add' },
+      });
+      if (form === 'chunk')
+        draws.push({
+          kind: 'shape',
+          shape: 'octahedron',
+          center: head,
+          size: { x: piece.length, y: 0.85 * piece.length, z: 0.7 * piece.length },
+          yaw: piece.spin,
+          pitch: 0.6 * piece.spin,
+          roll: 0.3 * piece.spin,
+          ink: { color, opacity: piece.opacity },
+        });
+      else
+        draws.push({
+          kind: 'shape',
+          shape: form === 'shard' ? 'octahedron' : 'sphere',
+          center: head,
+          size:
+            form === 'shard'
+              ? { x: piece.width, y: piece.length, z: 0.6 * piece.width }
+              : { x: piece.width, y: Math.max(piece.width, piece.length), z: piece.width },
+          ...along(way),
+          surface: 'flat',
+          ink: { color, opacity: piece.opacity },
+        });
+      continue;
+    }
+    const arc = form === 'arc';
+    const line = form === 'ember' ? 0.35 * piece.width : piece.width;
+    for (let index = 1; index < points.length; index++) {
+      const to = points[index]!;
+      const glow = arc ? 1 : 0.35 + 0.65 * to.along;
+      // A line too faint or too thin to see is not sent at all.
+      if (piece.opacity * glow < faintest || line < thinnest) continue;
+      const ends = { from: place(frame, points[index - 1]!), to: place(frame, to) };
+      draws.push({
+        kind: 'beam',
+        ...ends,
+        width: line * (arc ? 1 : 0.4 + 0.6 * to.along),
+        ink: { color, opacity: piece.opacity * glow, blend: 'add' },
+      });
+      // An arc is white hot down its middle.
+      if (arc)
+        draws.push({
+          kind: 'beam',
+          ...ends,
+          width: 0.35 * line,
+          ink: { color: '#ffffff', opacity: piece.opacity, blend: 'add' },
+        });
+    }
+    if (form === 'ember')
+      draws.push(...lightSprite(head, 4 * piece.width, piece.opacity, { color, pattern: 'halo' }));
+  }
+}
+
+/**
+ * The bursts where hits land, for every renderer alike: each hit bursts in the shape of its kind,
+ * the weapon that struck or the element it carries, thrown away from whoever struck; a basic
+ * attack's lightest, an ultimate's heaviest. One core shows on each body, the strongest hit's. A
+ * shield that soaks a hit up shows a pale flash instead. Skills with contact lights of their own
+ * add them, alone for a skill that shows nothing else.
  */
 export function hitDraws(scene: CombatEffectScene): Draw[] {
   const { view, subtick, reducedMotion } = scene;
@@ -58,26 +293,16 @@ export function hitDraws(scene: CombatEffectScene): Draw[] {
   const now = view.tick + subtick;
   const groundTick = scene.groundTick ?? now;
   const groundPointAfter = scene.groundPointAfter ?? fixedGroundPoint;
-  const { right, rise } = cameraPlane(scene.camera);
-  /** A point `u` across and `v` up the plane that faces the viewer from `center`. */
-  const inPlane = (center: Vec3, u: number, v: number): Vec3 => ({
-    x: center.x + right.x * u + rise.x * v,
-    y: center.y + right.y * u + rise.y * v,
-    z: center.z + right.z * u + rise.z * v,
-  });
-  const glints = new Map<CombatTarget, { opacity: number; draw: Draw }>();
+  const cores = new Map<CombatTarget, { strength: number; draws: Draw[] }>();
   for (const hit of view.healthChanges) {
     const outcome = impactOutcome(hit);
     // Boss discharges and positive health changes have their own contact effects.
     if (!outcome || hit.from === null) continue;
     const source = view.combatants[hit.from];
-    const kind = impactShape(hit, source?.hero);
+    const kind = hitKind(hit, source?.hero);
     if (!kind) continue;
-    const age = now - hit.tick;
-    if (age < 0) continue;
-    const duration = impactBurstDuration(kind);
-    const contact = contactLight(hit, source?.hero, age, reducedMotion);
-    if (contact?.only ? !contact.light && !contact.afterglow : age >= duration) continue;
+    const ticks = now - hit.tick;
+    if (ticks < 0) continue;
     const target = typeof hit.target === 'number' ? view.combatants[hit.target] : undefined;
     if (
       target &&
@@ -86,9 +311,10 @@ export function hitDraws(scene: CombatEffectScene): Draw[] {
       (target.heroView.concealedUntil ?? 0) > view.tick
     )
       continue;
+    const contact = contactLight(hit, source?.hero, ticks, reducedMotion);
     const point = groundPointAfter(hit, Math.max(0, groundTick - hit.tick));
-    const lights = (drift = 0) => {
-      for (const sample of contactBurstLights(hit, point, source, !!target, contact!, drift))
+    if (contact) {
+      for (const sample of contactBurstLights(hit, point, source, !!target, contact))
         draws.push(
           ...lightSprite(
             { x: sample.x, y: sample.y, z: sample.z },
@@ -98,165 +324,67 @@ export function hitDraws(scene: CombatEffectScene): Draw[] {
             { rotation: sample.rotation ?? 0, texture: sample.texture },
           ),
         );
-    };
-    if (contact?.only) {
-      lights();
-      continue;
+      if (contact.only) continue;
     }
+    const pick =
+      typeof hit.skill === 'number' && source
+        ? skillFx(`${source.hero}:${skillKeys[hit.skill]}`)?.hitBurst
+        : undefined;
+    if (pick === false) continue;
 
-    const t = age / duration;
-    const scale = reducedMotion ? 0.95 : 0.55 + 1.05 * Math.sin((t * Math.PI) / 2);
-    let [across, tall, turn, drift, opacity] = [scale, scale, 0, 0, heldFade(t, 1, 0.5)];
-    if (kind === 'fire') tall *= 1.6;
-    if (!reducedMotion)
-      switch (kind) {
-        case 'blunt':
-          [across, tall, opacity] = [scale * 1.25, scale * 0.72, 1 - t * t];
-          break;
-        case 'slash':
-          [across, tall, turn] = [scale * 1.18, scale * 0.65, -0.45 - t * 0.52];
-          break;
-        case 'arrow':
-          [tall, opacity] = [scale * 0.58, 1 - t];
-          break;
-        case 'bullet':
-          [across, tall, opacity] = [scale * 0.68, scale * 0.68, flashOut(t)];
-          break;
-        case 'fire':
-          drift = 0.65 * t;
-          turn = 0.1 * Math.sin(2 * Math.PI * t);
-          break;
-        case 'ice':
-          drift = 0.3 * t - 0.6 * t * t;
-          break;
-        case 'lightning':
-          [across, tall, opacity] = [0.65 + 0.65 * (1 - t), 0.7 + 0.8 * (1 - t), flashOut(t)];
-          break;
-        case 'poison':
-          // Viscous drops fan out, hang for a moment and fall below the contact.
-          drift = 1.45 * t - 1.85 * t * t;
-          [across, tall] = [0.65 + t, 0.8 + 0.55 * t * t];
-          break;
-        case 'magic':
-          turn = 0.85 * (1 - (1 - t) ** 2);
-          break;
-      }
-    const body = {
+    const style = hitBursts[kind];
+    const weight =
+      hitBurstWeights.attack[
+        hit.skill === 3
+          ? 'ultimate'
+          : hit.skill === undefined || hit.skill === 'basic'
+            ? 'basic'
+            : 'skill'
+      ] * hitBurstWeights.impact[hit.impact ?? 'light'];
+    const position = {
       x: point.x,
-      y: hit.elevation + (target ? 1.05 : 1.8) + drift,
+      y: hit.elevation + (target ? 1.05 : 1.8),
       z: point.z - (target ? 0.55 : 0.15),
     };
-    if (opacity > 0) {
-      const color = impactColor(kind);
-      if (kind === 'fire') {
-        draws.push(...flameSprites(body, across, tall, opacity, turn));
-      } else if (kind === 'magic' || kind === 'lightning') {
-        const { texture, pattern } = burstImages[kind];
-        draws.push(
-          ...lightSprite(
-            body,
-            1.6 * across,
-            opacity,
-            { color, pattern },
-            { height: 1.6 * tall, rotation: turn, texture, blend: 'normal' },
-          ),
+    const burst: HitBurstInstance = {
+      kind,
+      position,
+      ...hitWay(scene.positions[hit.from] ?? source, hit, !!target, scene.camera),
+      scale: weight,
+      // A hero's own colour for its element; a weapon looks the same in any hand.
+      tint: {
+        color:
+          pick?.tint ??
+          (kind === hit.visual && source
+            ? heroFx(heroKit(source.hero)).castColors?.[hit.visual]
+            : undefined) ??
+          style.color,
+        opacity: 1,
+      },
+      seed: hit.tick * 17 + (typeof hit.target === 'number' ? hit.target : 9) * 5 + hit.from * 3,
+      ageTicks: (ticks * authoredCombatHz) / (source?.tickRate ?? authoredCombatHz),
+      coreOnly: reducedMotion || outcome !== 'damage',
+    };
+    const sample = sampleHitBurst(style, burst);
+    const frame = hitFrame(burst, scene.camera);
+    // One core on each body: the strongest hit's.
+    if (sample.core) {
+      const strength = sample.core.width * sample.core.opacity;
+      const shown = cores.get(hit.target);
+      if (strength > (shown?.strength ?? 0)) {
+        const core: Draw[] = [];
+        coreDraws(
+          core,
+          sample.core,
+          frame,
+          style.core,
+          outcome === 'damage' ? style.core : absorbedCore,
         );
-      } else {
-        // The pieces separate as the burst grows out of the contact, in the viewer's plane.
-        const [c, s] = [Math.cos(turn), Math.sin(turn)];
-        const spin = (u: number, v: number) => [u * c - v * s, u * s + v * c] as const;
-        for (const [index, piece] of impactFragments(
-          kind === 'poison' ? 'poison' : kind,
-        ).entries()) {
-          const [u, v] = spin(
-            0.34 * Math.sin(piece.angle) * across,
-            0.34 * Math.cos(piece.angle) * tall,
-          );
-          const center = inPlane(body, u, v);
-          let shape: ShapeDraw;
-          if (kind === 'poison') {
-            const drop = 0.27 - 0.04 * index;
-            shape = {
-              kind: 'shape',
-              shape: 'sphere',
-              center,
-              size: { x: drop * 0.88 * across, y: drop * 1.3 * tall, z: drop * 0.85 * across },
-              ...along(inPlane({ x: 0, y: 0, z: 0 }, ...spin(0, 1))),
-              surface: 'flat',
-              ink: { color, opacity },
-            };
-          } else {
-            // A chip points away from the contact, as long as its height and as thick as its width.
-            const [du, dv] = spin(Math.sin(piece.angle) * across, Math.cos(piece.angle) * tall);
-            shape = {
-              kind: 'shape',
-              shape: 'octahedron',
-              center,
-              size: {
-                x: chipSpan * piece.width * across,
-                y: chipSpan * piece.height * Math.hypot(du, dv),
-                z: chipSpan * piece.width * across,
-              },
-              ...along(inPlane({ x: 0, y: 0, z: 0 }, du, dv)),
-              surface: 'flat',
-              ink: { color, opacity },
-            };
-          }
-          draws.push(shape);
-        }
+        cores.set(hit.target, { strength, draws: core });
       }
     }
-    if (contact) lights(drift);
-    if (reducedMotion) continue;
-
-    // One sharp contact on each target: the strongest hit's.
-    const style = impactGlintStyle(hit, age, outcome, kind);
-    const glint = glints.get(hit.target);
-    if (style && style.opacity > (glint?.opacity ?? 0)) {
-      const [sprite] = lightSprite(
-        { x: body.x, y: body.y, z: body.z - 0.08 },
-        style.width,
-        style.opacity,
-        style,
-        { height: style.width * 0.7, rotation: -0.38 },
-      );
-      if (sprite) glints.set(hit.target, { opacity: style.opacity, draw: sprite });
-    }
-
-    if (kind === 'fire' || kind === 'ice' || kind === 'lightning') {
-      const look = contactLights[kind];
-      const at = { x: body.x, y: body.y, z: body.z - 0.06 };
-      if (kind === 'fire') {
-        const curl = Math.sin(t * 2 * Math.PI);
-        draws.push(
-          ...lightSprite(
-            { x: at.x + 0.15 * curl, y: at.y + 0.25 + t * 0.38, z: at.z },
-            0.85 + 0.65 * t,
-            0.55 * Math.sin(Math.PI * (0.15 + 0.85 * t)),
-            look,
-            { height: 1.1 + 0.5 * t, rotation: 0.22 * curl },
-          ),
-        );
-      } else if (kind === 'ice') {
-        // A single highlight sweeps diagonally across the separating ice facets.
-        const shine = Math.sin(Math.PI * t);
-        draws.push(
-          ...lightSprite(
-            { x: at.x + (t - 0.5) * 0.65, y: at.y + t * 0.27, z: at.z },
-            0.65 + 0.75 * shine,
-            shine,
-            look,
-            { height: 0.45 + 0.38 * shine, rotation: -0.23 },
-          ),
-        );
-      } else {
-        // The thin arc collapses first. Its diffuse blue halo lingers without another flash.
-        draws.push(
-          ...lightSprite(at, 0.55 + 0.85 * t, 0.8 * fadeOut(t), look, { height: 1.3 - 0.35 * t }),
-        );
-      }
-    }
+    hitBurstDraws(draws, sample, frame, style, burst.tint.color, false);
   }
-  for (const { draw } of glints.values()) draws.push(draw);
+  for (const { draws: core } of cores.values()) draws.push(...core);
   return draws;
 }

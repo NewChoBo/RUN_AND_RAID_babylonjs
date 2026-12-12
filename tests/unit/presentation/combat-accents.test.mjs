@@ -605,31 +605,9 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
   assert.ok(fangBladeWave.height + low > 0 && fangBladeWave.height + high < 0.5);
 });
 
-test('a skill hit bursts on its target; a basic hit and a heal do not', async () => {
-  const { sampleHitBurst } = await import('#presentation/combat/effects/hit-burst.ts');
-  const { defaultHitBurst, hitBurstWeights } = await import('#content/combat/hit-burst.ts');
-  const first = sampleHitBurst(defaultHitBurst, 11, 0.5, 1);
-  assert.deepEqual(sampleHitBurst(defaultHitBurst, 11, 0.5, 1), first);
-  assert.ok(first.flash && first.rays.length === defaultHitBurst.rays.count);
-  // The flash goes out at once; the rays outlast it and then are gone too.
-  const later = sampleHitBurst(defaultHitBurst, 11, defaultHitBurst.flash.ticks, 1);
-  assert.equal(later.flash, undefined);
-  assert.ok(later.rays.length > 0);
-  assert.deepEqual(sampleHitBurst(defaultHitBurst, 11, defaultHitBurst.rays.lifeTicks, 1).rays, []);
-  assert.deepEqual(sampleHitBurst(defaultHitBurst, 11, -1, 1), { rays: [] });
-  for (const { from, to, width } of first.rays) {
-    assert.ok(to > from && from >= defaultHitBurst.rays.start - 1e-9);
-    assert.ok(width <= 0.03);
-  }
-  // Uneven lengths, and a heavy hit throws more and farther than one that repeats.
-  const reach = (burst) => Math.max(...burst.rays.map(({ to }) => to));
-  const lengths = first.rays.map(({ from, to }) => to - from);
-  assert.ok(Math.max(...lengths) > 1.5 * Math.min(...lengths));
-  const heavy = sampleHitBurst(defaultHitBurst, 11, 0.5, hitBurstWeights.heavy);
-  const repeated = sampleHitBurst(defaultHitBurst, 11, 0.5, hitBurstWeights.repeated);
-  assert.ok(heavy.rays.length > repeated.rays.length && reach(heavy) > reach(repeated));
-  assert.ok(heavy.flash.width > repeated.flash.width);
-
+test('a skill hit bursts on its target from the hit draws, and the accents add none', async () => {
+  const { hitDraws } = await import('#presentation/combat/effects/hit-draws.ts');
+  const { hitBursts } = await import('#content/combat/hit-burst.ts');
   // In a match: Flare W hits the rival beside her.
   const match = new RaidMatch(['flare', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
@@ -650,10 +628,16 @@ test('a skill hit bursts on its target; a basic hit and a heal do not', async ()
   match.step();
   const hit = match.healthChanges.find(({ skill, target }) => skill === 1 && target === rival.slot);
   assert.ok(hit, 'the burst hit the rival');
-  const flashes = combatAccentDraws(scene()).filter(({ kind }) => kind === 'sprite');
-  assert.equal(flashes.length, 1);
-  assert.deepEqual([flashes[0].center.x, flashes[0].center.z], [hit.x, hit.z]);
-  assert.equal(flashes[0].ink.pattern, 'glint');
+  assert.ok(!combatAccentDraws(scene()).some(({ kind }) => kind === 'sprite'));
+  const { core } = hitBursts.fire;
+  const cores = hitDraws(scene()).filter(
+    ({ kind, ink }) =>
+      kind === 'sprite' && ink.color === core.color && ink.pattern === core.pattern,
+  );
+  assert.equal(cores.length, 1);
+  // On the body it struck, toward the viewer.
+  assert.equal(cores[0].center.x, hit.x);
+  assert.ok(cores[0].center.z < hit.z);
 });
 
 test('a shockwave leaves fast, stops at the radius of the hit and never runs past it', async () => {

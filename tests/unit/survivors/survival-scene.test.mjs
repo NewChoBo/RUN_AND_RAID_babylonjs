@@ -264,12 +264,16 @@ test('a hit is drawn as primitives, and practice targets are shapes', () => {
   assert.equal(hitFace.ink.color, practiceTarget.face.hitColor);
   // The hit is no tint on a model: it arrives as fragments every driver draws.
   assert.ok(struck.frame.nodes.every(({ tint }) => tint === undefined));
-  const fragments = struck.frame.draws.filter(({ shape }) => shape === 'octahedron');
-  assert.ok(fragments.length > 0, 'the hit drew no fragments');
-  for (const { surface, center, size, pitch } of fragments) {
-    assert.equal(surface, 'flat');
-    assert.ok(center.y > 0 && size.y > 0 && Number.isFinite(pitch));
+  // A hammer's blow throws chunks that tumble, a few ticks after it lands.
+  const fragments = [];
+  for (let tick = 0; tick < 4; tick++) {
+    if (tick) practice.step({ move: { x: 0, z: 0 }, auto: false, shoot: false, jump: false });
+    const { frame } = tick ? plain(still(practice)) : struck;
+    fragments.push(...frame.draws.filter(({ shape }) => shape === 'octahedron'));
   }
+  assert.ok(fragments.length > 0, 'the hit drew no fragments');
+  for (const { center, size, yaw, pitch } of fragments)
+    assert.ok(center.y > 0 && size.y > 0 && Number.isFinite(yaw) && Number.isFinite(pitch));
 });
 
 /** The capture tool's session: stand, run, then aim and cast each skill. */

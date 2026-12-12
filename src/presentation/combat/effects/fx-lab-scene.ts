@@ -24,7 +24,7 @@ import { sampleBurstLight } from './burst-light.ts';
 import { lightSprite } from './draw-kit.ts';
 import { effectTexture } from './fx-preload.ts';
 import { hitDraws } from './hit-draws.ts';
-import { impactShape } from './impact-shape.ts';
+import { hitKind } from './hit-kind.ts';
 
 /** The model id of the hero who performs in the FX lab. */
 export const FX_LAB_HERO = 'hero';
@@ -189,9 +189,7 @@ export function fxLabFrame(moment: FxLabMoment): Frame {
         }
       : undefined;
   const tilt =
-    hit && impactShape(hit, hero) && age >= 0
-      ? -knock.angle * Math.max(0, 1 - age / knock.ticks)
-      : 0;
+    hit && hitKind(hit, hero) && age >= 0 ? -knock.angle * Math.max(0, 1 - age / knock.ticks) : 0;
   draws.push(...dummyDraws(tilt));
   // Only what the hit effects read of the two who meet: who they are, their side and where they stand.
   const combatants = [

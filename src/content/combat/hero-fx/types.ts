@@ -341,14 +341,10 @@ export interface SpinFieldStyle {
   };
   /**
    * What bursts out of the caster's body on each beat of the spin, the first with the cast: a
-   * flash in the middle of the body and rays out of it across the picture, as a hit bursts on
-   * whoever it hits. `height` is how high the middle of the body stands above the feet, in metres.
+   * hit burst whose pieces leave all round, across the picture. `height` is how high the middle
+   * of the body stands above the feet, in metres.
    */
-  readonly flash?: HitBurstStyle & {
-    readonly color: string;
-    readonly pattern: LightPattern;
-    readonly height: number;
-  };
+  readonly flash?: HitBurstStyle & { readonly height: number };
   /**
    * Cuts thrown on each beat of the spin, each its own way: a crescent of `slashArc` facing any
    * way round, leaning its own way and at its own height. None line up or start together. Each
@@ -427,24 +423,107 @@ export interface BladeWaveStyle {
 }
 
 /**
- * A hit burst: what a skill does to the one it hits. A flash on the body and thin rays thrown
- * out of it, across the picture. It is how a skill's hit differs from a basic attack's, which
- * has none. A heavier hit is bigger; a hit that repeats is small.
+ * What a hit is made of: the weapon that struck or the element it carries. Each kind bursts in
+ * its own shape (`HitBurstStyle`). A hero picks the kind with `weaponImpact` or the element of
+ * its attack, and may tint it (`HitBurstPick`).
+ */
+export type HitKind = WeaponImpact | 'physical' | 'magic' | 'fire' | 'ice' | 'lightning' | 'poison';
+
+/** The core of a hit burst: the flash at the point the hit lands. */
+export interface HitCoreStyle extends LightStyle {
+  /** Its width as it opens, in metres. It is open within the first quarter of its life. */
+  readonly width: readonly [number, number];
+  /** Its height as a share of its width. Below 1 it is drawn out along the way the hit went. */
+  readonly stretch: number;
+  readonly ticks: number;
+}
+
+/**
+ * The pieces a hit throws: they leave the contact mostly the way the hit went, each at its own
+ * angle and distance, never evenly (docs/architecture/FX.md), and are gone within a third of a
+ * second.
+ */
+export interface HitSprayStyle {
+  /**
+   * What each piece is: a streak of light, an angular shard, a chunk that tumbles and falls, a
+   * drop, an ember (a spark with a short tail), or an arc of electricity that forks and flickers.
+   */
+  readonly form: 'streak' | 'shard' | 'chunk' | 'drop' | 'ember' | 'arc';
+  /** Pieces of a skill's hit. A basic attack throws fewer, an ultimate more. */
+  readonly count: number;
+  /** The longest life of a piece. Each lives 55-100% of it, after its own short delay. */
+  readonly lifeTicks: number;
+  /**
+   * How widely the pieces scatter around the way the hit went, in radians: about the spread of
+   * most of them to either side. It is a leaning, not an edge: a piece now and then flies wider.
+   * Small for a cut or a shot, wide for light that blooms at the contact; π throws them all round.
+   */
+  readonly spread: number;
+  /** The share of pieces that fly well off the way, sideways or back, smaller and fainter. */
+  readonly strays: number;
+  /** Shortest and longest piece, in metres. Pieces come in three sizes. */
+  readonly length: readonly [number, number];
+  /** How thick a piece is, in metres: a streak's or an arc's line, a shard's, chunk's or drop's girth, an ember's glow. */
+  readonly width: number;
+  /** How far from the contact a piece starts, and how far it travels over its life, in metres. */
+  readonly start: number;
+  readonly reach: number;
+  /** How far a piece has fallen by the end of its life, in metres. Below 0 it rises. */
+  readonly fall: number;
+  /** The most a piece bends from end to end, in radians; an arc's jag as a share of its length. */
+  readonly bend: number;
+  /** The share of pieces drawn with a gap in them. */
+  readonly breakChance: number;
+  readonly opacity: number;
+}
+
+/** What makes a kind of hit read at a glance, besides its core and its pieces. */
+export type HitMarkStyle =
+  /** A cut across the body, drawn in at once and thinning as it fades. */
+  | {
+      readonly kind: 'cut';
+      readonly length: number;
+      readonly width: number;
+      readonly ticks: number;
+      readonly opacity: number;
+    }
+  /** A flattened puff of dust and pressure across the way the hit went. */
+  | (LightStyle & {
+      readonly kind: 'puff';
+      readonly width: readonly [number, number];
+      /** Its height as a share of its width. */
+      readonly stretch: number;
+      readonly ticks: number;
+    })
+  /** A tongue of flame that leans the way the hit went. */
+  | {
+      readonly kind: 'tongue';
+      readonly width: number;
+      readonly height: number;
+      readonly ticks: number;
+      readonly opacity: number;
+      /** How far the tongue leans toward the way the hit went, as a share of the way there. */
+      readonly lean: number;
+    };
+
+/**
+ * A hit burst (피격 폭발): what a hit does where it lands. A core at the contact, the mark of its
+ * kind, and pieces thrown away from whoever struck. Every hit has one, for its kind; a heavier hit
+ * is bigger, a hit that repeats is small, a basic attack is smaller than a skill and an ultimate
+ * is the biggest. With reduced motion only the core shows.
  */
 export interface HitBurstStyle {
-  /** The flash on the body: its width as it opens, in metres, and how long it lasts. */
-  readonly flash: { readonly width: readonly [number, number]; readonly ticks: number };
-  readonly rays: {
-    readonly count: number;
-    readonly lifeTicks: number;
-    /** Shortest and longest ray, in metres. They come in three lengths and uneven directions. */
-    readonly length: readonly [number, number];
-    /** How far from the body a ray starts and how far it travels outward, in metres. */
-    readonly start: number;
-    readonly drift: number;
-    readonly width: number;
-  };
-  readonly opacity: number;
+  /** The colour of the pieces and the mark. A hero may tint it. */
+  readonly color: string;
+  readonly core: HitCoreStyle;
+  readonly spray: HitSprayStyle;
+  readonly mark?: HitMarkStyle;
+}
+
+/** What a hero changes of the hit burst of its kind. */
+export interface HitBurstPick {
+  /** The colour of the pieces and the mark, in place of the kind's. */
+  readonly tint?: string;
 }
 
 export interface OrbFlightStyle {
@@ -868,8 +947,8 @@ export interface SkillFxProfile {
   readonly flightLines?: SpeedLineStyle | false;
   /** Replaces the default wake of the skill's dash. `false` draws none. */
   readonly dashWake?: DashWakeStyle | false;
-  /** Replaces the default burst on whoever this skill hits. `false` draws none. */
-  readonly hitBurst?: HitBurstStyle | false;
+  /** Tints the burst of its kind on whoever this skill hits. `false` draws none. */
+  readonly hitBurst?: HitBurstPick | false;
   /** Upright pillars that move out from the caster along the lines it strikes. */
   readonly pillarLanes?: PillarLaneStyle;
   /** What gathers on the caster while this skill winds up. */

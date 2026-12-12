@@ -14,6 +14,7 @@ import { summonModelSpecs, summonPreviewFrame } from './aim/summon-preview.ts';
 import { aimedCombatant, aimTargetMarkDraws } from './aim/target-mark.ts';
 import { combatEffectDraws } from './effects/combat-effect-draws.ts';
 import { combatAccentDraws } from './effects/combat-accent-draws.ts';
+import { hitDraws } from './effects/hit-draws.ts';
 import { flyingShotDraws } from './effects/motion/flying-shot-draws.ts';
 import { airArrowDraws } from './effects/motion/air-arrow-draws.ts';
 import { trackingDaggerDraws } from './effects/motion/tracking-dagger-draws.ts';
@@ -167,6 +168,7 @@ export function createArenaScene(
     draws.push(
       ...combatEffectDraws(effects),
       ...combatAccentDraws(effects),
+      ...hitDraws(effects),
       ...flyingShotDraws(effects),
       ...airArrowDraws(effects),
       ...trackingDaggerDraws(effects),

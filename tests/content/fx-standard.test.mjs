@@ -7,6 +7,7 @@ import { KIT_IDS } from '../../src/game/heroes/hero-id.ts';
 
 // docs/architecture/FX.md: the element a style field belongs to decides how long it may stay.
 const cores = new Set([
+  'core',
   'flash',
   'contactLight',
   'periodicContactLight',
@@ -23,7 +24,7 @@ const secondary = new Set([
   'strays',
   'castAura',
   'lines',
-  'rays',
+  'spray',
 ]);
 
 /** Every object in a hero's FX profile, with the name of the field that holds it. */
@@ -88,4 +89,21 @@ test('an area effect takes its colours by role: the skill, then the hero, then t
     body: attackColors.slash,
     boundary: attackColors.slash,
   });
+});
+
+test('every kind of hit bursts within a short element, leaning away from the hit but never all one way', async () => {
+  const { hitBursts, hitBurstWeights } = await import('#content/combat/hit-burst.ts');
+  const { hitBurstTicks } = await import('#presentation/combat/effects/hit-burst.ts');
+  const heaviest = hitBurstWeights.attack.ultimate * hitBurstWeights.impact.heavy;
+  for (const [kind, style] of Object.entries(hitBursts)) {
+    assert.ok(hitBurstTicks(style, heaviest) <= fxLifeTicks.brief, kind);
+    assert.ok(style.core.ticks <= fxLifeTicks.instant, `${kind}: the core is a flash`);
+    const { spray } = style;
+    // A leaning, not a shape: neither a flower all round nor a neat fan.
+    assert.ok(spray.spread >= 0.35 && spray.spread < Math.PI / 2, `${kind}: spread`);
+    assert.ok(spray.strays >= 0.15 && spray.strays <= 0.25, `${kind}: strays`);
+    assert.ok(spray.length[1] > spray.length[0], `${kind}: one length`);
+    for (const value of [style.core.opacity, spray.opacity, style.mark?.opacity ?? 1])
+      assert.ok(value > 0 && value <= 1, kind);
+  }
 });
