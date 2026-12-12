@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "",
+	"Category": "",
+	"Description": "Host project that opens the RaidStage plugin in the Unreal editor.",
+	"DisableEnginePluginsByDefault": true,
+	"Modules": [
+		{
+			"Name": "RaidHost",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "RaidStage",
+			"Enabled": true
+		}
+	]
+}

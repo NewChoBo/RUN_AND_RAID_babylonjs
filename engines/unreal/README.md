@@ -1,6 +1,6 @@
 # Unreal 드라이버
 
-Unreal Engine 5 플러그인 `RaidStage`가 Unity와 같은 [전송 스키마](../../packages/engine-core/src/contract/wire.ts)의 메시지(`Stage`, `Models`, `Frame`, `Options`)를 받아 그리고 `Hello`와 `Report`로 답한다. 메시지를 읽어 Unreal 공간의 장면으로 만드는 일은 엔진을 모르는 코어(`StageCore`)가 맡고, 액터는 그 장면을 컴포넌트에 옮기기만 한다. 코어와 생성한 C++ 계약은 적합성 하네스가 C++ 컴파일러로 빌드해 TypeScript 쪽과 대조한다. Unreal API를 쓰는 액터와 연결은 Unreal의 `RunUAT BuildPlugin`(Win64, 에디터와 게임)으로 컴파일하지만, 아직 에디터에서 실행해 화면을 확인하지 않았다. [엔진 구조](../../docs/architecture/ENGINE.md)
+Unreal Engine 5 플러그인 `RaidStage`가 Unity와 같은 [전송 스키마](../../packages/engine-core/src/contract/wire.ts)의 메시지(`Stage`, `Models`, `Frame`, `Options`)를 받아 그리고 `Hello`와 `Report`로 답한다. 메시지를 읽어 Unreal 공간의 장면으로 만드는 일은 엔진을 모르는 코어(`StageCore`)가 맡고, 액터는 그 장면을 컴포넌트에 옮기기만 한다. 코어와 생성한 C++ 계약은 적합성 하네스가 C++ 컴파일러로 빌드해 TypeScript 쪽과 대조한다. Unreal API를 쓰는 액터와 연결은 호스트 프로젝트 `RaidHost`로 컴파일하고 실행해 확인한다. [엔진 구조](../../docs/architecture/ENGINE.md)
 
 ## 계약 생성
 
@@ -53,12 +53,25 @@ C++ 프로그램은 봉투를 코어의 세션에 넣고 혼자 할 수 있는 �
 
 재질은 액터 속성으로 넣는다. 모두 벡터 매개변수 `Color`에 정점 색을 곱한다: `LitMaterial`(빛을 받는 불투명, 텍스처 매개변수 `Texture`), `InkMaterial`(무광, 반투명, 양면), `AdditiveMaterial`(더하기 혼합), `ShellMaterial`(외곽이 밝은 껍질). 비워 두면 엔진의 `BasicShapeMaterial`로 대신한다.
 
-## 확인하지 못한 것
+## 호스트 프로젝트
 
-플러그인 계층(`RaidStageActor`, `RaidStageLink`, `.uplugin`, `.Build.cs`)은 `RunUAT.bat BuildPlugin -Plugin=<RaidStage.uplugin> -Package=<출력 폴더> -TargetPlatforms=Win64`로 컴파일된다(Unreal 5.6에서 확인). 실행해 본 적은 없으므로 Unreal에서 다음을 확인해야 한다.
+`RaidHost.uproject`는 플러그인을 여는 가장 작은 C++ 프로젝트다. 엔진 플러그인을 기본으로 끄고(`DisableEnginePluginsByDefault`) `RaidStage`와 그 의존만 켜므로, 소스 빌드 엔진에서도 에디터 대상 전체를 빌드하지 않는다. 게임 모드 `ARaidHostGameMode`가 `ARaidStageActor`를 놓고 그 카메라로 본다.
 
-- 앞면 감기 순서. 엔진 RHI의 `FrontCounterClockwise`와 `UKismetProceduralMeshLibrary::GenerateBoxMesh`에 따라 반시계를 앞면으로 보았다. 반대라면 `StageCore.cpp`의 `ToUe` 한 곳을 바꾸고 하네스의 감기 검사를 고친다.
-- `UTextRenderComponent`가 보는 방향, 글자 폭 추정(라틴 문자 0.55, 그 밖 1.0 줄 높이), 빛 세기 단위(`LuxPerIntensity`), 안개 거리, 원평면.
+```powershell
+<엔진>\Engine\Build\BatchFiles\Build.bat RaidHostEditor Win64 Development -Project=<저장소>\engines\unreal\RaidHost.uproject
+<엔진>\Engine\Build\BatchFiles\Build.bat ShaderCompileWorker Win64 Development
+<엔진>\Engine\Binaries\Win64\UnrealEditor.exe <저장소>\engines\unreal\RaidHost.uproject -game -windowed -ResX=1280 -ResY=720 -RaidReplay=<session.jsonl> -RaidShots=<폴더>
+```
+
+`-RaidReplay`는 포트 대신 기록 파일을 재생하고, `-RaidPort`는 포트를 바꾼다. `-RaidShots`를 주면 `-RaidShotEvery`초(0.5)마다 `-RaidShotCount`장(8)을 찍고 끝낸다. 하네스의 `session.jsonl`은 세션을 닫으며 끝나므로, 화면을 보려면 첫 세션의 두 번째 프레임까지만 남긴 파일을 재생한다. 처음 실행하면 셰이더를 컴파일하느라 몇 분 걸린다.
+
+## 확인한 것과 확인하지 못한 것
+
+Unreal 5.9 프리뷰 2에서 플러그인과 호스트를 경고 없이 컴파일하고, 하네스 장면을 재생해 지면, 바위, 모델 대신 원기둥, 고리, 원판, 부채꼴, 폴리라인, 모양, 막대, 글자가 제자리에 그려지는 것을 보았다. 상자와 구의 바깥면이 빛을 받으므로 감기 순서(반시계가 앞면)가 맞다. 기본 글꼴에 한글이 없어 `기절`이 네모로 보인다. 한글 글꼴 에셋을 `UTextRenderComponent`에 넣어야 한다.
+
+아직 Babylon 화면과 나란히 비교하지 않은 것은 다음과 같다.
+
+- 글자 폭 추정(라틴 문자 0.55, 그 밖 1.0 줄 높이), 빛 세기 단위(`LuxPerIntensity`), 안개 거리, 원평면.
 - 뼈에 붙은 모양과 궤적 머리의 뼈 공간 축. 가져온 뼈의 축이 게임 축과 다를 수 있다.
 
 아직 하지 않은 것은 다음과 같다.
