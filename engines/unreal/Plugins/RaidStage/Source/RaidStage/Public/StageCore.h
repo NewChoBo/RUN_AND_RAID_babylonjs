@@ -111,6 +111,20 @@ struct LightMask
 float LightRoughnessLevel(float roughness);
 LightMask MakeLightMask(const std::string& pattern, float roughness);
 
+/**
+ * A mask that repeats across U and stops at its V edges: `Width` × `Height` alpha bytes of a white
+ * image, row by row from V = 0. The dry brush of packages/engine-core/src/runtime/brush-mask.ts
+ * runs along U with V across the stroke; a barrier's skin (barrier-mask.ts) runs around the shape
+ * with V from its foot to its crown. Empty for a surface this build does not know.
+ */
+struct WrapMask
+{
+    int Width = 0, Height = 0;
+    std::vector<std::uint8_t> Alpha;
+};
+WrapMask MakeBrushMask(float roughness);
+WrapMask MakeBarrierMask(const std::string& surface);
+
 // Assets.
 
 /**
@@ -139,7 +153,9 @@ struct MeshData
  * A mesh the plugin builds once and shares: "shape box|sphere|cylinder|cone|dome|octahedron",
  * "disc" (radius 1 m on the ground), "soft disc" (the same, fading to its rim), "ground square"
  * (side 2 m), "screen square" and "soft square" (side 1 m, facing -X), "rock" and "block"
- * (half extent 1 m). Sizes are at a scale of 1, in centimetres. Empty for an unknown key.
+ * (half extent 1 m), and "shape <name> skin", the shape with U once around its upright axis and V
+ * from its foot (0) to its crown (1). Sizes are at a scale of 1, in centimetres. Empty for an
+ * unknown key.
  */
 const MeshData& UnitMesh(const std::string& key);
 /** The keys UnitMesh knows. */
@@ -163,6 +179,17 @@ enum class SurfaceKind : std::uint8_t
     Ink,
     /** Brightest at the outline (`ShapeDraw.surface` 'shell'). */
     Shell,
+};
+
+/** Which mask `DrawItem::Mask` names. */
+enum class MaskKind : std::uint8_t
+{
+    /** A light pattern (`MakeLightMask`). */
+    Light,
+    /** The dry brush (`MakeBrushMask`) at the item's roughness level. */
+    Brush,
+    /** A barrier's skin (`MakeBarrierMask`). */
+    Skin,
 };
 
 /** One line of a label's words of one colour. */
@@ -198,13 +225,13 @@ struct DrawItem
     SurfaceKind Surface = SurfaceKind::Ink;
     bool TwoSided = true;
     bool CastShadows = false;
-    /** The light pattern the ink asked for. A soft mesh stands in for its mask. */
-    std::string Pattern;
     /**
-     * The light mask that shapes a sprite or a patterned disc (`MakeLightMask`), and its roughness
-     * level; the mesh's UVs span the mask, V = 0 at its foot. Empty for none.
+     * The mask that shapes the item, and its roughness level: a light pattern for a sprite or a
+     * patterned disc, whose UVs span it with V = 0 at its foot; "brush" for a brushed ring or a
+     * trail, along U; a barrier surface for a shape's skin, around U. Empty for none.
      */
     std::string Mask;
+    MaskKind MaskOf = MaskKind::Light;
     float MaskRoughness = 0;
     /**
      * The baked image (`BakedKey`) that shapes the item in place of its mask when the engine has it:
@@ -369,6 +396,12 @@ public:
     virtual std::vector<std::string> Assets() const = 0;
     /** False when the project has no such asset: the stage shows a stand-in. */
     virtual bool Describe(const std::string& asset, ModelAsset& out) const = 0;
+    /**
+     * The vertices of an asset's skin bound to one bone alone (a strongest weight of at least
+     * 0.99), in that bone's space as imported, for `ModelSpec.edges`. False when the asset has no
+     * such bone or the project cannot read its skin.
+     */
+    virtual bool BoundVertices(const std::string& asset, const std::string& bone, std::vector<UeVector>& out) const = 0;
 };
 
 class IPoseSource
@@ -394,7 +427,18 @@ struct PartView
     LinearColor Color;
     /** The share of its colour it gives off as its own light. */
     float Glow = 0;
+    /** A metal part's highlight colour (linear) and how narrow it is (`ModelPart.metal`). */
+    bool Metal = false;
+    LinearColor Specular{0, 0, 0, 1};
+    float Power = 0;
 };
+
+/**
+ * The highlight a part shows under a metals setting (`RenderOptions.metals`), as the browser
+ * drivers' classic specular term gives it: its specular colour at the setting's share, black for a
+ * matte part or the `plain` setting. It narrows with `PartView::Power`.
+ */
+LinearColor PartShine(const PartView& part, const std::string& metals);
 
 /** One plain lit colour for the surfaces of a model whose mesh name `Pattern` finds (`ModelSpec.paints`). */
 struct PaintView

@@ -370,7 +370,13 @@ export function mountCombatField(
     });
   }
 
-  return whileSwitching(() => renderHost.open(frames.still, frames.render)).then(() => {
+  // A renderer that comes up after the field opened, as a desktop host still starting does, takes
+  // over the way a change in the settings does.
+  return whileSwitching(() =>
+    renderHost.open(frames.still, frames.render, (renderer) =>
+      switching ? Promise.resolve() : switchRenderer(renderer),
+    ),
+  ).then(() => {
     signal.throwIfAborted();
     touch.pad.hidden = false;
     actions.hidden = false;

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <set>
 #include <utility>
 
@@ -268,12 +269,53 @@ void SharedNormals(GameMesh& mesh)
     for (GameVector& normal : mesh.Normals) normal = Normalized(normal);
 }
 
+/**
+ * A shape wrapped for a barrier's skin: U once around its upright axis, V from its foot (0) to its
+ * crown (1). Every triangle has its own corners, so one that crosses the back of the wrap takes U
+ * past 1 instead of running back across it, and a corner on the axis takes its triangle's U.
+ */
+GameMesh SkinMesh(GameMesh mesh)
+{
+    mesh.Coords.resize(mesh.Positions.size());
+    for (std::size_t at = 0; at + 2 < mesh.Triangles.size(); at += 3)
+    {
+        std::array<double, 3> u{};
+        std::array<bool, 3> onAxis{};
+        double sumX = 0, sumZ = 0;
+        for (std::size_t corner = 0; corner < 3; ++corner)
+        {
+            const GameVector& p = mesh.Positions[static_cast<std::size_t>(mesh.Triangles[at + corner])];
+            onAxis[corner] = std::hypot(p.x, p.z) < 1e-9;
+            u[corner] = 0.5 + std::atan2(p.x, p.z) / (2 * HalfTurn);
+            sumX += p.x;
+            sumZ += p.z;
+        }
+        const double middle = 0.5 + std::atan2(sumX, sumZ) / (2 * HalfTurn);
+        for (std::size_t corner = 0; corner < 3; ++corner)
+        {
+            if (onAxis[corner]) u[corner] = middle;
+            // Keep the triangle on the side of the wrap its middle is on.
+            if (u[corner] - middle > 0.5) u[corner] -= 1;
+            if (middle - u[corner] > 0.5) u[corner] += 1;
+        }
+        for (std::size_t corner = 0; corner < 3; ++corner)
+        {
+            const auto index = static_cast<std::size_t>(mesh.Triangles[at + corner]);
+            mesh.Coords[index] = {static_cast<float>(u[corner]), static_cast<float>(mesh.Positions[index].y + 0.5)};
+        }
+    }
+    return mesh;
+}
+
 const std::map<std::string, MeshData>& UnitMeshes()
 {
     static const std::map<std::string, MeshData> meshes = [] {
         std::map<std::string, MeshData> made;
         for (const char* shape : {"box", "sphere", "cylinder", "cone", "dome", "octahedron"})
+        {
             made[std::string("shape ") + shape] = ToUe(ShapeMesh(shape));
+            made[std::string("shape ") + shape + " skin"] = ToUe(SkinMesh(ShapeMesh(shape)));
+        }
         made["disc"] = ToUe(DiscMesh(false));
         made["soft disc"] = ToUe(DiscMesh(true));
         made["ground square"] = ToUe(GroundSquare());
@@ -658,6 +700,144 @@ LightMask MakeLightMask(const std::string& pattern, float roughness)
     return mask;
 }
 
+// Brush and barrier masks: packages/engine-core/src/runtime/brush-mask.ts and barrier-mask.ts.
+
+namespace
+{
+/** hash01 of packages/engine-core/src/runtime/hash.ts. */
+double Hash01(double a, double b)
+{
+    const double value = std::sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return value - std::floor(value);
+}
+
+/** A remainder that is never negative, as `((a % n) + n) % n` gives in JavaScript. */
+double Remainder(double a, double n) { return std::fmod(std::fmod(a, n) + n, n); }
+
+/** Smooth noise along a row that repeats after `cycles` steps. */
+double Drift(double position, double cycles, double row)
+{
+    const double whole = std::floor(position);
+    const double t = position - whole;
+    const double ease = t * t * (3 - 2 * t);
+    const double from = Hash01(Remainder(whole, cycles), row);
+    const double to = Hash01(Remainder(whole + 1, cycles), row);
+    return from + (to - from) * ease;
+}
+
+/** How near a point is to the nearest seam between cells, 0 on the seam. Repeats across U. */
+double Seam(double u, double v, int columns, int rows, double wander)
+{
+    const double x = u * columns;
+    const double y = v * rows;
+    double nearest = std::numeric_limits<double>::infinity();
+    double second = nearest;
+    for (int dy = -1; dy <= 1; ++dy)
+        for (int dx = -1; dx <= 1; ++dx)
+        {
+            const double cellX = std::floor(x) + dx;
+            const double cellY = std::floor(y) + dy;
+            const double wrapped = Remainder(cellX, columns);
+            // Offset every other row, so even cells make a honeycomb and wandering ones make veins.
+            const double px = cellX + 0.5 + (std::fmod(cellY, 2) != 0 ? 0.5 : 0) + wander * (Hash01(wrapped, cellY) - 0.5);
+            const double py = cellY + 0.5 + wander * (Hash01(wrapped + 17, cellY + 5) - 0.5);
+            const double distance = std::hypot(x - px, y - py);
+            if (distance < nearest)
+            {
+                second = nearest;
+                nearest = distance;
+            }
+            else if (distance < second)
+                second = distance;
+        }
+    return second - nearest;
+}
+
+/** A byte as a typed array keeps `Math.round(255 * value)`, for a value from 0 to 1. */
+std::uint8_t MaskByte(double value) { return static_cast<std::uint8_t>(std::min(255.0, std::floor(255 * std::max(0.0, value) + 0.5))); }
+} // namespace
+
+WrapMask MakeBrushMask(float roughness)
+{
+    WrapMask mask;
+    mask.Width = 256;
+    mask.Height = 64;
+    const double level = LightRoughnessLevel(roughness);
+    mask.Alpha.resize(static_cast<std::size_t>(mask.Width * mask.Height));
+    for (int y = 0; y < mask.Height; ++y)
+    {
+        const double across = (y + 0.5) / mask.Height;
+        // Neighbouring bristles share some of their weight, so the streaks have width.
+        const double coarse = std::floor(across * 9);
+        const double weight = 0.55 * Hash01(coarse, 7) + 0.45 * Hash01(y, 3);
+        const double cycles = 3 + std::floor(4 * Hash01(coarse, 11));
+        const double shift = 8 * Hash01(y, 5);
+        const double side = std::min(across, 1 - across);
+        for (int x = 0; x < mask.Width; ++x)
+        {
+            const double along = static_cast<double>(x) / mask.Width;
+            const double lift = Drift(along * cycles + shift, cycles, coarse);
+            const double fine = Drift(along * 24 + shift, 24, y);
+            // A bristle prints where its pressure is above the level the roughness asks for.
+            const double pressure = 0.6 * lift + 0.25 * weight + 0.15 * fine;
+            const double printed = std::min(1.0, std::max(0.0, (pressure - 0.6 * level + 0.12) / 0.14));
+            const double reach = 0.04 + level * (0.1 + 0.16 * Drift(along * 11 + 3, 11, 97));
+            const double edge = std::min(1.0, side / reach);
+            const double body = 1 - level * 0.45 * (1 - weight);
+            mask.Alpha[static_cast<std::size_t>(y * mask.Width + x)] = MaskByte(body * (1 - level + level * printed) * edge);
+        }
+    }
+    return mask;
+}
+
+WrapMask MakeBarrierMask(const std::string& surface)
+{
+    WrapMask mask;
+    if (surface != "facets" && surface != "ripple" && surface != "crackle") return mask;
+    mask.Width = 256;
+    mask.Height = 128;
+    mask.Alpha.resize(static_cast<std::size_t>(mask.Width * mask.Height));
+    for (int y = 0; y < mask.Height; ++y)
+    {
+        const double v = (y + 0.5) / mask.Height;
+        // Thin out toward the poles, where the wrap pinches.
+        const double poles = std::min({1.0, 6 * v, 6 * (1 - v)});
+        for (int x = 0; x < mask.Width; ++x)
+        {
+            const double u = (x + 0.5) / mask.Width;
+            double alpha;
+            if (surface == "facets")
+            {
+                // Plates: a bright line on every seam and a faint sheen across each plate.
+                const double edge = Seam(u, v, 10, 6, 0);
+                alpha = std::pow(std::max(0.0, 1 - edge / 0.07), 2) + 0.07;
+            }
+            else if (surface == "ripple")
+            {
+                const double wave = std::sin(2 * HalfTurn * (7 * v + 0.12 * std::sin(2 * HalfTurn * 3 * u)));
+                alpha = 0.08 + 0.5 * std::pow(std::max(0.0, wave), 3);
+            }
+            else
+            {
+                // Veins: thin, uneven, and broken along their length.
+                const double edge = Seam(u, v, 7, 4, 0.9);
+                const double broken = 0.5 + 0.5 * std::sin(2 * HalfTurn * (9 * u + 5 * v));
+                alpha = std::pow(std::max(0.0, 1 - edge / 0.045), 2) * (0.45 + 0.55 * broken);
+            }
+            mask.Alpha[static_cast<std::size_t>(y * mask.Width + x)] = MaskByte(std::min(1.0, alpha) * poles);
+        }
+    }
+    return mask;
+}
+
+LinearColor PartShine(const PartView& part, const std::string& metals)
+{
+    // How much of a metal's specular colour each metals setting shows (Babylon's model-parts.ts).
+    const float share = metals == "polished" ? 0.62f : metals == "reflective" ? 0.84f : 0.0f;
+    if (!part.Metal || share <= 0) return {0, 0, 0, 1};
+    return {part.Specular.R * share, part.Specular.G * share, part.Specular.B * share, 1};
+}
+
 const MeshData& UnitMesh(const std::string& key)
 {
     static const MeshData none;
@@ -760,6 +940,41 @@ bool Stage::Load(const Contract::Stage& stage, Contract::Report& report, std::st
     return Prepare(models, report, error);
 }
 
+namespace
+{
+/**
+ * The edge of the rigid part a request asks for, as engine-core rig/bone-edges.ts measures it: the
+ * bound vertex farthest along the axis is the tip, and the one nearest `innerFraction` of the way
+ * from the bone to the tip the inner end. False when no vertex reaches forward along the axis.
+ */
+bool MeasureEdge(const std::vector<UeVector>& bound, const Contract::EdgeRequest& asked, Contract::BoneEdge& out)
+{
+    if (asked.axis != "x" && asked.axis != "y" && asked.axis != "z") return false;
+    // The bone's glTF X, Y and Z are Unreal's X, Z and Y, as ToUeBonePoint places a point.
+    std::vector<GameVector> points;
+    points.reserve(bound.size());
+    for (const UeVector& point : bound) points.push_back({point.X / UnitsPerMetre, point.Z / UnitsPerMetre, point.Y / UnitsPerMetre});
+    const auto along = [&](const GameVector& point) { return asked.axis == "x" ? point.x : asked.axis == "y" ? point.y : point.z; };
+    std::size_t tip = points.size();
+    for (std::size_t index = 0; index < points.size(); ++index)
+        if (tip == points.size() || along(points[index]) > along(points[tip])) tip = index;
+    if (tip == points.size() || along(points[tip]) <= 0) return false;
+    const GameVector target = points[tip] * asked.innerFraction;
+    const auto distance = [&](const GameVector& point) {
+        const GameVector apart = point - target;
+        return apart.x * apart.x + apart.y * apart.y + apart.z * apart.z;
+    };
+    std::size_t inner = 0;
+    for (std::size_t index = 0; index < points.size(); ++index)
+        if (distance(points[index]) < distance(points[inner])) inner = index;
+    const auto game = [](const GameVector& point) {
+        return Contract::Vec3{static_cast<float>(point.x), static_cast<float>(point.y), static_cast<float>(point.z)};
+    };
+    out = {asked.bone, game(points[inner]), game(points[tip])};
+    return true;
+}
+} // namespace
+
 bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std::string& error)
 {
     if (!Ready)
@@ -821,6 +1036,9 @@ bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std
                 view.Scale = ToUeScale(part.size);
                 view.Color = HexColor(part.color);
                 view.Glow = Clamp01(part.glow);
+                view.Metal = !part.specular.empty();
+                if (view.Metal) view.Specular = HexColor(part.specular);
+                view.Power = std::max(1.0f, part.power);
                 model.Parts.push_back(std::move(view));
             }
             for (const auto& paint : spec.paints)
@@ -841,6 +1059,14 @@ bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std
             model.TakeOf[alias.name] = alias.take;
             model.Report.clips.push_back({alias.name, model.Seconds[alias.take]});
         }
+        if (!model.StandIn)
+            for (const auto& edge : spec.edges)
+            {
+                std::vector<UeVector> bound;
+                Contract::BoneEdge measured;
+                if (Assets.BoundVertices(file, edge.bone, bound) && MeasureEdge(bound, edge, measured))
+                    model.Report.edges.push_back(std::move(measured));
+            }
         model.Report.box.foot = 0;
         model.Report.box.head = static_cast<float>((max.Z - min.Z) / UnitsPerMetre);
         // Turned by ImportYaw, the imported X runs across the game's X and the imported Y along its Z.
@@ -1134,7 +1360,14 @@ void Paint(DrawItem& item, const Contract::Ink& ink, double scale = 1)
 {
     item.Color = HexColor(ink.color, Clamp01(ink.opacity * scale));
     item.Blend = ink.add ? BlendMode::Additive : BlendMode::Translucent;
-    item.Pattern = ink.pattern;
+}
+
+/** Brush the item on as one dry stroke along its U (`MakeBrushMask`). */
+void Brush(DrawItem& item, float roughness)
+{
+    item.Mask = "brush";
+    item.MaskOf = MaskKind::Brush;
+    item.MaskRoughness = LightRoughnessLevel(roughness);
 }
 
 /** Corners `a b c d` of a quad, wound as Unity winds the triangles (a, b, c) and (b, d, c). */
@@ -1167,8 +1400,8 @@ void Stage::Ring(const Contract::Ring& draw)
     item.Built = "ring " + Number(inner) + "/" + Number(outer);
     item.Location = ToUePoint(draw.center);
     Paint(item, draw.ink);
-    // A brushed band's stroke needs the brush mask; a plain band stands in.
-    if (draw.thickness > 0 && draw.ink.roughness >= 0) item.Pattern = "brush";
+    // A band with a roughness is brushed on: the stroke runs once around the circle.
+    if (draw.thickness > 0 && draw.ink.roughness >= 0) Brush(item, draw.ink.roughness);
 }
 
 void Stage::GroundMark(const Contract::Vec3& center, double radius, double yaw, const Contract::Ink& ink, const char* kind, float scale)
@@ -1305,9 +1538,10 @@ void Stage::Shape(const Contract::Shape& draw, const IPoseSource* pose)
     else if (surface == "shell") item.Surface = SurfaceKind::Shell;
     else if (surface == "facets" || surface == "ripple" || surface == "crackle")
     {
-        // A patterned skin wraps a sphere; every shape wears it as one.
-        item.Mesh = "shape sphere";
-        item.Pattern = surface;
+        // A skin of patterned light, wrapped once around the shape's upright axis.
+        item.Mesh = "shape " + kind + " skin";
+        item.Mask = surface;
+        item.MaskOf = MaskKind::Skin;
     }
     else
     {
@@ -1471,6 +1705,8 @@ void Stage::Trail(const Contract::Trail& draw, const IPoseSource* pose)
     item.Own = std::move(strip);
     item.Blend = !draw.rampKey.empty() && draw.ramp.size() >= 4 ? BlendMode::Additive : BlendMode::Translucent;
     item.Color = {1, 1, 1, 1};
+    // The brush breaks the strip up, along the stroke as each row's `along` pins it.
+    Brush(item, draw.roughness);
 }
 
 void Stage::Label(const Contract::Label& draw)

@@ -10,11 +10,13 @@ import type { BridgeStageEvents, BridgeStageTransport } from '../rendering/bridg
 const UNREAL_STAGE_ADDRESS = 'ws://127.0.0.1:7782/';
 
 /**
- * How long an answer about the host holds, and how long the host has to give one. A host still
- * compiling shaders serves its socket only a few times a second, so the greeting can take seconds.
+ * How long an answer about the host holds after it comes, and how long the host has to give one.
+ * On this machine a port nobody listens on refuses at once, so a probe that waits has reached a
+ * host that is busy: it serves its socket from its game thread, which loading the map and
+ * compiling shaders hold up for many seconds.
  */
 const probeLife = 2000;
-const probeWait = 4000;
+const probeWait = 20000;
 /** Frames waiting in the socket beyond this are dropped until the host catches up. */
 const frameBacklog = 4 << 20;
 
@@ -50,16 +52,17 @@ function readEnvelope(data: unknown): Envelope | undefined {
   }
 }
 
-let probe: { readonly at: number; readonly host: Promise<UnrealHost | undefined> } | undefined;
+let probe: { readonly host: Promise<UnrealHost | undefined>; answered?: number } | undefined;
 
 /**
  * The host on this machine, from the `hello` it greets each connection with, or undefined when
- * none answers or it speaks another contract version. The answer holds for a moment, so the
- * renderer list asks once for every renderer and stage.
+ * none answers or it speaks another contract version. A host that takes the connection but is
+ * still starting is waited for. Every question while a probe runs, and for a moment after its
+ * answer, shares it, so the renderer list asks once for every renderer and stage.
  */
 export function unrealHost(): Promise<UnrealHost | undefined> {
-  const now = performance.now();
-  if (probe && now - probe.at < probeLife) return probe.host;
+  if (probe && (probe.answered === undefined || performance.now() - probe.answered < probeLife))
+    return probe.host;
   const host = new Promise<UnrealHost | undefined>((resolve) => {
     let socket: WebSocket;
     try {
@@ -89,7 +92,9 @@ export function unrealHost(): Promise<UnrealHost | undefined> {
     };
     socket.onerror = socket.onclose = () => finish(undefined);
   });
-  probe = { at: now, host };
+  const asked: NonNullable<typeof probe> = { host };
+  probe = asked;
+  void host.then(() => (asked.answered = performance.now()));
   return host;
 }
 

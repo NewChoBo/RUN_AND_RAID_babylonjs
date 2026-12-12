@@ -35,7 +35,7 @@ const renderOptions = {
 };
 
 /** The RaidHost link: it greets each socket, answers `open` and each stage, models and warm. */
-function fakeHost(t, { up = true } = {}) {
+function fakeHost(t, { up = true, greetAfter = 0 } = {}) {
   const sockets = [];
   const binary = (envelope) => new TextEncoder().encode(JSON.stringify(envelope)).buffer;
   class FakeSocket {
@@ -44,15 +44,19 @@ function fakeHost(t, { up = true } = {}) {
       this.sent = [];
       this.bufferedAmount = 0;
       sockets.push(this);
-      queueMicrotask(() => {
+      const greet = () => {
         if (!up) {
           this.onerror?.();
           this.onclose?.();
           return;
         }
+        if (this.closed) return;
         this.onopen?.();
         this.onmessage?.({ data: binary({ session: 0, kind: 'hello', data: hello }) });
-      });
+      };
+      // A host that is busy starting takes the connection and greets it late.
+      if (greetAfter) setTimeout(greet, greetAfter);
+      else queueMicrotask(greet);
     }
     send(text) {
       const envelope = JSON.parse(text);
@@ -154,4 +158,29 @@ test('a host that is not running fails the stage instead of waiting', async (t) 
     unrealStageDriver.open({}, renderOptions, new AbortController().signal),
     /No Unreal host/,
   );
+});
+
+test('a host that is busy starting is waited for, and a silent one only for a bounded time', async (t) => {
+  // Each probe here is a fresh one: the answer of an earlier probe has expired.
+  let now = 1e12;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  servedFrom(t, 'localhost');
+  const busy = fakeHost(t, { greetAfter: 12000 });
+  const late = unrealStageAvailable(needs('./assets/heroes/hammer.glb'));
+  // Every question while the probe waits shares it.
+  const again = unrealStageAvailable(needs('./assets/heroes/hammer.glb'));
+  t.mock.timers.tick(12000);
+  assert.deepEqual([await late, await again], [true, true]);
+  assert.equal(busy.length, 1);
+
+  now += 60000;
+  const silent = fakeHost(t, { greetAfter: 1e9 });
+  const none = unrealStageAvailable(needs('./assets/heroes/hammer.glb'));
+  t.mock.timers.tick(19000);
+  await Promise.resolve();
+  assert.equal(silent[0].closed, undefined, 'still waiting for a busy host');
+  t.mock.timers.tick(1000);
+  assert.equal(await none, false);
+  assert.equal(silent[0].closed, true);
 });

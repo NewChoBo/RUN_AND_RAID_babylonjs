@@ -29,6 +29,11 @@
 #include "StageCore.h"
 #include "StageJson.h"
 #include "TextureResource.h"
+#if WITH_EDITOR
+#include "AnimationRuntime.h"
+#include "Rendering/SkeletalMeshLODModel.h"
+#include "Rendering/SkeletalMeshModel.h"
+#endif
 
 namespace
 {
@@ -46,6 +51,10 @@ const FName GlowParameter(TEXT("Glow"));
 const FName MaskParameter(TEXT("Mask"));
 const FName PictureParameter(TEXT("Picture"));
 const FName LuminanceParameter(TEXT("Luminance"));
+const FName ShineParameter(TEXT("Shine"));
+const FName ShinePowerParameter(TEXT("ShinePower"));
+const FName SunDirectionParameter(TEXT("SunDirection"));
+const FName SunLightParameter(TEXT("SunLight"));
 /** The label text's outline colour, and how far of its font's distance field the outline reaches. */
 const FName OutlineParameter(TEXT("Outline"));
 const FName ReachParameter(TEXT("Reach"));
@@ -73,6 +82,20 @@ void FillMesh(UProceduralMeshComponent* Mesh, const RaidStage::MeshData& Data)
     for (const RaidStage::LinearColor& Color : Data.Colors) Colors.Add(ToColor(Color));
     Triangles.Append(Data.Triangles.data(), static_cast<int32>(Data.Triangles.size()));
     Mesh->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, Coords, Colors, TArray<FProcMeshTangent>(), false);
+}
+
+/**
+ * The names an importer may give a glTF bone: as it is, or with each space written as `-` (as
+ * Interchange does) or `_`, and each dot as `_` (as Interchange does) or `-`.
+ */
+TArray<FString> BoneNames(const std::string& Bone)
+{
+    const FString Name = ToText(Bone);
+    TArray<FString> Names{Name};
+    for (const TCHAR* Space : {TEXT("-"), TEXT("_")})
+        for (const TCHAR* Dot : {TEXT("_"), TEXT("-")})
+            Names.AddUnique(Name.Replace(TEXT(" "), Space).Replace(TEXT("."), Dot));
+    return Names;
 }
 
 /**
@@ -155,6 +178,45 @@ public:
         return true;
     }
 
+    bool BoundVertices(const std::string& Asset, const std::string& Bone, std::vector<RaidStage::UeVector>& Out) const override
+    {
+        Out.clear();
+#if WITH_EDITOR
+        // The skin as imported, before the engine packed it for drawing: the host runs in the
+        // editor, which keeps it. A cooked game has only the packed buffers and measures nothing.
+        const FModel* Model = Models.Find(ToText(Asset));
+        const USkeletalMesh* Skeletal = Model ? Cast<USkeletalMesh>(LoadObject<UObject>(nullptr, *Model->Mesh)) : nullptr;
+        const FSkeletalMeshModel* Imported = Skeletal ? Skeletal->GetImportedModel() : nullptr;
+        if (!Imported || Imported->LODModels.IsEmpty()) return false;
+        const FReferenceSkeleton& Skeleton = Skeletal->GetRefSkeleton();
+        int32 Index = INDEX_NONE;
+        for (const FString& Candidate : BoneNames(Bone))
+            if ((Index = Skeleton.FindBoneIndex(FName(*Candidate))) != INDEX_NONE) break;
+        if (Index == INDEX_NONE) return false;
+        // The bone as the skin binds it, in the mesh's space.
+        const FTransform Bind = FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, Index);
+        // A glTF weight of 0.99, as Unreal keeps weights in sixteen bits.
+        const uint32 Least = static_cast<uint32>(0.99 * 65535);
+        for (const FSkelMeshSection& Section : Imported->LODModels[0].Sections)
+            for (const FSoftSkinVertex& Vertex : Section.SoftVertices)
+            {
+                int32 Strongest = 0;
+                for (int32 Influence = 1; Influence < MAX_TOTAL_INFLUENCES; ++Influence)
+                    if (Vertex.InfluenceWeights[Influence] > Vertex.InfluenceWeights[Strongest]) Strongest = Influence;
+                const int32 Local = Vertex.InfluenceBones[Strongest];
+                if (Vertex.InfluenceWeights[Strongest] < Least || !Section.BoneMap.IsValidIndex(Local) || Section.BoneMap[Local] != Index)
+                    continue;
+                const FVector Point = Bind.InverseTransformPosition(FVector(Vertex.Position));
+                Out.push_back({Point.X, Point.Y, Point.Z});
+            }
+        return true;
+#else
+        (void)Asset;
+        (void)Bone;
+        return false;
+#endif
+    }
+
     const FModel* Model(const FString& Key) const { return Models.Find(Key); }
     const FString* Texture(const FString& Key) const { return Textures.Find(Key); }
 
@@ -187,13 +249,12 @@ private:
 const FBakedAssets& BakedOf(const RaidStage::IModelSource& Models) { return static_cast<const FBakedAssets&>(Models); }
 
 /**
- * The bone of a mesh by its glTF name. Importers keep a space in a name, or write it as `_` or, as
- * Interchange does, as `-`. None when the mesh has no such bone.
+ * The bone of a mesh by its glTF name, under any name an importer gives it (`BoneNames`). None
+ * when the mesh has no such bone.
  */
 FName FindBone(const USkeletalMeshComponent& Skeletal, const std::string& Bone)
 {
-    const FString Name = ToText(Bone);
-    for (const FString& Candidate : {Name, Name.Replace(TEXT(" "), TEXT("-")), Name.Replace(TEXT(" "), TEXT("_"))})
+    for (const FString& Candidate : BoneNames(Bone))
         if (Skeletal.GetBoneIndex(FName(*Candidate)) != INDEX_NONE) return FName(*Candidate);
     return NAME_None;
 }
@@ -587,6 +648,7 @@ void ARaidStageActor::ApplyNodes(const RaidStage::Stage& Stage)
         if (bVisible) Shown.Add(Copy.Root);
         if (!Node.Visible) continue;
         ApplyLook(Copy, Node);
+        ApplyShine(Copy, Stage, Node.Model);
         // The root's visibility reaches the body too.
         if (Copy.bFadeHides && Copy.Body) Copy.Body->SetVisibility(false);
         Copy.Root->SetWorldLocationAndRotation(ToVector(Node.Location), ToRotator(Node.Rotation));
@@ -646,8 +708,9 @@ void ARaidStageActor::Dress(FModelCopy& Copy, const RaidStage::ModelState& Model
     }
     // Parts hang on bones, which only a skinned body has.
     if (!Copy.Skeletal) return;
-    for (const RaidStage::PartView& Part : Model.Parts)
+    for (int32 Index = 0; Index < static_cast<int32>(Model.Parts.size()); ++Index)
     {
+        const RaidStage::PartView& Part = Model.Parts[static_cast<std::size_t>(Index)];
         const FName Bone = FindBone(*Copy.Skeletal, Part.Bone);
         if (Bone.IsNone()) continue;
         UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(this);
@@ -657,7 +720,33 @@ void ARaidStageActor::Dress(FModelCopy& Copy, const RaidStage::ModelState& Model
         Mesh->RegisterComponent();
         Made.Add(Mesh);
         FillMesh(Mesh, RaidStage::UnitMesh(Part.Mesh));
-        Mesh->SetMaterial(0, Plain(Part.Color, Part.Glow));
+        UMaterialInstanceDynamic* Surface = Plain(Part.Color, Part.Glow);
+        Mesh->SetMaterial(0, Surface);
+        if (Part.Metal) Copy.Metals.Add({Surface, Index});
+    }
+}
+
+void ARaidStageActor::ApplyShine(FModelCopy& Copy, const RaidStage::Stage& Stage, const std::string& Model)
+{
+    const auto Found = Stage.Models().find(Model);
+    if (Copy.Metals.IsEmpty() || Found == Stage.Models().end()) return;
+    // The lit material adds a classic highlight of the sun, as the browser drivers' specular term
+    // does: Babylon's lights shine white at their intensity, which the sun is drawn with as lux,
+    // and a lit surface reads lux over pi.
+    const RaidStage::LightView& Daylight = Stage.Environment().Sun;
+    const float Light = Daylight.Enabled ? Daylight.Intensity * LuxPerIntensity / UE_PI : 0.f;
+    const FVector Toward = -ToVector(Daylight.Direction).GetSafeNormal();
+    const std::string& Metals = Stage.Options().metals;
+    const FString Key = ToText(Metals) + FString::Printf(TEXT("|%g|%g %g %g"), Light, Toward.X, Toward.Y, Toward.Z);
+    if (Key == Copy.Shine) return;
+    Copy.Shine = Key;
+    for (const TPair<UMaterialInstanceDynamic*, int32>& Metal : Copy.Metals)
+    {
+        const RaidStage::PartView& Part = Found->second.Parts[static_cast<std::size_t>(Metal.Value)];
+        Metal.Key->SetVectorParameterValue(ShineParameter, ToColor(RaidStage::PartShine(Part, Metals)));
+        Metal.Key->SetScalarParameterValue(ShinePowerParameter, Part.Power);
+        Metal.Key->SetVectorParameterValue(SunDirectionParameter, FLinearColor(Toward.X, Toward.Y, Toward.Z, 0));
+        Metal.Key->SetVectorParameterValue(SunLightParameter, FLinearColor(Light, Light, Light, 1));
     }
 }
 
@@ -782,55 +871,72 @@ ARaidStageActor::FSlot& ARaidStageActor::Take(const RaidStage::DrawItem& Item)
     return Pool.Slots[Pool.Used++];
 }
 
-UTexture2D* ARaidStageActor::LightMask(const std::string& Pattern, float Level)
+UTexture2D* ARaidStageActor::ShapeMask(const RaidStage::DrawItem& Item)
 {
-    const FString Key = ToText(Pattern) + FString::Printf(TEXT("/%g"), Level);
-    if (const TObjectPtr<UTexture2D>* Found = LightMasks.Find(Key)) return *Found;
-    const RaidStage::LightMask Mask = RaidStage::MakeLightMask(Pattern, Level);
+    const FString Key = FString::Printf(TEXT("%d/"), static_cast<int32>(Item.MaskOf)) + ToText(Item.Mask) + FString::Printf(TEXT("/%g"), Item.MaskRoughness);
+    if (const TObjectPtr<UTexture2D>* Found = Masks.Find(Key)) return *Found;
+    int32 Width = 0, Height = 0;
+    std::vector<std::uint8_t> Values;
+    // A light mask stops at its edges; a brush repeats along its stroke and a skin around its shape.
+    const bool bWraps = Item.MaskOf != RaidStage::MaskKind::Light;
+    if (!bWraps)
+    {
+        RaidStage::LightMask Drawn = RaidStage::MakeLightMask(Item.Mask, Item.MaskRoughness);
+        Width = Height = Drawn.Size;
+        Values = std::move(Drawn.Alpha);
+    }
+    else
+    {
+        RaidStage::WrapMask Drawn = Item.MaskOf == RaidStage::MaskKind::Brush ? RaidStage::MakeBrushMask(Item.MaskRoughness) : RaidStage::MakeBarrierMask(Item.Mask);
+        Width = Drawn.Width;
+        Height = Drawn.Height;
+        Values = std::move(Drawn.Alpha);
+    }
     UTexture2D* Texture = nullptr;
-    if (Mask.Size > 0)
+    if (Width > 0 && Height > 0 && Values.size() == static_cast<std::size_t>(Width * Height))
     {
         // White, with how much shows in alpha; each smaller level averages the one above, as the
-        // browser drivers' mipmaps do, so a small or distant light does not shimmer.
-        TArray<uint8> Alpha(Mask.Alpha.data(), static_cast<int32>(Mask.Alpha.size()));
-        int32 Side = Mask.Size;
-        const auto Pixels = [](const TArray<uint8>& Values) {
+        // browser drivers' mipmaps do, so a small or distant mark does not shimmer.
+        TArray<uint8> Alpha(Values.data(), static_cast<int32>(Values.size()));
+        const auto Pixels = [](const TArray<uint8>& Level) {
             TArray<uint8> Bytes;
-            Bytes.Reserve(Values.Num() * 4);
-            for (const uint8 Value : Values) Bytes.Append({255, 255, 255, Value});
+            Bytes.Reserve(Level.Num() * 4);
+            for (const uint8 Value : Level) Bytes.Append({255, 255, 255, Value});
             return Bytes;
         };
-        Texture = UTexture2D::CreateTransient(Side, Side, PF_B8G8R8A8, NAME_None, Pixels(Alpha));
+        Texture = UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8, NAME_None, Pixels(Alpha));
         if (Texture)
         {
             FTexturePlatformData* Data = Texture->GetPlatformData();
-            while (Side > 1)
+            while (Width > 1 || Height > 1)
             {
-                const int32 Half = Side / 2;
+                const int32 HalfWidth = FMath::Max(1, Width / 2), HalfHeight = FMath::Max(1, Height / 2);
+                const int32 StepX = Width > 1 ? 1 : 0, StepY = Height > 1 ? Width : 0;
                 TArray<uint8> Smaller;
-                Smaller.SetNumUninitialized(Half * Half);
-                for (int32 Y = 0; Y < Half; ++Y)
-                    for (int32 X = 0; X < Half; ++X)
+                Smaller.SetNumUninitialized(HalfWidth * HalfHeight);
+                for (int32 Y = 0; Y < HalfHeight; ++Y)
+                    for (int32 X = 0; X < HalfWidth; ++X)
                     {
-                        const int32 At = 2 * Y * Side + 2 * X;
-                        Smaller[Y * Half + X] = static_cast<uint8>((Alpha[At] + Alpha[At + 1] + Alpha[At + Side] + Alpha[At + Side + 1] + 2) / 4);
+                        const int32 At = (Height > 1 ? 2 * Y : Y) * Width + (Width > 1 ? 2 * X : X);
+                        Smaller[Y * HalfWidth + X] = static_cast<uint8>((Alpha[At] + Alpha[At + StepX] + Alpha[At + StepY] + Alpha[At + StepX + StepY] + 2) / 4);
                     }
                 const TArray<uint8> Bytes = Pixels(Smaller);
-                FTexture2DMipMap* Mip = new FTexture2DMipMap(Half, Half, 1);
+                FTexture2DMipMap* Mip = new FTexture2DMipMap(HalfWidth, HalfHeight, 1);
                 Data->Mips.Add(Mip);
                 Mip->BulkData.Lock(LOCK_READ_WRITE);
                 FMemory::Memcpy(Mip->BulkData.Realloc(Bytes.Num()), Bytes.GetData(), Bytes.Num());
                 Mip->BulkData.Unlock();
-                Alpha = Smaller;
-                Side = Half;
+                Alpha = MoveTemp(Smaller);
+                Width = HalfWidth;
+                Height = HalfHeight;
             }
-            Texture->AddressX = TA_Clamp;
+            Texture->AddressX = bWraps ? TA_Wrap : TA_Clamp;
             Texture->AddressY = TA_Clamp;
             Texture->Filter = TF_Trilinear;
             Texture->UpdateResource();
         }
     }
-    LightMasks.Add(Key, Texture);
+    Masks.Add(Key, Texture);
     return Texture;
 }
 
@@ -887,7 +993,7 @@ void ARaidStageActor::ApplyShape(FSlot& Slot, const RaidStage::DrawItem& Item)
             Luminance = Item.ImageLuminance ? 1.f : 0.f;
             Picture = 1.f - Luminance;
         }
-    if (!Shape && !Item.Mask.empty()) Shape = LightMask(Item.Mask, Item.MaskRoughness);
+    if (!Shape && !Item.Mask.empty()) Shape = ShapeMask(Item);
     if (!Shape)
     {
         if (!Unshaped) Unshaped = LoadObject<UTexture>(nullptr, TEXT("/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture"));

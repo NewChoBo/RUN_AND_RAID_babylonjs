@@ -33,6 +33,14 @@ export interface FieldRenderHost {
   readonly renderer?: BattleRenderer;
   readonly offered: readonly BattleRenderer[];
   focus(): void;
-  open(prepare: DrawField, frame: DrawField): Promise<void>;
+  /**
+   * Open the renderer the player chose, or the fallback one. When the chosen one comes up later,
+   * `change` moves the session to it.
+   */
+  open(
+    prepare: DrawField,
+    frame: DrawField,
+    change?: (renderer: BattleRenderer) => Promise<void>,
+  ): Promise<void>;
   switchTo(renderer: BattleRenderer, prepare: DrawField, frame: DrawField): Promise<void>;
 }

@@ -132,6 +132,10 @@ private:
         bool bFadeHides = false;
         /** The look last applied, so that a frame that keeps it touches nothing. */
         FString Look;
+        /** The surfaces of its metal parts, each with the part's place in the model's parts. */
+        TArray<TPair<UMaterialInstanceDynamic*, int32>> Metals;
+        /** The metals setting and sun its metal parts last shone in. */
+        FString Shine;
     };
 
     struct FSlot
@@ -179,9 +183,9 @@ private:
     /** Components made at run time, kept from garbage collection. */
     UPROPERTY()
     TArray<TObjectPtr<UObject>> Made;
-    /** Light masks made from the core's pixels, by pattern and roughness level, for every stage. */
+    /** Light, brush and skin masks made from the core's pixels, by kind, name and level, for every stage. */
     UPROPERTY()
-    TMap<FString, TObjectPtr<UTexture2D>> LightMasks;
+    TMap<FString, TObjectPtr<UTexture2D>> Masks;
     /** What an unshaped surface reads in place of a mask. */
     UPROPERTY()
     TObjectPtr<UTexture> Unshaped;
@@ -213,13 +217,15 @@ private:
     UMaterialInstanceDynamic* MakeLook(UMaterialInterface* Parent);
     /** Hang the model's parts on a copy's bones and paint the surfaces its paints name. */
     void Dress(FModelCopy& Copy, const RaidStage::ModelState& Model);
+    /** Light the highlights of a copy's metal parts for the metals setting and the sun. */
+    void ApplyShine(FModelCopy& Copy, const RaidStage::Stage& Stage, const std::string& Model);
     /** A plain lit surface of one colour, giving off `Glow` of it. */
     UMaterialInstanceDynamic* Plain(const RaidStage::LinearColor& Color, float Glow);
     void ApplyDraws(const RaidStage::Stage& Stage);
-    /** The image or light mask that shapes a draw (`DrawItem::Image`, `Mask`) on its slot. */
+    /** The picture, image or mask that shapes a draw (`DrawItem::Painted`, `Image`, `Mask`) on its slot. */
     void ApplyShape(FSlot& Slot, const RaidStage::DrawItem& Item);
-    /** The light mask of a pattern at a roughness level, made once with its smaller levels. */
-    UTexture2D* LightMask(const std::string& Pattern, float Level);
+    /** The mask a draw names, made once with its smaller levels; null for one the core does not know. */
+    UTexture2D* ShapeMask(const RaidStage::DrawItem& Item);
     void Clear();
     FModelCopy& CopyOf(const RaidStage::Stage& Stage, const FString& Model, int32 Index);
     FSlot& Take(const RaidStage::DrawItem& Item);

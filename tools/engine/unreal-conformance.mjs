@@ -27,10 +27,16 @@ import {
 } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 import {
+  barrierSurfaces,
+  createBarrierMaskPixels,
+} from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
+import { createBrushMaskPixels } from '@run-and-raid/engine-core/runtime/brush-mask.ts';
+import {
   createLightMaskPixels,
   lightRoughnessLevel,
 } from '@run-and-raid/engine-core/runtime/light-mask.ts';
 import { bakedAssetKey } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
+import { measureBoneEdges } from '@run-and-raid/engine-core/rig/bone-edges.ts';
 import {
   conformanceFrame,
   conformanceStage,
@@ -210,6 +216,12 @@ const hero = {
     },
   ],
   paints: [{ mesh: '_(?:Cape|Cloak)$', color: '#3050a0', glow: 0.12 }],
+  // The weapon's edge, a bone with nothing forward of it, and a bone the skin lacks.
+  edges: [
+    { bone: 'wp_bn', axis: 'y', innerFraction: 0.3 },
+    { bone: 'Bip001 Head', axis: 'z', innerFraction: 0.5 },
+    { bone: 'missing', axis: 'y', innerFraction: 0.5 },
+  ],
 };
 /** A missing file has no bones to carry parts or surfaces to paint. */
 const ghost = {
@@ -220,6 +232,7 @@ const ghost = {
   instances: 2,
   parts: hero.parts,
   paints: hero.paints,
+  edges: hero.edges,
 };
 const slime = {
   id: 'slime',
@@ -373,6 +386,32 @@ function richFrame() {
         radius: 1.5,
         yaw: 0.7,
         ink: { color: '#80ff80', opacity: 0.6, texture: 'leaf' },
+      },
+      // A band brushed on, and skins of patterned light on two shapes.
+      {
+        kind: 'ring',
+        center: { x: 2, y: 0.05, z: -1 },
+        radius: 1.2,
+        thickness: 0.3,
+        ink: { color: '#ffb060', opacity: 0.8, roughness: 0.4 },
+      },
+      {
+        kind: 'shape',
+        shape: 'dome',
+        center: { x: -1, y: 0.6, z: -1 },
+        size: { x: 1.4, y: 1.2, z: 1.4 },
+        yaw: 0.9,
+        surface: 'facets',
+        ink: { color: '#9fe8ff', opacity: 0.7 },
+      },
+      {
+        kind: 'shape',
+        shape: 'cylinder',
+        center: { x: 1, y: 0.6, z: 2 },
+        size: { x: 1, y: 1.2, z: 1 },
+        yaw: 0,
+        surface: 'crackle',
+        ink: { color: '#d0a0ff', opacity: 0.9, blend: 'add' },
       },
     ],
     statics: [{ id: 'corners', offset: { x: 0, y: 0, z: 3.5 } }],
@@ -728,6 +767,48 @@ function compare(result, session) {
     near(reports[2]?.hero?.box.head, 1.8),
     JSON.stringify(reports[2]?.hero),
   );
+  // The harness's skin, in each bone's imported space: the bone's glTF X, Y and Z are Unreal's X,
+  // Z and Y. Bound to its bone alone, each vertex is its own joint's with an identity bind.
+  const bound = result.boundVertices ?? {};
+  const skins = Object.fromEntries(
+    Object.entries(bound).map(([bone, points]) => [
+      bone,
+      {
+        positions: points.flatMap(([x, y, z]) => [x / 100, z / 100, y / 100]),
+        joints: points.flatMap(() => [0, 0, 0, 0]),
+        weights: points.flatMap(() => [1, 0, 0, 0]),
+      },
+    ]),
+  );
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const expectedEdges = Object.assign(
+    {},
+    ...hero.edges.map((request) =>
+      skins[request.bone]
+        ? measureBoneEdges(skins[request.bone], () => ({ index: 0, inverseBind: identity }), [
+            request,
+          ])
+        : {},
+    ),
+  );
+  const measured = first?.edges ?? {};
+  const sameEdge = (a, b) =>
+    !!a &&
+    !!b &&
+    nearAll([a.inner.x, a.inner.y, a.inner.z], [b.inner.x, b.inner.y, b.inner.z]) &&
+    nearAll([a.tip.x, a.tip.y, a.tip.z], [b.tip.x, b.tip.y, b.tip.z]);
+  check(
+    "a model measures its weapon's edges on the skin as the shared measure does",
+    Object.keys(expectedEdges).length === 1 &&
+      JSON.stringify(Object.keys(measured)) === JSON.stringify(Object.keys(expectedEdges)) &&
+      Object.keys(expectedEdges).every((bone) => sameEdge(measured[bone], expectedEdges[bone])),
+    JSON.stringify({ measured, expectedEdges }),
+  );
+  check(
+    'a model without an asset measures no edges',
+    Object.keys(reports[1]?.ghost?.edges ?? {}).length === 0,
+    JSON.stringify(reports[1]?.ghost?.edges),
+  );
   const failed = replies.find(({ kind }) => kind === 'failed');
   check(
     'a stage of another contract version fails',
@@ -874,6 +955,33 @@ function compare(result, session) {
               draw.image === (image ? bakedAssetKey(image.url) : '') &&
               draw.imageLuminance === (image?.mask === 'luminance'),
             `${list}[${order}] ${JSON.stringify({ ...draw, words: undefined })}`,
+          );
+        }
+        if (list === 'rings' || list === 'trails') {
+          // As the browser drivers brush them: a band with a roughness, and every trail, are
+          // broken up by the dry brush along their stroke.
+          const roughness = list === 'trails' ? item.roughness : (item.ink.roughness ?? -1);
+          const brushed = list === 'trails' || (item.thickness > 0 && roughness >= 0);
+          check(
+            'brushed bands and trails carry the brush mask at their roughness',
+            draw.mask === (brushed ? 'brush' : '') &&
+              (!brushed ||
+                (draw.maskKind === 'brush' &&
+                  near(draw.maskRoughness, lightRoughnessLevel(roughness)))),
+            `${list}[${order}] ${draw.mask} ${draw.maskKind} ${draw.maskRoughness}`,
+          );
+        }
+        if (list === 'shapes' && !item.socketBone) {
+          const skin = barrierSurfaces.includes(item.surface);
+          check(
+            "a barrier's skin wraps its own shape with its surface's mask",
+            skin
+              ? draw.mesh === `shape ${item.shape} skin` &&
+                  draw.mask === item.surface &&
+                  draw.maskKind === 'skin' &&
+                  draw.surface === 'ink'
+              : draw.mesh === `shape ${item.shape}` && draw.mask === '',
+            `shapes[${order}] ${draw.mesh} ${draw.mask} ${draw.maskKind} ${draw.surface}`,
           );
         }
         if (list === 'beams') {
@@ -1047,6 +1155,19 @@ function compare(result, session) {
         unknown.mesh === 'shape box',
       JSON.stringify(rich.models.hero?.parts),
     );
+    // The options are polished: a metal part shows that share of its highlight colour.
+    check(
+      'a metal part shines in its highlight colour as the metals setting asks, a matte one not',
+      part &&
+        nearAll(
+          part.shine,
+          [...linearOf(spec.metal.specular).map((value) => value * 0.62), 1],
+          1e-4,
+        ) &&
+        near(part.power, spec.metal.power) &&
+        nearAll(unknown.shine, [0, 0, 0, 1]),
+      JSON.stringify(rich.models.hero?.parts),
+    );
     check(
       'a model wears its paints, and a stand-in neither paints nor parts',
       rich.models.hero?.paints.length === 1 &&
@@ -1174,6 +1295,53 @@ function compare(result, session) {
     );
   }
   check('the core makes every light mask', (result.lightMasks ?? []).length === 36);
+
+  // Brush and barrier masks, compared the same way.
+  const sameMask = (name, made, shared, detail) => {
+    const { width, height, alpha } = made;
+    let worst = 0;
+    let differing = 0;
+    for (let index = 0; index < shared.width * shared.height; index++) {
+      const difference = Math.abs(
+        parseInt(alpha.slice(2 * index, 2 * index + 2), 16) - shared.pixels[4 * index + 3],
+      );
+      worst = Math.max(worst, Number.isNaN(difference) ? 255 : difference);
+      if (difference) differing++;
+    }
+    check(
+      name,
+      width === shared.width &&
+        height === shared.height &&
+        alpha.length === 2 * width * height &&
+        worst <= 1 &&
+        differing <= width * height * 0.001,
+      `${detail}: ${width}x${height}, worst ${worst}, ${differing} differ`,
+    );
+  };
+  for (const made of result.brushMasks ?? [])
+    sameMask(
+      'brush masks are the shared mask pixels',
+      made,
+      createBrushMaskPixels(made.roughness),
+      `roughness ${made.roughness}`,
+    );
+  check('the core makes the brush at every roughness level', result.brushMasks?.length === 5);
+  for (const made of result.barrierMasks ?? []) {
+    if (!barrierSurfaces.includes(made.surface)) {
+      check(
+        'a barrier surface the core does not know has no mask',
+        made.width === 0 && made.alpha === '',
+      );
+      continue;
+    }
+    sameMask(
+      'barrier masks are the shared mask pixels',
+      made,
+      createBarrierMaskPixels(made.surface),
+      made.surface,
+    );
+  }
+  check('the core makes every barrier mask', result.barrierMasks?.length === 4);
   return checks;
 }
 

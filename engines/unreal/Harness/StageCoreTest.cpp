@@ -86,10 +86,30 @@ struct Random
     }
 };
 
+/**
+ * The hammer's skin bound to one bone alone, in the bone's imported space (Unreal centimetres):
+ * on wp_bn a haft up the bone's glTF Y (Unreal Z) under a head whose top face has four corners
+ * level with each other, and a point behind the bone; on the head, nothing forward of the bone.
+ */
+std::vector<UeVector> HammerBound(const std::string& bone)
+{
+    if (bone == "wp_bn")
+        return {{0, 0, -6},    {1, 0.5, 10},  {-1, 0.5, 20}, {0.5, -1, 30},  {1.5, 0.5, 40}, {-12, -6, 44},
+                {12, -6, 44},  {12, 6, 44},   {-12, 6, 44},  {-12, -6, 60},  {12, -6, 60},  {12, 6, 60},
+                {-12, 6, 60},  {0, 0, 52.5},  {-2, 1.5, 15}, {2.5, -0.5, 35}};
+    if (bone == "Bip001 Head") return {{0, 0, -4}, {3, -2, -1}, {-3, -0.5, 2}};
+    return {};
+}
+
 /** The project's baked files, as a plugin would find them by their path below `public`. */
 class FakeModels final : public IModelSource
 {
 public:
+    bool BoundVertices(const std::string& asset, const std::string& bone, std::vector<UeVector>& out) const override
+    {
+        out = asset == "assets/hammer.glb" ? HammerBound(bone) : std::vector<UeVector>();
+        return !out.empty();
+    }
     std::vector<std::string> Assets() const override { return {"assets/hammer.glb", "assets/slime.glb"}; }
     bool Describe(const std::string& asset, ModelAsset& out) const override
     {
@@ -179,6 +199,22 @@ const char* BlendName(BlendMode blend)
 const char* SurfaceName(SurfaceKind surface)
 {
     return surface == SurfaceKind::Lit ? "lit" : surface == SurfaceKind::Shell ? "shell" : "ink";
+}
+
+const char* MaskName(MaskKind kind)
+{
+    return kind == MaskKind::Brush ? "brush" : kind == MaskKind::Skin ? "skin" : "light";
+}
+
+/** A mask that repeats across U, as the script compares it with the shared pixels. */
+void WriteWrapMask(Json::Writer& out, const WrapMask& mask)
+{
+    out.Key("width");
+    out.Integer(mask.Width);
+    out.Key("height");
+    out.Integer(mask.Height);
+    out.Key("alpha");
+    out.String(Hex(mask.Alpha));
 }
 
 /** What the core made of the frame just drawn. */
@@ -282,6 +318,9 @@ void Snapshot(Json::Writer& writer, const Stage& stage)
             WriteColor(writer, "color", part.Color);
             writer.Key("glow");
             writer.Float(part.Glow);
+            WriteColor(writer, "shine", PartShine(part, stage.Options().metals));
+            writer.Key("power");
+            writer.Float(part.Power);
             writer.EndObject();
         }
         writer.EndArray();
@@ -353,6 +392,8 @@ void Snapshot(Json::Writer& writer, const Stage& stage)
         writer.Float(item.OutlineWidth);
         writer.Key("mask");
         writer.String(item.Mask);
+        writer.Key("maskKind");
+        writer.String(MaskName(item.MaskOf));
         writer.Key("maskRoughness");
         writer.Float(item.MaskRoughness);
         writer.Key("image");
@@ -491,6 +532,33 @@ void CheckMeshes()
     const MeshData& square = UnitMesh(squareKey);
     Record("camera quads face back toward the camera", !square.Normals.empty() && square.Normals[0].X == -1);
     Record("an unknown unit mesh is empty", UnitMesh("teapot").Triangles.empty());
+    for (const char* shape : {"box", "sphere", "cylinder", "cone", "dome", "octahedron"})
+    {
+        // A skin is its shape, with U once around the upright axis and V from the foot to the crown.
+        const std::string key = std::string("shape ") + shape + " skin";
+        const MeshData& skin = UnitMesh(key);
+        bool wrapped = skin.Coords.size() == skin.Positions.size() && skin.Positions.size() == UnitMesh(std::string("shape ") + shape).Positions.size();
+        double least = 2, most = -1;
+        for (std::size_t at = 0; wrapped && at < skin.Positions.size(); ++at)
+        {
+            wrapped = std::fabs(skin.Coords[at].V - (skin.Positions[at].Z / 100 + 0.5)) < 1e-5;
+            least = std::min(least, static_cast<double>(skin.Coords[at].U));
+            most = std::max(most, static_cast<double>(skin.Coords[at].U));
+        }
+        for (std::size_t at = 0; wrapped && at + 2 < skin.Triangles.size(); at += 3)
+        {
+            float low = 2, high = -1;
+            for (std::size_t corner = 0; corner < 3; ++corner)
+            {
+                const float u = skin.Coords[static_cast<std::size_t>(skin.Triangles[at + corner])].U;
+                low = std::min(low, u);
+                high = std::max(high, u);
+            }
+            // No triangle runs back across the whole wrap.
+            wrapped = high - low <= 0.5f + 1e-5f;
+        }
+        Record("a skin wraps its shape once around the upright axis, from its foot to its crown", wrapped && most - least >= 0.75, key);
+    }
 }
 
 void CheckJson()
@@ -710,6 +778,47 @@ int main(int argc, char** argv)
             out.EndObject();
         }
     out.EndArray();
+    // The dry brush at every roughness level and every barrier skin, for the same comparison.
+    out.Key("brushMasks");
+    out.BeginArray();
+    for (const float roughness : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f})
+    {
+        out.BeginObject();
+        out.Key("roughness");
+        out.Float(roughness);
+        WriteWrapMask(out, MakeBrushMask(roughness));
+        out.EndObject();
+    }
+    out.EndArray();
+    out.Key("barrierMasks");
+    out.BeginArray();
+    for (const char* surface : {"facets", "ripple", "crackle", "no such surface"})
+    {
+        out.BeginObject();
+        out.Key("surface");
+        out.String(surface);
+        WriteWrapMask(out, MakeBarrierMask(surface));
+        out.EndObject();
+    }
+    out.EndArray();
+    // The skin the hammer's edges were measured on, for the script to measure the same way.
+    out.Key("boundVertices");
+    out.BeginObject();
+    for (const char* bone : {"wp_bn", "Bip001 Head"})
+    {
+        out.Key(bone);
+        out.BeginArray();
+        for (const UeVector& point : HammerBound(bone))
+        {
+            out.BeginArray();
+            out.Float(static_cast<float>(point.X));
+            out.Float(static_cast<float>(point.Y));
+            out.Float(static_cast<float>(point.Z));
+            out.EndArray();
+        }
+        out.EndArray();
+    }
+    out.EndObject();
     out.Key("checks");
     out.BeginArray();
     int failed = 0;

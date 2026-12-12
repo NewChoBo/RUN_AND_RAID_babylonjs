@@ -6,6 +6,7 @@ import { battleRenderers, type BattleRenderer } from '../device/battle-settings.
 import { unityBattleEngine } from '../unity/battle-engine.ts';
 import { unrealBattleEngine } from '../unreal/battle-engine.ts';
 import type { BattleEngine } from './battle-engine.ts';
+import { whenAvailable } from './renderer-watch.ts';
 
 /** Every renderer and its engine: the one list a mode's stage is drawn from. */
 const engines: Readonly<Record<BattleRenderer, BattleEngine>> = {
@@ -49,6 +50,17 @@ export async function stageRenderer(preferred: BattleRenderer, requirements: Sta
     ? preferred
     : fallbackRenderer;
 }
+
+/**
+ * Resolves to true once a renderer that could not draw a stage here can, looking again every few
+ * seconds for a bounded time, as a desktop host that is still starting comes up. Resolves to false
+ * when it never does or `signal` aborts.
+ */
+export const rendererComesUp = (
+  renderer: BattleRenderer,
+  requirements: StageRequirements,
+  signal: AbortSignal,
+) => whenAvailable(() => canDraw(renderer, requirements), signal);
 
 /** The stage driver of a renderer, loaded on first use. */
 export function stageDriver(renderer: BattleRenderer) {

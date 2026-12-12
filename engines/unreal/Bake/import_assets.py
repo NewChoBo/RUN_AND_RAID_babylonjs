@@ -161,8 +161,8 @@ def bake_materials():
     the texture parameter `Texture` (the ground's image) and gives off the scalar parameter `Glow`
     of its colour; `ink` is unlit, translucent and two-sided;
     `additive` adds its colour; `shell` is ink whose edges, seen side on, are the most opaque.
-    The unlit three are shaped by the texture parameter `Mask` (a light mask or an ink's image),
-    read as the scalars `Picture` and `Luminance` say.
+    The unlit three are shaped by the texture parameter `Mask` (a light, brush or skin mask, or an
+    ink's image), read as the scalars `Picture` and `Luminance` say.
     """
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     subsystem = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
@@ -174,6 +174,11 @@ def bake_materials():
         for key, value in properties.items():
             expression.set_editor_property(key, value)
         return expression
+
+    def feed(source, output, target, *inputs):
+        # A single input's name differs between expressions and engine versions: the first that takes it.
+        if not any(graph.connect_material_expressions(source, output, target, name) for name in inputs):
+            raise RuntimeError(f'cannot connect {source.get_name()} to {target.get_name()}')
 
     def times(material, a, a_out, b, b_out, x, y):
         product = node(material, unreal.MaterialExpressionMultiply, x, y)
@@ -198,6 +203,9 @@ def bake_materials():
             'shading_model', unreal.MaterialShadingModel.MSM_DEFAULT_LIT if lit else unreal.MaterialShadingModel.MSM_UNLIT
         )
         material.set_editor_property('two_sided', not lit)
+        # The lit surface also paints skinned models; a game run compiles no usage it was not given
+        # and draws such a surface with the engine's default material.
+        material.set_editor_property('used_with_skeletal_mesh', lit)
         color = node(
             material,
             unreal.MaterialExpressionVectorParameter,
@@ -210,7 +218,7 @@ def bake_materials():
         rgb = times(material, color, '', vertex, '', -600, 0)
         alpha = times(material, color, 'A', vertex, 'A', -600, 300)
         if not lit:
-            # An image shapes the unlit surfaces: a light mask, or a picture an ink names. `Mask`
+            # An image shapes the unlit surfaces: a mask, or a picture an ink names. `Mask`
             # gives how much shows in its alpha, or in its brightness when `Luminance` is 1; when
             # `Picture` is 1 its colours are multiplied by the ink's. White leaves the ink as it is.
             shape = node(
@@ -220,7 +228,9 @@ def bake_materials():
                 600,
                 parameter_name='Mask',
                 texture=unreal.load_asset('/Engine/EngineResources/WhiteSquareTexture'),
-                sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS,
+                # Each mask says how it repeats: a light mask stops at its edges, a brush or a skin
+                # repeats along U.
+                sampler_source=unreal.SamplerSourceMode.SSM_FROM_TEXTURE_ASSET,
             )
             picture = node(
                 material, unreal.MaterialExpressionScalarParameter, -1200, 900, parameter_name='Picture', default_value=0.0
@@ -239,7 +249,11 @@ def bake_materials():
                 constant=unreal.LinearColor(0.3, 0.59, 0.11, 0),
             )
             brightness = node(material, unreal.MaterialExpressionDotProduct, -900, 1000)
-            graph.connect_material_expressions(shape, 'RGB', brightness, 'A')
+            # The browser drivers read a particle's brightness from its stored (sRGB) values; the
+            # sampler gives them linear, so they go back to about what was stored first.
+            stored = node(material, unreal.MaterialExpressionPower, -1050, 1000, const_exponent=1 / 2.2)
+            feed(shape, 'RGB', stored, 'Base')
+            feed(stored, '', brightness, 'A')
             graph.connect_material_expressions(weights, '', brightness, 'B')
             cover = node(material, unreal.MaterialExpressionLinearInterpolate, -750, 900)
             graph.connect_material_expressions(shape, 'A', cover, 'A')
@@ -263,7 +277,58 @@ def bake_materials():
                 material, unreal.MaterialExpressionScalarParameter, -600, -450, parameter_name='Glow', default_value=0.0
             )
             glow = times(material, base, '', share, '', -150, -300)
-            graph.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            # A metal part's highlight, as the browser drivers' classic specular term draws it:
+            # `Shine` (linear) times (N·H) to the power `ShinePower` times `SunLight`, with H halfway
+            # between `SunDirection` (toward the sun) and the eye. The engine's own highlight cannot
+            # take a colour of its own over a full diffuse colour. Black for every other surface.
+            shine = node(
+                material,
+                unreal.MaterialExpressionVectorParameter,
+                -1500,
+                -1100,
+                parameter_name='Shine',
+                default_value=unreal.LinearColor(0, 0, 0, 0),
+            )
+            power = node(
+                material, unreal.MaterialExpressionScalarParameter, -1500, -950, parameter_name='ShinePower', default_value=1.0
+            )
+            sun = node(
+                material,
+                unreal.MaterialExpressionVectorParameter,
+                -1500,
+                -800,
+                parameter_name='SunDirection',
+                default_value=unreal.LinearColor(0, 0, 1, 0),
+            )
+            sunlight = node(
+                material,
+                unreal.MaterialExpressionVectorParameter,
+                -1500,
+                -650,
+                parameter_name='SunLight',
+                default_value=unreal.LinearColor(0, 0, 0, 0),
+            )
+            eye = node(material, unreal.MaterialExpressionCameraVectorWS, -1500, -500)
+            normal = node(material, unreal.MaterialExpressionPixelNormalWS, -1500, -400)
+            between = node(material, unreal.MaterialExpressionAdd, -1300, -700)
+            graph.connect_material_expressions(sun, '', between, 'A')
+            graph.connect_material_expressions(eye, '', between, 'B')
+            half = node(material, unreal.MaterialExpressionNormalize, -1150, -700)
+            feed(between, '', half, '', 'VectorInput')
+            facing = node(material, unreal.MaterialExpressionDotProduct, -1000, -600)
+            graph.connect_material_expressions(normal, '', facing, 'A')
+            graph.connect_material_expressions(half, '', facing, 'B')
+            clamped = node(material, unreal.MaterialExpressionSaturate, -850, -600)
+            feed(facing, '', clamped, '', 'Input')
+            narrowed = node(material, unreal.MaterialExpressionPower, -700, -600)
+            graph.connect_material_expressions(clamped, '', narrowed, 'Base')
+            graph.connect_material_expressions(power, '', narrowed, 'Exp')
+            tinted = times(material, shine, '', sunlight, '', -850, -900)
+            highlight = times(material, tinted, '', narrowed, '', -550, -750)
+            emissive = node(material, unreal.MaterialExpressionAdd, -100, -500)
+            graph.connect_material_expressions(glow, '', emissive, 'A')
+            graph.connect_material_expressions(highlight, '', emissive, 'B')
+            graph.connect_material_property(emissive, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
             # Matte, as the other drivers light the stage's own meshes: no highlight, no sheen.
             matte = node(material, unreal.MaterialExpressionConstant, -300, 300, r=0.0)
             graph.connect_material_property(matte, '', unreal.MaterialProperty.MP_SPECULAR)

@@ -1,6 +1,11 @@
 import type { EngineDriver, StageRequirements } from '@run-and-raid/engine-core/contract/driver.ts';
 import { battleRenderer, type BattleRenderer } from '../device/battle-settings.ts';
-import { fallbackRenderer, stageDriver, stageRenderers } from './battle-renderer.ts';
+import {
+  fallbackRenderer,
+  rendererComesUp,
+  stageDriver,
+  stageRenderers,
+} from './battle-renderer.ts';
 import { stageViewOptions, type StageViewOptions } from './stage-options.ts';
 import type { FieldStage } from './field-stage.ts';
 import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
@@ -32,9 +37,12 @@ export function createFieldRenderHost(
       }
     | undefined;
   let pending: AbortController | undefined;
+  /** The look for the player's renderer while the session waits on the fallback one. */
+  let watch: AbortController | undefined;
   signal.addEventListener(
     'abort',
     () => {
+      watch?.abort();
       pending?.abort();
       current?.controller.abort();
       current = undefined;
@@ -77,11 +85,35 @@ export function createFieldRenderHost(
       current = { renderer, stage, canvas, controller };
       canvas.style.removeProperty('visibility');
       previous?.controller.abort();
+      // A renderer chosen meanwhile ends the wait for another.
+      watch?.abort();
     } catch (error) {
       controller.abort();
       throw error;
     } finally {
       pending = undefined;
+    }
+  }
+
+  type Change = (renderer: BattleRenderer) => Promise<void>;
+  /**
+   * Switch to `renderer` with `change` once it can draw the session, if the session still waits
+   * on the fallback renderer and the player still prefers it then.
+   */
+  async function switchWhenUp(renderer: BattleRenderer, needs: StageRequirements, change: Change) {
+    watch?.abort();
+    const looking = new AbortController();
+    watch = looking;
+    try {
+      if (!(await rendererComesUp(renderer, needs, looking.signal))) return;
+      offered = await stageRenderers(needs);
+      const waiting = current?.renderer === fallbackRenderer && !pending;
+      if (looking.signal.aborted || !waiting || battleRenderer() !== renderer) return;
+      await change(renderer);
+    } catch (error) {
+      if (!signal.aborted) console.warn('The renderer that came up did not start', error);
+    } finally {
+      if (watch === looking) watch = undefined;
     }
   }
 
@@ -101,19 +133,26 @@ export function createFieldRenderHost(
     },
     /**
      * Open the renderer the player chose. A renderer that cannot draw this session, is not built
-     * or fails to start leaves the session on the fallback renderer.
+     * or fails to start leaves the session on the fallback renderer, and the session moves to it
+     * with `change` when it comes up later, as a desktop host that is still starting does.
      */
-    async open(prepare: Draw, frame: Draw) {
-      offered = await stageRenderers(requirements());
+    async open(
+      prepare: Draw,
+      frame: Draw,
+      change: Change = (renderer) => switchTo(renderer, prepare, frame),
+    ) {
+      const needs = requirements();
+      offered = await stageRenderers(needs);
       const preferred = battleRenderer();
-      if (!offered.includes(preferred)) return switchTo(fallbackRenderer, prepare, frame);
-      try {
-        await switchTo(preferred, prepare, frame);
-      } catch (error) {
-        if (signal.aborted || preferred === fallbackRenderer) throw error;
-        console.warn('Falling back to Babylon.js', error);
-        await switchTo(fallbackRenderer, prepare, frame);
-      }
+      if (offered.includes(preferred))
+        try {
+          return await switchTo(preferred, prepare, frame);
+        } catch (error) {
+          if (signal.aborted || preferred === fallbackRenderer) throw error;
+          console.warn('Falling back to Babylon.js', error);
+        }
+      await switchTo(fallbackRenderer, prepare, frame);
+      if (preferred !== fallbackRenderer) void switchWhenUp(preferred, needs, change);
     },
     /** Change renderers. `prepare` draws the first frame, and `frame` every one after it. */
     switchTo,

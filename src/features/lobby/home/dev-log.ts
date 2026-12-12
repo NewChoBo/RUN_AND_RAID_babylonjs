@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T06:15+09:00',
+    tag: 'arena',
+    title: 'Unreal 호스트가 늦게 떠도 알아서 넘어갑니다',
+    body: 'Unreal 호스트가 아직 시작 중일 때 연습장은 Babylon으로 먼저 그리다가, 호스트가 준비되면 스스로 Unreal로 바뀝니다. Unreal에서도 대체 모델 영웅의 망토·모자·투구·무기가 보이고 망토 색과 금속 광택이 들어가며, 해머 휘두르기 궤적, 타격 빛, 붓결 고리와 방벽 무늬가 브라우저와 같게 보입니다.',
+  },
+  {
     updatedAt: '2026-12-13T06:00+09:00',
     tag: 'arena',
     title: '빛 효과 가장자리의 각진 얼룩을 없앴습니다',

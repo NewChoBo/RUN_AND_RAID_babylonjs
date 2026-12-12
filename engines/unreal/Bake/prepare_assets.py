@@ -2,7 +2,9 @@
 
 Every file a stage can name (tools/engine/stage_assets.py) is written below `<work>/Sources` as the
 importer reads it best: a model with its images embedded and WebP made PNG and the nodes above its
-skeleton folded into the skeleton (fold_skeleton_roots), a WebP image as PNG.
+skeleton folded into the skeleton (fold_skeleton_roots), each mesh that hangs from a joint bound to it
+(skin_rigid_parts) and a material of its own on each node that shared one (material_per_node), a
+WebP image as PNG.
 `<work>/plan.json` lists each with its name (its path below `public`), the folder or package it
 becomes, the glTF animation names of a model and a hash of what was written, so the import step
 imports only what changed. `<work>/Chars/chars.txt` holds every character the locales use, for the
@@ -187,6 +189,216 @@ def fold_skeleton_roots(data: bytes) -> bytes:
     return write_glb(gltf, bytes(binary))
 
 
+def mat_mul(a, b):
+    """The product of two column-major 4×4 matrices, `a` applied last."""
+    return [sum(a[k * 4 + row] * b[col * 4 + k] for k in range(4)) for col in range(4) for row in range(4)]
+
+
+def mat_of(node):
+    if 'matrix' in node:
+        return list(node['matrix'])
+    (tx, ty, tz), (x, y, z, w), (sx, sy, sz) = trs(node)
+    return [
+        (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+        2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+        2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
+        tx, ty, tz, 1,
+    ]  # fmt: skip
+
+
+def mat_inverse(m):
+    """The inverse of an affine column-major matrix."""
+    a = [[m[col * 4 + row] for col in range(3)] for row in range(3)]
+    det = (
+        a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
+        - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+        + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
+    )
+    if abs(det) < 1e-12:
+        return None
+    inv = [[0.0] * 3 for _ in range(3)]
+    for row in range(3):
+        for col in range(3):
+            r = [i for i in range(3) if i != col]
+            c = [i for i in range(3) if i != row]
+            minor = a[r[0]][c[0]] * a[r[1]][c[1]] - a[r[0]][c[1]] * a[r[1]][c[0]]
+            inv[row][col] = (-1) ** (row + col) * minor / det
+    t = [m[12], m[13], m[14]]
+    moved = [-sum(inv[row][k] * t[k] for k in range(3)) for row in range(3)]
+    return [inv[0][0], inv[1][0], inv[2][0], 0, inv[0][1], inv[1][1], inv[2][1], 0,
+            inv[0][2], inv[1][2], inv[2][2], 0, moved[0], moved[1], moved[2], 1]  # fmt: skip
+
+
+def skin_rigid_parts(data: bytes) -> bytes:
+    """The model with each mesh that hangs from a joint unskinned (a hat, a cape, a weapon in a hand
+    slot) bound to that joint alone, as a skinned mesh of the skeleton.
+
+    Babylon and Unity draw such a mesh where its joint is posed. Unreal's importer makes a skeletal
+    mesh of the skinned meshes only and leaves the rest out. Bound with a full weight to its joint,
+    the mesh follows the joint as it did, keeps its node's name and so its paint. A mesh with
+    morph targets or children of its own, or a model whose skinned meshes have a transform of
+    their own, is left as it is.
+    """
+    gltf, binary = read_glb(data)
+    nodes, meshes = gltf.get('nodes', []), gltf.get('meshes', [])
+    skins = gltf.get('skins', [])
+    views, accessors = gltf.get('bufferViews', []), gltf.get('accessors', [])
+    if not skins or any(view.get('buffer', 0) != 0 for view in views):
+        return data
+    parent = {child: index for index, node in enumerate(nodes) for child in node.get('children', [])}
+    skinned = [index for index, node in enumerate(nodes) if 'mesh' in node and 'skin' in node]
+    if not skinned or any(key in nodes[skinned[0]] for key in ('matrix', 'translation', 'rotation', 'scale')):
+        return data
+    home = parent.get(skinned[0])
+    skin_index = nodes[skinned[0]]['skin']
+    skin = skins[skin_index]
+    joints = skin['joints']
+    binary = bytearray(binary)
+
+    def read(index, width):
+        accessor = accessors[index]
+        if accessor.get('componentType') != 5126 or 'sparse' in accessor or 'bufferView' not in accessor:
+            return None
+        view = views[accessor['bufferView']]
+        stride = view.get('byteStride') or 4 * width
+        start = view.get('byteOffset', 0) + accessor.get('byteOffset', 0)
+        return [list(struct.unpack_from(f'<{width}f', binary, start + i * stride)) for i in range(accessor['count'])]
+
+    def append(values, kind, code='f', component=5126, bounds=False):
+        binary.extend(b'\0' * (-len(binary) % 4))
+        size = struct.calcsize(f'<{code}')
+        views.append({'buffer': 0, 'byteOffset': len(binary), 'byteLength': size * len(values) * len(values[0])})
+        for value in values:
+            binary.extend(struct.pack(f'<{len(value)}{code}', *value))
+        accessor = {'bufferView': len(views) - 1, 'componentType': component, 'count': len(values), 'type': kind}
+        if bounds:
+            accessor['min'] = [min(value[i] for value in values) for i in range(len(values[0]))]
+            accessor['max'] = [max(value[i] for value in values) for i in range(len(values[0]))]
+        accessors.append(accessor)
+        return len(accessors) - 1
+
+    binds = read(skin['inverseBindMatrices'], 16) if 'inverseBindMatrices' in skin else [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]] * len(joints)
+    if binds is None:
+        return data
+    changed = False
+    for index, node in enumerate(nodes):
+        if 'mesh' not in node or 'skin' in node or node.get('children'):
+            continue
+        # The joint it hangs from, and how it hangs there.
+        local, at = mat_of(node), parent.get(index)
+        while at is not None and at not in joints:
+            local = mat_mul(mat_of(nodes[at]), local)
+            at = parent.get(at)
+        if at is None:
+            continue
+        mesh = meshes[node['mesh']]
+        if any('targets' in primitive for primitive in mesh['primitives']):
+            continue
+        rest = mat_inverse(binds[joints.index(at)])
+        if rest is None:
+            continue
+        place = mat_mul(rest, local)
+        normal = mat_inverse(place)
+        if normal is None:
+            continue
+
+        def moved(point, m=place):
+            return [sum(m[k * 4 + row] * point[k] for k in range(3)) + m[12 + row] for row in range(3)]
+
+        def turned(vector, m=normal):
+            # By the inverse transpose, so a normal stays upright to its face under any scale.
+            out = [sum(m[row * 4 + k] * vector[k] for k in range(3)) for row in range(3)]
+            length = sum(v * v for v in out) ** 0.5 or 1
+            return [v / length for v in out]
+
+        def along(vector, m=place):
+            out = [sum(m[k * 4 + row] * vector[k] for k in range(3)) for row in range(3)]
+            length = sum(v * v for v in out) ** 0.5 or 1
+            return [v / length for v in out]
+
+        primitives = []
+        for primitive in mesh['primitives']:
+            attributes = dict(primitive['attributes'])
+            positions = read(attributes['POSITION'], 3)
+            if positions is None:
+                break
+            attributes['POSITION'] = append([moved(p) for p in positions], 'VEC3', bounds=True)
+            if 'NORMAL' in attributes:
+                normals = read(attributes['NORMAL'], 3)
+                if normals is None:
+                    break
+                attributes['NORMAL'] = append([turned(n) for n in normals], 'VEC3')
+            if 'TANGENT' in attributes:
+                tangents = read(attributes['TANGENT'], 4)
+                if tangents is None:
+                    break
+                attributes['TANGENT'] = append([along(t[:3]) + [t[3]] for t in tangents], 'VEC4')
+            count = len(positions)
+            attributes['JOINTS_0'] = append([[joints.index(at), 0, 0, 0]] * count, 'VEC4', 'H', 5123)
+            attributes['WEIGHTS_0'] = append([[1.0, 0.0, 0.0, 0.0]] * count, 'VEC4')
+            primitives.append({**primitive, 'attributes': attributes})
+        else:
+            meshes.append({**mesh, 'primitives': primitives})
+            node['mesh'] = len(meshes) - 1
+            node['skin'] = skin_index
+            for key in ('matrix', 'translation', 'rotation', 'scale'):
+                node.pop(key, None)
+            # Beside the skinned meshes, out of the joint it hung from.
+            nodes[parent[index]]['children'].remove(index)
+            if home is None:
+                gltf['scenes'][gltf.get('scene', 0)]['nodes'].append(index)
+            else:
+                nodes[home]['children'].append(index)
+            changed = True
+    if not changed:
+        return data
+    gltf['buffers'][0]['byteLength'] = len(binary) + (-len(binary) % 4)
+    return write_glb(gltf, bytes(binary))
+
+
+def material_per_node(data: bytes) -> bytes:
+    """The skinned model with a material of its own, named as its node is, on each node whose
+    material another node also uses.
+
+    Unreal's importer makes one section of a skinned model for each material, and the plugin paints
+    a section by its material's name. A model's paints (`ModelSpec.paints`) name meshes as the
+    browsers name them, by their node (`<node>_primitive<n>` for a mesh of several primitives), so
+    a cape that shares the body's material could not be painted alone. A copy shares the images of
+    the material it copies.
+    """
+    gltf, binary = read_glb(data)
+    nodes, meshes, materials = gltf.get('nodes', []), gltf.get('meshes', []), gltf.get('materials', [])
+    if not gltf.get('skins') or not materials:
+        return data
+    users = {}
+    for index, node in enumerate(nodes):
+        if 'mesh' in node:
+            for primitive in meshes[node['mesh']]['primitives']:
+                if 'material' in primitive:
+                    users.setdefault(primitive['material'], set()).add(index)
+    shared = {material for material, holders in users.items() if len(holders) > 1}
+    if not shared:
+        return data
+    for index, node in enumerate(nodes):
+        if 'mesh' not in node:
+            continue
+        mesh = meshes[node['mesh']]
+        if not any(primitive.get('material') in shared for primitive in mesh['primitives']):
+            continue
+        # A mesh of its own, so that another node showing the same mesh keeps its material.
+        mesh = {**mesh, 'primitives': [dict(primitive) for primitive in mesh['primitives']]}
+        meshes.append(mesh)
+        node['mesh'] = len(meshes) - 1
+        name = node.get('name') or f'node{index}'
+        for at, primitive in enumerate(mesh['primitives']):
+            if primitive.get('material') not in shared:
+                continue
+            label = name if len(mesh['primitives']) == 1 else f'{name}_primitive{at}'
+            materials.append({**materials[primitive['material']], 'name': label})
+            primitive['material'] = len(materials) - 1
+    return write_glb(gltf, binary)
+
+
 def write(target: Path, data: bytes):
     if target.exists() and target.read_bytes() == data:
         return
@@ -203,7 +415,7 @@ def main(public: Path, locales: Path, work: Path, patterns: list[str]):
         # `assets/heroes/hammer/hammer.glb` becomes /Game/StageModels/heroes/hammer/hammer.
         parts = [unreal_name(part) for part in Path(key).with_suffix('').parts[1:]]
         if kind == 'model':
-            data = fold_skeleton_roots(bake_model(source))
+            data = material_per_node(skin_rigid_parts(fold_skeleton_roots(bake_model(source))))
             gltf, _ = read_glb(data)
             target = sources / (key[: -len(source.suffix)] + '.glb')
             place = '/'.join([MODEL_ROOT, *parts])
