@@ -14,6 +14,7 @@ const types = {
   '.css': 'text/css',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.json': 'application/json',
 };
 
 export const unityWeb = {
@@ -44,5 +45,24 @@ export const unityWeb = {
     cpSync(join(buildDirectory, 'Build'), join(dir, 'unity', 'survival', 'Build'), {
       recursive: true,
     });
+    copyAssetList(join(buildDirectory, 'StreamingAssets'), dir);
+  },
+};
+
+// The files the Unity stage carries (setup.ps1 bakes them), which the page reads to know which
+// stages Unity can draw. The Windows player shows the app from its own folder, so its copy of
+// the app gets the list next to where the web player's would be.
+const assetList = 'stage-assets.json';
+
+function copyAssetList(from, dir) {
+  const source = join(from, assetList);
+  if (existsSync(source))
+    cpSync(source, join(dir, 'unity', 'survival', 'StreamingAssets', assetList));
+}
+
+export const unityDesktopAssets = {
+  name: 'unity-desktop-assets',
+  writeBundle({ dir }) {
+    if (dir) copyAssetList(resolve('engines/unity/Assets/StreamingAssets'), dir);
   },
 };

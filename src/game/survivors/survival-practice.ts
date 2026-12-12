@@ -10,7 +10,7 @@ import type { SurvivalStage } from './run/survival-round.ts';
 import { SurvivalRun } from './run/survival-run.ts';
 
 /** A stage's rounds as the run the practice field hosts. */
-export const survivalRunRules = (stage: SurvivalStage): FieldRunRules<SurvivalRun> => ({
+const survivalRunRules = (stage: SurvivalStage): FieldRunRules<SurvivalRun> => ({
   pool: stage.pool,
   start: ({ match, playerSlot, reserve, seed, powers, field, place }) =>
     new SurvivalRun(match, playerSlot, stage, reserve, seed, powers, field, place),

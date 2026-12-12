@@ -37,15 +37,15 @@ export function diskTouches(x: number, z: number, radius: number, box: PlacedBox
 // Sweep the centre against the rectangle expanded by the radius. Between two faces
 // the actual boundary is a quarter circle around their shared corner.
 export function diskEntry(
-  x: number,
-  z: number,
+  centreX: number,
+  centreZ: number,
   dx: number,
   dz: number,
   radius: number,
   box: PlacedBox,
 ) {
-  x -= box.x;
-  z -= box.z;
+  const x = centreX - box.x;
+  const z = centreZ - box.z;
   const hx = box.halfX + radius,
     hz = box.halfZ + radius;
   const start = Math.max(0, entry(x, dx, hx), entry(z, dz, hz));

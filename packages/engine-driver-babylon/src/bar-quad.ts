@@ -1,4 +1,8 @@
-import { Color3, DynamicTexture, Mesh, MeshBuilder, type Scene } from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import { effectMaterial } from './effect-material.ts';
 
 const pixels = { width: 256, height: 32 };

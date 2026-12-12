@@ -1,5 +1,5 @@
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { lerp, type Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { fadeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
@@ -17,11 +17,6 @@ const wakeStep = 0.16;
 
 /** The position of a sample, without its other fields. */
 const spot = ({ x, y, z }: Vec3): Vec3 => ({ x, y, z });
-const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => ({
-  x: a.x + (b.x - a.x) * t,
-  y: a.y + (b.y - a.y) * t,
-  z: a.z + (b.z - a.z) * t,
-});
 
 /**
  * Arrows shot into the air that fall on the road, as draws every driver shows the same. Each

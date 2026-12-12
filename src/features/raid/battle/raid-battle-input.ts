@@ -31,10 +31,10 @@ export function createRaidBattleInput(battle: RaidBattle, actions: InputActions)
   const jets = new Set<'key' | 'pad'>();
 
   function steering() {
-    const held = [...pressed.values()];
-    const lateral = Number(held.includes('right')) - Number(held.includes('left'));
-    const walk = held.includes('walk');
-    const forward = held.includes('forward');
+    const held = new Set(pressed.values());
+    const lateral = Number(held.has('right')) - Number(held.has('left'));
+    const walk = held.has('walk');
+    const forward = held.has('forward');
     if (!lateral && !walk && !forward) return pad;
     const side = Math.max(-1, Math.min(1, pad.side + lateral));
     const padStrength = steeringStrength(pad);

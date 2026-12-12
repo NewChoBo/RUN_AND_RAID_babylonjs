@@ -8,7 +8,6 @@ import { isRaidRoster, type RaidSeat } from './raid-draft.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { movementInput } from '../../combat/movement/movement-input.ts';
 
-export { seatOrder };
 type Order = RaidCommand & { slot: number };
 type PendingOrder = Order & {
   aimId?: number;

@@ -7,6 +7,8 @@ public
 __pycache__
 engines/unity/.dependencies
 engines/unity/Assets/Gen
+engines/unity/Assets/Resources/StageAssets
+engines/unity/Assets/StreamingAssets
 engines/unity/Builds
 engines/unity/Library
 engines/unity/Logs

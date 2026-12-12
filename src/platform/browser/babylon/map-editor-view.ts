@@ -1,19 +1,18 @@
-import {
-  Camera,
-  Color3,
-  Color4,
-  DirectionalLight,
-  Engine,
-  FreeCamera,
-  HemisphericLight,
-  LoadAssetContainerAsync,
-  MeshBuilder,
-  Scene,
-  StandardMaterial,
-  TransformNode,
-  Vector3,
-  type AssetContainer,
-} from '@babylonjs/core';
+import { Camera } from '@babylonjs/core/Cameras/camera.js';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { Engine } from '@babylonjs/core/Engines/engine.js';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import { Scene } from '@babylonjs/core/scene.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import type { AssetContainer } from '@babylonjs/core/assetContainer.js';
+// `Scene.pick` comes with the ray.
+import '@babylonjs/core/Culling/ray.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import type {
   MapEditorPiece,

@@ -1,4 +1,7 @@
-import { Color3, Color4, Scene, Vector3, type FreeCamera } from '@babylonjs/core';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { Scene } from '@babylonjs/core/scene.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
 import type {
   Capabilities,
   EngineDriver,

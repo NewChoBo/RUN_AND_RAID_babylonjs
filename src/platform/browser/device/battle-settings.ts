@@ -1,7 +1,6 @@
 import {
   graphicsApis,
   graphicsLevels,
-  graphicsStrengthScale,
   graphicsStrengths,
   metalModes,
   shadowModes,
@@ -19,7 +18,6 @@ export const defaultBattleRenderer = unityDesktop ? 'unity' : 'babylon';
 export {
   graphicsApis,
   graphicsLevels,
-  graphicsStrengthScale,
   graphicsStrengths,
   type GraphicsApi,
   type GraphicsLevel,

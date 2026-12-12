@@ -30,14 +30,17 @@
         "allowSeparateTypeImports": true
       }
     ],
+    "no-console": ["error", { "allow": ["warn", "error"] }],
     "no-else-return": "error",
+    "no-empty": "error",
     "no-unneeded-ternary": "error",
     "no-useless-return": "error",
     "prefer-const": "error",
     "unicorn/no-useless-spread": "error",
     "unicorn/prefer-array-find": "error",
     "unicorn/prefer-array-some": "error",
-    "unicorn/prefer-includes": "error"
+    "unicorn/prefer-includes": "error",
+    "typescript/no-empty-object-type": ["error", { "allowInterfaces": "always" }]
   },
   "overrides": [
     {
@@ -51,7 +54,6 @@
         "src/**/*.{js,ts}",
         "tools/*.js",
         "tools/audio/review.mjs",
-        "gallery/*.js",
         "examples/gate-starter/*.js"
       ],
       "env": {
@@ -75,6 +77,18 @@
       "rules": {
         "typescript/consistent-type-imports": "error",
         "typescript/no-explicit-any": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.{js,ts}", "packages/*/src/**/*.ts"],
+      "rules": {
+        "unicorn/prefer-set-has": "error"
+      }
+    },
+    {
+      "files": ["packages/engine-core/**/*.ts", "src/game/**/*.ts"],
+      "rules": {
+        "no-param-reassign": "error"
       }
     },
     {
@@ -167,6 +181,7 @@
     {
       "files": [
         "packages/engine-core/**/*.ts",
+        "src/content/**/*.ts",
         "src/game/**/*.ts",
         "src/presentation/**/*.ts",
         "src/shared/**/*.ts"

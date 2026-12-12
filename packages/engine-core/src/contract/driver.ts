@@ -28,10 +28,25 @@ export interface StageSignal {
   removeEventListener(type: 'abort', listener: () => void): void;
 }
 
-/** What a stage needs before a driver is offered for it. */
+/** A file a stage loads: its address, and its name in engines that import assets ahead of time. */
+export interface StageFile {
+  readonly url: string;
+  readonly asset: string;
+}
+
+/**
+ * What a stage needs before a driver is offered for it, read from its `StageSpec` by
+ * `runtime/stage-requirements.ts`. Every mode states its stage this way; each driver answers for
+ * itself whether it can draw it (`EngineDriver.available`).
+ */
 export interface StageRequirements {
-  /** `ModelSpec.asset` names the stage shows. */
-  readonly assets: readonly string[];
+  /**
+   * Files the stage cannot be drawn without: its models and its ground textures. Images inks
+   * name are left out, since an ink without its image draws its pattern.
+   */
+  readonly files: readonly StageFile[];
+  /** Whether frames pose the stage's models by layers (`Capabilities.poseLayers`). */
+  readonly poseLayers: boolean;
 }
 
 /**

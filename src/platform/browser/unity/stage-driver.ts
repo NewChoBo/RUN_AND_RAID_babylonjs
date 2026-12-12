@@ -1,5 +1,4 @@
 import type {
-  Capabilities,
   EngineDriver,
   EngineStage,
   StageSignal,
@@ -18,14 +17,13 @@ import {
   encodeWarm,
 } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
-import { unityFinishes, unityGraphics } from './graphics.ts';
+import { unityCapabilities } from './graphics.ts';
+import { unityStageAvailable } from './stage-availability.ts';
 import type {
   UnityStageEvents,
   UnityStageMessage,
   UnityStageTransport,
 } from './stage-transport.ts';
-
-const capabilities: Capabilities = { finishes: unityFinishes, poseLayers: true, ...unityGraphics };
 
 /** Start the Unity player for a canvas and connect its bridge. */
 export type StartUnity = (
@@ -49,7 +47,8 @@ const startUnity: StartUnity = async (canvas, events, pixelRatio, signal) =>
 export function createUnityStageDriver(start: StartUnity): EngineDriver<HTMLCanvasElement> {
   return {
     id: 'unity',
-    capabilities,
+    capabilities: unityCapabilities,
+    available: unityStageAvailable,
     open: (canvas, options, signal) => openUnityStage(start, canvas, options, signal),
   };
 }

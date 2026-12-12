@@ -1,0 +1,37 @@
+{
+  "limits": {
+    "deadCode.unusedFiles": 0,
+    "deadCode.unusedExports": 7,
+    "deadCode.duplicateExports": 1,
+    "bundle.homeGzipKiB": 60,
+    "bundle.routesGzipKiB": 85,
+    "bundle.fieldScreensGzipKiB": 320,
+    "bundle.babylonGzipKiB": 680,
+    "bundle.babylonLiteGzipKiB": 70,
+    "bundle.unityGzipKiB": 10,
+    "bundle.allJsGzipKiB": 1850,
+    "transport.wireKiB": 100,
+    "simulation.raid-replay-4.allocKiBPerTick": 20,
+    "simulation.arena-5v5.allocKiBPerTick": 21,
+    "simulation.raid-bots-10.allocKiBPerTick": 45,
+    "simulation.survival-run.allocKiBPerTick": 50,
+    "frames.survival.allocKiBPerFrame": 600,
+    "frames.survival.wireMeanKiB": 40,
+    "frames.survival.wireMaxKiB": 110,
+    "frames.raid.allocKiBPerFrame": 350,
+    "frames.raid.wireMeanKiB": 80,
+    "frames.raid.wireMaxKiB": 165,
+    "frames.arena.allocKiBPerFrame": 60,
+    "frames.arena.wireMeanKiB": 6,
+    "frames.arena.wireMaxKiB": 7
+  },
+  "warnings": {
+    "simulation.raid-replay-4.tickP99Ms": 1,
+    "simulation.raid-bots-10.tickP99Ms": 2,
+    "simulation.arena-5v5.tickP99Ms": 1.5,
+    "simulation.survival-run.tickP99Ms": 3,
+    "frames.survival.buildP99Ms": 2.5,
+    "frames.raid.buildP99Ms": 4,
+    "frames.arena.buildP99Ms": 0.5
+  }
+}

@@ -8,7 +8,7 @@ import { surfaceGuide } from './surface-guide.ts';
 
 const leapSegments = 24;
 // Local +Z spans the cast distance. Height stays in metres at every range.
-export const aimPolylines = [
+const aimPolylines = [
   {
     id: 'leap',
     name: 'leap trajectory',

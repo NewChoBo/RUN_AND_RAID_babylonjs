@@ -1,21 +1,16 @@
+import { yawPitchRollQuat } from '@run-and-raid/engine-core/rig/matrix.ts';
+
 interface QuaternionTarget {
   set(x: number, y: number, z: number, w: number): void;
 }
 
 /**
- * Turn like a game node: roll about the forward axis, then pitch tipping the top forward, then
- * yaw. Babylon's left-handed space is the game's, so the angles carry over as they are.
+ * Turn like a game node (`yawPitchRollQuat`). Babylon's left-handed space is the game's, so the
+ * angles carry over as they are.
  */
 export function setYawPitchRoll(target: QuaternionTarget, yaw: number, pitch = 0, roll = 0) {
-  const [sy, cy] = [Math.sin(yaw / 2), Math.cos(yaw / 2)];
-  const [sp, cp] = [Math.sin(pitch / 2), Math.cos(pitch / 2)];
-  const [sr, cr] = [Math.sin(roll / 2), Math.cos(roll / 2)];
-  target.set(
-    cy * sp * cr + sy * cp * sr,
-    sy * cp * cr - cy * sp * sr,
-    cy * cp * sr - sy * sp * cr,
-    cy * cp * cr + sy * sp * sr,
-  );
+  const { x, y, z, w } = yawPitchRollQuat(yaw, pitch, roll);
+  target.set(x, y, z, w);
 }
 
 /** The turn that carries +Y onto the unit vector `(x, y, z)`. */

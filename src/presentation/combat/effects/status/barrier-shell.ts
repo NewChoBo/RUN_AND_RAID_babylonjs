@@ -1,7 +1,7 @@
 import { flashOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { BarrierArcStyle, BarrierLightStyle } from '#content/combat/hero-fx/types.ts';
-import { chance } from '../scatter.ts';
+import { hash01 } from '@run-and-raid/engine-core/runtime/hash.ts';
 
 /** The shell around a body of no measured size: an egg standing on the ground, in metres. */
 export const barrierShell = { radius: 0.75, heightScale: 1.39, centre: 0.99 } as const;
@@ -121,17 +121,17 @@ export function sampleBarrierArcs(
     z: Math.cos(around) * Math.cos(up) * halfDepth * 1.03,
   });
   return Array.from({ length: style.count + surge }, (_, index) => {
-    const own = tick + chance(seed, index * 3) * style.everyTicks;
+    const own = tick + hash01(seed, index * 3) * style.everyTicks;
     const round = Math.floor(own / style.everyTicks);
     const age = own - round * style.everyTicks;
     const key = seed + 97 * round + 13 * index;
-    let around = 2 * Math.PI * chance(key, 1);
-    let up = (chance(key, 2) - 0.5) * 2.2;
-    let heading = 2 * Math.PI * chance(key, 3);
+    let around = 2 * Math.PI * hash01(key, 1);
+    let up = (hash01(key, 2) - 0.5) * 2.2;
+    let heading = 2 * Math.PI * hash01(key, 3);
     const points = [on(around, up)];
     for (let step = 0; step < style.segments; step++) {
       // A kink at every step: lightning never runs straight.
-      heading += (chance(key, 10 + step) - 0.5) * 2.4;
+      heading += (hash01(key, 10 + step) - 0.5) * 2.4;
       around += (Math.cos(heading) * style.step) / Math.max(0.35, Math.cos(up));
       up = Math.max(-1.25, Math.min(1.25, up + Math.sin(heading) * style.step));
       points.push(on(around, up));

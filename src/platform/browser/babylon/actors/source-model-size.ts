@@ -1,4 +1,4 @@
-import type { AbstractMesh } from '@babylonjs/core';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import { heroSourceScale } from '#content/characters/catalogs/hero-scale.ts';
 import { HERO_RIG_SCALE, HERO_BODY_SCALE } from './hero-appearance.ts';
 

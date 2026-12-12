@@ -1,4 +1,4 @@
-import type { AbstractEngine } from '@babylonjs/core';
+import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine.js';
 
 /**
  * Keep the render buffer and CSS-space picking in sync as the canvas or its pixel ratio changes.

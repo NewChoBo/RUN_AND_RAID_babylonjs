@@ -51,7 +51,7 @@ function lifetime(cue: CombatAction, tickRate: number) {
 }
 
 // First forward strike / downswing in the four authored 30 FPS battle skins of each hero.
-export function contactDelay(cue: CombatAction) {
+function contactDelay(cue: CombatAction) {
   if (cue.motionImpact === 'pending') return Infinity;
   if (cue.motionImpact) return cue.motionImpact.tick - cue.tick;
   if (cue.releaseTick !== undefined) return cue.releaseTick - cue.tick;
@@ -61,7 +61,7 @@ export function contactDelay(cue: CombatAction) {
   return 0;
 }
 
-export function interruptedBeforeContact(view: CombatView, cue: CombatAction, contact: number) {
+function interruptedBeforeContact(view: CombatView, cue: CombatAction, contact: number) {
   const combatant = view.combatants[cue.slot]!;
   if (
     combatant.respawn &&

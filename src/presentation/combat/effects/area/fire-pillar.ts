@@ -20,7 +20,7 @@ export function firePillarFrame(
   return sample && { style, ...sample };
 }
 
-export function sampleFirePillar(
+function sampleFirePillar(
   style: FirePillarStyle,
   radius: number,
   age: number,

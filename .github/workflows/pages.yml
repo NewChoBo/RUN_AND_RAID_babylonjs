@@ -30,6 +30,9 @@ jobs:
           VITE_PHOTON_APP_ID: ${{ vars.VITE_PHOTON_APP_ID }}
           # Pages has no Worker to receive play stats.
           VITE_PLAY_STATS: 'off'
+      # Sizes, counts and allocation over tools/audit/budgets.json fail the run; times only warn.
+      - name: Check quality budgets
+        run: npm run audit
       - name: Verify public assets and compiled entry
         working-directory: dist
         run: |

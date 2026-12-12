@@ -4,7 +4,7 @@
 
 ## 제작 프레임워크와 엔진
 
-엔진 원칙과 남은 custom 제거 순서는 [엔진](docs/architecture/ENGINE.md)에 있다.
+엔진 원칙은 [엔진](docs/architecture/ENGINE.md)에 있다.
 
 - [ ] Babylon 화질을 기능 하나씩 A/B로 비교하고 프리셋을 정한다.
 - [ ] 마차전과 5대5 아레나의 시뮬레이션·GC·그리기·인코딩 비용을 나눠 잰다.

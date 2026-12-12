@@ -1,4 +1,4 @@
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { lerp, type Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { FieldLook } from '../actors/field-look.ts';
 
 export type Shoulder = -1 | 1;
@@ -35,18 +35,10 @@ const riseStiffening = 0.5;
 const teleportMetres = 3;
 
 /** How far the wheel can pull the camera in or push it out, as a share of the usual distance. */
-export const zoomRange = [0.7, 1.8] as const;
+const zoomRange = [0.7, 1.8] as const;
 
 export function clampZoom(zoom: number) {
   return Math.max(zoomRange[0], Math.min(zoomRange[1], zoom));
-}
-
-function interpolate(from: Vec3, to: Vec3, amount: number): Vec3 {
-  return {
-    x: from.x + (to.x - from.x) * amount,
-    y: from.y + (to.y - from.y) * amount,
-    z: from.z + (to.z - from.z) * amount,
-  };
 }
 
 function damp(value: number, target: number, rate: number, dt: number) {
@@ -126,9 +118,9 @@ export function createThirdPersonCamera(initialShoulder: Shoulder = 1) {
       };
       // Pull along the entire boom, including its lateral offset, so either shoulder clears cover.
       const boom = Math.hypot(desired.x - anchor.x, desired.y - anchor.y, desired.z - anchor.z);
-      const end = interpolate(anchor, desired, 1 + collisionMargin / Math.max(0.01, boom));
+      const end = lerp(anchor, desired, 1 + collisionMargin / Math.max(0.01, boom));
       const obstructed = (amount: number) => {
-        const eye = interpolate(anchor, end, amount);
+        const eye = lerp(anchor, end, amount);
         return eye.y < feet + 0.25 || blocked?.(anchor, eye);
       };
       let safe = 1;
@@ -151,7 +143,7 @@ export function createThirdPersonCamera(initialShoulder: Shoulder = 1) {
         snap || clearance === undefined
           ? target
           : Math.min(reach, damp(clearance, target, target < clearance ? 28 : 9, dt));
-      const eye = interpolate(anchor, desired, clearance);
+      const eye = lerp(anchor, desired, clearance);
       return {
         eye,
         look: {

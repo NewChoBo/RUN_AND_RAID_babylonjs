@@ -7,7 +7,7 @@ import {
 } from '#game/combat/combat-state.ts';
 
 // The video measurements put one health bar division at about 200 HP.
-export const HP_PER_SEGMENT = 200;
+const HP_PER_SEGMENT = 200;
 export function healthMeter(combatant: CombatantView, tick: number) {
   const alive = !combatant.respawn && combatant.hp > 0;
   const shield =
@@ -87,7 +87,7 @@ export function healthBarLook(vitals: CombatVitals, ally: boolean, trail?: numbe
 /** What the shared combat numbers ask about each change. */
 export const combatNumberRules = { age: combatNumberAge, look: combatNumberStyle };
 
-export function combatNumberAge(change: HealthChange, tick: number, tickRate: number) {
+function combatNumberAge(change: HealthChange, tick: number, tickRate: number) {
   return (tick - (change.displayTick ?? change.tick)) / tickRate;
 }
 

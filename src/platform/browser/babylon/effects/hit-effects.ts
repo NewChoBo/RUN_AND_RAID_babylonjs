@@ -1,5 +1,10 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
-import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type { CombatPoint, HealthChange, CombatTarget, Team } from '#game/combat/combat-state.ts';
 import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts';
 

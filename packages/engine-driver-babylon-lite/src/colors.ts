@@ -13,3 +13,14 @@ export function srgbRgb(hex: string): [number, number, number] {
   const value = parseInt(hex.replace('#', '').slice(0, 6), 16);
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
+
+/**
+ * sRGB hex in the space of the material colour it is mixed into: a glTF base colour is linear,
+ * a Standard diffuse colour is gamma.
+ */
+export function surfaceRgb(
+  hex: string,
+  key: 'baseColorFactor' | 'diffuseColor',
+): [number, number, number] {
+  return key === 'baseColorFactor' ? linearRgb(hex) : srgbRgb(hex);
+}

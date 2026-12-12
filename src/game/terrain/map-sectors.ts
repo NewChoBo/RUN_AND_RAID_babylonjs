@@ -39,7 +39,7 @@ export const mapSectorsFormat = 'run-and-raid.map-sectors';
 export const mapSectorFormat = 'run-and-raid.map-sector';
 export const mapSectorsVersion = 2;
 /** Version 1 sectors had no collider sets in their shared rules; they read as they are. */
-export const mapSectorsOldest = 1;
+const mapSectorsOldest = 1;
 
 /** A document's fields without its format tag: what a manifest shares with every sector. */
 export type MapDocumentFields = Omit<MapDocument, 'format' | 'version'>;

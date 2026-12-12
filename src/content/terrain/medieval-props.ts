@@ -54,7 +54,7 @@ export type MedievalModel = keyof typeof medievalModels;
 export const medievalModelUrl = (model: MedievalModel) => `./assets/terrain/medieval/${model}.glb`;
 
 /** A model as a map document names it. */
-export const medievalAssetId = (model: MedievalModel) => `medieval/${model}`;
+const medievalAssetId = (model: MedievalModel) => `medieval/${model}`;
 
 /** A model as a map document lists it: its GLB and its footprint. */
 export function medievalAsset(model: MedievalModel): MapAsset {
@@ -172,7 +172,7 @@ export function boundsBox(
 }
 
 /** The box a model takes up at `scale`, shrunk to `share` of its footprint, before it turns. */
-export function modelBox(
+function modelBox(
   model: MedievalModel,
   scale: number,
   kind: TerrainCollider['kind'],

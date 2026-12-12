@@ -1,4 +1,7 @@
-﻿import { Mesh, MeshBuilder, type Scene, type StandardMaterial } from '@babylonjs/core';
+﻿import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import type { Scene } from '@babylonjs/core/scene.js';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 
 /** Small camera-facing quads at flight samples. All entries in a pool share the first plane's geometry. */
 export function createFlightLights(scene: Scene, name: string) {

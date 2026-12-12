@@ -1,4 +1,4 @@
-import type { AnimationGroup } from '@babylonjs/core';
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup.js';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';

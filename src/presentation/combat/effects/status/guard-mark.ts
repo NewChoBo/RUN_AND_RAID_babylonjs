@@ -1,6 +1,6 @@
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { GuardMarkStyle } from '#content/combat/hero-fx/types.ts';
-import { chance } from '../scatter.ts';
+import { hash01 } from '@run-and-raid/engine-core/runtime/hash.ts';
 
 /** Points along a stroke, from one end to the other. */
 const points = 9;
@@ -38,13 +38,13 @@ export function sampleGuardMark(
   const held = Math.min(1, (age + 1) / 2, left / letGoTicks);
   const middle = (style.strokes - 1) / 2;
   const strokes = Array.from({ length: style.strokes }, (_, index): GuardStroke => {
-    const own = age + chance(seed, index * 5) * style.shimmerTicks;
+    const own = age + hash01(seed, index * 5) * style.shimmerTicks;
     const round = Math.floor(own / style.shimmerTicks);
     const key = seed + 31 * round + 7 * index;
     // Never the same length or quite the same place twice.
-    const reach = style.halfAngle * (0.7 + 0.3 * chance(key, 1));
-    const aside = 0.25 * style.halfAngle * (chance(key, 2) - 0.5);
-    const lean = style.lean * (index % 2 ? -1 : 1) * (0.8 + 0.4 * chance(seed, index * 5 + 1));
+    const reach = style.halfAngle * (0.7 + 0.3 * hash01(key, 1));
+    const aside = 0.25 * style.halfAngle * (hash01(key, 2) - 0.5);
+    const lean = style.lean * (index % 2 ? -1 : 1) * (0.8 + 0.4 * hash01(seed, index * 5 + 1));
     const level = style.height + style.spacing * (index - middle);
     return {
       points: Array.from({ length: points }, (_, step) => {
@@ -56,7 +56,7 @@ export function sampleGuardMark(
           z: Math.cos(around) * style.radius,
         };
       }),
-      opacity: Math.min(1, style.opacity * held * (0.5 + 0.5 * chance(key, 3) + 0.8 * takeUp)),
+      opacity: Math.min(1, style.opacity * held * (0.5 + 0.5 * hash01(key, 3) + 0.8 * takeUp)),
     };
   });
   if (!takeUp) return { strokes };

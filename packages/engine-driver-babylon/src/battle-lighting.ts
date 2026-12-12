@@ -1,7 +1,7 @@
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves.js';
-import { CubeTexture } from '@babylonjs/core';
+import { CubeTexture } from '@babylonjs/core/Materials/Textures/cubeTexture.js';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';

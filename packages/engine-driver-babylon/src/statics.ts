@@ -1,14 +1,14 @@
-import {
-  Color3,
-  type Mesh,
-  MeshBuilder,
-  StandardMaterial,
-  Texture,
-  TransformNode,
-  VertexBuffer,
-  VertexData,
-  type Scene,
-} from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import type { Scene } from '@babylonjs/core/scene.js';
+// `Mesh.createInstance` needs the instanced mesh registered.
+import '@babylonjs/core/Meshes/instancedMesh.js';
 import type { StaticFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type {
   GroundSpec,

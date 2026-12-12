@@ -1,5 +1,5 @@
 import type { Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { ModelSpec, StageSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { createBonePoses } from '@run-and-raid/engine-core/runtime/bone-poses.ts';
 import {
   decodeReport,
@@ -22,6 +22,19 @@ import { turretModelSpecs } from '#presentation/combat/effects/deployed/turrets.
 import { heroLegMask, LEGS_MASK } from '#presentation/actors/hero-rig.ts';
 import { createPracticeScene, practiceStageSpec } from '#presentation/field/practice-scene.ts';
 import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
+import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
+import { characterFallbackModel } from '#content/characters/catalogs/character-assets.ts';
+import { loadHeroes } from '#game/heroes/hero-catalog.ts';
+import { createSurvivalRunField } from '#game/survivors/survival-practice.ts';
+import { RaidMatch } from '#game/raid/raid-match.ts';
+import { Deathmatch, teamDeathmatchSeats } from '#game/arena/deathmatch.ts';
+import { arenaStageSpec, createArenaScene } from '#presentation/combat/arena-scene.ts';
+import {
+  createRaidPresentation,
+  type RaidPresentationFrame,
+} from '#presentation/raid/raid-presentation.ts';
+import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
+import { createThirdPersonCamera } from '#presentation/third-person/camera.ts';
 
 interface UnityInput {
   right: number;
@@ -36,19 +49,19 @@ interface UnityInput {
 }
 
 /**
- * The hero's default outfit, as the page names it. Unity loads the model by its asset name, so
- * the file's address is left empty.
+ * The hero's default outfit, as the page names it. Unity finds the model by its address among the
+ * files setup.ps1 baked.
  */
 function unityHeroModel(hero: HeroId): HeroModelSource {
   const outfit = battleOutfit(hero, hero + '/default');
-  if (!outfit) return { url: '', authored: false, loop: 'run' };
+  if (!outfit) return { url: characterFallbackModel(hero), authored: false, loop: 'run' };
   const loop = outfit.clips?.includes('run')
     ? 'run'
     : outfit.group === 'demonslayer' && outfit.clips?.includes('Animation')
       ? 'Animation'
       : undefined;
   return {
-    url: '',
+    url: outfit.model,
     outfitId: outfit.id,
     authored: true,
     ...(loop && { loop }),
@@ -175,10 +188,117 @@ export async function open(hero: HeroId = 'hammer', encounter: PracticeEncounter
   };
 }
 
+/** A mode's stage and the first frame its scene builder makes from the stage's report. */
+interface ModeStage {
+  readonly mode: string;
+  readonly spec: StageSpec;
+  frame(report: AssetReport): Frame;
+}
+
+/** A practice field at rest, with the view a player can turn when `look` is given. */
+function fieldStage(
+  mode: string,
+  session: Awaited<ReturnType<typeof createHeroPractice>>,
+  third = false,
+): ModeStage {
+  const hero = session.hero;
+  const model = unityHeroModel(hero);
+  const look = third ? createThirdPersonCamera()({ yaw: 0, pitch: 0 }) : undefined;
+  return {
+    mode,
+    spec: practiceStageSpec(hero, session.encounter, model, session.map, session.run?.pool),
+    frame: (report) =>
+      createPracticeScene(
+        session,
+        report,
+        model.outfitId,
+      )({
+        position: session.position,
+        delta: { x: 0, z: 0 },
+        height: session.height,
+        seconds: 0,
+        dt: 1 / 60,
+        subtick: 0,
+        reducedMotion: false,
+        ...(look && { look }),
+      }).frame,
+  };
+}
+
+/**
+ * Every mode's stage as its scene builder makes it, for the editor's check: the practice field,
+ * a survival run with monsters, the medieval village and its third-person view (the map editor's
+ * test play), the raid course and the team deathmatch courtyard. The stage driver has no list of
+ * modes; this only proves that the files and draws each of them asks for are there.
+ */
+export async function modes() {
+  const raidHeroes: HeroId[] = ['hammer', 'hammer', 'longshot', 'jade'];
+  const arenaHeroes: HeroId[] = ['longshot', 'hammer', 'jade', 'longshot'];
+  await loadHeroes([...raidHeroes, ...arenaHeroes]);
+  const raid = new RaidMatch(raidHeroes);
+  let presented: RaidPresentationFrame | undefined;
+  const presentation = createRaidPresentation(
+    (next) => {
+      presented = next;
+    },
+    () => false,
+  );
+  const raidScene = createRaidScene({
+    model: (hero) => unityHeroModel(hero),
+    // Runners show their stand-in body until the stage loads their model, as in play.
+    prepare: () => new Promise<AssetReport>(() => {}),
+  });
+  const arena = new Deathmatch(teamDeathmatchSeats(arenaHeroes));
+  const third = createThirdPersonCamera();
+  const stages: ModeStage[] = [
+    fieldStage('practice', await createHeroPractice('hammer', 'slime')),
+    fieldStage('survival run', await createSurvivalRunField('hammer')),
+    fieldStage('village', await createHeroPractice('hammer', 'slime', 1, 'village')),
+    fieldStage(
+      'village third person',
+      await createHeroPractice('hammer', 'slime', 1, 'village'),
+      true,
+    ),
+    {
+      mode: 'raid',
+      spec: raidStageSpec(),
+      frame() {
+        presentation.render(raid, 1 / 60, 0, 0, []);
+        return raidScene.frame(presented!, null).frame;
+      },
+    },
+    {
+      mode: 'team deathmatch',
+      spec: arenaStageSpec(arena, unityHeroModel),
+      frame: (report) =>
+        createArenaScene(arena, 0, report, (yaw) => third({ yaw, pitch: 0 }))(
+          {
+            position: arena.players[0]!.position,
+            height: 0,
+            delta: { x: 0, z: 0 },
+            seconds: 0,
+            dt: 1 / 60,
+            subtick: 0,
+          },
+          false,
+        ),
+    },
+  ];
+  return {
+    stages: stages.map(({ mode, spec }) => ({ mode, stage: JSON.stringify(encodeStage(spec)) })),
+    /** The first frame of a mode's scene, built from the report its stage answered. */
+    frame(mode: string, report: string) {
+      const stage = stages.find((entry) => entry.mode === mode);
+      if (!stage) throw new Error('No stage for ' + mode);
+      return JSON.stringify(encodeFrame(stage.frame(decodeReport(JSON.parse(report)))));
+    },
+  };
+}
+
 /** The hero model of the conformance scene, with the leg mask its layered pose names. */
 const conformanceModel: ModelSpec = {
   id: 'hero',
-  url: '',
+  url: unityHeroModel('hammer').url,
   asset: 'hammer',
   scale: 1,
   masks: { [LEGS_MASK]: heroLegMask },

@@ -1,20 +1,17 @@
-import {
-  Color3,
-  Constants,
-  FresnelParameters,
-  Matrix,
-  Mesh,
-  MeshBuilder,
-  RawTexture,
-  StandardMaterial,
-  Texture,
-  Vector3,
-  VertexBuffer,
-  VertexData,
-  type LinesMesh,
-  type Scene,
-  type TransformNode,
-} from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Constants } from '@babylonjs/core/Engines/constants.js';
+import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters.js';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh.js';
+import type { Scene } from '@babylonjs/core/scene.js';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type {
   BarDraw,
   BeamDraw,

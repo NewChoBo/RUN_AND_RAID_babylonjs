@@ -171,7 +171,9 @@ export function createPreferences(storage?: Pick<Storage, 'getItem' | 'setItem'>
   try {
     const raw = (storage ?? window.localStorage).getItem(STORAGE_KEY);
     value = sanitizePreferences(JSON.parse(raw ?? 'null'));
-  } catch {}
+  } catch {
+    // Storage that cannot be read or holds broken data leaves the defaults.
+  }
   const listeners = new Set<(value: InputSettings) => void>();
   return {
     get: () => value,

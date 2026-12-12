@@ -85,7 +85,7 @@ export function createRaidOnlineSession(
           if (seats.length > 1) battle.timeline ??= new RaidReplayTimelineRecorder(now);
           battle.timeline?.draft(seats, clock?.actor ?? null, now);
           audio.music.play('draft');
-          for (const seat of seats) if (seat.hero) arena.prepareRunner(seat.hero, seat.outfit);
+          for (const seat of seats) if (seat.hero) void arena.prepareRunner(seat.hero, seat.outfit);
           lobby.room(code, seats, self, host, clock);
         },
         solo(hero, outfit, rageLoadout) {

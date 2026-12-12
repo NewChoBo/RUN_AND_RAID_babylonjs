@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/app/bootstrap.ts",
+        "src/platform/browser/device/ui-language.ts",
+        "src/platform/server/stats/play-stats-worker.ts",
+        "vite.config.js",
+        "tools/**/*.{js,mjs,ts,mts}",
+        "tests/**/*.{mjs,ts}",
+        "examples/**/*.{js,mjs,ts}"
+      ],
+      "project": ["src/**/*.{ts,svelte,js}", "tools/**/*.{js,mjs,ts,mts}", "tests/**/*.{mjs,ts}"],
+      "ignore": ["src/content/characters/local/**"]
+    },
+    "packages/engine-core": {
+      "entry": [],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/engine-driver-babylon": {
+      "entry": [],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/engine-driver-babylon-lite": {
+      "entry": [],
+      "project": ["src/**/*.ts"]
+    }
+  }
+}

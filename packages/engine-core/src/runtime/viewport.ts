@@ -1,6 +1,6 @@
 import type { CameraPose, PerspectiveLens } from '../camera.ts';
 import type { ActorBox } from '../contract/report.ts';
-import type { Vec3 } from '../vec3.ts';
+import { cross, dot, normalize, subtract, type Vec3 } from '../vec3.ts';
 import type { ProjectedPoint, ProjectedViewport, ScreenPoint } from '../viewport.ts';
 
 /** The rendered rectangle in the host's input space. */
@@ -16,18 +16,6 @@ export function visibleProjectedPoint(point: ProjectedPoint): ProjectedPoint | n
   return Math.abs(depth) <= 1 && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? point : null;
 }
 
-const sub = (a: Vec3, b: Vec3) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
-const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
-const cross = (a: Vec3, b: Vec3) => ({
-  x: a.y * b.z - a.z * b.y,
-  y: a.z * b.x - a.x * b.z,
-  z: a.x * b.y - a.y * b.x,
-});
-function normalize(v: Vec3) {
-  const length = Math.hypot(v.x, v.y, v.z) || 1;
-  return { x: v.x / length, y: v.y / length, z: v.z / length };
-}
-
 /**
  * Project and cast rays for a camera that follows a shared pose.
  * Hosts whose camera applies the same pose and vertical field of view, such as Unity or Unreal,
@@ -40,7 +28,7 @@ export function perspectiveViewport(
 ): ProjectedViewport {
   const basis = () => {
     const pose = currentPose();
-    const forward = normalize(sub(pose.look, pose.eye));
+    const forward = normalize(subtract(pose.look, pose.eye));
     // Game space keeps +X right, +Y up and +Z forward, so right = up × forward.
     const right = normalize(cross({ x: 0, y: 1, z: 0 }, forward));
     return { forward, right, up: cross(forward, right) };
@@ -50,7 +38,7 @@ export function perspectiveViewport(
   function project(point: Vec3): ProjectedPoint {
     const { forward, right, up } = basis();
     const { width, height } = rect();
-    const offset = sub(point, currentPose().eye);
+    const offset = subtract(point, currentPose().eye);
     const depth = dot(offset, forward);
     const aspect = width / height || 1;
     const x = dot(offset, right) / (depth * tangent * aspect);

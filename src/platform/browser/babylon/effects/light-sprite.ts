@@ -1,11 +1,9 @@
-import {
-  Color3,
-  Constants,
-  RawTexture,
-  StandardMaterial,
-  Texture,
-  type Scene,
-} from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Constants } from '@babylonjs/core/Engines/constants.js';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import { lightBlend, type LightPattern, type LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import {
   createLightMaskPixels,
@@ -79,24 +77,6 @@ export function prepareLightSprite(scene: Scene, source: string) {
     sprites.set(source, sprite);
   }
   return sprite;
-}
-
-/**
- * Load a light's sprite image and make its material, while the match loads. Lights drawn from
- * the image are then ready on the first cast instead of showing the plain mask until it arrives.
- * A sprite that fails to load leaves its lights on the mask.
- */
-export async function warmLightSprite(scene: Scene, source: string) {
-  const { texture } = prepareLightSprite(scene, source);
-  await new Promise<void>((resolve) => {
-    const started = Date.now();
-    const settled = () =>
-      texture.isReady() || texture.loadingError || scene.isDisposed || Date.now() - started > 10_000
-        ? resolve()
-        : setTimeout(settled, 50);
-    settled();
-  });
-  if (!scene.isDisposed) lightSpriteMaterial(scene, '#ffffff', 'halo', 0, source);
 }
 
 function makeLightMaterial(scene: Scene, name: string) {

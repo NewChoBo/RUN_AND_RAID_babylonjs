@@ -1,9 +1,5 @@
 import { t } from '#content/locales/locale.ts';
 import '../features/lobby/home/home.ts';
-import { openMapEditor } from '../features/map-editor/map-editor.ts';
-import { testEditorMap } from '../features/map-editor/map-playtest.ts';
-import { createPracticeFields } from '../features/combat/practice-fields.ts';
-import { openTeamDeathmatch } from '../features/combat/team-deathmatch.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import {
   replaceGameUrl,
@@ -20,6 +16,7 @@ import { unityDesktop } from '../platform/browser/rendering/native-shell.ts';
 import { battleRenderer } from '../platform/browser/device/battle-settings.ts';
 import { askPlayStatsConsent } from '../features/launch/play-stats-consent.ts';
 import { modes } from './modes.ts';
+import type { FieldScreen } from './field-screens.ts';
 
 const music = createMusicPlayer();
 bindAudioUnlock(music.unlock);
@@ -93,9 +90,15 @@ function route(openReadyMenu = true) {
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
   const generation = ++routeGeneration;
   const leavingMatch = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
-  const fieldScreens: readonly string[] = ['survival', 'third-person', 'deathmatch', 'map-editor'];
-  const field = fieldScreens.includes(screen);
-  const leavingField = fieldScreens.includes(lobby.dataset.screen ?? '');
+  const fieldScreens: ReadonlySet<string> = new Set([
+    'survival',
+    'third-person',
+    'deathmatch',
+    'map-editor',
+  ] satisfies FieldScreen[]);
+  const field = fieldScreens.has(screen);
+  const fieldScreen = field ? (screen as FieldScreen) : undefined;
+  const leavingField = fieldScreens.has(lobby.dataset.screen ?? '');
   fieldSession?.abort();
   fieldSession = undefined;
   if (screen === 'replay' || field || (leavingMatch && !match.matchmaking)) match.exit();
@@ -136,24 +139,17 @@ function route(openReadyMenu = true) {
   }
   if (screen === 'ready' || screen === 'replay') {
     if (screen === 'replay' || openReadyMenu) void enterMatch(replayId, generation, hash);
-  } else if (field) {
+  } else if (fieldScreen) {
     fieldSession = new AbortController();
+    const { signal } = fieldSession;
     const exit = () => {
       location.hash = '/home';
     };
-    const fields = createPracticeFields(fieldSession.signal);
-    const survivors = modes.survivors.createField(fields, fieldSession.signal, exit, (running) =>
-      music.play(running ? modes.survivors.track : lobbyTrack),
+    void import('./field-screens.ts').then(({ openFieldScreen }) =>
+      openFieldScreen(fieldScreen, signal, exit, (running) =>
+        music.play(running ? modes.survivors.track : lobbyTrack),
+      ),
     );
-    if (screen === 'map-editor')
-      openMapEditor(fieldSession.signal, exit, (map, lifetime, back) =>
-        testEditorMap(lifetime, back, fields.training, map, modes.thirdPerson.combat),
-      );
-    else if (screen === 'deathmatch')
-      openTeamDeathmatch(fieldSession.signal, exit, [modes.thirdPerson.deathmatch]);
-    else if (screen === 'third-person')
-      modes.thirdPerson.open(fieldSession.signal, exit, [survivors.survival, fields.training]);
-    else survivors.openSurvival();
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     match.showHistory(historyPanel);

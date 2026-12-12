@@ -174,7 +174,7 @@ export type SkillCast<K extends SkillKind> = ResolvedCast &
       ? { target: CombatTarget }
       : K extends 'direction'
         ? { direction: ShotDirection }
-        : {});
+        : unknown);
 export interface SkillBehavior<S, K extends SkillKind> {
   apply?(combat: HeroCombat, cast: SkillCast<K>, state: S): number | void;
 }

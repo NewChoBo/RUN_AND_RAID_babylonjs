@@ -1,4 +1,5 @@
-import { Material, type AbstractMesh } from '@babylonjs/core';
+import { Material } from '@babylonjs/core/Materials/material.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 
 /**
  * Scales the opacity of a model's meshes. Opaque and cut-out materials blend only while the

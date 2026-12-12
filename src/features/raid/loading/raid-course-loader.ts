@@ -44,7 +44,8 @@ export function createRaidCourseLoader(
       // A cancelled attempt must release the canvas before creating its replacement.
       await previous?.catch(() => undefined);
       signal.throwIfAborted();
-      const { renderer, openRaidStage } = engine(battleRenderer());
+      const { renderer, openRaidStage } = await engine(battleRenderer());
+      signal.throwIfAborted();
       // The input canvas keeps focus and pointer capture. Each renderer owns its graphics context.
       const surface = canvas.ownerDocument.createElement('canvas');
       surface.className = 'raid-render-surface';

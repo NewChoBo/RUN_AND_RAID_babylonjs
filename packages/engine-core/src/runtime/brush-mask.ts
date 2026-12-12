@@ -1,18 +1,13 @@
+import { hash01 } from './hash.ts';
 import { lightRoughnessLevel } from './light-mask.ts';
-
-/** A repeatable value in [0, 1) for a pair of whole numbers. */
-function grain(a: number, b: number) {
-  const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return value - Math.floor(value);
-}
 
 /** Smooth noise along a row that repeats after `cycles` steps. */
 function drift(position: number, cycles: number, row: number) {
   const whole = Math.floor(position);
   const t = position - whole;
   const ease = t * t * (3 - 2 * t);
-  const from = grain(((whole % cycles) + cycles) % cycles, row);
-  const to = grain((((whole + 1) % cycles) + cycles) % cycles, row);
+  const from = hash01(((whole % cycles) + cycles) % cycles, row);
+  const to = hash01((((whole + 1) % cycles) + cycles) % cycles, row);
   return from + (to - from) * ease;
 }
 
@@ -31,9 +26,9 @@ export function createBrushMaskPixels(roughness: number) {
     const across = (y + 0.5) / height;
     // Neighbouring bristles share some of their weight, so the streaks have width.
     const coarse = Math.floor(across * 9);
-    const weight = 0.55 * grain(coarse, 7) + 0.45 * grain(y, 3);
-    const cycles = 3 + Math.floor(4 * grain(coarse, 11));
-    const shift = 8 * grain(y, 5);
+    const weight = 0.55 * hash01(coarse, 7) + 0.45 * hash01(y, 3);
+    const cycles = 3 + Math.floor(4 * hash01(coarse, 11));
+    const shift = 8 * hash01(y, 5);
     const side = Math.min(across, 1 - across);
     for (let x = 0; x < width; x++) {
       const along = x / width;

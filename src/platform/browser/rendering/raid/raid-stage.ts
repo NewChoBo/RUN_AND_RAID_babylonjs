@@ -1,5 +1,6 @@
 import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
+import { stageRequirements } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
 import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
@@ -88,3 +89,6 @@ export async function openRaidStage(
 
 /** The raid course a mode screen draws to and asks aim questions of. */
 export type RaidStage = Awaited<ReturnType<typeof openRaidStage>>;
+
+/** What the raid course needs of a renderer, read from its stage. */
+export const raidStageRequirements = () => stageRequirements(raidStageSpec());

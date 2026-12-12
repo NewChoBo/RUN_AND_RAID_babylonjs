@@ -49,6 +49,7 @@ test('each renderer names the settings it applies and those that wait for the ne
     'antialiasing',
     'grading',
     'rimLight',
+    'surfaceRelief',
     'characterFinish',
   ]);
   assert.deepEqual(rendererGraphics('unity').onOpen, ['grading', 'resolution']);

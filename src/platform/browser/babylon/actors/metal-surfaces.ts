@@ -1,5 +1,8 @@
 import { arenaEnvironment } from '#content/terrain/texture-url.ts';
-import { Color3, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type { MetalMode } from '@run-and-raid/engine-core/contract/options.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import type { HeroMaterial } from './hero-hand.ts';

@@ -218,7 +218,7 @@ export function prepareRaid(
       openChat,
       closeSettings,
       toggleMatchPause,
-      retry: begin,
+      retry: () => void begin(),
       retryTutorial: () => local.retryTutorial(),
       changeTrainingHero: (hero) => void local.launchTraining(hero),
       leave: () => {

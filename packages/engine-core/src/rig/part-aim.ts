@@ -1,4 +1,4 @@
-import type { Vec3 } from '../vec3.ts';
+import { cross, dot, normalize, type Vec3 } from '../vec3.ts';
 import {
   axisAngleQuat,
   invertMat4,
@@ -37,17 +37,6 @@ export interface PartAimBinding {
   readonly forward: Vec3;
   readonly right: Vec3;
 }
-
-const normalize = ({ x, y, z }: Vec3): Vec3 => {
-  const length = Math.hypot(x, y, z) || 1;
-  return { x: x / length, y: y / length, z: z / length };
-};
-const cross = (a: Vec3, b: Vec3): Vec3 => ({
-  x: a.y * b.z - a.z * b.y,
-  y: a.z * b.x - a.x * b.z,
-  z: a.x * b.y - a.y * b.x,
-});
-const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 
 /**
  * Bind a part in the pose the model loaded in, its node unturned at the origin. `mountWorld` is

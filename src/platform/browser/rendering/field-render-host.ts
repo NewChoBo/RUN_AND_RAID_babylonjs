@@ -1,16 +1,22 @@
+import type { EngineDriver, StageRequirements } from '@run-and-raid/engine-core/contract/driver.ts';
 import { battleRenderer, type BattleRenderer } from '../device/battle-settings.ts';
-import { fallbackRenderer } from './battle-renderer.ts';
+import { fallbackRenderer, stageDriver, stageRenderers } from './battle-renderer.ts';
 import { stageViewOptions, type StageViewOptions } from './stage-options.ts';
 import type { FieldStage } from './field-stage.ts';
 import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
 
+/**
+ * A playable field on whichever renderer the player chose. A mode states what its stage needs
+ * and how to open it on a stage driver; the renderers come from the shared list
+ * (`battle-renderer.ts`), and a mode never names one.
+ */
 export function createFieldRenderHost(
   surface: HTMLElement,
   signal: AbortSignal,
   label: string,
-  available: () => Promise<readonly BattleRenderer[]> | readonly BattleRenderer[],
-  openRenderer: (
-    renderer: BattleRenderer,
+  requirements: () => StageRequirements,
+  openStage: (
+    driver: EngineDriver<HTMLCanvasElement>,
     canvas: HTMLCanvasElement,
     signal: AbortSignal,
     options: StageViewOptions,
@@ -37,7 +43,7 @@ export function createFieldRenderHost(
   );
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const options = stageViewOptions();
-  let offered: readonly BattleRenderer[] = ['babylon'];
+  let offered: readonly BattleRenderer[] = [fallbackRenderer];
 
   type Draw = (stage: FieldStage) => void;
   async function switchTo(renderer: BattleRenderer, prepare: Draw, frame: Draw) {
@@ -53,8 +59,10 @@ export function createFieldRenderHost(
     surface.append(canvas);
     controller.signal.addEventListener('abort', () => canvas.remove(), { once: true });
     try {
-      const { stage, runtime } = await openRenderer(
-        renderer,
+      const driver = await stageDriver(renderer)();
+      controller.signal.throwIfAborted();
+      const { stage, runtime } = await openStage(
+        driver,
         canvas,
         controller.signal,
         options,
@@ -96,7 +104,7 @@ export function createFieldRenderHost(
      * or fails to start leaves the session on the fallback renderer.
      */
     async open(prepare: Draw, frame: Draw) {
-      offered = await available();
+      offered = await stageRenderers(requirements());
       const preferred = battleRenderer();
       if (!offered.includes(preferred)) return switchTo(fallbackRenderer, prepare, frame);
       try {

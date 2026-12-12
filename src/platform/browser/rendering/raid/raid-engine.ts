@@ -1,46 +1,18 @@
 import type { BattleRenderer } from '../../device/battle-settings.ts';
-import type { LoadStageDriver } from '../battle-engine.ts';
-import { fallbackRenderer, fieldStageDriver } from '../battle-renderer.ts';
-import type { RaidStage } from './raid-stage.ts';
+import { stageDriver, stageRenderer } from '../battle-renderer.ts';
 
-type OpenRaidStage = (
-  canvas: HTMLCanvasElement,
-  onResize: () => void,
-  signal: AbortSignal,
-) => Promise<RaidStage>;
-
-/** The stage driver the raid opens on each renderer. A renderer without one cannot draw it. */
-const raidDrivers: Partial<Record<BattleRenderer, LoadStageDriver>> = {
-  babylon: fieldStageDriver('babylon'),
-  // Lite draws the course on its plain stage, on WebGPU only.
-  'babylon-lite': fieldStageDriver('babylon-lite'),
-};
-
-const raidStages = new Map<BattleRenderer, OpenRaidStage>();
-
-/** Opens the raid on a renderer's stage driver. One opener for each renderer that has a driver. */
-function raidStageOpener(renderer: BattleRenderer) {
-  const driver = raidDrivers[renderer];
-  if (!driver || raidStages.has(renderer)) return raidStages.get(renderer);
-  const open: OpenRaidStage = async (canvas, onResize, signal) => {
-    const [{ openRaidStage }, stage] = await Promise.all([import('./raid-stage.ts'), driver()]);
-    // A renderer this browser cannot run leaves the untouched canvas to the fallback.
-    if (
-      renderer !== fallbackRenderer &&
-      stage.available &&
-      !(await stage.available({ assets: [] }))
-    )
-      return raidStageOpener(fallbackRenderer)!(canvas, onResize, signal);
-    return openRaidStage(stage, canvas, onResize, signal);
+/**
+ * How to open the raid course: on the renderer the player chose when it can draw the course, as
+ * the shared renderer list answers for the course's stage, and on the fallback renderer otherwise.
+ * The course's code loads with it.
+ */
+export async function raidEngine(preferred: BattleRenderer) {
+  const { openRaidStage, raidStageRequirements } = await import('./raid-stage.ts');
+  const renderer = await stageRenderer(preferred, raidStageRequirements());
+  const driver = stageDriver(renderer);
+  return {
+    renderer,
+    openRaidStage: async (canvas: HTMLCanvasElement, onResize: () => void, signal: AbortSignal) =>
+      openRaidStage(await driver(), canvas, onResize, signal),
   };
-  raidStages.set(renderer, open);
-  return open;
-}
-
-/** How to open the raid course on a renderer, or on Babylon when it cannot draw the raid. */
-export function raidEngine(preferred: BattleRenderer) {
-  const openRaidStage = raidStageOpener(preferred);
-  return openRaidStage
-    ? { renderer: preferred, openRaidStage }
-    : { renderer: fallbackRenderer, openRaidStage: raidStageOpener(fallbackRenderer)! };
 }

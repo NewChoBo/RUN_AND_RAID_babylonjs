@@ -16,14 +16,3 @@ export interface UnityStageTransport {
   send(kind: UnityStageMessage, json: string): void;
   close(): Promise<void>;
 }
-
-/**
- * Practice encounters the Unity player draws, with any hero: the build carries every hero's
- * default model and the practice slime (engines/unity/setup.ps1). A map's placed models show as
- * stand-ins.
- */
-const unityPracticeEncounters: readonly string[] = ['slime'];
-
-export function supportsUnityPractice(_hero: string, encounter: string) {
-  return unityPracticeEncounters.includes(encounter);
-}

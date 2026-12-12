@@ -1,10 +1,8 @@
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
-import {
-  MeshBuilder,
-  type Scene,
-  type StandardMaterial,
-  type TransformNode,
-} from '@babylonjs/core';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import type { Scene } from '@babylonjs/core/scene.js';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 

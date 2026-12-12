@@ -14,13 +14,22 @@ import { t } from '#content/locales/locale.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
 import type { BattleRenderer } from '../device/battle-settings.ts';
 import { devicePreferences } from '../device/preferences.ts';
-import { practiceEngine } from './battle-renderer.ts';
+import { stageDriver } from './battle-renderer.ts';
 import { showActiveStage } from './active-stage.ts';
 import { createStageOptions, type StageViewOptions } from './stage-options.ts';
 import type { FieldStage } from './field-stage.ts';
 
 /** The running practice session every practice renderer reads. */
 export type PracticeViewSource = PracticeSceneSource;
+
+/** The practice field's stage, as every renderer prepares it. */
+export function practiceStage(source: PracticeViewSource) {
+  const model = heroModelSource(source.hero);
+  return {
+    model,
+    spec: practiceStageSpec(source.hero, source.encounter, model, source.map, source.run?.pool),
+  };
+}
 
 /** Open the practice field on a stage driver. Aim questions are answered from the shared frame. */
 export async function openPracticeStage(
@@ -33,15 +42,8 @@ export async function openPracticeStage(
 ): Promise<{ stage: FieldStage; runtime: Pick<RenderRuntime, 'startRendering'> }> {
   const rect = () => canvas.getBoundingClientRect();
   const options = createStageOptions(canvas, view, reducedMotion());
-  const model = heroModelSource(source.hero);
-  const session = await openStage(
-    driver,
-    canvas,
-    practiceStageSpec(source.hero, source.encounter, model, source.map, source.run?.pool),
-    options.current,
-    signal,
-    rect,
-  );
+  const { model, spec } = practiceStage(source);
+  const session = await openStage(driver, canvas, spec, options.current, signal, rect);
   // Everything the field's heroes and monsters cast is ready before the field is shown.
   await session.warm(
     combatWarmSpec([
@@ -86,7 +88,7 @@ export async function openPracticeStage(
   };
 }
 
-/** Open the practice field on a renderer's stage driver. */
+/** Open the practice field on a renderer's stage driver, for tools that drive one renderer. */
 export async function openPracticeRenderer(
   renderer: BattleRenderer,
   canvas: HTMLCanvasElement,
@@ -95,6 +97,6 @@ export async function openPracticeRenderer(
   options: StageViewOptions,
   reducedMotion: () => boolean,
 ): Promise<{ stage: FieldStage; runtime: Pick<RenderRuntime, 'startRendering'> }> {
-  const driver = await practiceEngine(renderer).driver();
+  const driver = await stageDriver(renderer)();
   return openPracticeStage(driver, canvas, signal, source, options, reducedMotion);
 }

@@ -1,7 +1,7 @@
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { easeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { BladeWaveStyle, SpeedLineStyle } from '#content/combat/hero-fx/types.ts';
-import { chance } from '../scatter.ts';
+import { hash01 } from '@run-and-raid/engine-core/runtime/hash.ts';
 
 /** How far each half of a level blade sweeps back from the middle, in radians. */
 const sweepBack = 0.42;
@@ -181,7 +181,7 @@ export function sampleBladeWave(
   if (style.form === 'crescent' || style.form === 'buriedCrescent' || style.form === 'cross') {
     ribbons = crescentRibbons(style, half);
   } else if (style.form === 'fang') {
-    const tall = 2 * half * (0.82 + 0.36 * chance(seed, 1));
+    const tall = 2 * half * (0.82 + 0.36 * hash01(seed, 1));
     // The fang itself, its bright leading edge, and a smaller one that follows it.
     for (const piece of [
       { back: 0.5, height: 1, depth: 1, thickness: 1, color: style.bodyColor, opacity: 0.5 },

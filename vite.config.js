@@ -3,7 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { lobbyHtml } from './tools/build/lobby-html.js';
-import { unityWeb } from './tools/build/unity-web.js';
+import { unityDesktopAssets, unityWeb } from './tools/build/unity-web.js';
 
 // Public GLB filenames are also editor and archive references. Version their HTTP requests
 // by content so a returning client loads the clips advertised by the current build.
@@ -19,7 +19,7 @@ for (const line of readFileSync(
 export default defineConfig(({ mode }) => ({
   define: { __MODEL_VERSIONS__: JSON.stringify(modelVersions) },
   base: './',
-  plugins: [lobbyHtml, mode !== 'unity-desktop' && unityWeb, svelte()],
+  plugins: [lobbyHtml, mode === 'unity-desktop' ? unityDesktopAssets : unityWeb, svelte()],
   server: {
     host: '127.0.0.1',
     port: 5198,

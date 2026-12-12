@@ -1,4 +1,7 @@
-import { Material, MeshBuilder, type AbstractMesh, type Scene } from '@babylonjs/core';
+import { Material } from '@babylonjs/core/Materials/material.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 
 /**
  * How long warming waits. A texture that failed to load never becomes ready, and a stage must not

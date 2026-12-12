@@ -1,12 +1,9 @@
-import {
-  BoundingBox,
-  Matrix,
-  ShadowGenerator,
-  Vector3,
-  type AbstractMesh,
-  type DirectionalLight,
-  type TransformNode,
-} from '@babylonjs/core';
+import { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
 interface SunShadowBounds {
   min: Vector3;

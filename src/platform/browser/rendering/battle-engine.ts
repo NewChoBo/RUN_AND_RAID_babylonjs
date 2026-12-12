@@ -1,4 +1,8 @@
-import type { Capabilities, EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
+import type {
+  Capabilities,
+  EngineDriver,
+  StageRequirements,
+} from '@run-and-raid/engine-core/contract/driver.ts';
 import type { GraphicsFeature } from '@run-and-raid/engine-core/contract/options.ts';
 
 /** A graphics setting of the settings screen. */
@@ -16,17 +20,20 @@ export interface EngineGraphics extends Pick<Capabilities, 'features' | 'apis'> 
 /** A stage driver that draws into a canvas, loaded when a mode first needs it. */
 export type LoadStageDriver = () => Promise<EngineDriver<HTMLCanvasElement>>;
 
-export interface PracticeEngine {
-  /** The engine's stage driver. The practice field opens the shared stage on it. */
-  readonly driver: LoadStageDriver;
-  readonly supports?: (hero: string, encounter: string) => boolean | Promise<boolean>;
-}
-
-/** What an engine offers every mode. */
+/**
+ * An engine every mode can draw with. Every mode builds the same contract frames, so an engine
+ * offers one stage driver for all of them; a mode states only what its stage needs.
+ */
 export interface BattleEngine {
+  /** The engine's name on the settings screen. */
+  readonly label: string;
   /** The look features and graphics interfaces the settings screen offers for this engine. */
   readonly graphics: EngineGraphics;
   /** The engine's stage driver, which every mode's stage opens. */
-  readonly fieldDriver?: LoadStageDriver;
-  readonly practice?: PracticeEngine;
+  readonly driver: LoadStageDriver;
+  /**
+   * Whether the engine can draw a stage with these requirements here, answered without loading
+   * the engine: the same answer as its driver's `available`. Always when absent.
+   */
+  readonly available?: (requirements: StageRequirements) => Promise<boolean>;
 }

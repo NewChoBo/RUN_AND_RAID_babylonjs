@@ -129,14 +129,14 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
    */
   constructor(
     hero: HeroId,
-    encounter: PracticeEncounter = 'practice',
+    requested: PracticeEncounter = 'practice',
     seed = 1,
     map?: TerrainQuery | FieldMapSource,
     attacks: FieldAttackControl = 'assisted',
     rules?: FieldRunRules<Run>,
   ) {
     const definition = heroDefinition(hero);
-    const proving = encounter === 'terrain';
+    const proving = requested === 'terrain';
     const suppliedGround = typeof map === 'object' && 'groundAt' in map ? map : undefined;
     const source = proving
       ? 'proving'
@@ -145,8 +145,8 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
         : undefined;
     const fieldMap = resolveFieldMap(source);
     const battle =
-      encounter === 'practice' || encounter === 'map-battle' ? fieldMap?.battle : undefined;
-    if (battle) encounter = 'map-battle';
+      requested === 'practice' || requested === 'map-battle' ? fieldMap?.battle : undefined;
+    const encounter: PracticeEncounter = battle ? 'map-battle' : requested;
     const ground = fieldMap
       ? buildTerrain(
           fieldMap.spec,

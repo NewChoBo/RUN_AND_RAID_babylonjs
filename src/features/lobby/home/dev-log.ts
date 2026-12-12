@@ -1,6 +1,18 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T04:15+09:00',
+    tag: 'arena',
+    title: 'Unity 렌더러로 모든 경기를 그립니다',
+    body: '마차전 훈련장과 봇전, 생존전 연습장과 런, 중세 마을, TPS와 맵 테스트 플레이를 Unity로도 그립니다. 게임에 쓰는 모든 모델과 텍스처를 Unity 빌드에 함께 넣고, 협곡의 돌은 Babylon과 같은 질감으로, 흩어진 바위는 한 번에 그립니다. 직접 넣은 모델처럼 Unity 빌드에 없는 파일을 쓰는 화면은 자동으로 Babylon으로 실행합니다.',
+  },
+  {
+    updatedAt: '2026-12-13T04:00+09:00',
+    tag: 'lobby',
+    title: '첫 화면과 전투 화면이 더 빨리 열립니다',
+    body: 'Babylon 렌더러를 처음 받을 때 내려받는 양이 약 2MB에서 0.6MB로 줄고, 로비 첫 화면 스크립트도 318KB에서 73KB로 줄었습니다. 개발 기록은 첫 화면이 뜬 뒤에 불러옵니다. 마감을 쓰는 모델에 색조를 입힐 때 너무 어둡게 보이던 문제도 고쳤습니다.',
+  },
+  {
     updatedAt: '2026-12-13T03:00+09:00',
     tag: 'arena',
     title: 'Babylon 렌더러가 같은 모델 복사본을 한 번만 불러옵니다',

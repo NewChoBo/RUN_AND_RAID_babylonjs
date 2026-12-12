@@ -67,17 +67,18 @@ export function pointAlongDirection(
 
 /** First contact in [0, 1], in the frame of the moving target ellipse. */
 export function sweptEllipseContact(
-  x: number,
-  z: number,
-  dx: number,
-  dz: number,
+  offsetX: number,
+  offsetZ: number,
+  moveX: number,
+  moveZ: number,
   halfWidth: number,
   halfDepth: number,
 ) {
-  x /= halfWidth;
-  z /= halfDepth;
-  dx /= halfWidth;
-  dz /= halfDepth;
+  // Scale the ellipse to the unit circle.
+  const x = offsetX / halfWidth;
+  const z = offsetZ / halfDepth;
+  const dx = moveX / halfWidth;
+  const dz = moveZ / halfDepth;
   const c = x * x + z * z - 1;
   if (c <= 0) return 0;
   const a = dx * dx + dz * dz;

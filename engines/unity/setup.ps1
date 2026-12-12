@@ -35,44 +35,22 @@ foreach ($package in $packages) {
     if ($LASTEXITCODE -or !(Test-Path -LiteralPath $packageJson)) { throw "Package extraction failed: $archive" }
 }
 
-# The stage loads a model by its `ModelSpec.asset` and a ground texture by its `textureAsset`.
+# The stage finds a model, a ground texture or an ink's image by its address below `public`.
+# Bake every file a stage can name: GLBs with their images inside and WebP turned into PNG,
+# which Unity cannot import, plus the list the page reads to know what this build carries.
 $resources = Join-Path $projectPath 'Assets/Resources'
-foreach ($old in @('PracticeModels', 'PracticeModels.meta', 'PracticeGround.png', 'PracticeGround.png.meta')) {
+$oldFolders = @('PracticeModels', 'PracticeGround.png', 'StageModels', 'StageImages', 'StageTextures')
+foreach ($old in $oldFolders | ForEach-Object { $_, "$_.meta" }) {
     $oldPath = Join-Path $resources $old
     if (Test-Path -LiteralPath $oldPath) { Remove-Item -LiteralPath $oldPath -Recurse -Force }
 }
-$modelsPath = Join-Path $resources 'StageModels'
-New-Item -Path $modelsPath -ItemType Directory -Force | Out-Null
-# Every hero's default outfit under its id (heroes without one wear their stand-in body), and
-# the turrets the default Hof deploys under their file names.
-$charactersPath = Join-Path $repoPath 'public/assets/raid/characters'
-foreach ($hero in Get-ChildItem -LiteralPath $charactersPath -Directory) {
-    $model = Join-Path $hero.FullName "models/$($hero.Name)-default.glb"
-    if (!(Test-Path -LiteralPath $model)) { $model = Join-Path $hero.FullName "models/fallback/$($hero.Name).glb" }
-    if (Test-Path -LiteralPath $model) { Copy-Item -LiteralPath $model -Destination (Join-Path $modelsPath "$($hero.Name).glb") }
+$streamingAssets = Join-Path $projectPath 'Assets/StreamingAssets'
+& {
+    # uv reports downloads on stderr; its exit status says whether the bake worked.
+    $ErrorActionPreference = 'Continue'
+    uv run --no-project --python 3.13 --with pillow==13.0.0 python (Join-Path $projectPath 'bake-assets.py') (Join-Path $repoPath 'public') $resources $streamingAssets
 }
-Get-ChildItem -LiteralPath (Join-Path $charactersPath 'hof/turrets') -Filter 'hof-default-*.glb' |
-    Copy-Item -Destination $modelsPath
-Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/monsters/green-blob.glb') -Destination (Join-Path $modelsPath 'slime.glb')
-# Images inks name by asset (painted effect particles) and the metal masks of hero finishes.
-$imagesPath = Join-Path $resources 'StageImages'
-New-Item -Path $imagesPath -ItemType Directory -Force | Out-Null
-Get-ChildItem -LiteralPath (Join-Path $repoPath 'public/assets/raid/combat-feedback/particles') -Filter '*.png' |
-    Copy-Item -Destination $imagesPath
-Get-ChildItem -Path (Join-Path $charactersPath '*/materials/*-default-orm.png') | Copy-Item -Destination $imagesPath
-# Unity cannot import WebP. Decode the web ground texture once into a lossless PNG.
-$texturesPath = Join-Path $resources 'StageTextures'
-New-Item -Path $texturesPath -ItemType Directory -Force | Out-Null
-$groundSource = Join-Path $repoPath 'public/assets/raid/arena/textures/rock_pitted_mossy_diff_1k.webp'
-$groundTarget = Join-Path $texturesPath 'ground.png'
-if (!(Test-Path -LiteralPath $groundTarget) -or (Get-Item -LiteralPath $groundSource).LastWriteTimeUtc -gt (Get-Item -LiteralPath $groundTarget).LastWriteTimeUtc) {
-    # uv reports downloads on stderr; its exit status says whether the conversion worked.
-    & {
-        $ErrorActionPreference = 'Continue'
-        uv run --no-project --python 3.13 --with pillow==13.0.0 python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], optimize=True)" $groundSource $groundTarget
-    }
-    if ($LASTEXITCODE) { throw 'Ground texture conversion failed. Install uv: https://docs.astral.sh/uv/' }
-}
+if ($LASTEXITCODE) { throw 'Stage asset bake failed. Install uv: https://docs.astral.sh/uv/' }
 
 Push-Location $repoPath
 try {

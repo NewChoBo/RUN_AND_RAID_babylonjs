@@ -2,7 +2,7 @@ import { frozeTuning } from '#game/heroes/froze/tuning.ts';
 import type { HeroFxProfile } from './types.ts';
 
 // The four Froze models place Bip001 Pelvis at 1.015–1.018 m above the grounded feet.
-export const counterFx = {
+const counterFx = {
   hipHeightMetres: 1.02,
   bladeCount: 5,
   bladeRadiusMetres: 1.5,
@@ -13,7 +13,7 @@ export const counterFx = {
   turnRadiansPerSecond: Math.PI,
 } as const;
 
-export const crystalFx = {
+const crystalFx = {
   radiusMetres: 1.05,
   heightMetres: 1.18,
   bobMetres: 0.17,
@@ -21,7 +21,7 @@ export const crystalFx = {
   scale: [0.075, 0.34, 0.075],
 } as const;
 
-export const lanceFx = {
+const lanceFx = {
   halfLengthMetres: 1.05,
   widthScale: 0.21,
   glintBehindTipMetres: 0.42,

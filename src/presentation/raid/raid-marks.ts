@@ -114,7 +114,7 @@ const arrowHead = {
 } as const;
 
 /** The arrow a movement call lays along the middle of the road. */
-export function raidPingArrowDraws(movement: RaidMovementPing | undefined): Draw[] {
+function raidPingArrowDraws(movement: RaidMovementPing | undefined): Draw[] {
   if (!movement) return [];
   const forward = movement === 'advance';
   const { length, widthScale } = forward ? advance : retreat;

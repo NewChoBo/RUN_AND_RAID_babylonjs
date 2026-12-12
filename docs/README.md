@@ -13,6 +13,7 @@
 | [FX 표준](architecture/FX.md)                     | 효과의 단계, 요소, 불규칙성, 코드에서의 자리               |
 | [전투 사운드](architecture/AUDIO.md)              | 소리 단계, 섞기, 재생                                      |
 | [공용 UI](architecture/UI.md)                     | 공통 컴포넌트와 확인 기준                                  |
+| [품질 예산과 lint](architecture/QUALITY.md)       | `npm run audit`, 크기·할당·시간 예산, lint 단계            |
 | [모드](MODES.md)                                  | 마차전, 생존전, TPS, 아레나, 맵, 다음 모드                 |
 | [원작 자료](ORIGINAL.md)                          | 출처 규칙, 주자, 경기 규칙, 영상, 미확인 사항              |
 | [에셋](ASSETS.md)                                 | 권리, 출처, 들여오는 규칙, Player 에셋 작업                |

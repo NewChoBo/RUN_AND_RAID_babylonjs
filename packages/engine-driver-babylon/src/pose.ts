@@ -1,10 +1,7 @@
-import {
-  Quaternion,
-  TransformNode,
-  Vector3,
-  type Animation,
-  type AnimationGroup,
-} from '@babylonjs/core';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import type { Animation } from '@babylonjs/core/Animations/animation.js';
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup.js';
 import type { PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { ClipReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';

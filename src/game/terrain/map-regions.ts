@@ -15,7 +15,7 @@ export function areaContains(area: MapArea, point: MapPoint): boolean {
 }
 
 /** A point of an area, spread evenly over it by two draws of `random` in [0, 1). */
-export function areaPoint(area: MapArea, random: () => number): MapPoint {
+function areaPoint(area: MapArea, random: () => number): MapPoint {
   if (area.kind === 'rect')
     return {
       x: area.x + (2 * random() - 1) * area.halfX,

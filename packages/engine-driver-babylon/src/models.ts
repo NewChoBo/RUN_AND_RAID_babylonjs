@@ -1,17 +1,15 @@
-import {
-  AbstractMesh,
-  AssetContainer,
-  Color3,
-  LoadAssetContainerAsync,
-  MultiMaterial,
-  PBRMaterial,
-  StandardMaterial,
-  Texture,
-  TransformNode,
-  Vector3,
-  VertexBuffer,
-  type Scene,
-} from '@babylonjs/core';
+import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import { AssetContainer } from '@babylonjs/core/assetContainer.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
+import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial.js';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 // Baked scenery links WebP textures and keeps painted surfaces unlit.
 import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp.js';
@@ -92,7 +90,7 @@ function textureShift(meshes: () => readonly AbstractMesh[]) {
 
 /** Tint and opacity for a model's meshes, as they are when it first asks for either. */
 function modelLook(meshes: () => readonly AbstractMesh[]) {
-  let surfaces: { live: Color3; base: Color3 }[] | undefined;
+  let surfaces: { live: Color3; base: Color3; linear: boolean }[] | undefined;
   let setOpacity: ReturnType<typeof bodyOpacity> | undefined;
   let shownTint: string | undefined;
   let shownOpacity = 1;
@@ -108,13 +106,17 @@ function modelLook(meshes: () => readonly AbstractMesh[]) {
               : material instanceof StandardMaterial
                 ? material.diffuseColor
                 : undefined;
-          if (live) surfaces.push({ live, base: live.clone() });
+          // PBR albedo is linear; Standard diffuse, as the classic finish makes it, is gamma.
+          if (live)
+            surfaces.push({ live, base: live.clone(), linear: material instanceof PBRMaterial });
         }
       }
-      const colour = tint === undefined ? undefined : Color3.FromHexString(tint).toLinearSpace();
-      for (const { live, base } of surfaces) {
-        live.copyFrom(base);
-        if (colour) live.multiplyInPlace(colour);
+      const gamma = tint === undefined ? undefined : Color3.FromHexString(tint);
+      const linear = gamma?.toLinearSpace();
+      for (const surface of surfaces) {
+        surface.live.copyFrom(surface.base);
+        const colour = surface.linear ? linear : gamma;
+        if (colour) surface.live.multiplyInPlace(colour);
       }
     }
     if (opacity !== shownOpacity) {

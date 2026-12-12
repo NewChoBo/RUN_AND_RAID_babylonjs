@@ -8,13 +8,38 @@ namespace RunAndRaid.UnityHost
 {
     /// <summary>
     /// The stage's grounds and instanced rocks and boxes, lit by the stage's lighting. Each static
-    /// hangs under its own root, which a frame can move (`Frame.statics`).
+    /// hangs under its own root, which a frame can move (`Frame.statics`). The copies of an
+    /// instanced group are drawn by the GPU in one call per thousand (Graphics.RenderMeshInstanced)
+    /// on every frame Unity renders, however often the host sends frames.
     /// </summary>
     internal sealed class StageStatics : IDisposable
     {
+        /// <summary>The most copies one instanced draw takes on every graphics API.</summary>
+        private const int Batch = 1023;
+
         private readonly List<UnityEngine.Object> owned = new();
         private readonly Dictionary<string, Transform> roots = new();
         private readonly List<Transform> moved = new();
+        private readonly List<Group> groups = new();
+
+        /// <summary>The instanced copies the stage draws, for checks.</summary>
+        public int Instanced { get; }
+
+        private sealed class Group
+        {
+            public Transform Root;
+            public Mesh Mesh;
+            public RenderParams Params;
+            public Matrix4x4[] Local, World;
+            public Bounds Bounds;
+        }
+
+        /// <summary>Draws the stage's instanced groups each frame Unity renders.</summary>
+        private sealed class InstancedDraw : MonoBehaviour
+        {
+            public StageStatics Statics;
+            private void LateUpdate() => Statics?.Draw();
+        }
 
         public StageStatics(W.Stage stage, Transform parent, Shader lit, StageLook look)
         {
@@ -37,25 +62,82 @@ namespace RunAndRaid.UnityHost
                 var colored = ground.vertexColors != null && ground.vertexColors.Length > 0;
                 var material = Surface(ground.id, string.IsNullOrEmpty(ground.color) ? Color.white : Wire.Hex(ground.color), colored ? 1 : 0);
                 var length = ground.length > 0 ? ground.length : ground.size;
-                if (!string.IsNullOrEmpty(ground.textureAsset) && look.Ground)
+                if (!string.IsNullOrEmpty(ground.textureUrl) && look.Ground)
                 {
-                    var texture = Resources.Load<Texture2D>("StageTextures/" + ground.textureAsset);
+                    var texture = StageAssets.Image(ground.textureUrl);
                     if (texture)
                     {
                         material.mainTexture = texture;
                         material.mainTextureScale = new Vector2(ground.textureRepeat, ground.textureRepeat * length / ground.size);
+                        // Stage images are imported as stored; a ground shows its colours.
+                        material.SetFloat("_TexGamma", 1);
                     }
+                    else Debug.LogWarning($"Raid Unity stage has no ground texture '{ground.textureUrl}' for {ground.id}.");
                 }
                 Add(Root(ground.id), ground.id, Own(Ground(ground, length)), material, Vector3.zero, Quaternion.identity, Vector3.one,
                     false, ground.receiveShadows && look.Shadows);
             }
-            foreach (var group in stage.instances ?? Array.Empty<W.Instances>())
+            foreach (var spec in stage.instances ?? Array.Empty<W.Instances>())
             {
-                var root = Root(group.id);
-                var mesh = group.mesh == "box" ? StageMeshes.Block() : StageMeshes.Rock();
-                var material = Surface(group.id, Wire.Hex(group.color));
-                foreach (var item in group.items ?? Array.Empty<W.Instance>())
-                    Add(root, group.id, mesh, material, Wire.Point(item.position), Wire.Turn(item.yaw), Wire.Point(item.size), look.Shadows, look.Shadows);
+                var items = spec.items ?? Array.Empty<W.Instance>();
+                if (items.Length == 0) continue;
+                var material = Surface(spec.id, Wire.Hex(spec.color));
+                material.enableInstancing = true;
+                var group = new Group
+                {
+                    Root = Root(spec.id),
+                    Mesh = spec.mesh == "box" ? StageMeshes.Block() : StageMeshes.Rock(),
+                    Local = new Matrix4x4[items.Length],
+                    World = new Matrix4x4[items.Length],
+                };
+                group.Params = new RenderParams(material)
+                {
+                    shadowCastingMode = look.Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                    receiveShadows = look.Shadows,
+                    layer = parent.gameObject.layer,
+                };
+                for (var i = 0; i < items.Length; i++)
+                    group.Local[i] = Matrix4x4.TRS(Wire.Point(items[i].position), Wire.Turn(items[i].yaw), Wire.Point(items[i].size));
+                group.Bounds = BoundsOf(group.Mesh.bounds, group.Local);
+                groups.Add(group);
+                Instanced += items.Length;
+            }
+            if (groups.Count > 0)
+            {
+                var drawer = new GameObject("instanced statics").AddComponent<InstancedDraw>();
+                drawer.transform.SetParent(parent, false);
+                drawer.Statics = this;
+                owned.Add(drawer.gameObject);
+            }
+        }
+
+        /// <summary>The box around every copy of a mesh, where the matrices put it.</summary>
+        private static Bounds BoundsOf(Bounds mesh, Matrix4x4[] places)
+        {
+            var bounds = new Bounds(places[0].MultiplyPoint3x4(mesh.center), Vector3.zero);
+            foreach (var place in places)
+                for (var corner = 0; corner < 8; corner++)
+                    bounds.Encapsulate(place.MultiplyPoint3x4(new Vector3(
+                        (corner & 1) != 0 ? mesh.max.x : mesh.min.x,
+                        (corner & 2) != 0 ? mesh.max.y : mesh.min.y,
+                        (corner & 4) != 0 ? mesh.max.z : mesh.min.z)));
+            return bounds;
+        }
+
+        /// <summary>Queue the instanced copies for the frame Unity renders next.</summary>
+        public void Draw()
+        {
+            foreach (var group in groups)
+            {
+                if (!group.Root) continue;
+                var place = group.Root.localToWorldMatrix;
+                for (var i = 0; i < group.Local.Length; i++) group.World[i] = place * group.Local[i];
+                var bounds = group.Bounds;
+                bounds.center = place.MultiplyPoint3x4(bounds.center);
+                var draw = group.Params;
+                draw.worldBounds = bounds;
+                for (var start = 0; start < group.World.Length; start += Batch)
+                    Graphics.RenderMeshInstanced(draw, group.Mesh, 0, group.World, Math.Min(Batch, group.World.Length - start), start);
             }
         }
 
@@ -137,6 +219,7 @@ namespace RunAndRaid.UnityHost
 
         public void Dispose()
         {
+            groups.Clear();
             foreach (var root in roots.Values) if (root) Wire.Release(root.gameObject);
             foreach (var item in owned) Wire.Release(item);
         }

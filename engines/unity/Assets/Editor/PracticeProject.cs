@@ -15,51 +15,51 @@ namespace RunAndRaid.UnityEditorHost
         private const string ScenePath = "Assets/Scenes/Practice.unity";
         private const string HostName = "Stage host";
 
+        private const string AssetFolder = "Assets/Resources/StageAssets";
+
         public static void Prepare()
         {
-            // Every model the stage can name by its asset, imported with legacy clips for pose layers.
-            var models = Directory.GetFiles("Assets/Resources/StageModels", "*.glb");
+            // Every model a stage can name by its address, imported with legacy clips for pose layers.
+            if (!Directory.Exists(AssetFolder)) throw new InvalidOperationException("No stage assets. Run setup.ps1.");
+            var models = Directory.GetFiles(AssetFolder, "*.glb", SearchOption.AllDirectories);
             if (models.Length == 0) throw new InvalidOperationException("No stage models. Run setup.ps1.");
-            foreach (var file in models)
+            AssetDatabase.StartAssetEditing();
+            try
             {
-                var path = file.Replace('\\', '/');
-                var importer = AssetImporter.GetAtPath(path);
-                if (!importer) throw new InvalidOperationException($"Missing model importer for {path}");
-                var settings = new SerializedObject(importer);
-                var animation = settings.FindProperty("importSettings.animationMethod");
-                if (animation == null) throw new InvalidOperationException($"Missing animation settings for {path}");
-                if (animation.intValue != (int)GLTFast.AnimationMethod.Legacy)
+                foreach (var file in models)
                 {
+                    var path = file.Replace('\\', '/');
+                    var importer = AssetImporter.GetAtPath(path);
+                    if (!importer) throw new InvalidOperationException($"Missing model importer for {path}");
+                    var settings = new SerializedObject(importer);
+                    var animation = settings.FindProperty("importSettings.animationMethod");
+                    if (animation == null) throw new InvalidOperationException($"Missing animation settings for {path}");
+                    if (animation.intValue == (int)GLTFast.AnimationMethod.Legacy) continue;
                     animation.intValue = (int)GLTFast.AnimationMethod.Legacy;
                     settings.ApplyModifiedPropertiesWithoutUndo();
                     importer.SaveAndReimport();
                 }
-                // Turrets and props have no clips; Verify checks the clips each model asks for.
-                if (!AssetDatabase.LoadAssetAtPath<GameObject>(path))
-                    throw new InvalidOperationException($"Model did not import: {path}");
-            }
-            // Babylon's PBR characters and Three's renderer both light in linear space.
-            if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
-            foreach (var file in Directory.GetFiles("Assets/Resources/StageTextures", "*.png"))
-            {
-                if (AssetImporter.GetAtPath(file.Replace('\\', '/')) is not TextureImporter texture ||
-                    (texture.anisoLevel == 8 && texture.wrapMode == TextureWrapMode.Repeat && texture.sRGBTexture)) continue;
-                texture.anisoLevel = 8;
-                texture.wrapMode = TextureWrapMode.Repeat;
-                texture.sRGBTexture = true;
-                texture.SaveAndReimport();
-            }
-            // Effect images and metal masks are data: masks read their brightness, metal masks their channels.
-            if (Directory.Exists("Assets/Resources/StageImages"))
-                foreach (var file in Directory.GetFiles("Assets/Resources/StageImages", "*.png"))
+                // Ground textures, ink images and metal masks are kept as stored: inks read their
+                // brightness, masks their channels, and grounds turn them into shown colours.
+                foreach (var file in Directory.GetFiles(AssetFolder, "*.*", SearchOption.AllDirectories))
                 {
+                    if (file.EndsWith(".meta", StringComparison.Ordinal) || file.EndsWith(".glb", StringComparison.Ordinal)) continue;
                     if (AssetImporter.GetAtPath(file.Replace('\\', '/')) is not TextureImporter image ||
-                        (image.wrapMode == TextureWrapMode.Clamp && !image.sRGBTexture && image.alphaIsTransparency == false)) continue;
-                    image.wrapMode = TextureWrapMode.Clamp;
+                        (image.anisoLevel == 8 && image.wrapMode == TextureWrapMode.Repeat && !image.sRGBTexture && !image.alphaIsTransparency)) continue;
+                    image.anisoLevel = 8;
+                    image.wrapMode = TextureWrapMode.Repeat;
                     image.sRGBTexture = false;
                     image.alphaIsTransparency = false;
                     image.SaveAndReimport();
                 }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            foreach (var file in models)
+                if (!AssetDatabase.LoadAssetAtPath<GameObject>(file.Replace('\\', '/')))
+                    throw new InvalidOperationException($"Model did not import: {file}");
+            // Babylon's PBR characters and Three's renderer both light in linear space.
+            if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
+            KeepStageVariants();
             KeepMaskVariants(models);
             if (!File.Exists(ScenePath))
             {
@@ -82,8 +82,27 @@ namespace RunAndRaid.UnityEditorHost
             Verify();
         }
 
+        /// <summary>
+        /// Players drop the shader variants no scene of the build uses: fog follows the stage's
+        /// environment and instanced statics are made at run time, so both are kept.
+        /// </summary>
+        private static void KeepStageVariants()
+        {
+            var graphics = new SerializedObject(UnityEngine.Rendering.GraphicsSettings.GetGraphicsSettings());
+            void Set(string name, int value)
+            {
+                var property = graphics.FindProperty(name) ?? throw new InvalidOperationException($"Missing graphics setting {name}");
+                if (property.propertyType == SerializedPropertyType.Boolean) property.boolValue = value != 0;
+                else property.intValue = value;
+            }
+            Set("m_FogStripping", 1);  // Custom: keep the modes below.
+            Set("m_FogKeepLinear", 1);
+            Set("m_InstancingStripping", 2);  // Keep all.
+            if (graphics.ApplyModifiedPropertiesWithoutUndo()) AssetDatabase.SaveAssets();
+        }
+
         private const string VariantFolder = "Assets/Resources/StageVariants";
-        /// <summary>The keyword the stage's hero finish turns on (StageFinish.MaskKeyword).</summary>
+        /// <summary>The keyword the stage's hero finish turns on (HeroFinish.MaskKeyword).</summary>
         private const string MaskKeyword = "_METALLICGLOSSMAP";
 
         /// <summary>
@@ -222,6 +241,27 @@ namespace RunAndRaid.UnityEditorHost
                 if (missing.Count > 0 || scene.Shown != 1)
                     throw new InvalidOperationException($"Conformance QA failed. missing=[{string.Join(",", missing)}] nodes={scene.Shown}");
 
+                // Every mode's stage loads with each model it names and draws its first frame.
+                var modes = new System.Collections.Generic.List<string>();
+                foreach (var mode in script.Modes(30))
+                {
+                    scene.Dispose();
+                    scene = new UnityStage(host, UnityStage.DefaultOptions());
+                    var spec = JsonUtility.FromJson<StageContract.Stage>(mode.stage);
+                    var answered = scene.Load(spec);
+                    var standIns = new System.Collections.Generic.List<string>();
+                    foreach (var model in spec.models ?? Array.Empty<StageContract.Model>())
+                        if (!scene.Model(model.id).loaded) standIns.Add(model.id);
+                    if (standIns.Count > 0)
+                        throw new InvalidOperationException($"Mode {mode.mode} has no file for [{string.Join(",", standIns)}].");
+                    scene.Present(script.ModeFrame(mode.mode, answered));
+                    var modeDraws = 0;
+                    foreach (var count in scene.Counts.Values) modeDraws += count;
+                    if (scene.Frames != 1 || scene.Shown == 0)
+                        throw new InvalidOperationException($"Mode {mode.mode} drew no nodes. frames={scene.Frames}");
+                    modes.Add($"{mode.mode}:models={spec.models?.Length ?? 0},nodes={scene.Shown},draws={modeDraws},instanced={scene.Instanced}");
+                }
+
                 var practiceKinds = new System.Collections.Generic.List<string>(kinds);
                 practiceKinds.Sort(StringComparer.Ordinal);
                 UnityEngine.Debug.Log($"Raid Unity practice PASS. rules={script.RulesVersion} tickRate={script.TickRate} ticks={hud.tick} " +
@@ -229,6 +269,7 @@ namespace RunAndRaid.UnityEditorHost
                     $"frames={stage.Frames} nodes={shown} draws={draws} kinds=[{string.Join(",", practiceKinds)}] " +
                     $"images={stage.Images} poses={posed} heroModels={heroes.models.Length} aims={aimed} metalMasks={metalMasks} " +
                     $"conformance={DrawKinds.Length}/{DrawKinds.Length} colorSpace={PlayerSettings.colorSpace} " +
+                    $"assets={StageAssets.Files().Length} modes=[{string.Join("; ", modes)}] " +
                     "contract frames, movement, jump and both combat directions verified.");
             }
             finally

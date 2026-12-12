@@ -1,12 +1,8 @@
-import {
-  AbstractMesh,
-  Matrix,
-  Quaternion,
-  TransformNode,
-  Vector3,
-  VertexBuffer,
-  type AssetContainer,
-} from '@babylonjs/core';
+import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+import type { AssetContainer } from '@babylonjs/core/assetContainer.js';
 import type { PartAim } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 

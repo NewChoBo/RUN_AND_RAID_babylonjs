@@ -23,7 +23,7 @@ export interface PlayEvent {
   readonly detail?: string;
 }
 
-const kinds: readonly string[] = ['visit', 'enter', 'time'];
+const kinds: ReadonlySet<string> = new Set(['visit', 'enter', 'time']);
 const word = /^[a-z0-9-]{1,24}$/;
 const visitorId = /^[a-z0-9-]{8,40}$/;
 const maxBody = 4096;
@@ -34,7 +34,7 @@ const maxSeconds = 6 * 60 * 60;
 function parseEvent(value: unknown): PlayEvent | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const { kind, screen, seconds, detail } = value as Record<string, unknown>;
-  if (typeof kind !== 'string' || !kinds.includes(kind)) return undefined;
+  if (typeof kind !== 'string' || !kinds.has(kind)) return undefined;
   if (typeof screen !== 'string' || !word.test(screen)) return undefined;
   if (detail !== undefined && (typeof detail !== 'string' || !word.test(detail))) return undefined;
   if (kind === 'time' && (typeof seconds !== 'number' || !(seconds >= 0))) return undefined;

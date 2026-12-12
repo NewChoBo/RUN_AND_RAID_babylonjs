@@ -53,7 +53,7 @@ export interface SpinFieldClock {
  * `from` of the way out, and it curls out to its full reach at its leading end. A cut that is
  * being drawn in therefore comes out of the body.
  */
-export function curlFromBody(
+function curlFromBody(
   layers: readonly SlashArcLayer[],
   height: number,
   from: number,

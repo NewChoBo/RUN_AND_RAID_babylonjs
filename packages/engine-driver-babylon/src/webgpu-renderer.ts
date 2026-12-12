@@ -1,4 +1,4 @@
-import { WebGPUEngine } from '@babylonjs/core';
+import { WebGPUEngine } from '@babylonjs/core/Engines/webgpuEngine.js';
 import glslangJs from '@babylonjs/core/assets/glslang/glslang.js?url&no-inline';
 import glslangWasm from '@babylonjs/core/assets/glslang/glslang.wasm?url&no-inline';
 import twgslJs from '@babylonjs/core/assets/twgsl/twgsl.js?url&no-inline';

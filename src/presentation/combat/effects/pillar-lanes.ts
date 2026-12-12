@@ -1,6 +1,6 @@
 import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { PillarLaneStyle } from '#content/combat/hero-fx/types.ts';
-import { chance } from './scatter.ts';
+import { hash01 } from '@run-and-raid/engine-core/runtime/hash.ts';
 
 /** A point on a pillar: metres above the ground, and metres to the side of and ahead of its middle. */
 export interface PillarPoint {
@@ -66,7 +66,7 @@ export function samplePillarLanes(
       half *
       amount *
       settle *
-      ((2 * chance(key, index) - 1) * 0.67 + (2 * chance(key + 31, index) - 1) * 0.33)
+      ((2 * hash01(key, index) - 1) * 0.67 + (2 * hash01(key + 31, index) - 1) * 0.33)
     );
   };
   const path = (key: number, offset: number, amount: number) =>
@@ -75,7 +75,7 @@ export function samplePillarLanes(
       side: offset + wander(key, index, amount),
       forward: wander(key + 17, index, amount / 2),
     }));
-  const flicker = 0.85 + 0.15 * chance(seed + 5, frame);
+  const flicker = 0.85 + 0.15 * hash01(seed + 5, frame);
   return {
     reach,
     height,
@@ -88,10 +88,10 @@ export function samplePillarLanes(
         spine: path(key, 0, style.jag),
         strands: Array.from({ length: style.strands }, (_, strand) => {
           const sign = strand % 2 === 0 ? 1 : -1;
-          const offset = sign * half * (0.25 + 0.4 * chance(key + 3, strand));
+          const offset = sign * half * (0.25 + 0.4 * hash01(key + 3, strand));
           return {
             points: path(key + 11 * (strand + 1), offset, 2 * style.jag),
-            opacity: fade * (0.55 + 0.45 * chance(key + 9, strand)),
+            opacity: fade * (0.55 + 0.45 * hash01(key + 9, strand)),
           };
         }),
       };

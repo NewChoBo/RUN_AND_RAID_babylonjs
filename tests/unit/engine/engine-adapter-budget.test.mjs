@@ -35,8 +35,9 @@ const budgets = {
   // thrown weapon became shared draws of the frame. game went from 42 to 10, content from 20 to 11
   // and presentation from 27 to 9 when the body of each action's effect, Hof's turrets and the
   // training ground became shared draws and nodes of the frame and custom draws went away. What
-  // is left is the FX lab's own view, the hero finishes and the model previews.
-  babylon: { game: 10, content: 11, presentation: 9 },
+  // is left is the FX lab's own view, the hero finishes and the model previews. game went from 10
+  // to 7 and presentation from 9 to 7 when the unused hero model loader and burn drawing went away.
+  babylon: { game: 7, content: 11, presentation: 7 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   // presentation went from 2 to 0 when the Unity player became a stage driver: it carries the
   // contract's wire messages and no longer builds the practice field's own frame.

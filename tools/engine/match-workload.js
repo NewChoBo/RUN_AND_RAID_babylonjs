@@ -69,7 +69,8 @@ async function openView(player, mode, renderer, wire) {
     await import('../../src/platform/browser/babylon/battle-engine.ts');
   if (renderer !== 'babylon') throw new Error(`No ${renderer} engine to measure`);
   const engine = babylonBattleEngine;
-  const driver = await (mode === 'raid' ? engine.raid.driver() : engine.fieldDriver());
+  // Every mode opens its stage on the engine's one field driver.
+  const driver = await engine.driver();
   let frame, drawMs;
   const now = () => globalThis.performance.now();
   const measured = {
@@ -104,7 +105,7 @@ async function openView(player, mode, renderer, wire) {
     const { openStage } = await import('@run-and-raid/engine-core/runtime/stage-session.ts');
     const { arenaStageSpec, createArenaScene } =
       await import('#presentation/combat/arena-scene.ts');
-    const { behindHero } = await import('#presentation/third-person/camera.ts');
+    const { createThirdPersonCamera } = await import('#presentation/third-person/camera.ts');
     const { heroModelSource } =
       await import('../../src/platform/browser/assets/hero-model-source.ts');
     const rect = () => canvas.getBoundingClientRect();
@@ -118,7 +119,9 @@ async function openView(player, mode, renderer, wire) {
     );
     if (arenaFile.heroes.some((hero) => !stage.report.models[hero]))
       throw new Error('Missing arena model');
-    const scene = createArenaScene(player.game, 1, stage.report, behindHero);
+    // The same third-person look the arena screen hands its host.
+    const camera = createThirdPersonCamera();
+    const scene = createArenaScene(player.game, 1, stage.report, (yaw) => camera({ yaw }));
     render = (dt, subtick) =>
       stage.present(
         scene(

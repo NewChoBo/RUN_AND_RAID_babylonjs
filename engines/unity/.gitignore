@@ -1,11 +1,9 @@
 /.dependencies/
 /Assets/Resources/RaidPractice.bytes*
-/Assets/Resources/StageModels/
-/Assets/Resources/StageModels.meta
-/Assets/Resources/StageTextures/
-/Assets/Resources/StageTextures.meta
-/Assets/Resources/StageImages/
-/Assets/Resources/StageImages.meta
+/Assets/Resources/StageAssets/
+/Assets/Resources/StageAssets.meta
+/Assets/StreamingAssets/
+/Assets/StreamingAssets.meta
 /Assets/Resources/StageVariants/
 /Assets/Resources/StageVariants.meta
 /Assets/Gen/

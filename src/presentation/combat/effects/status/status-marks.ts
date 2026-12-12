@@ -117,7 +117,7 @@ export const statusMarkColors = {
   [CombatEffectKind.Frostbite]: '#bcf4ff',
 };
 export type MarkedStatus = keyof typeof statusMarkColors;
-export const markedStatuses = Object.keys(statusMarkColors) as MarkedStatus[];
+const markedStatuses = Object.keys(statusMarkColors) as MarkedStatus[];
 
 /** The name of a status a stage writes over a combatant, as the combat text keys it. */
 export type StatusName =
@@ -134,7 +134,7 @@ export type StatusName =
   | 'slowed';
 
 /** The harmful statuses that are named over a combatant and lit on the ground under it. */
-export const statusStyles = [
+const statusStyles = [
   [CombatEffectKind.Stun, '#ffc457', 'stun'],
   [CombatEffectKind.KnockUp, '#ffe3a3', 'knockedUp'],
   [CombatEffectKind.Stagger, '#ff9b57', 'stagger'],

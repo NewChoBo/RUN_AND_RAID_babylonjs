@@ -34,19 +34,22 @@ export const conformanceShots = [
 async function openSurvival(renderer, canvas) {
   const [
     { createHeroPractice },
-    { practiceRenderers },
+    { stageRenderers },
     { fieldSkills },
-    { openPracticeRenderer },
+    { openPracticeRenderer, practiceStage },
     { stageViewOptions },
+    { stageRequirements },
   ] = await Promise.all([
     import('/src/game/session/hero-practice.ts'),
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/game/session/field-session.ts'),
     import('/src/platform/browser/rendering/practice-renderer.ts'),
     import('/src/platform/browser/rendering/stage-options.ts'),
+    import('/packages/engine-core/src/runtime/stage-requirements.ts'),
   ]);
-  if (!(await practiceRenderers('hammer', 'slime')).includes(renderer)) return null;
   const practice = await createHeroPractice('hammer', 'slime');
+  const offered = await stageRenderers(stageRequirements(practiceStage(practice).spec));
+  if (!offered.includes(renderer)) return null;
   // The page's own stage, without its render loop: frames are presented tick by tick below.
   const { stage } = await openPracticeRenderer(
     renderer,

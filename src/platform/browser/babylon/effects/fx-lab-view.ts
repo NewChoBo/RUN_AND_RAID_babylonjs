@@ -1,16 +1,13 @@
-import {
-  Color3,
-  Color4,
-  FreeCamera,
-  HemisphericLight,
-  LoadAssetContainerAsync,
-  MeshBuilder,
-  Scene,
-  StandardMaterial,
-  TransformNode,
-  Vector3,
-  type AssetContainer,
-} from '@babylonjs/core';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import { Scene } from '@babylonjs/core/scene.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import type { AssetContainer } from '@babylonjs/core/assetContainer.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';

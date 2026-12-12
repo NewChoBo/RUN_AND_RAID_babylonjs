@@ -106,7 +106,7 @@ export function renderAimAudit(
     return revival;
   });
   let loaded = false;
-  details.addEventListener('toggle', async () => {
+  async function showAimKinds() {
     if (!details.open || loaded) return;
     loaded = true;
     try {
@@ -121,7 +121,8 @@ export function renderAimAudit(
         cell.textContent = '입력을 불러오지 못했습니다';
       });
     }
-  });
+  }
+  details.addEventListener('toggle', () => void showAimKinds());
 }
 
 export function renderBasicEvidence(rows: HTMLElement, hero: Hero) {

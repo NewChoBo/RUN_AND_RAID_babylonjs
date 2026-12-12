@@ -8,8 +8,8 @@ using W = RunAndRaid.UnityHost.StageContract;
 namespace RunAndRaid.UnityHost
 {
     /// <summary>
-    /// One `ModelSpec` of the stage: the imported model its `asset` names under
-    /// Resources/StageModels, or a grey stand-in when the project has no such asset. It measures
+    /// One `ModelSpec` of the stage: the model baked from its `url` (StageAssets), or a grey
+    /// stand-in when the build does not carry the file. It measures
     /// the model and the weapon edges the spec asks for once, applies its finish, and keeps copies
     /// for the nodes that show it.
     /// </summary>
@@ -56,7 +56,7 @@ namespace RunAndRaid.UnityHost
             Body = body;
             Finish = finish;
             Key = JsonUtility.ToJson(spec);
-            prefab = string.IsNullOrEmpty(spec.asset) ? null : Resources.Load<GameObject>("StageModels/" + spec.asset);
+            prefab = StageAssets.Model(spec.url);
             if (!prefab) standIn = new Material(lit) { color = new Color(0.6f, 0.64f, 0.68f), hideFlags = HideFlags.DontSave };
             var masks = look.Blend ? spec.masks ?? Array.Empty<W.BoneMask>() : Array.Empty<W.BoneMask>();
             Regions = new string[masks.Length + 1];
@@ -260,6 +260,12 @@ namespace RunAndRaid.UnityHost
             free.Add(node);
         }
 
+        /// <summary>
+        /// Whether fog leaves the model clear (`ModelSpec.fog` false). Built-in shaders take the
+        /// scene's fog on every material, so such a model is drawn with StageBody, which can skip it.
+        /// </summary>
+        internal bool Clear => !spec.fog;
+
         /// <summary>Which shadows the model takes part in.</summary>
         internal (bool cast, bool receive) Shadows => !look.Shadows ? (false, false) : spec.shadows switch
         {
@@ -295,6 +301,8 @@ namespace RunAndRaid.UnityHost
         private static readonly int BodyFlashAmount = Shader.PropertyToID("_FlashAmount");
         private static readonly int BodyCutoff = Shader.PropertyToID("_Cutoff");
         private static readonly int BodyCull = Shader.PropertyToID("_Cull");
+        private static readonly int BodyFog = Shader.PropertyToID("_Fog");
+        private static readonly int BodyUnlit = Shader.PropertyToID("_Unlit");
         private static readonly int SrcBlend = Shader.PropertyToID("_SrcBlend");
         private static readonly int DstBlend = Shader.PropertyToID("_DstBlend");
 
@@ -497,7 +505,7 @@ namespace RunAndRaid.UnityHost
             if (key == shownLook) return;
             shownLook = key;
             var multiply = string.IsNullOrEmpty(node.tint) ? Color.white : Wire.Hex(node.tint);
-            var paint = opacity < 0.999f || flashAmount > 0 || offset.u != 0 || offset.v != 0;
+            var paint = model.Clear || opacity < 0.999f || flashAmount > 0 || offset.u != 0 || offset.v != 0;
             if (!paint)
             {
                 if (painted)
@@ -539,9 +547,11 @@ namespace RunAndRaid.UnityHost
                     material.SetFloat(BodyFlashAmount, flashAmount);
                     // V runs down the image in the contract, as in glTF; Unity's runs up.
                     material.SetTextureOffset(BodyTexture, new Vector2(offset.u, -offset.v));
-                    material.SetFloat(SrcBlend, (float)(fade ? BlendMode.SrcAlpha : BlendMode.One));
-                    material.SetFloat(DstBlend, (float)(fade ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
-                    material.renderQueue = (int)(fade ? RenderQueue.Transparent : RenderQueue.Geometry);
+                    // A surface that blends of its own (glTF `BLEND`) keeps blending.
+                    var blend = fade || (own[i] && own[i].renderQueue >= (int)RenderQueue.Transparent);
+                    material.SetFloat(SrcBlend, (float)(blend ? BlendMode.SrcAlpha : BlendMode.One));
+                    material.SetFloat(DstBlend, (float)(blend ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
+                    material.renderQueue = (int)(blend ? RenderQueue.Transparent : RenderQueue.Geometry);
                 }
             }
             painted = true;
@@ -558,7 +568,10 @@ namespace RunAndRaid.UnityHost
         private Material BodyOf(Material own)
         {
             var body = new Material(model.Body) { hideFlags = HideFlags.DontSave, name = (own ? own.name : "surface") + " body" };
+            body.SetFloat(BodyFog, model.Clear ? 0 : 1);
             if (!own) return body;
+            // glTF's unlit surfaces (KHR_materials_unlit) show their colour as it is.
+            body.SetFloat(BodyUnlit, own.shader && own.shader.name.IndexOf("unlit", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0);
             foreach (var name in StageModel.TextureProperties)
             {
                 if (!own.HasProperty(name) || !own.GetTexture(name)) continue;

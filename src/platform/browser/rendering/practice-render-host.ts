@@ -1,7 +1,8 @@
-import { practiceRenderers } from './battle-renderer.ts';
+import { stageRequirements } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
 import { createFieldRenderHost } from './field-render-host.ts';
-import { openPracticeRenderer, type PracticeViewSource } from './practice-renderer.ts';
+import { openPracticeStage, practiceStage, type PracticeViewSource } from './practice-renderer.ts';
 
+/** Every practice field, map and encounter: the same stage on any renderer that can draw it. */
 export function createPracticeRenderHost(
   surface: HTMLElement,
   signal: AbortSignal,
@@ -12,8 +13,8 @@ export function createPracticeRenderHost(
     surface,
     signal,
     label,
-    () => practiceRenderers(source.hero, source.encounter),
-    (renderer, canvas, lifetime, options, reduced) =>
-      openPracticeRenderer(renderer, canvas, lifetime, source, options, reduced),
+    () => stageRequirements(practiceStage(source).spec),
+    (driver, canvas, lifetime, options, reduced) =>
+      openPracticeStage(driver, canvas, lifetime, source, options, reduced),
   );
 }

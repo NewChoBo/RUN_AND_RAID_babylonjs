@@ -16,7 +16,7 @@ namespace RunAndRaid.UnityHost
     {
         /// <summary>The look features the stage applies from `Options`.</summary>
         public static readonly string[] Features =
-            { "shadows", "postProcessing", "antialiasing", "grading", "rimLight", "characterFinish" };
+            { "shadows", "postProcessing", "antialiasing", "grading", "rimLight", "surfaceRelief", "characterFinish" };
 
         /// <summary>Shadow distance for `near` and `wide` sun shadows, in metres from the camera.</summary>
         private const float NearShadows = 40, WideShadows = 90;
@@ -44,6 +44,8 @@ namespace RunAndRaid.UnityHost
         public int Frames { get; private set; }
         /// <summary>The images inks can name, for checks.</summary>
         public int Images => images.Count;
+        /// <summary>The instanced copies of the stage's statics, for checks.</summary>
+        public int Instanced => statics?.Instanced ?? 0;
         /// <summary>
         /// Whether a prepared model has its asset, the parts its aims bound and whether its finish
         /// found the material its metal mask names, for checks.
@@ -88,13 +90,11 @@ namespace RunAndRaid.UnityHost
         /// <summary>What this build can draw, for the host's first message.</summary>
         public static W.Hello Hello()
         {
-            var assets = new List<string>();
-            foreach (var model in Resources.LoadAll<GameObject>("StageModels")) assets.Add(model.name);
             return new W.Hello
             {
                 version = W.Version,
                 finishes = StageFinish.Keys,
-                assets = assets.ToArray(),
+                assets = StageAssets.Files(),
                 poseLayers = true,
                 features = Features,
                 apis = Array.Empty<string>(),
@@ -128,10 +128,10 @@ namespace RunAndRaid.UnityHost
                     if (!models.TryGetValue(spec.id, out var model) || model.Key != key)
                     {
                         if (model != null) Forget(model);
-                        model = new StageModel(spec, root, look, lit, body, StageFinish.For(spec));
-                        model.Finish?.SetStrength(Strength(options.characterFinish));
+                        model = new StageModel(spec, root, look, lit, body, StageFinish.For(spec, lit));
+                        model.Finish?.Follow(options);
                         models[spec.id] = model;
-                        if (model.StandIn) Debug.LogWarning($"Raid Unity stage has no asset '{spec.asset}' for model {spec.id}; it shows a stand-in.");
+                        if (model.StandIn) Debug.LogWarning($"Raid Unity stage has no model '{spec.url}' for model {spec.id}; it shows a stand-in.");
                     }
                     reports.Add(model.Report);
                 }
@@ -237,7 +237,6 @@ namespace RunAndRaid.UnityHost
         public void SetOptions(W.Options next)
         {
             if (next == null) return;
-            var finish = options.characterFinish;
             options = next;
             var changed = StageLook.Read(next.debug);
             if (changed.Disabled != look.Disabled)
@@ -248,18 +247,8 @@ namespace RunAndRaid.UnityHost
             if (stage == null) return;
             Antialiasing();
             Light(stage.environment);
-            if (finish != next.characterFinish)
-                foreach (var model in models.Values) model.Finish?.SetStrength(Strength(next.characterFinish));
+            foreach (var model in models.Values) model.Finish?.Follow(next);
         }
-
-        /// <summary>How far a graphics strength moves a look from plain (0) to full (1).</summary>
-        private static float Strength(string strength) => strength switch
-        {
-            "off" => 0,
-            "weak" => 0.3f,
-            "strong" => 1,
-            _ => 0.65f,
-        };
 
         private bool SunShadows => look.Shadows && stage != null && stage.environment.shadow.enabled && options.shadows != "off";
 

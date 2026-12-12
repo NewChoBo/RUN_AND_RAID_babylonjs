@@ -100,7 +100,7 @@ function optional<K extends string, T>(
 }
 
 /** Ids of `items` must be unique. */
-export function unique(items: readonly { id: string }[], path: string) {
+function unique(items: readonly { id: string }[], path: string) {
   const seen = new Set<string>();
   items.forEach(({ id }, index) => {
     if (seen.has(id)) fail(`${path}[${index}].id`, `repeats ${JSON.stringify(id)}`);

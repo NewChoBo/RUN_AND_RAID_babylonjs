@@ -30,7 +30,7 @@ import type { ActorBox, ModelReport } from '@run-and-raid/engine-core/contract/r
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { measureBoneEdges } from '@run-and-raid/engine-core/rig/bone-edges.ts';
 import { createBoneRig, glbChunks, readSkins, skinnedBody, skinOf } from './bones.ts';
-import { linearRgb } from './colors.ts';
+import { surfaceRgb } from './colors.ts';
 import { createPartAims } from './part-aim.ts';
 import { setYawPitchRoll } from './rotation.ts';
 
@@ -488,9 +488,9 @@ export async function loadModel(
       look(tint, opacity, flash) {
         const flashKey = flash?.amount ? flash.color + flash.amount : undefined;
         if (tint === shownTint && opacity === shownOpacity && flashKey === shownFlash) return;
-        const tintRgb = tint ? linearRgb(tint) : undefined;
-        const flashRgb = flashKey ? linearRgb(flash!.color) : undefined;
         for (const surface of surfaces) {
+          const tintRgb = tint ? surfaceRgb(tint, surface.key) : undefined;
+          const flashRgb = flashKey ? surfaceRgb(flash!.color, surface.key) : undefined;
           const color = [...surface.base];
           for (let channel = 0; channel < 3; channel++) {
             if (tintRgb) color[channel]! *= tintRgb[channel]!;

@@ -1,7 +1,7 @@
 import type { ShapeDraw, TrailDraw, TrailRow } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { BoneEdge } from '@run-and-raid/engine-core/contract/report.ts';
 import type { EdgeRequest } from '@run-and-raid/engine-core/contract/stage.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { dot, type Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { heroFx, weaponTrailLook } from '#content/combat/hero-fx/catalog.ts';
 import type { SwordStroke, WeaponTrailStyle } from '#content/combat/hero-fx/types.ts';
 import type { CombatAction, CombatantView } from '#game/combat/combat-state.ts';
@@ -26,7 +26,7 @@ export interface TrailLook {
   readonly brightness: number;
 }
 /** The trail as play shows it: short and faint. */
-export const playTrailLook: TrailLook = weaponTrailLook;
+const playTrailLook: TrailLook = weaponTrailLook;
 
 /** What a frame builder asks of the stage that draws its frames. */
 export interface WeaponTrailHost {
@@ -90,7 +90,6 @@ const copy = (to: Point, from: Vec3) => {
   to.y = from.y;
   to.z = from.z;
 };
-const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (a: Vec3) => Math.hypot(a.x, a.y, a.z);
 const distanceSquared = (a: Vec3, b: Vec3) =>
   (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;

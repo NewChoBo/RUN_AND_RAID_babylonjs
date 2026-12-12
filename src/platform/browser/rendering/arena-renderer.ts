@@ -1,12 +1,11 @@
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
+import { stageRequirements } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
 import { createArenaAim } from '#presentation/combat/aim/arena-aim.ts';
 import { arenaLens, arenaStageSpec, createArenaScene } from '#presentation/combat/arena-scene.ts';
 import type { ArenaMatch } from '#game/arena/arena-match.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
 import { combatWarmSpec } from '#presentation/combat/effects/fx-preload.ts';
-import { babylonLiteAvailable } from '../babylon-lite/battle-engine.ts';
 import { createFieldRenderHost } from './field-render-host.ts';
-import { fieldStageDriver } from './battle-renderer.ts';
 import { createStageOptions } from './stage-options.ts';
 import { showActiveStage } from './active-stage.ts';
 
@@ -24,14 +23,12 @@ export function arenaRenderHost(
     surface,
     signal,
     label,
-    async () => ((await babylonLiteAvailable()) ? ['babylon', 'babylon-lite'] : ['babylon']),
-    async (renderer, canvas, lifetime, view, reduced) => {
-      const driver = fieldStageDriver(renderer);
-      if (!driver) throw new Error('Field stage unavailable');
+    () => stageRequirements(arenaStageSpec(game, heroModelSource)),
+    async (driver, canvas, lifetime, view, reduced) => {
       const rect = () => canvas.getBoundingClientRect();
       const options = createStageOptions(canvas, view, reduced());
       const stage = await openStage(
-        await driver(),
+        driver,
         canvas,
         arenaStageSpec(game, heroModelSource),
         options.current,

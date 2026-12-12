@@ -299,15 +299,17 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
         const end = steeringPositionAfter(from, landingTicks);
         return { to: end, end, aerialVolley, aerialFlightOnly: true, ticks: landingTicks };
       }
-      if (travel.runSpeedScale !== undefined)
-        point = terrain.move(
-          from,
-          Math.atan2(point.x - from.x, point.z - from.z),
-          ticks * travel.runSpeedScale,
-          from.tickRate,
-        );
+      const target =
+        travel.runSpeedScale === undefined
+          ? point
+          : terrain.move(
+              from,
+              Math.atan2(point.x - from.x, point.z - from.z),
+              ticks * travel.runSpeedScale,
+              from.tickRate,
+            );
       // A flying dash comes down where a body may stand; one on the ground stops at a wall.
-      const bounded = terrain.bound(point);
+      const bounded = terrain.bound(target);
       const end = aerialVolley
         ? (terrain.land?.(from, bounded) ?? bounded)
         : (terrain.clip?.(from, bounded, from.floor) ?? bounded);

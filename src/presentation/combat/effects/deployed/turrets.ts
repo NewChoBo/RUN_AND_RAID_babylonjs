@@ -1,7 +1,7 @@
 import type { Draw, NodeFrame, PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { lerp, type Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { heroTurrets } from '#content/combat/hero-fx/catalog.ts';
 import type { TurretStyle } from '#content/combat/hero-fx/types.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
@@ -11,7 +11,7 @@ import { fixedGroundPoint, flatFxGround } from '../effect-space.ts';
 import { fuelGaugeDraws } from '../../hud/fuel-gauge.ts';
 
 /** Node ids of turrets: four for each combat slot, above every other node of a scene. */
-export const TURRET_NODE = 4000;
+const TURRET_NODE = 4000;
 const turretNode = (slot: number, turret: number) => TURRET_NODE + 4 * slot + turret;
 
 /** The model id of a turret. */
@@ -109,12 +109,6 @@ function muzzleOf(
     z: base.z + (dz / length) * reach,
   };
 }
-
-const lerp = (from: Vec3, to: Vec3, share: number): Vec3 => ({
-  x: from.x + (to.x - from.x) * share,
-  y: from.y + (to.y - from.y) * share,
-  z: from.z + (to.z - from.z) * share,
-});
 
 /** A sphere stretched along a segment, `width` across. */
 function streak(from: Vec3, to: Vec3, width: number, color: string): Draw | undefined {

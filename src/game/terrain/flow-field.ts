@@ -447,7 +447,8 @@ export function createFlowField(
   }
 
   // Traverse each crossed grid edge, including both sides of an exact corner.
-  function directPath(id: number, x: number, z: number) {
+  function directPath(startId: number, x: number, z: number) {
+    let id = startId;
     const dx = goalX - x,
       dz = goalZ - z;
     const h = dx >= 0 ? east : west,

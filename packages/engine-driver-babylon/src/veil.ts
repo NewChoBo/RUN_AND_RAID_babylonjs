@@ -1,11 +1,9 @@
-import {
-  Color3,
-  Mesh,
-  StandardMaterial,
-  VertexBuffer,
-  VertexData,
-  type Scene,
-} from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type { VeilDraw } from '@run-and-raid/engine-core/contract/frame.ts';
 
 /** How far above the ground the veil lies, so it never fights the ground for depth. */

@@ -1,15 +1,13 @@
-import {
-  Color3,
-  PBRMaterial,
-  StandardMaterial,
-  Mesh,
-  Texture,
-  VertexBuffer,
-  type AbstractMesh,
-  type BaseTexture,
-  type Material,
-  type Scene,
-} from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture.js';
+import type { Material } from '@babylonjs/core/Materials/material.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import {
   CLASSIC_SURFACES_FINISH,
   type ClassicSurfaces,

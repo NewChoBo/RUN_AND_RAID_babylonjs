@@ -1,3 +1,5 @@
+import { hash01 } from './hash.ts';
+
 /**
  * What the surface of a protective shell is made of. `facets` is plates with bright seams, for
  * something hard. `ripple` is soft bands that drift, for water or light. `crackle` is thin
@@ -5,11 +7,6 @@
  */
 export const barrierSurfaces = ['facets', 'ripple', 'crackle'] as const;
 export type BarrierSurface = (typeof barrierSurfaces)[number];
-
-function grain(a: number, b: number) {
-  const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return value - Math.floor(value);
-}
 
 /** How near a point is to the nearest seam between cells, 0 on the seam. Repeats across U. */
 function seam(u: number, v: number, columns: number, rows: number, wander: number) {
@@ -23,8 +20,8 @@ function seam(u: number, v: number, columns: number, rows: number, wander: numbe
       const cellY = Math.floor(y) + dy;
       const wrapped = ((cellX % columns) + columns) % columns;
       // Offset every other row, so even cells make a honeycomb and wandering ones make veins.
-      const px = cellX + 0.5 + (cellY % 2 ? 0.5 : 0) + wander * (grain(wrapped, cellY) - 0.5);
-      const py = cellY + 0.5 + wander * (grain(wrapped + 17, cellY + 5) - 0.5);
+      const px = cellX + 0.5 + (cellY % 2 ? 0.5 : 0) + wander * (hash01(wrapped, cellY) - 0.5);
+      const py = cellY + 0.5 + wander * (hash01(wrapped + 17, cellY + 5) - 0.5);
       const distance = Math.hypot(x - px, y - py);
       if (distance < nearest) {
         second = nearest;

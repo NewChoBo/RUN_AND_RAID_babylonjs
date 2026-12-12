@@ -1,4 +1,4 @@
-import { TransformNode } from '@babylonjs/core';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { HERO_MODEL_FINISH, type HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import { applyCharacterFinishes } from '../actors/character-finishes.ts';
 import { HERO_BODY_SCALE, HERO_RIG_SCALE } from '../actors/hero-appearance.ts';

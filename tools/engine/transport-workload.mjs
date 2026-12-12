@@ -1,0 +1,120 @@
+/**
+ * The raid-scale frame that measure-transport and the audit send across a JSON bridge, and the
+ * loop that measures flattening, writing and reading it back.
+ */
+import { Buffer } from 'node:buffer';
+import { performance } from 'node:perf_hooks';
+import { encodeFrame } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
+
+/** A frame of a raid in full swing: ten runners, a boss, and a few hundred primitives. */
+function raidFrame(seconds, runners) {
+  const wave = (phase) => Math.sin(seconds * 2 + phase);
+  const at = (index, y = 0) => ({ x: wave(index) * 9, y, z: index * 1.7 + wave(index * 0.3) });
+  const ink = (color, opacity) => ({ color, opacity });
+  const nodes = [];
+  const draws = [];
+  for (let index = 0; index < runners + 1; index++) {
+    nodes.push({
+      id: index,
+      model: index < runners ? `hero-${index % 4}` : 'boss',
+      visible: true,
+      position: at(index),
+      yaw: wave(index) * Math.PI,
+      pose: [
+        { clip: 'idle', seconds, loop: true, weight: 1 },
+        { clip: 'run', seconds: seconds * 1.3, loop: true, weight: 0.6, mask: 'legs' },
+        { clip: 'attack', seconds: seconds % 0.8, loop: false, weight: 0.8 },
+      ],
+      ...(index % 3 === 0 && { tint: '#ffb0b0', opacity: 0.85 }),
+    });
+    draws.push(
+      { kind: 'blob', center: at(index, 0.02), radius: 0.6, ink: ink('#000000', 0.4) },
+      {
+        kind: 'bar',
+        anchor: at(index, 2.1),
+        width: 1.2,
+        thickness: 0.14,
+        hp: 60 + wave(index) * 30,
+        barrier: 10,
+        max: 100,
+        ally: index < runners,
+        segment: 25,
+      },
+      { kind: 'ring', center: at(index, 0.05), radius: 0.7, ink: ink('#7fd4ff', 0.8) },
+    );
+  }
+  // Telegraphs and effects: 80 rings, 60 discs, 40 sectors, 40 trails of 12 points, 50 shapes.
+  for (let index = 0; index < 80; index++)
+    draws.push({
+      kind: 'ring',
+      center: at(index, 0.05),
+      radius: 1 + (index % 5),
+      thickness: 0.12,
+      ink: { color: '#ff5a3c', opacity: 0.7, pattern: 'haze', blend: 'add' },
+    });
+  for (let index = 0; index < 60; index++)
+    draws.push({
+      kind: 'disc',
+      center: at(index, 0.04),
+      radius: 0.5 + (index % 4),
+      ink: ink('#ffd24d', 0.35),
+    });
+  for (let index = 0; index < 40; index++)
+    draws.push({
+      kind: 'sector',
+      center: at(index, 0.04),
+      yaw: wave(index),
+      halfAngle: 0.5,
+      radius: 6,
+      ink: ink('#ff4d4d', 0.3),
+    });
+  for (let index = 0; index < 40; index++)
+    draws.push({
+      kind: 'polyline',
+      points: Array.from({ length: 12 }, (_, point) => at(index + point * 0.1, 1 + point * 0.05)),
+      closed: false,
+      width: 0.2,
+      ink: { color: '#ffffff', opacity: 0.6, blend: 'add' },
+    });
+  for (let index = 0; index < 50; index++)
+    draws.push({
+      kind: 'shape',
+      shape: index % 2 ? 'sphere' : 'box',
+      center: at(index, 1),
+      size: { x: 0.3, y: 0.3, z: 0.3 },
+      yaw: wave(index),
+      ink: { color: '#c44dff', opacity: 1, roughness: 0.4 },
+    });
+  return {
+    camera: { eye: { x: 0, y: 14, z: -12 + wave(0) }, look: { x: 0, y: 0, z: 6 } },
+    nodes,
+    draws,
+  };
+}
+
+/** Times and sizes of `frames` raid frames sent as JSON text, after a warm-up. */
+export function measureTransport({ frames = 2000, runners = 10 } = {}) {
+  const encode = [];
+  const write = [];
+  const read = [];
+  let bytes = 0;
+  let primitives = 0;
+  const warmUp = 200;
+  for (let index = 0; index < frames + warmUp; index++) {
+    const frame = raidFrame(index / 60, runners);
+    const start = performance.now();
+    const wire = encodeFrame(frame);
+    const encoded = performance.now();
+    const text = JSON.stringify(wire);
+    const written = performance.now();
+    JSON.parse(text);
+    const parsed = performance.now();
+    if (index < warmUp) continue;
+    encode.push(encoded - start);
+    write.push(written - encoded);
+    read.push(parsed - written);
+    bytes = Math.max(bytes, Buffer.byteLength(text));
+    primitives = frame.draws.length;
+  }
+  return { frames, runners, primitives, bytes, encode, write, read };
+}

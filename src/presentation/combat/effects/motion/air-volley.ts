@@ -1,7 +1,7 @@
 import type { SkillFxProfile } from '#content/combat/hero-fx/types.ts';
 import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { lerp, type Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import { fadeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
@@ -41,12 +41,6 @@ export function airArrowPath(
     impact: { x: impact.x, y: groundAt(impact.x, impact.z) + groundHeight, z: impact.z },
   };
 }
-
-const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => ({
-  x: a.x + (b.x - a.x) * t,
-  y: a.y + (b.y - a.y) * t,
-  z: a.z + (b.z - a.z) * t,
-});
 
 /**
  * One Rolling Shot arrow, sampled in simulation ticks since it left the bow.

@@ -1,13 +1,11 @@
-import {
-  Engine,
-  Scene,
-  ArcRotateCamera,
-  Color4,
-  HemisphericLight,
-  Vector3,
-  LoadAssetContainerAsync,
-} from '@babylonjs/core';
-import type { AssetContainer } from '@babylonjs/core';
+import { Engine } from '@babylonjs/core/Engines/engine.js';
+import { Scene } from '@babylonjs/core/scene.js';
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
+import { Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
+import type { AssetContainer } from '@babylonjs/core/assetContainer.js';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 
 export { LoadAssetContainerAsync };

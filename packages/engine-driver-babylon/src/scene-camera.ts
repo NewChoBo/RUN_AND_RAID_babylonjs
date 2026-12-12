@@ -1,4 +1,6 @@
-import { FreeCamera, Vector3, type Scene } from '@babylonjs/core';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type { PerspectiveLens, SceneCamera } from '@run-and-raid/engine-core/camera.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 

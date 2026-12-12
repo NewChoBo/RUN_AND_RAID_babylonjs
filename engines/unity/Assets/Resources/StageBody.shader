@@ -1,6 +1,7 @@
-// A model surface that fades, flashes or shifts its image: the base colour image times the
-// colour, lit like StageLit by the stage's lighting, painted toward the flash colour by its amount
-// (as Babylon's overlay) and blended over what is behind it when it fades.
+// A model surface that fades, flashes, shifts its image or stays clear of the fog: the base colour
+// image times the colour, lit like StageLit by the stage's lighting (or shown as it is for glTF's
+// unlit surfaces), painted toward the flash colour by its amount (as Babylon's overlay), blended
+// over what is behind it when it fades and fogged unless the model is kept clear of the fog.
 Shader "RunAndRaid/StageBody"
 {
     Properties
@@ -10,6 +11,8 @@ Shader "RunAndRaid/StageBody"
         _Flash ("Flash", Color) = (1, 1, 1, 1)
         _FlashAmount ("Flash amount", Range(0, 1)) = 0
         _Cutoff ("Alpha cutoff, below 0 for none", Float) = -1
+        _Fog ("Takes the scene's fog", Float) = 1
+        _Unlit ("Shows its colour unlit", Float) = 0
         [HideInInspector] _SrcBlend ("Source blend", Float) = 1
         [HideInInspector] _DstBlend ("Destination blend", Float) = 0
         [HideInInspector] _Cull ("Cull", Float) = 2
@@ -34,7 +37,7 @@ Shader "RunAndRaid/StageBody"
             sampler2D _MainTex;
             float4 _MainTex_ST;
             fixed4 _Color, _Flash;
-            float _FlashAmount, _Cutoff;
+            float _FlashAmount, _Cutoff, _Fog, _Unlit;
             float4 _RaidFillSky, _RaidFillGround, _RaidFillDir;
             float4 _RaidSunColor, _RaidSunDir;
             float4 _RaidRimColor, _RaidRimDir;
@@ -88,10 +91,11 @@ Shader "RunAndRaid/StageBody"
                 float shadow = lerp(_RaidShadowKeep, 1, SHADOW_ATTENUATION(i));
                 light += _RaidSunColor.rgb * saturate(dot(n, -normalize(_RaidSunDir.xyz))) * shadow;
                 light += _RaidRimColor.rgb * saturate(dot(n, -normalize(_RaidRimDir.xyz)));
-                float3 lit = FromGamma(ToGamma(albedo.rgb) * light);
+                float3 lit = _Unlit > 0.5 ? albedo.rgb : FromGamma(ToGamma(albedo.rgb) * light);
                 fixed4 color = fixed4(lerp(lit, _Flash.rgb, _FlashAmount), albedo.a);
-                UNITY_APPLY_FOG(i.fogCoord, color);
-                return color;
+                fixed4 fogged = color;
+                UNITY_APPLY_FOG(i.fogCoord, fogged);
+                return lerp(color, fogged, _Fog);
             }
             ENDCG
         }

@@ -29,7 +29,8 @@
     "build": "npm run typecheck && vite build",
     "creator:pack": "node tools/creator-kit/pack.mjs",
     "build:unity-ui": "npm run build -- --mode unity-desktop --outDir engines/unity/Builds/Windows/RaidPractice_Data/StreamingAssets/Ui",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "audit": "node --experimental-strip-types tools/audit/audit.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "9.38.1",
@@ -46,6 +47,7 @@
   "devDependencies": {
     "@babylonjs/serializers": "9.38.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "knip": "5.88.1",
     "oxlint": "1.97.0",
     "prettier": "3.10.2",
     "prettier-plugin-svelte": "4.2.0",

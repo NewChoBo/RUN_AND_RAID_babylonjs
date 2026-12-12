@@ -184,9 +184,9 @@ export function buildTerrain(
     }
   }
 
-  function surfaceAt(x: number, z: number) {
-    x = clamp(x, minX, maxX);
-    z = clamp(z, minZ, maxZ);
+  function surfaceAt(pointX: number, pointZ: number) {
+    const x = clamp(pointX, minX, maxX);
+    const z = clamp(pointZ, minZ, maxZ);
     const tile = at(column(x), row(z));
     for (let i = tile.edges.length - 1; i >= 0; i--) {
       const shape = tile.edges[i]!;
@@ -198,10 +198,10 @@ export function buildTerrain(
   function height(surface: Surface | undefined, x: number, z: number) {
     if (!surface) {
       if (!hasHills) return base;
-      x = clamp(x, minX, maxX);
-      z = clamp(z, minZ, maxZ);
-      const hills = at(column(x), row(z)).hills;
-      return hills ? base + hillHeight(hills, x, z) : base;
+      const hx = clamp(x, minX, maxX);
+      const hz = clamp(z, minZ, maxZ);
+      const hills = at(column(hx), row(hz)).hills;
+      return hills ? base + hillHeight(hills, hx, hz) : base;
     }
     if (surface.kind !== 'ramp') return surface.top;
     const alongX = surface.axis === 'x';
@@ -399,9 +399,10 @@ export function buildTerrain(
       }
       return tile.hazard?.effect;
     },
-    move(from, dx, dz, feet, radius = 0, body = bodyHeight) {
+    move(from, dx, dz, startFeet, radius = 0, body = bodyHeight) {
       let x = from.x,
-        z = from.z;
+        z = from.z,
+        feet = startFeet;
       if (!spec.shapes.length && !boxes.length)
         return {
           x: clamp(x + dx, minX + radius, maxX - radius),

@@ -27,8 +27,6 @@ import {
   WAGON,
 } from '../raid-rules.ts';
 
-export { RAID_JUMP_TICKS } from './air-movement.ts';
-
 /** Distance in metres travelled by the wagon over this many match ticks (including sub-ticks). */
 export const raidRoadTravel = (ticks: number, tickRate = RAID_HZ) =>
   (ticks * RAID_LOCOMOTION.roadMetresPerSecond) / tickRate;
@@ -106,7 +104,7 @@ export function raidLeapLanding(
 }
 
 /** Stop a straight dash at the first edge it meets in the arrival frame. */
-export function limitRaidDash(
+function limitRaidDash(
   from: CombatPoint,
   to: CombatPoint,
   ticks: number,
@@ -136,17 +134,18 @@ export function planRaidDash(
     const end = raidSteeringPositionAfter(from, ticks);
     return { to: end, end, aerialVolley, aerialFlightOnly: undefined, ticks };
   }
+  let target = point;
   if (travel.runSpeedScale !== undefined) {
     const yaw = Math.atan2(point.x - from.x, point.z - from.z);
     const runningTicks = ticks * travel.runSpeedScale;
     const { dx, dz } = directionFromYaw(yaw);
     const distance = (raidGroundRunSpeed(0, 0) * runningTicks) / from.tickRate;
-    point = { x: from.x + dx * distance, z: from.z + dz * distance };
+    target = { x: from.x + dx * distance, z: from.z + dz * distance };
   }
-  const roadAnchored = point.z < from.z;
+  const roadAnchored = target.z < from.z;
   const aerialGroundAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
   const roadTicks = aerialVolley && !aerialGroundAnchored ? 0 : ticks;
-  const to = limitRaidDash(from, point, roadTicks, RAID_RUN_LIMIT_X, from.tickRate);
+  const to = limitRaidDash(from, target, roadTicks, RAID_RUN_LIMIT_X, from.tickRate);
   const end = raidDashPositionAt(
     { from, to, ticks, aerialVolley, aerialGroundAnchored },
     ticks,

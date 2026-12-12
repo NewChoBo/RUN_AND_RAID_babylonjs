@@ -59,7 +59,7 @@ src/
     launch/  lobby/  shop/  settings/  map-editor/
   app/
 tests/        unit/  integration/  content/  fixtures/
-tools/        assets/  audio/  build/  engine/
+tools/        assets/  audio/  audit/  build/  engine/
 engines/unity/
 public/assets/
 ```

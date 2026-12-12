@@ -1,4 +1,6 @@
-import { Color3, StandardMaterial, type Scene } from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 
 export function effectMaterial(scene: Scene, name: string, hex: string, glow = 0) {
   const material = new StandardMaterial(name, scene);

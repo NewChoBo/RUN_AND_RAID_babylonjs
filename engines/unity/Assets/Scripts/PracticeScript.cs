@@ -114,6 +114,31 @@ namespace RunAndRaid.UnityHost
             JsonUtility.FromJson<Conformance>(env.Eval<string>(
                 FormattableString.Invariant($"JSON.stringify(RaidUnity.conformance({seconds}))")));
 
+        [Serializable] public sealed class ModeStage { public string mode, stage; }
+        [Serializable] private sealed class ModeStages { public ModeStage[] stages; }
+
+        /// <summary>Every mode's stage as its scene builder makes it (practice-bridge.ts `modes`), for checks.</summary>
+        public ModeStage[] Modes(double seconds)
+        {
+            env.Eval(@"globalThis.raidModes = undefined;
+                RaidUnity.modes().then(modes => { globalThis.raidModes = modes; },
+                error => { globalThis.raidError = String(error.stack || error); });");
+            var wait = Stopwatch.StartNew();
+            while (true)
+            {
+                env.Tick();
+                var error = env.Eval<string>("globalThis.raidError");
+                if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
+                if (env.Eval<bool>("!!globalThis.raidModes")) break;
+                if (wait.Elapsed.TotalSeconds > seconds) throw new TimeoutException("TS mode stages did not open.");
+            }
+            return JsonUtility.FromJson<ModeStages>(env.Eval<string>("JSON.stringify({ stages: raidModes.stages })")).stages;
+        }
+
+        /// <summary>The first frame of a mode's scene, from the report its stage answered.</summary>
+        public W.Frame ModeFrame(string mode, W.Report report) =>
+            JsonUtility.FromJson<W.Frame>(env.Eval<string>("raidModes.frame(" + Quote(mode) + ", " + Quote(JsonUtility.ToJson(report)) + ")"));
+
         private void Call(string function, string json) =>
             env.Eval(function + "(" + Quote(json) + ")");
 

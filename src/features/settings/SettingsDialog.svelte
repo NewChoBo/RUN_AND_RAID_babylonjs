@@ -4,13 +4,16 @@
   import { installLanguagePicker } from '../../platform/browser/device/ui-language.ts';
   import { setUiTheme, uiTheme, uiThemes } from '../../platform/browser/device/ui-theme.ts';
   import {
-    defaultBattleRenderer,
     setBattleRenderer,
     battleRenderer,
     battleRenderers,
     type BattleRenderer,
   } from '../../platform/browser/device/battle-settings.ts';
-  import { webgpuSupported } from '../../platform/browser/rendering/webgpu-support.ts';
+  import {
+    fallbackRenderer,
+    rendererLabel,
+    renderersHere,
+  } from '../../platform/browser/rendering/battle-renderer.ts';
   import { playStats } from '../../platform/browser/stats/play-stats.ts';
   import { showPlayStatsConsent } from '../launch/play-stats-consent.ts';
   import UiButton from '../../ui/UiButton.svelte';
@@ -42,9 +45,9 @@
   let rendererPending = $state(false);
   let rendererError = $state(false);
   let session = $state.raw<SettingsSession>();
-  /** Lite draws only on WebGPU, so it is offered where the browser can start WebGPU. */
-  let webgpu = $state(false);
-  void webgpuSupported().then((supported) => (webgpu = supported));
+  /** The renderers this browser can run. One it cannot is listed only while it is chosen. */
+  let here = $state<readonly BattleRenderer[]>([fallbackRenderer]);
+  void renderersHere().then((renderers) => (here = renderers));
 
   function updateDisplay() {
     fullscreen = Boolean(display.fullscreenElement);
@@ -67,10 +70,7 @@
   }
 
   function rendererAllowed(value: BattleRenderer) {
-    return (
-      session?.battleRenderers?.includes(value) ??
-      (value !== 'unity' || defaultBattleRenderer === 'unity')
-    );
+    return session?.battleRenderers?.includes(value) ?? here.includes(value);
   }
 
   function currentRenderer() {
@@ -201,13 +201,13 @@
         aria-describedby="settings-renderer-note"
         onchange={(event) => void changeRenderer(event.currentTarget.value)}
       >
-        <option value="babylon" disabled={!rendererAllowed('babylon')}>Babylon.js</option>
-        {#if webgpu || renderer === 'babylon-lite'}
-          <option value="babylon-lite" disabled={!webgpu || !rendererAllowed('babylon-lite')}>
-            Babylon Lite (WebGPU)
-          </option>
-        {/if}
-        <option value="unity" disabled={!rendererAllowed('unity')}>Unity</option>
+        {#each battleRenderers as choice (choice)}
+          {#if here.includes(choice) || renderer === choice}
+            <option value={choice} disabled={!rendererAllowed(choice)}>
+              {rendererLabel(choice)}
+            </option>
+          {/if}
+        {/each}
         <option value="unreal" disabled>Unreal Engine</option>
       </select>
     </div>

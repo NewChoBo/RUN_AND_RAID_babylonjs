@@ -62,7 +62,7 @@ function barePlacement(placement: MapPlacement): TerrainPlacement {
  * The order the terrain lays placed things in, which is also the index the runtime knows them by:
  * each visual placement with the body it shows, then the bodies nothing shows.
  */
-export function placementOrder(doc: MapDocument): readonly (MapPlacement | MapBody)[] {
+function placementOrder(doc: MapDocument): readonly (MapPlacement | MapBody)[] {
   const bodies = new Map(doc.rules.bodies.map((body) => [body.id, body]));
   const shown = new Set<string>();
   const order: (MapPlacement | MapBody)[] = doc.visual.placements.map((placement) => {

@@ -1,4 +1,5 @@
-import type { AnimationGroup, AssetContainer } from '@babylonjs/core';
+import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup.js';
+import type { AssetContainer } from '@babylonjs/core/assetContainer.js';
 import type { ModelPreview } from '../rendering/model-preview.ts';
 import type { createView } from './model-preview.ts';
 

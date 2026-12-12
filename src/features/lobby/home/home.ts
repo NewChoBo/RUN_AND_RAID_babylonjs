@@ -1,5 +1,5 @@
-import { devLog } from './dev-log.ts';
 import { getLocale, t } from '#content/locales/locale.ts';
+import type { devLog } from './dev-log.ts';
 import { installCarousel } from '../../../ui/carousel.ts';
 import { uiBanner } from '../../../ui/banner.ts';
 import { BANNERS_URL, readBannerDeck } from './banners.ts';
@@ -15,7 +15,18 @@ function notify(text: string, lang = document.documentElement.lang) {
   label.textContent = text;
   message.showModal();
 }
-for (const entry of devLog) {
+/** The log is the longest text in the lobby, so it is fetched after the lobby is shown. */
+async function installDevLog() {
+  const { devLog } = await import('./dev-log.ts');
+  for (const entry of devLog) items.append(devLogButton(entry));
+  const first = items.querySelector('button')!;
+  first.click();
+  document.querySelector('[data-home]')!.addEventListener('click', () => {
+    first.click();
+    items.scrollTop = 0;
+  });
+}
+function devLogButton(entry: (typeof devLog)[number]) {
   const button = document.createElement('button');
   const tag = document.createElement('span');
   const summary = document.createElement('span');
@@ -39,7 +50,7 @@ for (const entry of devLog) {
     body.textContent = entry.body;
     body.parentElement!.scrollTop = 0;
   };
-  items.append(button);
+  return button;
 }
 /** Slides come from a file beside the page, so they change without rebuilding the game. */
 async function installBanner() {
@@ -68,12 +79,7 @@ async function installBanner() {
   });
 }
 void installBanner();
-const first = items.querySelector('button')!;
-first.click();
-document.querySelector('[data-home]')!.addEventListener('click', () => {
-  first.click();
-  items.scrollTop = 0;
-});
+void installDevLog();
 for (const button of document.querySelectorAll('[data-wip]')) {
   button.addEventListener('click', () => notify(t('ui', 'notAvailable')));
 }

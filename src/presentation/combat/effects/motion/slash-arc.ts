@@ -1,6 +1,6 @@
 import { easeOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { SlashArcStyle } from '#content/combat/hero-fx/types.ts';
-import { chance } from '../scatter.ts';
+import { hash01 } from '@run-and-raid/engine-core/runtime/hash.ts';
 
 // Enough pieces that the crescent reads as one curve and not as a string of beads.
 const segments = 18;
@@ -53,8 +53,8 @@ export function sampleSlashArc(
     const tail = t < 0.45 ? 0 : ((t - 0.45) / 0.55) ** 1.6;
     if (head - tail < 0.02) continue;
     const radius =
-      reach * style.reachInRadii * (layer ? 0.82 + 0.4 * chance(seed, layer * 5 + 1) : 1);
-    const lean = style.tilt + (layer ? 0.35 * (2 * chance(seed, layer * 5 + 2) - 1) : 0);
+      reach * style.reachInRadii * (layer ? 0.82 + 0.4 * hash01(seed, layer * 5 + 1) : 1);
+    const lean = style.tilt + (layer ? 0.35 * (2 * hash01(seed, layer * 5 + 2) - 1) : 0);
     const thickness = style.thickness * (layer ? 0.42 - 0.18 * echo : 1);
     const points: SlashArcPoint[] = [];
     for (let step = 0; step <= segments; step++) {

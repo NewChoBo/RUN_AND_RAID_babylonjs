@@ -35,7 +35,7 @@ const rider = RAID_WAGON_RIG.commander;
 
 const modelOf = (part: RaidWagonPart) => 'raid.wagon.' + part;
 /** Wheels on each side share a model. */
-const doubled: readonly RaidWagonPart[] = ['wheel-left', 'wheel-right'];
+const doubled: ReadonlySet<RaidWagonPart> = new Set(['wheel-left', 'wheel-right']);
 
 /** The models of the wagon's parts. */
 export const raidWagonModels = (): ModelSpec[] =>
@@ -45,7 +45,7 @@ export const raidWagonModels = (): ModelSpec[] =>
     asset: 'raid-wagon-' + part,
     scale: 1,
     keepOrigin: true,
-    ...(doubled.includes(part) && { instances: 2 }),
+    ...(doubled.has(part) && { instances: 2 }),
   }));
 
 /** How high above the road a mark over the wagon floats: over the commander's head. */

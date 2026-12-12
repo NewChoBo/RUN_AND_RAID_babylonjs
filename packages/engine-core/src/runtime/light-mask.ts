@@ -4,7 +4,9 @@ export function lightRoughnessLevel(roughness: number) {
   return Number.isFinite(roughness) ? Math.round(4 * Math.max(0, Math.min(1, roughness))) / 4 : 0;
 }
 
-function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number) {
+function lightAlpha(shape: LightPattern, pointU: number, pointV: number, roughness: number) {
+  let u = pointU;
+  let v = pointV;
   const radiusSquared = u * u + v * v;
   if (radiusSquared >= 1 && shape !== 'flame') return 0;
 

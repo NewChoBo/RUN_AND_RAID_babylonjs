@@ -16,6 +16,7 @@ import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contrac
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { bonePoints } from '@run-and-raid/engine-core/rig/bone-space.ts';
 import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
+import { meetsCapabilities } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
 import { createDrawPools } from './draws.ts';
 import { loadModel, type LiteModel, type LiteModelInstance } from './models.ts';
 import { createRenderRuntime, liteAvailable } from './renderer.ts';
@@ -49,7 +50,8 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
   return {
     id: 'babylon-lite',
     capabilities,
-    available: () => liteAvailable(),
+    available: async (requirements) =>
+      meetsCapabilities(capabilities, requirements) && liteAvailable(),
     async open(canvas, initial, stageSignal) {
       stageSignal.throwIfAborted();
       let options = initial;

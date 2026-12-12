@@ -3,5 +3,3 @@ import { createBabylonDriver } from '@run-and-raid/engine-driver-babylon/babylon
 
 /** The Babylon driver with the model finishes this game registers. */
 export const babylonStageDriver = createBabylonDriver({ finishes: [heroFinish] });
-
-export const babylonFieldDriver = babylonStageDriver;
