@@ -716,7 +716,8 @@ void Stage::Light()
     const auto& levels = Levels(lighting.levels, Settings.grading);
     // Rim light, bloom and vignette follow the grade, but a feature the player turned on still
     // shows without one (battle-lighting.ts).
-    const auto& accents = Levels(lighting.levels, Settings.grading == "off" ? "weak" : Settings.grading);
+    const std::string accentGrading = Settings.grading == "off" ? "weak" : Settings.grading;
+    const auto& accents = Levels(lighting.levels, accentGrading);
     Lights.Background = HexColor(environment.background);
     Lights.Sun.Direction = Direction(lighting.sun.direction, {0, -1, 0});
     Lights.Sun.Color = Rgb(lighting.sun.color);
