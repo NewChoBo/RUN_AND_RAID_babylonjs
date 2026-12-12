@@ -9,6 +9,7 @@ import { hofTurretView, type HofTurretShot } from '#game/heroes/hof/hof-turret-v
 import type { CombatEffectScene } from '../combat-effect-draws.ts';
 import { fixedGroundPoint, flatFxGround } from '../effect-space.ts';
 import { fuelGaugeDraws } from '../../hud/fuel-gauge.ts';
+import { createLazyModels } from '../../../rendering/lazy-models.ts';
 
 /** Node ids of turrets: four for each combat slot, above every other node of a scene. */
 const TURRET_NODE = 4000;
@@ -62,24 +63,10 @@ export function turretModelSpecs(seats: readonly TurretSeat[]): ModelSpec[] {
 export function createTurretModels(
   prepare: (models: readonly ModelSpec[]) => Promise<AssetReport>,
 ) {
-  const asked = new Map<string, number>();
-  const loaded = new Map<string, ModelReport>();
+  const models = createLazyModels(prepare);
   return {
-    want(seats: readonly TurretSeat[]) {
-      for (const spec of turretModelSpecs(seats)) {
-        const instances = spec.instances ?? 1;
-        if ((asked.get(spec.id) ?? 0) >= instances) continue;
-        asked.set(spec.id, instances);
-        void prepare([spec]).then(
-          (report) => {
-            const model = report.models[spec.id];
-            if (model) loaded.set(spec.id, model);
-          },
-          () => {},
-        );
-      }
-    },
-    model: (id: string) => loaded.get(id),
+    want: (seats: readonly TurretSeat[]) => models.want(turretModelSpecs(seats)),
+    model: models.model,
   };
 }
 

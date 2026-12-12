@@ -10,15 +10,13 @@ import {
   type SceneContext,
 } from '@babylonjs/lite';
 import type { VeilDraw } from '@run-and-raid/engine-core/contract/frame.ts';
+import { veilGrid } from '@run-and-raid/engine-core/runtime/veil-grid.ts';
 import { srgbRgb } from './colors.ts';
 
-/** How far above the ground the veil lies, so it never fights the ground for depth. */
-const lift = 0.1;
-
 /**
- * The veil draw: a sheet with one vertex at each cell centre, as dark as the cell's shade in its
- * vertex alpha. Where the ground steps up the sheet climbs with it. Made before the scene
- * registers, so Lite builds its vertex-coloured pipeline with the rest.
+ * The veil draw: the shared sheet (`veilGrid`), each vertex as dark as its cell's shade in its
+ * vertex alpha. Made before the scene registers, so Lite builds its vertex-coloured pipeline with
+ * the rest.
  */
 export function createVeilSheet(engine: EngineContext, scene: SceneContext) {
   enableStandardVertexColors();
@@ -50,24 +48,10 @@ export function createVeilSheet(engine: EngineContext, scene: SceneContext) {
     | undefined;
   let colors = new Float32Array(0);
 
-  function build({ minX, minZ, cell, columns, rows, heights }: VeilDraw) {
-    const count = columns * rows;
-    const positions = new Float32Array(count * 3);
-    for (let id = 0; id < count; id++) {
-      positions[id * 3] = minX + ((id % columns) + 0.5) * cell;
-      positions[id * 3 + 1] = heights[id]! + lift;
-      positions[id * 3 + 2] = minZ + (Math.floor(id / columns) + 0.5) * cell;
-    }
+  function build(veil: VeilDraw) {
+    const { count, positions, indices } = veilGrid(veil);
     const normals = new Float32Array(count * 3);
     for (let id = 0; id < count; id++) normals[id * 3 + 1] = 1;
-    const indices = new Uint32Array(Math.max(0, (columns - 1) * (rows - 1) * 6));
-    let at = 0;
-    for (let r = 0; r + 1 < rows; r++)
-      for (let c = 0; c + 1 < columns; c++) {
-        const a = r * columns + c;
-        indices.set([a, a + columns, a + 1, a + 1, a + columns, a + columns + 1], at);
-        at += 6;
-      }
     arrays = { positions, normals, indices, uvs: new Float32Array(count * 2) };
     // White vertices let the colour through; each carries its cell's shade in alpha.
     colors = new Float32Array(count * 4).fill(1);

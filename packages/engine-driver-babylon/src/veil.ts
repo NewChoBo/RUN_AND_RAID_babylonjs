@@ -5,14 +5,11 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { VeilDraw } from '@run-and-raid/engine-core/contract/frame.ts';
-
-/** How far above the ground the veil lies, so it never fights the ground for depth. */
-const lift = 0.1;
+import { veilGrid } from '@run-and-raid/engine-core/runtime/veil-grid.ts';
 
 /**
- * The veil draw: a sheet with one vertex at each cell centre, as dark as the cell's shade. Where
- * the ground steps up to a ledge or a wall the sheet climbs with it. The sheet is built again only
- * for another grid, and its shade uploaded only when it changed.
+ * The veil draw: the shared sheet (`veilGrid`), each vertex as dark as its cell's shade. The sheet
+ * is built again only for another grid, and its shade uploaded only when it changed.
  */
 export function createVeilSheet(scene: Scene) {
   const material = new StandardMaterial('vision veil', scene);
@@ -34,23 +31,9 @@ export function createVeilSheet(scene: Scene) {
   } | null = null;
   let drawn = false;
 
-  function build({ minX, minZ, cell, columns, rows, heights }: VeilDraw) {
+  function build(veil: VeilDraw) {
     sheet?.mesh.dispose();
-    const count = columns * rows;
-    const positions = new Float32Array(count * 3);
-    for (let id = 0; id < count; id++) {
-      positions[id * 3] = minX + ((id % columns) + 0.5) * cell;
-      positions[id * 3 + 1] = heights[id]! + lift;
-      positions[id * 3 + 2] = minZ + (Math.floor(id / columns) + 0.5) * cell;
-    }
-    const indices = new Uint32Array(Math.max(0, (columns - 1) * (rows - 1) * 6));
-    let at = 0;
-    for (let r = 0; r + 1 < rows; r++)
-      for (let c = 0; c + 1 < columns; c++) {
-        const a = r * columns + c;
-        indices.set([a, a + columns, a + 1, a + 1, a + columns, a + columns + 1], at);
-        at += 6;
-      }
+    const { count, positions, indices } = veilGrid(veil);
     // White vertices let the emissive colour through; each vertex carries its cell's shade in alpha.
     const colors = new Float32Array(count * 4).fill(1);
     for (let id = 0; id < count; id++) colors[id * 4 + 3] = 0;
@@ -65,7 +48,7 @@ export function createVeilSheet(scene: Scene) {
     mesh.isPickable = false;
     // Drawn first among see-through things, so effects on seen ground show over it.
     mesh.alphaIndex = -100;
-    sheet = { mesh, heights, colors, version: -1 };
+    sheet = { mesh, heights: veil.heights, colors, version: -1 };
   }
 
   return {

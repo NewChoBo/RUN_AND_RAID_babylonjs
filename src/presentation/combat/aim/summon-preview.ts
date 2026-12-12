@@ -5,6 +5,7 @@ import type { Draw, Ink, NodeFrame } from '@run-and-raid/engine-core/contract/fr
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { GroundAt } from './ground-aim.ts';
+import { createLazyModels } from '../../rendering/lazy-models.ts';
 
 /** The red of a guide on a point the skill cannot take. */
 const blockedRed = '#ff727b';
@@ -43,23 +44,11 @@ export function summonModelSpecs(
 export function createSummonModels(
   prepare: (models: readonly ModelSpec[]) => Promise<AssetReport>,
 ) {
-  const asked = new Set<string>();
-  const loaded = new Map<string, ModelReport>();
+  const models = createLazyModels(prepare);
   return {
-    want(hero: HeroId, outfit?: string | null) {
-      for (const spec of summonModelSpecs([{ hero, outfit }])) {
-        if (asked.has(spec.id)) continue;
-        asked.add(spec.id);
-        void prepare([spec]).then(
-          (report) => {
-            const model = report.models[spec.id];
-            if (model) loaded.set(spec.id, model);
-          },
-          () => {},
-        );
-      }
-    },
-    model: (id: string) => loaded.get(id),
+    want: (hero: HeroId, outfit?: string | null) =>
+      models.want(summonModelSpecs([{ hero, outfit }])),
+    model: models.model,
   };
 }
 

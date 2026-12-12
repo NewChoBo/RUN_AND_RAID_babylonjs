@@ -33,6 +33,16 @@ interface Turned {
   readonly surface?: ShapeDraw['surface'];
 }
 
+/** The flash where a shot leaves, turned and textured as its style says. */
+const releaseSprite = (
+  position: Vec3,
+  release: NonNullable<ReturnType<typeof sampleBurstLight>>,
+): Draw[] =>
+  lightSprite(position, release.width, release.opacity, release, {
+    rotation: release.rotation ?? 0,
+    texture: release.texture,
+  });
+
 /** The look of the shot of a hero's skill. */
 const shotFx = ({ hero, skill }: { hero: HeroId; skill: Skill | 'basic' }) =>
   skill === 'basic' ? undefined : skillFx(`${hero}:${skillKeys[skill]}`);
@@ -90,15 +100,7 @@ export function flyingShotDraws(scene: CombatEffectScene): Draw[] {
       const basic = heroFx(kit).basic;
       const release = basicReleaseLight(kit, now - shot.launchTick, reducedMotion);
       if (release)
-        draws.push(
-          ...lightSprite(
-            at(shot.origin.x, shot.origin.height, shot.origin.z),
-            release.width,
-            release.opacity,
-            release,
-            { rotation: release.rotation ?? 0, texture: release.texture },
-          ),
-        );
+        draws.push(...releaseSprite(at(shot.origin.x, shot.origin.height, shot.origin.z), release));
       if (shot.impactTick === null) {
         const flight = basic?.flightLight;
         if (flight)
@@ -153,15 +155,7 @@ export function flyingShotDraws(scene: CombatEffectScene): Draw[] {
     const release =
       fx.releaseLight && sampleBurstLight(fx.releaseLight, now - shot.launchTick, reducedMotion);
     if (release)
-      draws.push(
-        ...lightSprite(
-          at(shot.origin.x, shot.origin.height, shot.origin.z),
-          release.width,
-          release.opacity,
-          release,
-          { rotation: release.rotation ?? 0, texture: release.texture },
-        ),
-      );
+      draws.push(...releaseSprite(at(shot.origin.x, shot.origin.height, shot.origin.z), release));
     if (shot.impactTick !== null) continue;
     const center = at(point.x, point.height, point.z);
     body(center, flight.size, flight.color, { surface: 'lit' });
@@ -173,16 +167,13 @@ export function flyingShotDraws(scene: CombatEffectScene): Draw[] {
     const release = projectileReleaseLight(cue, now, reducedMotion);
     if (release)
       draws.push(
-        ...lightSprite(
+        ...releaseSprite(
           at(
             release.origin.x,
             groundAt(release.origin.x, release.origin.z) + release.height,
             release.origin.z,
           ),
-          release.width,
-          release.opacity,
           release,
-          { rotation: release.rotation ?? 0, texture: release.texture },
         ),
       );
     const trace = cue.flightTrace;
