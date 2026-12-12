@@ -57,6 +57,8 @@ export interface HitPiece {
   readonly opacity: number;
   /** How far a tumbling piece has turned, in radians. */
   readonly spin: number;
+  /** It flew off sideways or back, off the way of the hit: the first to go when many hits land. */
+  readonly stray: boolean;
 }
 
 export type HitMark =
@@ -91,6 +93,12 @@ const cutPoints = 6;
 const arcPoints = 5;
 /** Ticks an arc keeps its shape before it jumps to another. */
 const flickerTicks = 2;
+
+/**
+ * Where a share `u` of the way through a soft spread lies, from -1 to 1: the spread two even
+ * draws added together make, most likely in the middle and thinning to nothing at its edges.
+ */
+const bell = (u: number) => (u < 0.5 ? Math.sqrt(2 * u) : 2 - Math.sqrt(2 - 2 * u)) - 1;
 
 /** How much longer a heavier hit's pieces live; nothing outlives a short element. */
 const lifeFor = (ticks: number, weight: number) =>
@@ -146,6 +154,8 @@ export function sampleHitBurst(
 
   // The whole spray leans a little its own way off the line of the hit.
   const axis = 0.3 * Math.min(1, spray.spread) * (hash01(seed, 1) - 0.5);
+  // A line or a solid thins more slowly than its burst shrinks, so a light hit's still reads.
+  const thick = Math.sqrt(weight);
   let drawn: HitMark | undefined;
   if (mark) {
     const life = lifeFor(mark.ticks, weight);
@@ -175,7 +185,7 @@ export function sampleHitBurst(
         drawn = {
           kind: 'cut',
           points,
-          width: weight * mark.width * (1 - 0.55 * t),
+          width: thick * mark.width * (1 - 0.55 * t),
           opacity: fade * mark.opacity * heldFade(t, 1, 0.25),
         };
       } else if (mark.kind === 'puff') {
@@ -214,19 +224,21 @@ export function sampleHitBurst(
     const delay = piece.delay * life;
     const t = (age - delay) / (life * piece.end - delay);
     if (t < 0 || t >= 1) continue;
-    // The way the hit went is where pieces are likeliest, not an edge they keep inside: each
-    // takes its own angle from a soft spread around it, the big ones a little nearer it. A few
-    // strays fly off sideways or back, smaller and fainter.
+    // The way the hit went is where pieces are likeliest, not an edge they keep inside: the
+    // pieces share a soft spread around it, each in its own slice of it, off the even spacing by
+    // up to 40%, so that they scatter over all of it instead of bunching up where chance puts
+    // them; the big ones lie a little nearer the way. A few strays fly off sideways or back,
+    // smaller and fainter.
     const stray = hash01(seed + 101, index * 8 + 1) < spray.strays;
-    const bell = hash01(seed + 101, index * 8 + 2) + hash01(seed + 101, index * 8 + 3);
+    const slice = (index + 0.5 + 0.8 * (hash01(seed + 101, index * 8 + 2) - 0.5)) / count;
     const heading = stray
       ? axis +
         (hash01(seed + 101, index * 8 + 4) < 0.5 ? 1 : -1) *
           (1.6 + 1.5 * hash01(seed + 101, index * 8 + 5))
-      : axis + spray.spread * 2.4 * (bell - 1) * (0.75 + 0.25 * piece.smallness);
+      : axis + spray.spread * 2.4 * bell(slice) * (0.75 + 0.25 * piece.smallness);
     const size = stray ? 0.62 * piece.size : piece.size;
     const length = weight * (shortest + (longest - shortest) * piece.spare(0)) * size;
-    const width = weight * spray.width * size;
+    const width = thick * spray.width * size;
     const strength = fade * spray.opacity * (0.6 + 0.4 * size) * (stray ? 0.55 : 1);
     // Each flies its own distance, so the outline is ragged.
     const range = 0.6 + 0.8 * hash01(seed + 101, index * 8 + 6);
@@ -260,6 +272,7 @@ export function sampleHitBurst(
         width,
         opacity: strength * fadeOut(t) * (0.55 + 0.45 * hash01(flicker, index * 8 + 7)),
         spin: 0,
+        stray,
       });
       continue;
     }
@@ -301,9 +314,17 @@ export function sampleHitBurst(
         (tailPoint.lift + middle.lift) / 2,
         middle.along / 2,
       );
-      pieces.push({ points: [tailPoint, gap], size, length, width, opacity: 0.8 * opacity, spin });
-      pieces.push({ points: points.slice(1), size, length, width, opacity, spin });
-    } else pieces.push({ points, size, length, width, opacity, spin });
+      pieces.push({
+        points: [tailPoint, gap],
+        size,
+        length,
+        width,
+        opacity: 0.8 * opacity,
+        spin,
+        stray,
+      });
+      pieces.push({ points: points.slice(1), size, length, width, opacity, spin, stray });
+    } else pieces.push({ points, size, length, width, opacity, spin, stray });
   }
   return { ...(flash && { core: flash }), ...(drawn && { mark: drawn }), pieces };
 }

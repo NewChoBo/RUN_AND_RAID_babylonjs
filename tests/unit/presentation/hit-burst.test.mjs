@@ -74,6 +74,32 @@ test('the way of the hit is a leaning, never a wedge: pieces scatter, and some f
   assert.ok(Math.max(...gaps) > 2 * Math.min(...gaps));
 });
 
+test('the main pieces of one burst share its spread instead of bunching where chance puts them', () => {
+  for (const kind of kinds) {
+    const { spread } = hitBursts[kind].spray;
+    const spans = [];
+    for (let seed = 1; seed <= 200; seed++) {
+      const angles = sampleHitBurst(hitBursts[kind], burst({ seed, ageTicks: 3 }))
+        .pieces.filter(({ stray }) => !stray)
+        .map(heading);
+      if (angles.length >= 3) spans.push((Math.max(...angles) - Math.min(...angles)) / spread);
+    }
+    spans.sort((a, b) => a - b);
+    // Hardly any burst keeps its pieces to a narrow part of its spread.
+    assert.ok(spans[Math.floor(spans.length / 20)] > 0.8, `${kind}: ${spans[10]}`);
+  }
+  // Ice shards, most of all: the solid pieces read as a clump when they do.
+  const shards = [];
+  for (let seed = 1; seed <= 200; seed++) {
+    const angles = sampleHitBurst(hitBursts.ice, burst({ seed, ageTicks: 3 }))
+      .pieces.filter(({ stray }) => !stray)
+      .map(heading);
+    if (angles.length >= 3)
+      shards.push((Math.max(...angles) - Math.min(...angles)) / hitBursts.ice.spray.spread);
+  }
+  assert.ok(Math.min(...shards) > 0.5);
+});
+
 test('pieces come in three sizes, the smallest most often', () => {
   const sizes = manyPieces('ice', 3).map(({ size }) => size);
   const count = (size) => sizes.filter((value) => Math.abs(value - size) < 1e-9).length;

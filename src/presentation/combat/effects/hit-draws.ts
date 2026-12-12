@@ -14,9 +14,11 @@ import { cameraPlane, lightSprite } from './draw-kit.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { flameSprites } from './flame-sprites.ts';
 import {
+  hitBurstTicks,
   sampleHitBurst,
   type HitBurstInstance,
   type HitBurstSample,
+  type HitPiece,
   type HitPoint,
 } from './hit-burst.ts';
 import { hitKind } from './hit-kind.ts';
@@ -39,9 +41,19 @@ const absorbedCore = { color: '#74cef5', pattern: 'halo' } as const;
 const upward = 0.2;
 /** A hit on the ground throws its pieces up as well as on. */
 const groundLift = 0.6;
-/** The faintest and thinnest line of a burst that is drawn. */
-const faintest = 0.12;
+/**
+ * The faintest and thinnest line or piece of a burst that is drawn: an added light fainter than
+ * this is lost on the lit ground, and is not worth a draw.
+ */
+const faintest = 0.15;
 const thinnest = 0.008;
+/** How bright a solid piece's wake is against the piece. */
+const wake = 0.35;
+/**
+ * The pieces every burst of a frame throws between them. A single hit never comes near it; when
+ * many land at once the smallest go, so the frame stays light (`crowdedPieces`).
+ */
+const crowdPieces = 18;
 
 /** The turn that points a shape's upright axis along a direction. */
 function along({ x, y, z }: Vec3) {
@@ -215,16 +227,19 @@ export function hitBurstDraws(
     const { points } = piece;
     const head = place(frame, points[points.length - 1]!);
     if (form === 'shard' || form === 'chunk' || form === 'drop') {
+      // A piece too faint to see is not sent at all.
+      if (piece.opacity < faintest) continue;
       const tail = place(frame, points[0]!);
       const way = { x: head.x - tail.x, y: head.y - tail.y, z: head.z - tail.z };
-      // A faint wake behind it, then the piece itself.
-      draws.push({
-        kind: 'beam',
-        from: tail,
-        to: head,
-        width: 0.25 * piece.width,
-        ink: { color, opacity: 0.35 * piece.opacity, blend: 'add' },
-      });
+      // A faint wake behind it while it can be seen, then the piece itself.
+      if (wake * piece.opacity >= faintest)
+        draws.push({
+          kind: 'beam',
+          from: tail,
+          to: head,
+          width: 0.25 * piece.width,
+          ink: { color, opacity: wake * piece.opacity, blend: 'add' },
+        });
       if (form === 'chunk')
         draws.push({
           kind: 'shape',
@@ -294,6 +309,7 @@ export function hitDraws(scene: CombatEffectScene): Draw[] {
   const groundTick = scene.groundTick ?? now;
   const groundPointAfter = scene.groundPointAfter ?? fixedGroundPoint;
   const cores = new Map<CombatTarget, { strength: number; draws: Draw[] }>();
+  const thrown: ThrownBurst[] = [];
   for (const hit of view.healthChanges) {
     const outcome = impactOutcome(hit);
     // Boss discharges and positive health changes have their own contact effects.
@@ -366,6 +382,7 @@ export function hitDraws(scene: CombatEffectScene): Draw[] {
       coreOnly: reducedMotion || outcome !== 'damage',
     };
     const sample = sampleHitBurst(style, burst);
+    const rate = (source?.tickRate ?? authoredCombatHz) / authoredCombatHz;
     const frame = hitFrame(burst, scene.camera);
     // One core on each body: the strongest hit's.
     if (sample.core) {
@@ -383,8 +400,64 @@ export function hitDraws(scene: CombatEffectScene): Draw[] {
         cores.set(hit.target, { strength, draws: core });
       }
     }
-    hitBurstDraws(draws, sample, frame, style, burst.tint.color, false);
+    thrown.push({
+      sample,
+      frame,
+      style,
+      color: burst.tint.color,
+      land: hit.tick,
+      end: hit.tick + hitBurstTicks(style, weight) * rate,
+    });
+  }
+  const kept = crowdedPieces(thrown);
+  for (const { sample, frame, style, color } of thrown) {
+    const shown = kept
+      ? { ...sample, pieces: sample.pieces.filter((piece) => kept.has(piece)) }
+      : sample;
+    hitBurstDraws(draws, shown, frame, style, color, false);
   }
   for (const { draws: core } of cores.values()) draws.push(...core);
   return draws;
+}
+
+/** A burst of a frame: what it shows now, and the ticks it lands and is over on. */
+interface ThrownBurst {
+  readonly sample: HitBurstSample;
+  readonly frame: HitFrame;
+  readonly style: HitBurstStyle;
+  readonly color: string;
+  readonly land: number;
+  readonly end: number;
+}
+
+/** A stray or one of the smallest pieces: what a burst in a crowd does without. */
+const minor = ({ stray, size }: HitPiece) => stray || size < 0.5;
+
+/**
+ * The pieces a frame keeps when hits crowd it, or nothing when it keeps them all. A burst that
+ * lands while another is still flying throws only its main pieces, no strays and none of the
+ * smallest: one hit alone keeps every piece, and nothing a burst has thrown goes out before its
+ * time when the next one lands. Past `crowdPieces` the smallest go, the oldest bursts' first.
+ */
+function crowdedPieces(thrown: readonly ThrownBurst[]) {
+  let kept: Set<HitPiece> | undefined;
+  const ranked: { piece: HitPiece; land: number }[] = [];
+  thrown.forEach(({ sample, land }, index) => {
+    const crowded = thrown.some(
+      (other, at) =>
+        at !== index &&
+        (other.land < land || (other.land === land && at < index)) &&
+        other.end > land,
+    );
+    for (const piece of sample.pieces)
+      if (!crowded || !minor(piece)) ranked.push({ piece, land });
+      else kept ??= new Set();
+  });
+  if (ranked.length > crowdPieces) {
+    ranked.sort((a, b) => b.piece.size - a.piece.size || b.land - a.land);
+    ranked.length = crowdPieces;
+    kept = new Set();
+  }
+  if (kept) for (const { piece } of ranked) kept.add(piece);
+  return kept;
 }

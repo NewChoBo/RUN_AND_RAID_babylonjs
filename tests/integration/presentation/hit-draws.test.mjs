@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
-import { hitBursts } from '#content/combat/hit-burst.ts';
+import { hitBursts, hitBurstWeights } from '#content/combat/hit-burst.ts';
 import { hitDraws } from '#presentation/combat/effects/hit-draws.ts';
 import { hitBurstTicks } from '#presentation/combat/effects/hit-burst.ts';
 
@@ -106,9 +106,47 @@ test('each kind reads in its own shape, and reduced motion keeps only the core',
   }
 });
 
+test('a hit landing among others throws only its main pieces, and a crowd stays within its pieces', () => {
+  const shards = (draws) =>
+    draws.filter(({ kind, shape }) => kind === 'shape' && shape === 'octahedron');
+  const key = ({ center }) => [center.x, center.y, center.z].map((value) => value.toFixed(6)) + '';
+  const first = hit({ visual: 'ice', impact: 'heavy', tick: 1 });
+  const second = hit({ visual: 'ice', impact: 'heavy', tick: 2, target: 3, x: 1, z: 3 });
+  let dropped = 0;
+  for (let tick = 2; tick <= 6; tick++) {
+    const alone = shards(hits([first], { tick }));
+    const next = shards(hits([second], { tick }));
+    const together = new Set(shards(hits([first, second], { tick })).map(key));
+    // The first keeps every piece it has thrown: nothing goes out early when the next one lands.
+    for (const piece of alone) assert.ok(together.has(key(piece)), `tick ${tick}`);
+    // The next one, landing while the first still flies, does without its strays and smallest.
+    const kept = next.filter((piece) => together.has(key(piece)));
+    assert.ok(
+      kept.every(({ size }) => size.x > 0.08),
+      `tick ${tick}`,
+    );
+    dropped += next.length - kept.length;
+  }
+  assert.ok(dropped > 0);
+
+  // However many land at once, the pieces of a frame stay few.
+  const crowd = [];
+  for (let tick = 4; tick <= 10; tick++)
+    for (const [from, target] of [
+      [0, 2],
+      [1, 3],
+      [0, 3],
+    ])
+      crowd.push(hit({ visual: 'ice', impact: 'heavy', tick, from, target }));
+  assert.ok(shards(hits(crowd, { tick: 10 })).length <= 18);
+});
+
 test('a burst is over within a short element, and none shows for heals, bosses, results or hidden targets', () => {
   // A basic attack's light hit.
-  const end = hitBurstTicks(hitBursts.physical, 0.8 * 0.9);
+  const end = hitBurstTicks(
+    hitBursts.physical,
+    hitBurstWeights.attack.basic * hitBurstWeights.impact.light,
+  );
   assert.ok(end <= 10);
   assert.ok(hits([hit()], { tick: 1 + Math.floor(end) - 1 }).length > 0);
   assert.deepEqual(hits([hit()], { tick: 1 + Math.ceil(end) }), []);

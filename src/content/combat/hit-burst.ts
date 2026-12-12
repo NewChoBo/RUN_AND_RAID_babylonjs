@@ -86,7 +86,7 @@ export const hitBursts: Readonly<Record<HitKind, HitBurstStyle>> = {
       color: '#fff6dc',
       pattern: 'halo',
       opacity: 1,
-      width: [0.6, 0.85],
+      width: [0.7, 1],
       stretch: 0.4,
       ticks: 3,
     },
@@ -97,7 +97,7 @@ export const hitBursts: Readonly<Record<HitKind, HitBurstStyle>> = {
       spread: 0.38,
       strays: 0.15,
       length: [0.55, 1.1],
-      width: 0.045,
+      width: 0.06,
       start: 0.08,
       reach: 0.95,
       fall: 0.05,
@@ -111,7 +111,7 @@ export const hitBursts: Readonly<Record<HitKind, HitBurstStyle>> = {
       color: '#fff0c8',
       pattern: 'halo',
       opacity: 1,
-      width: [0.55, 0.75],
+      width: [0.65, 0.9],
       stretch: 0.45,
       ticks: 2,
     },
@@ -122,7 +122,7 @@ export const hitBursts: Readonly<Record<HitKind, HitBurstStyle>> = {
       spread: 0.5,
       strays: 0.2,
       length: [0.3, 0.7],
-      width: 0.04,
+      width: 0.055,
       start: 0.06,
       reach: 0.85,
       fall: 0.25,
@@ -207,7 +207,7 @@ export const hitBursts: Readonly<Record<HitKind, HitBurstStyle>> = {
       bend: 0.6,
     },
   },
-  // Angular shards thrown on the way the hit went, slowing and dropping.
+  // Angular shards thrown on the way the hit went, out past the flash, slowing and dropping.
   ice: {
     color: '#c4f3ff',
     core: {
@@ -222,12 +222,12 @@ export const hitBursts: Readonly<Record<HitKind, HitBurstStyle>> = {
       form: 'shard',
       count: 6,
       lifeTicks: 9,
-      spread: 0.6,
+      spread: 0.8,
       strays: 0.2,
-      length: [0.35, 0.65],
-      width: 0.14,
-      start: 0.1,
-      reach: 0.75,
+      length: [0.4, 0.75],
+      width: 0.16,
+      start: 0.2,
+      reach: 1.05,
       fall: 0.45,
       bend: 0,
       breakChance: 0,
@@ -295,6 +295,6 @@ export const hitBursts: Readonly<Record<HitKind, HitBurstStyle>> = {
  * lighter than a skill and an ultimate heavier; a heavy hit is bigger and one that repeats small.
  */
 export const hitBurstWeights = {
-  attack: { basic: 0.8, skill: 1, ultimate: 1.25 },
+  attack: { basic: 0.9, skill: 1, ultimate: 1.25 },
   impact: { light: 0.9, heavy: 1.15, repeated: 0.55 },
 } as const;
