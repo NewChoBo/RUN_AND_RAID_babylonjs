@@ -80,7 +80,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
       let setFog: ReturnType<typeof addEnvironment> | undefined;
       let placeStatics: Awaited<ReturnType<typeof addStatics>> | undefined;
       let pools: ReturnType<typeof createDrawPools> | undefined;
-      const models = new Map<string, { model: LiteModel; file: string }>();
+      const models = new Map<string, { model: LiteModel; file: string; spec: ModelSpec }>();
       /** The latest file asked for under each model id. */
       const wanted = new Map<string, string>();
       const nodes = new Map<number, { model: string; instance?: LiteModelInstance }>();
@@ -152,7 +152,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           }
           previous.model.release();
         }
-        models.set(spec.id, { model, file });
+        models.set(spec.id, { model, file, spec });
         return model.report;
       }
       async function addModels(specs: readonly ModelSpec[], tolerant: boolean) {
@@ -220,6 +220,7 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
               node.yaw,
               node.pitch ?? 0,
               node.roll ?? 0,
+              node.scale ?? 1,
             );
             if (node.pose) instance.pose(node.pose);
             instance.aim(node.aims);
@@ -231,6 +232,23 @@ export function createBabylonLiteDriver(): EngineDriver<HTMLCanvasElement> {
           // Deleting the entry being visited is safe in a Map's iteration.
           for (const id of nodes.keys()) if (!live.has(id)) leave(id);
           pools?.begin(frame.camera);
+          // A model's parts are shapes on its bones, as frames hang shapes on them.
+          for (const node of frame.nodes) {
+            const parts = node.visible && models.get(node.model)?.spec.parts;
+            if (!parts || !nodes.get(node.id)?.instance) continue;
+            for (const part of parts)
+              pools?.draw({
+                kind: 'shape',
+                shape: part.shape,
+                center: part.center,
+                size: part.size,
+                yaw: part.yaw,
+                pitch: part.pitch,
+                roll: part.roll,
+                ink: { color: part.color, opacity: node.opacity ?? 1 },
+                socket: { node: node.id, bone: part.bone },
+              });
+          }
           for (const draw of frame.draws) pools?.draw(draw);
           pools?.finish();
           render();

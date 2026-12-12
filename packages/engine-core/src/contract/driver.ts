@@ -7,13 +7,18 @@ import type { ModelSpec, StageSpec, TextureSpec } from './stage.ts';
 import type { Vec3 } from '../vec3.ts';
 
 /** The stage contract used by the survival and raid drivers and their wire messages. */
-export const ENGINE_CONTRACT_VERSION = '3.1';
+export const ENGINE_CONTRACT_VERSION = '3.2';
 
 export interface Capabilities {
   /** `ModelSpec.finish.key` values this driver applies. */
   readonly finishes: readonly string[];
   /** Whether the driver samples `NodeFrame.pose`. */
   readonly poseLayers: boolean;
+  /**
+   * Whether the driver draws the parts a model carries and the paints on its surfaces
+   * (`ModelSpec.parts`, `ModelSpec.paints`). Absent means it does.
+   */
+  readonly modelParts?: boolean;
   /** The look features this driver applies. Settings show the others as unavailable. */
   readonly features: readonly GraphicsFeature[];
   /** The graphics interfaces `RenderOptions.api` may insist on. Empty when the engine chooses. */
@@ -47,6 +52,8 @@ export interface StageRequirements {
   readonly files: readonly StageFile[];
   /** Whether frames pose the stage's models by layers (`Capabilities.poseLayers`). */
   readonly poseLayers: boolean;
+  /** Whether a model carries parts or paints (`Capabilities.modelParts`). */
+  readonly modelParts?: boolean;
 }
 
 /**

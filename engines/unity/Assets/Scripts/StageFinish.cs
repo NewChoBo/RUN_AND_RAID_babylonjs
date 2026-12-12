@@ -46,11 +46,11 @@ namespace RunAndRaid.UnityHost
     }
 
     /// <summary>
-    /// The hero finish (`hero`) from the plain values its parameters carry, as
-    /// src/platform/browser/babylon/actors/character-finishes.ts applies it: with the
-    /// `characterFinish` strength, lit glTF surfaces polish toward the finish's roughness, and the
-    /// outfit's metal mask gives the named material its metal and roughness channels. Stand-in
-    /// equipment of models without their own is not drawn here.
+    /// The polish of character surfaces (`CHARACTER_SURFACES_FINISH`, `hero`) from the plain
+    /// values its parameters carry, as packages/engine-driver-babylon/src/character-surfaces.ts
+    /// applies it: with the `characterFinish` strength, lit glTF surfaces polish toward the
+    /// finish's roughness, and the outfit's metal mask gives the named material its metal and
+    /// roughness channels. The gear a model wears comes as its spec's parts (StageModel).
     /// </summary>
     internal sealed class HeroFinish : StageFinish
     {
@@ -61,7 +61,7 @@ namespace RunAndRaid.UnityHost
         private static readonly int Metallic = Shader.PropertyToID("metallicFactor");
         private static readonly int MetalRoughness = Shader.PropertyToID("metallicRoughnessTexture");
 
-        [Serializable] private sealed class Parameters { public string hero, outfit; public bool authored; public Surface surface; }
+        [Serializable] private sealed class Parameters { public Surface surface; }
         [Serializable] private sealed class Surface { public float highlight, roughness; public Mask mask; }
         [Serializable] private sealed class Mask { public string material, url, asset; }
 

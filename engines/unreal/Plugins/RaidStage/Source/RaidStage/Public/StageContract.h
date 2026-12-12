@@ -13,7 +13,7 @@
  */
 namespace RaidStage::Contract
 {
-inline constexpr const char* Version = "3.1";
+inline constexpr const char* Version = "3.2";
 
 // The messages a bridge carries are Stage, Models, Warm, Frame, Options, Report, Poses, Hello. The rest are their parts.
 
@@ -53,7 +53,7 @@ struct Node
     std::string model;
     bool visible = false;
     Vec3 position;
-    float yaw = 0, pitch = 0, roll = 0;
+    float yaw = 0, pitch = 0, roll = 0, scale = 0;
     bool posed = false;
     std::vector<PoseLayer> pose;
     std::string tint;
@@ -330,6 +330,23 @@ struct BoneMask
     std::string name, pattern, ancestorsOf, ancestorsWhile;
 };
 
+struct ModelPart
+{
+    std::string bone, shape;
+    Vec3 center, size;
+    float yaw = 0, pitch = 0, roll = 0;
+    std::string color;
+    float glow = 0;
+    std::string specular;
+    float power = 0;
+};
+
+struct ModelPaint
+{
+    std::string mesh, color;
+    float glow = 0;
+};
+
 struct Model
 {
     std::string id, url, asset;
@@ -345,6 +362,8 @@ struct Model
     bool fog = false;
     std::vector<EdgeRequest> edges;
     std::vector<AimPart> aims;
+    std::vector<ModelPart> parts;
+    std::vector<ModelPaint> paints;
 };
 
 struct Ground

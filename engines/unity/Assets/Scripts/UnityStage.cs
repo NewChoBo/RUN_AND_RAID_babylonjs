@@ -129,7 +129,7 @@ namespace RunAndRaid.UnityHost
                     {
                         if (model != null) Forget(model);
                         model = new StageModel(spec, root, look, lit, body, StageFinish.For(spec, lit));
-                        model.Finish?.Follow(options);
+                        model.Follow(options);
                         models[spec.id] = model;
                         if (model.StandIn) Debug.LogWarning($"Raid Unity stage has no model '{spec.url}' for model {spec.id}; it shows a stand-in.");
                     }
@@ -247,7 +247,7 @@ namespace RunAndRaid.UnityHost
             if (stage == null) return;
             Antialiasing();
             Light(stage.environment);
-            foreach (var model in models.Values) model.Finish?.Follow(next);
+            foreach (var model in models.Values) model.Follow(next);
         }
 
         private bool SunShadows => look.Shadows && stage != null && stage.environment.shadow.enabled && options.shadows != "off";

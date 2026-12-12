@@ -12,7 +12,7 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { createPartAims } from '../../../packages/engine-driver-babylon/src/part-aim.ts';
-import { ModelMotion } from '../../../src/platform/browser/babylon/actors/model-motion.ts';
+import { ModelMotion } from '../../support/model-motion.ts';
 import { hofFx } from '../../../src/content/combat/hero-fx/hof.ts';
 
 const kinds = ['gun', 'ice', 'thunder'];

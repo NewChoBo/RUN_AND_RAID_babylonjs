@@ -7,8 +7,8 @@ namespace RunAndRaid.UnityHost
     /// The files a stage names, baked ahead of time by setup.ps1 (bake-assets.py) under
     /// Resources/StageAssets by their path below the app's `public` folder. A model, a ground
     /// texture or an ink's image is found by its address (`ModelSpec.url`, `TextureSpec.url`), read
-    /// the way src/platform/browser/unity/stage-availability.ts reads it, so every mode's stage finds
-    /// its files without a name of its own.
+    /// the way `bakedAssetKey` (packages/engine-core/src/runtime/stage-requirements.ts) reads it,
+    /// so every mode's stage finds its files without a name of its own.
     /// </summary>
     public static class StageAssets
     {

@@ -60,7 +60,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   const outfit = root.querySelector<HTMLButtonElement>('#gallery-outfit')!;
   const animation = root.querySelector<HTMLButtonElement>('#gallery-animation')!;
   const image = root.querySelector<HTMLImageElement>('#gallery-art')!;
-  const canvas = root.querySelector<HTMLCanvasElement>('#gallery-model')!;
+  const model = root.querySelector<HTMLElement>('#gallery-model')!;
   const statsPane = root.querySelector<HTMLElement>('#gallery-stats')!;
   const name = root.querySelector<HTMLElement>('#gallery-name')!;
   const caption = root.querySelector<HTMLElement>('#gallery-caption')!;
@@ -107,11 +107,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   let selected: GalleryItem | undefined;
   let animations: readonly PreviewClip[] = [];
   let previewFailed = false;
-  const modelPreview = createModelPreview(
-    canvas,
-    () => !root.hidden && !canvas.hidden,
-    [0.17, 0.15, 0.13],
-  );
+  const modelPreview = createModelPreview(model, () => !root.hidden && !model.hidden, '#2b2621');
   const picker = touchPicker(
     outfit,
     t('ui', 'shopOutfits'),
@@ -139,7 +135,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     caption.lang = mode === 'art' && !item?.outfitId ? 'ko' : document.documentElement.lang;
     statsPane.hidden = mode !== 'stats';
     image.hidden = !item || mode !== 'art';
-    canvas.hidden = !item || mode !== 'model';
+    model.hidden = !item || mode !== 'model';
     stage.style.removeProperty('--gallery-backdrop');
     status.textContent = '';
     if (image.hidden) clearImagePreview(image);
@@ -174,7 +170,6 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     }
     status.textContent = t('ui', 'modelLoading');
     void modelPreview.load(catalog.modelUrl(item.url), {
-      manualAnimation: true,
       ready(groups) {
         animations = groups;
         if (animations.length) {

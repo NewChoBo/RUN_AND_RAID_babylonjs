@@ -9,34 +9,17 @@ import {
   CHARACTER_HIGHLIGHT,
 } from '#content/characters/catalogs/character-finishes.ts';
 import { characterMaterialTexture } from '#content/characters/catalogs/material-texture.ts';
-import type { HeroId } from '#game/heroes/hero-id.ts';
+import { standInEquipment } from '#content/characters/catalogs/hero-equipment.ts';
+import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
+import {
+  CHARACTER_SURFACES_FINISH,
+  type CharacterSurfaces,
+} from '@run-and-raid/engine-core/contract/look.ts';
 import { weaponTrailEdges } from '../combat/effects/motion/weapon-trail.ts';
 import { heroLegMask, LEGS_MASK } from './hero-rig.ts';
 
-/** The `ModelSpec.finish` key for a hero model: its materials, rig and stand-in equipment. */
-export const HERO_MODEL_FINISH = 'hero';
-
-/** Parameters of the `HERO_MODEL_FINISH` step. */
-export interface HeroModelFinish {
-  readonly hero: HeroId;
-  readonly outfit: string | null;
-  /** Whether the model carries its own materials and weapons. */
-  readonly authored: boolean;
-  /**
-   * How the finish polishes the model's lit surfaces at the full `characterFinish` strength, as
-   * plain values for a driver without the game's catalogs: highlights `highlight` times as
-   * strong, roughness down to `roughness`, and the outfit's metal mask, an image of glTF
-   * metal-roughness channels for its `material`.
-   */
-  readonly surface: {
-    readonly highlight: number;
-    readonly roughness: number;
-    readonly mask?: { readonly material: string; readonly url: string; readonly asset: string };
-  };
-}
-
 /** The finish of an outfit's surfaces, from the character catalogs. */
-function heroSurface(outfit: string | undefined): HeroModelFinish['surface'] {
+function heroSurface(outfit: string | undefined): CharacterSurfaces['surface'] {
   const material = outfit && CHARACTER_FINISH_MASKS[outfit];
   const [hero, skin] = outfit?.split('/') ?? [];
   const file = `${hero}-${skin}-orm`;
@@ -63,9 +46,10 @@ export interface HeroModelSource {
 }
 
 /**
- * A hero model for a stage: its size, clip names, leg mask, finish and the weapons whose swings
- * leave a trail. A `fitted` model shows one authored metre as one metre; otherwise it is the size
- * of the shared hero rig.
+ * A hero model for a stage: its size, clip names, leg mask, surface finish, the weapons whose
+ * swings leave a trail and, on a stand-in model without weapons of its own, the cape and gear of
+ * its kit. A `fitted` model shows one authored metre as one metre; otherwise it is the size of the
+ * shared hero rig.
  */
 export function heroModelSpec(
   id: string,
@@ -73,13 +57,9 @@ export function heroModelSpec(
   source: HeroModelSource,
   { fitted = true, instances = 1 }: { fitted?: boolean; instances?: number } = {},
 ): ModelSpec {
-  const finish: HeroModelFinish = {
-    hero,
-    outfit: source.outfitId ?? null,
-    authored: source.authored,
-    surface: heroSurface(source.outfitId),
-  };
+  const finish: CharacterSurfaces = { surface: heroSurface(source.outfitId) };
   const edges = weaponTrailEdges(hero);
+  const equipment = source.authored ? undefined : standInEquipment(heroKit(hero));
   return {
     id,
     url: source.url,
@@ -90,7 +70,8 @@ export function heroModelSpec(
     aliases: { death: 'fall', ...(source.loop && source.loop !== 'run' && { run: source.loop }) },
     masks: { [LEGS_MASK]: heroLegMask },
     ...(instances > 1 && { instances }),
-    finish: { key: HERO_MODEL_FINISH, params: { ...finish } },
+    finish: { key: CHARACTER_SURFACES_FINISH, params: { ...finish } },
     ...(edges && { edges }),
+    ...(equipment && { parts: equipment.parts, paints: equipment.paints }),
   };
 }

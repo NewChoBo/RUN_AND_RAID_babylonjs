@@ -1,60 +1,71 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AssetContainer, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
 import {
-  metalMaterial,
-  setSurfaceMetals,
-} from '../../../src/platform/browser/babylon/actors/metal-surfaces.ts';
-import { applyCharacterFinishes } from '../../../src/platform/browser/babylon/actors/character-finishes.ts';
-import {
-  graphicsQuality,
-  graphicsStrength,
-  observeGraphicsSettings,
-  setGraphicsQuality,
-  setGraphicsStrength,
-} from '../../../src/platform/browser/device/battle-settings.ts';
+  AssetContainer,
+  NullEngine,
+  PBRMaterial,
+  Scene,
+  Texture,
+  TransformNode,
+} from '@babylonjs/core';
+import { characterSurfacesFinish } from '@run-and-raid/engine-driver-babylon/character-surfaces.ts';
+import { dressModel } from '@run-and-raid/engine-driver-babylon/model-parts.ts';
+import { heroModelSpec } from '../../../src/presentation/actors/hero-model.ts';
 
-test('metal settings restore matte surfaces and share one environment among polished materials', (t) => {
+/** The look a stage passes on, which a test sets by hand. */
+function lookWatchers(initial) {
+  const watchers = new Set();
+  let look = initial;
+  return {
+    watchLook(apply) {
+      apply(look);
+      watchers.add(apply);
+      return () => watchers.delete(apply);
+    },
+    set(next) {
+      look = { ...look, ...next };
+      for (const apply of watchers) apply(look);
+    },
+  };
+}
+
+test('metal settings restore matte parts and share one reflection of the light probe', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const oak = metalMaterial(scene, 'oak', '#aa8263');
-  const brass = metalMaterial(scene, 'band', '#cba264', 0, 'bronze');
-  const matte = oak.specularColor.clone();
-  const original = brass.specularColor.clone();
-  setSurfaceMetals(scene, 'polished');
-  assert.ok(brass.specularColor.r > original.r);
-  assert.equal(brass.reflectionTexture, null);
-  setSurfaceMetals(scene, 'reflective');
-  const environment = brass.reflectionTexture;
-  assert.ok(environment);
-  const steel = metalMaterial(scene, 'blade', '#4d566a', 0, 'steel');
-  assert.equal(steel.reflectionTexture, environment);
-  assert.ok(!steel.specularColor.equals(brass.specularColor));
-  setSurfaceMetals(scene, 'reflective');
-  assert.equal(scene.textures.length, 1);
-  assert.equal(oak.reflectionTexture, null);
-  assert.ok(oak.specularColor.equals(matte));
-  setSurfaceMetals(scene, 'plain');
-  assert.equal(scene.textures.length, 0);
-  assert.equal(brass.reflectionTexture, null);
-  assert.ok(brass.specularColor.equals(original));
-  setSurfaceMetals(scene, 'reflective');
-  assert.equal(scene.textures.length, 1);
-  assert.equal(steel.reflectionTexture, brass.reflectionTexture);
+  const container = new AssetContainer(scene);
+  const socket = new TransformNode('handslot.r', scene);
+  container.transformNodes.push(socket);
+  const look = lookWatchers({ metals: 'plain' });
+  const spec = heroModelSpec('hero', 'hammer', { url: './hero.glb', authored: false });
+  dressModel({ spec, scene, container, watchLook: look.watchLook });
+  const [haft, head, band] = container.meshes.map((mesh) => mesh.material);
+  const matte = haft.specularColor.clone();
+  const plain = band.specularColor.clone();
+  look.set({ metals: 'polished' });
+  assert.ok(band.specularColor.r > plain.r);
+  assert.ok(haft.specularColor.equals(matte), 'wood stays matte');
+  assert.equal(band.reflectionTexture, null);
+  // Without a light probe a reflective metal shines as a polished one.
+  look.set({ metals: 'reflective' });
+  assert.equal(band.reflectionTexture, null);
+  scene.environmentTexture = new Texture(null, scene);
+  look.set({ metals: 'polished' });
+  look.set({ metals: 'reflective' });
+  const reflection = band.reflectionTexture;
+  assert.ok(reflection && reflection !== scene.environmentTexture);
+  assert.equal(head.reflectionTexture, reflection);
+  assert.ok(!head.specularColor.equals(band.specularColor), 'steel and bronze shine apart');
+  look.set({ metals: 'plain' });
+  assert.equal(band.reflectionTexture, null);
+  assert.ok(band.specularColor.equals(plain));
 });
 
-test('outfit finishes scale in place and restore the original materials when disabled', (t) => {
+test('character surfaces polish in place and restore the original materials when off', (t) => {
   const engine = new NullEngine();
   const scene = new Scene(engine);
-  const originalQuality = graphicsQuality();
-  const originalStrength = graphicsStrength();
-  t.after(() => {
-    engine.dispose();
-    setGraphicsQuality(originalQuality);
-    setGraphicsStrength(originalStrength);
-  });
-  const model = new AssetContainer(scene);
+  t.after(() => engine.dispose());
+  const container = new AssetContainer(scene);
   const atlas = new PBRMaterial('Material #57.002', scene);
   atlas.albedoTexture = new Texture(null, scene, { invertY: false });
   atlas.metallic = 0;
@@ -62,16 +73,17 @@ test('outfit finishes scale in place and restore the original materials when dis
   const authored = new PBRMaterial('metal surfaces', scene);
   authored.metallicTexture = new Texture(null, scene);
   const originalTexture = authored.metallicTexture;
-  model.materials.push(atlas, authored);
-  setGraphicsStrength('off');
-  setGraphicsQuality('medium');
-  // The finish follows whatever look its owner passes on: here, the device settings.
-  applyCharacterFinishes(model, 'hammer/default', (apply) =>
-    observeGraphicsSettings(({ detail }) => apply({ ...detail, debug: '' })),
-  );
-  setGraphicsQuality('high');
+  container.materials.push(atlas, authored);
+  const spec = heroModelSpec('hero', 'hammer', {
+    url: './hammer.glb',
+    outfitId: 'hammer/default',
+    authored: true,
+  });
+  const look = lookWatchers({ characterFinish: 'off' });
+  const [, finish] = characterSurfacesFinish;
+  finish.prepare({ spec, scene, container, watchLook: look.watchLook });
   assert.equal(atlas.metallicTexture, null);
-  setGraphicsStrength('weak');
+  look.set({ characterFinish: 'weak' });
   assert.ok(atlas.metallicTexture?.name.endsWith('/hammer-default-orm.png'));
   assert.equal(atlas.metallicTexture.gammaSpace, false);
   assert.equal(atlas.metallicTexture.invertY, false);
@@ -81,22 +93,20 @@ test('outfit finishes scale in place and restore the original materials when dis
   const mask = atlas.metallicTexture;
   const weak = atlas.specularIntensity;
   assert.equal(atlas.metallic, 0.3);
-  setGraphicsQuality('medium');
-  setGraphicsStrength('medium');
+  look.set({ characterFinish: 'medium' });
   assert.equal(atlas.metallicTexture, mask);
   assert.equal(atlas.metallic, 0.65);
   const medium = atlas.specularIntensity;
-  setGraphicsStrength('strong');
+  look.set({ characterFinish: 'strong' });
   assert.equal(atlas.metallicTexture, mask);
   assert.equal(atlas.metallic, 1);
   assert.ok(weak < medium && medium < atlas.specularIntensity);
-  setGraphicsStrength('off');
+  look.set({ characterFinish: 'off' });
   assert.equal(atlas.metallicTexture, null);
   assert.equal(atlas.metallic, 0);
   assert.equal(atlas.roughness, 0.86);
   assert.ok(!scene.textures.includes(mask));
-  setGraphicsQuality('high');
-  setGraphicsStrength('strong');
+  look.set({ characterFinish: 'strong' });
   assert.ok(atlas.metallicTexture !== mask);
   const nextMask = atlas.metallicTexture;
   atlas.dispose();

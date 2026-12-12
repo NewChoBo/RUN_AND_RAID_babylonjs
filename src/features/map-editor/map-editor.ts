@@ -199,7 +199,7 @@ export function openMapEditor(
       action: () => {
         armed = armed === asset ? undefined : asset;
         refresh();
-        canvas.focus({ preventScroll: true });
+        board.focus({ preventScroll: true });
       },
       variant: 'compact',
     });
@@ -265,9 +265,11 @@ export function openMapEditor(
   };
   const work = element('section', main);
   work.className = 'map-editor-board';
-  const canvas = element('canvas', work);
-  canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', label('board'));
+  const board = element('div', work);
+  board.className = 'map-editor-view';
+  board.tabIndex = 0;
+  board.setAttribute('role', 'application');
+  board.setAttribute('aria-label', label('board'));
   const cameraTools = element('div', work);
   cameraTools.className = 'map-editor-camera ui-surface';
   let hand = false,
@@ -293,7 +295,7 @@ export function openMapEditor(
     lensButton('+', 'zoomIn', () => view?.zoom(1.25)),
     lensButton(label('fit'), 'fit', () => view?.fit()),
   );
-  canvas.addEventListener(
+  board.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
@@ -418,7 +420,7 @@ export function openMapEditor(
     }
     if (armed !== undefined || designer.picking) hand = false;
     handButton.setAttribute('aria-pressed', String(hand));
-    canvas.style.cursor =
+    board.style.cursor =
       armed !== undefined || designer.picking
         ? 'crosshair'
         : drag || pan
@@ -447,16 +449,16 @@ export function openMapEditor(
     if (message.textContent !== status) message.textContent = status;
     message.hidden = !status;
   }
-  canvas.onpointerdown = (e) => {
+  board.onpointerdown = (e) => {
     if (!view || drag || pan) return;
     if (e.button === 1 || (hand && e.button === 0)) {
       e.preventDefault();
       pan = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      canvas.setPointerCapture(e.pointerId);
+      board.setPointerCapture(e.pointerId);
       return;
     }
     if (e.button !== 0) return;
-    canvas.focus({ preventScroll: true });
+    board.focus({ preventScroll: true });
     const point = view.ground(e.clientX, e.clientY);
     if (designer.picking) {
       if (point) designer.pickAt(point.x, point.z);
@@ -476,11 +478,11 @@ export function openMapEditor(
         dx: p.x - point.x,
         dz: p.z - point.z,
       };
-      canvas.setPointerCapture(e.pointerId);
+      board.setPointerCapture(e.pointerId);
     }
     refresh();
   };
-  canvas.onpointermove = (e) => {
+  board.onpointermove = (e) => {
     if (pan?.id === e.pointerId) {
       view?.pan(e.clientX - pan.x, e.clientY - pan.y);
       pan.x = e.clientX;
@@ -503,9 +505,9 @@ export function openMapEditor(
     else commit(before);
     refresh();
   }
-  canvas.onpointerup = (e) => finish(e, false);
-  canvas.onpointercancel = canvas.onlostpointercapture = (e) => finish(e, true);
-  canvas.onkeydown = (e) => {
+  board.onpointerup = (e) => finish(e, false);
+  board.onpointercancel = board.onlostpointercapture = (e) => finish(e, true);
+  board.onkeydown = (e) => {
     if (drag) return;
     const p = current();
     if (e.key === 'Escape') {
@@ -575,7 +577,7 @@ export function openMapEditor(
     },
     { once: true },
   );
-  void openMapEditorView(canvas, signal, () => {
+  void openMapEditorView(board, signal, () => {
     modelError = true;
     refresh();
   })

@@ -11,6 +11,7 @@
 class UCameraComponent;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
+class UFont;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UProceduralMeshComponent;
@@ -20,13 +21,13 @@ class UStaticMeshComponent;
 class UTextRenderComponent;
 
 /**
- * Draws the engine contract's stage in a level. It takes the bridge's envelopes from a host over
- * TCP (FRaidStageLink) or from a recorded file, hands them to the engine-free core (StageCore.h)
- * and copies the scene the core makes onto components: procedural meshes for statics and draws,
- * the project's skeletal or static mesh for each `ModelSpec.asset` with a cylinder standing in for
- * a missing one, text for labels, a camera, two directional lights and height fog. Every decision
- * the core can make without engine objects is made there and tested by the conformance harness;
- * this class only copies values.
+ * Draws the engine contract's stage in a level. It takes the bridge's envelopes from the game's page
+ * over a local WebSocket (FRaidStageLink) or from a recorded file, hands them to the engine-free core
+ * (StageCore.h) and copies the scene the core makes onto components: procedural meshes for statics
+ * and draws, the baked skeletal or static mesh of each model's file with a cylinder standing in for
+ * a missing one, text for labels, a camera with the grade, two directional lights and height fog.
+ * Every decision the core can make without engine objects is made there and tested by the
+ * conformance harness; this class only copies values.
  */
 UCLASS()
 class RAIDSTAGE_API ARaidStageActor : public AActor
@@ -39,7 +40,7 @@ public:
 
     virtual void Tick(float DeltaSeconds) override;
 
-    /** The port on 127.0.0.1 a host connects to. */
+    /** The port on 127.0.0.1 the game's page connects to with a WebSocket. */
     UPROPERTY(EditAnywhere, Category = "Raid Stage")
     int32 Port = 7782;
 
@@ -47,15 +48,21 @@ public:
     UPROPERTY(EditAnywhere, Category = "Raid Stage")
     FString ReplayFile;
 
-    /** Models are `<ModelFolder>/<asset>`, their clips the animation sequences in `<ModelFolder>/<asset>/`. */
+    /**
+     * The list setup.ps1 writes, below the project's Content folder: each baked file by its
+     * path below the app's `public` folder, with the mesh, clips or image imported from it.
+     */
     UPROPERTY(EditAnywhere, Category = "Raid Stage")
-    FString ModelFolder = TEXT("/Game/StageModels");
+    FString AssetList = TEXT("StageAssets/stage-assets.json");
 
-    /** Ground images are `<TextureFolder>/<asset>`. */
+    /** An offline (bitmap) font for labels. The baked label font when unset. */
     UPROPERTY(EditAnywhere, Category = "Raid Stage")
-    FString TextureFolder = TEXT("/Game/StageTextures");
+    TObjectPtr<UFont> LabelFont;
 
-    /** Lit and opaque: vector parameter `Color` times vertex colour, texture parameter `Texture`. */
+    /**
+     * Lit and opaque: vector parameter `Color` times vertex colour, texture parameter `Texture`.
+     * Each of the four surfaces left unset is the one setup.ps1 baked, else the engine's basic shape.
+     */
     UPROPERTY(EditAnywhere, Category = "Raid Stage")
     TObjectPtr<UMaterialInterface> LitMaterial;
 

@@ -5,8 +5,8 @@ import {
   stageRenderer,
   stageRenderers,
 } from '../../../src/platform/browser/rendering/battle-renderer.ts';
-import { bakedAssetKey } from '../../../src/platform/browser/unity/stage-availability.ts';
 import {
+  bakedAssetKey,
   NO_STAGE_REQUIREMENTS,
   stageRequirements,
 } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
@@ -29,7 +29,7 @@ function page(t, answer) {
   return t.mock.method(globalThis, 'fetch', async (url, init) => answer(String(url), init));
 }
 
-test('a stage asks for the files of its models and grounds once, and whether it plays clips', () => {
+test('a stage asks for the files of its models and grounds once, whether it plays clips and carries parts', () => {
   const ground = (url) => ({
     kind: 'ground',
     id: url,
@@ -54,11 +54,14 @@ test('a stage asks for the files of its models and grounds once, and whether it 
       { url: './assets/ground.webp', asset: 'ground' },
     ],
     poseLayers: true,
+    modelParts: false,
   });
   assert.equal(stageRequirements({ ...spec, models: spec.models.slice(2) }).poseLayers, false);
+  const carried = { ...spec.models[0], paints: [{ mesh: 'Cape', color: '#ff0000', glow: 0 }] };
+  assert.equal(stageRequirements({ ...spec, models: [carried] }).modelParts, true);
 });
 
-test('the Unity build keeps a file under its path below public, and nothing from elsewhere', () => {
+test('a bake keeps a file under its path below public, and nothing from elsewhere', () => {
   assert.equal(
     bakedAssetKey('./assets/raid/arena/raid-banks.glb?v=0123456789ab'),
     'assets/raid/arena/raid-banks.glb',

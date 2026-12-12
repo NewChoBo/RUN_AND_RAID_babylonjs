@@ -21,6 +21,7 @@ import type { WatchBattleLook } from './battle-lighting.ts';
 import { bodyOpacity } from './body-opacity.ts';
 import { createPoseSampler } from './pose.ts';
 import { createPartAims } from './part-aim.ts';
+import { dressModel } from './model-parts.ts';
 
 /** A loaded model in the scene. Frames place `node`; everything else hangs under it. */
 export interface BabylonModel {
@@ -48,8 +49,8 @@ export interface BabylonModel {
 
 /**
  * A step registered for a `ModelSpec.finish.key`. `prepare` runs before the driver stands the
- * model on its node and measures it; `complete` runs after, for parts that do not count toward
- * the model's box.
+ * model on its node and measures it; `complete` runs after, for what does not count toward the
+ * model's box.
  */
 export interface BabylonFinish {
   prepare?(model: BabylonModel): void;
@@ -284,6 +285,7 @@ function standModel(
   const scale = model.parent.absoluteScaling;
   const size = max.subtract(min);
   finish?.complete?.(model);
+  dressModel(model);
   if (!report) {
     const edges = spec.edges?.length ? measureEdges(container.meshes, spec.edges) : {};
     report = {

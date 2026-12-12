@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "",
 	"Category": "",
-	"Description": "Host project that opens the RaidStage plugin in the Unreal editor.",
+	"Description": "Host project that opens the RaidStage plugin in the Unreal editor and bakes the game's assets into it.",
 	"DisableEnginePluginsByDefault": true,
 	"Modules": [
 		{
@@ -15,6 +15,21 @@
 		{
 			"Name": "RaidStage",
 			"Enabled": true
+		},
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true,
+			"TargetAllowList": ["Editor"]
+		},
+		{
+			"Name": "Interchange",
+			"Enabled": true,
+			"TargetAllowList": ["Editor"]
+		},
+		{
+			"Name": "InterchangeEditor",
+			"Enabled": true,
+			"TargetAllowList": ["Editor"]
 		}
 	]
 }

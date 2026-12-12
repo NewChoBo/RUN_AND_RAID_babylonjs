@@ -14,7 +14,7 @@ import {
   createWeaponTrails,
   weaponTrailEdges,
 } from '#presentation/combat/effects/motion/weapon-trail.ts';
-import { ModelMotion } from '../../../src/platform/browser/babylon/actors/model-motion.ts';
+import { ModelMotion } from '../../support/model-motion.ts';
 
 const fullTrail = { length: 1, brightness: 1 };
 

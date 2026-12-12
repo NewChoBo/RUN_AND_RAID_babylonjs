@@ -17,6 +17,7 @@ import { observeBattleResolution } from './battle-resolution.ts';
 import { createRenderRuntime } from './renderer.ts';
 import { babylonGraphics } from './graphics.ts';
 import { createSceneCamera } from './scene-camera.ts';
+import { characterSurfacesFinish } from './character-surfaces.ts';
 import { classicSurfacesFinish } from './classic-surfaces.ts';
 import { createSunShadows, type SunShadows } from './sun-shadows.ts';
 import { createDrawPools } from './draws.ts';
@@ -47,13 +48,6 @@ declare module '@run-and-raid/engine-core/contract/driver.ts' {
   }
 }
 
-/** A model finish with the `ModelSpec.finish.key` it applies. */
-export type BabylonFinishEntry = readonly [key: string, finish: BabylonFinish];
-
-export interface BabylonDriverParts {
-  readonly finishes?: readonly BabylonFinishEntry[];
-}
-
 const vector = ({ x, y, z }: Vec3) => new Vector3(x, y, z);
 
 /** Hand a model's meshes to the sun as `ModelSpec.shadows` asks. */
@@ -73,10 +67,11 @@ function castShadows(model: LoadedBabylonModel, shadows: SunShadows | undefined)
  * The Babylon stage driver. It places and poses models and draws primitives. A model's file is
  * loaded once and copied for each of its `ModelSpec.instances`; each instance is shown by one node.
  */
-export function createBabylonDriver(
-  parts: BabylonDriverParts = {},
-): EngineDriver<HTMLCanvasElement> {
-  const finishes = Object.fromEntries([classicSurfacesFinish, ...(parts.finishes ?? [])]);
+export function createBabylonDriver(): EngineDriver<HTMLCanvasElement> {
+  const finishes: Readonly<Record<string, BabylonFinish>> = Object.fromEntries([
+    classicSurfacesFinish,
+    characterSurfacesFinish,
+  ]);
   const capabilities: Capabilities = {
     finishes: Object.keys(finishes),
     poseLayers: true,
@@ -307,6 +302,7 @@ export function createBabylonDriver(
             place.setEnabled(node.visible);
             place.position.set(node.position.x, node.position.y, node.position.z);
             place.rotation.set(node.pitch ?? 0, node.yaw, node.roll ?? 0);
+            place.scaling.setAll(node.scale ?? 1);
             if (node.pose) instance.pose(node.pose);
             instance.aim(node.aims);
             instance.look(node.tint, node.opacity ?? 1);

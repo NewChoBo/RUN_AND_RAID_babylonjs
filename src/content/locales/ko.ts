@@ -913,9 +913,9 @@ export const ko = {
     graphicsQuality: '그래픽 품질',
     graphicsRenderer: '렌더러',
     graphicsRendererNote:
-      '다음 레이드 또는 생존전 입장에 적용됩니다. Unity는 해머 생존전 안에서 선택할 수 있고, 레이드는 Babylon.js로 진행합니다. Unreal은 준비 중입니다.',
+      '다음 경기부터 적용됩니다. Unity와 Unreal은 장면의 모델이 그 엔진에 구워져 있을 때 그리고, 아니면 Babylon.js로 그립니다. Unreal은 같은 PC에서 RaidHost를 실행해 두어야 고를 수 있습니다.',
     graphicsRendererLiveNote:
-      '현재 생존전에 적용됩니다. Unity는 빌드가 배포된 경우 해머로 선택할 수 있습니다. Unreal은 준비 중입니다.',
+      '현재 경기에 적용됩니다. 이 장면을 그릴 수 있는 렌더러만 고를 수 있습니다.',
     graphicsRendererSwitching: '렌더러를 바꾸는 중입니다.',
     graphicsRendererFailed: '렌더러를 바꾸지 못했습니다. 이전 렌더러로 계속 진행합니다.',
     graphicsEffectStrength: '그래픽 효과 강도',

@@ -1,9 +1,9 @@
 import type { StageSignal } from '@run-and-raid/engine-core/contract/driver.ts';
 import type {
-  UnityStageEvents,
-  UnityStageMessage,
-  UnityStageTransport,
-} from './stage-transport.ts';
+  BridgeStageEvents,
+  BridgeStageMessage,
+  BridgeStageTransport,
+} from '../rendering/bridge-stage.ts';
 
 /** Unity WebGL output of engines/unity, served next to the app by Vite (see tools/build/unity-web.js). */
 export const UNITY_WEB_BUILD = './unity/survival/';
@@ -22,7 +22,7 @@ type CreateUnityInstance = (
 
 /** The scene object that receives the wire messages, and its method for each. */
 const UNITY_STAGE_HOST = 'Stage host';
-const receivers: Readonly<Record<UnityStageMessage, string>> = {
+const receivers: Readonly<Record<BridgeStageMessage, string>> = {
   stage: 'LoadStage',
   models: 'PrepareModels',
   warm: 'WarmStage',
@@ -67,11 +67,11 @@ function loadUnityLoader() {
 
 export async function startUnityWeb(
   canvas: HTMLCanvasElement,
-  host: UnityStageEvents,
+  host: BridgeStageEvents,
   devicePixelRatio: number,
   signal: StageSignal,
   onProgress?: (progress: number) => void,
-): Promise<UnityStageTransport> {
+): Promise<BridgeStageTransport> {
   const create = await loadUnityLoader();
   signal.throwIfAborted();
   const base = new URL(UNITY_WEB_BUILD, document.baseURI).href;

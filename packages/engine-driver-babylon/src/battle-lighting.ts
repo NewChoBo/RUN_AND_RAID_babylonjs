@@ -23,7 +23,7 @@ export type WatchBattleLook = (apply: (look: BattleLook) => void) => () => void;
 export function createBattleLighting(
   scene: Scene,
   camera: Camera,
-  { lighting: tuning, probe }: EnvironmentSpec,
+  { lighting: tuning, probe, background }: EnvironmentSpec,
 ) {
   const processing = scene.imageProcessingConfiguration;
   const curves = new ColorCurves();
@@ -75,7 +75,15 @@ export function createBattleLighting(
     }
     scene.environmentTexture = enabled && radiance ? radiance : null;
   }
-  function setEffects({
+  /** The backdrop, sRGB as the stage gives it. */
+  const backdrop = Color4.FromHexString(background + 'ff');
+  function setEffects(look: BattleLook) {
+    applyEffects(look);
+    // Post-processing takes the frame as linear light and encodes it for the screen; the backdrop
+    // goes in linear so that it comes out as the stage gave it, as the materials do.
+    scene.clearColor = processing.applyByPostProcess ? backdrop.toLinearSpace() : backdrop.clone();
+  }
+  function applyEffects({
     grading,
     postProcessing: post,
     antialiasing,

@@ -14,7 +14,8 @@ export const wireSchema = {
   // mask: '' is the whole body.
   PoseLayer: { clip: 'string', seconds: 'float', loop: 'bool', weight: 'float', mask: 'string' },
   PartAim: { part: 'string', target: 'Vec3' },
-  // tint: '' is none. flashAmount: 0 is no flash. textureOffset: 0, 0 is none.
+  // tint: '' is none. flashAmount: 0 is no flash. textureOffset: 0, 0 is none. scale: 1 is
+  // unscaled.
   Node: {
     id: 'int',
     model: 'string',
@@ -23,6 +24,7 @@ export const wireSchema = {
     yaw: 'float',
     pitch: 'float',
     roll: 'float',
+    scale: 'float',
     posed: 'bool',
     pose: 'PoseLayer[]',
     tint: 'string',
@@ -214,6 +216,22 @@ export const wireSchema = {
     ancestorsOf: 'string',
     ancestorsWhile: 'string',
   },
+  // glow: 0 is none. specular: '' is a matte part, and power is then 0.
+  ModelPart: {
+    bone: 'string',
+    shape: 'string',
+    center: 'Vec3',
+    size: 'Vec3',
+    yaw: 'float',
+    pitch: 'float',
+    roll: 'float',
+    color: 'string',
+    glow: 'float',
+    specular: 'string',
+    power: 'float',
+  },
+  // glow: 0 is none.
+  ModelPaint: { mesh: 'string', color: 'string', glow: 'float' },
   // everyTake: true ignores `takes`. finishKey: '' is no finish; finishParameters is JSON text.
   // shadows: '' casts and receives.
   Model: {
@@ -233,6 +251,8 @@ export const wireSchema = {
     fog: 'bool',
     edges: 'EdgeRequest[]',
     aims: 'AimPart[]',
+    parts: 'ModelPart[]',
+    paints: 'ModelPaint[]',
   },
   // length: 0 is a square. color: '' is uncoloured. vertexColors and heights: empty is none.
   // textureUrl: '' is untextured.

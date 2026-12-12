@@ -1,5 +1,6 @@
 import type { PerspectiveLens } from '../camera.ts';
 import type { Vec3 } from '../vec3.ts';
+import type { Shape } from './frame.ts';
 import type { JsonValue } from './json.ts';
 import type { GraphicsStrength } from './options.ts';
 
@@ -124,6 +125,48 @@ export interface ModelSpec {
    * plane of its mount's origin, as a gun turns on its mount.
    */
   readonly aims?: Readonly<Record<string, string>>;
+  /**
+   * Solid parts the model carries, such as a weapon in a hand, each hung on one of its bones.
+   * They move with the pose and do not count toward the model's box.
+   */
+  readonly parts?: readonly ModelPart[];
+  /** Surfaces painted one plain colour in place of the file's material, such as a cape. */
+  readonly paints?: readonly ModelPaint[];
+}
+
+/**
+ * A primitive hung on a bone of a model (`ModelSpec.parts`). `center`, `size` and the turn are in
+ * the bone's own space and units and read as a `ShapeDraw` on a `ShapeSocket` reads them. The
+ * part is lit by the stage lights.
+ */
+export interface ModelPart {
+  /** The name of the bone or node of the model it hangs on. A model without it shows no part. */
+  readonly bone: string;
+  readonly shape: Shape;
+  readonly center: Vec3;
+  readonly size: Vec3;
+  readonly yaw: number;
+  readonly pitch?: number;
+  readonly roll?: number;
+  /** sRGB hex. */
+  readonly color: string;
+  /** How much of its colour the part gives off as its own light, from 0 to 1. 0 when absent. */
+  readonly glow?: number;
+  /**
+   * A metal surface: unless `RenderOptions.metals` is `plain` its highlights take `specular`
+   * (sRGB hex) and narrow with `power`, as a classic specular term does; at `reflective` it also
+   * mirrors the stage's light probe when the stage has one. A matte part when absent.
+   */
+  readonly metal?: { readonly specular: string; readonly power: number };
+}
+
+/** Every surface of the model's meshes whose name `mesh` (a regular expression) matches. */
+export interface ModelPaint {
+  readonly mesh: string;
+  /** sRGB hex. */
+  readonly color: string;
+  /** How much of its colour the surface gives off as its own light, from 0 to 1. */
+  readonly glow?: number;
 }
 
 /**

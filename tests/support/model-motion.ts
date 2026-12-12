@@ -6,8 +6,9 @@ import { createActorPoses, type ActorPoses } from '#presentation/actors/actor-po
 import { heroLegMask, LEGS_MASK } from '#presentation/actors/hero-rig.ts';
 
 /**
- * A model's takes on the gameplay clock. The shared pose layers decide what plays, how takes
- * fade and how a stride carries on; this applies them to the model's nodes.
+ * A model's takes on the gameplay clock, for tests that pose a loaded model the way a stage does.
+ * The shared pose layers decide what plays, how takes fade and how a stride carries on; the
+ * Babylon driver's sampler applies them to the model's nodes.
  */
 export class ModelMotion {
   private readonly clips: ReturnType<typeof clipTable>;

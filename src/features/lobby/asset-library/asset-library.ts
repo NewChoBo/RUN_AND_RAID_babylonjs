@@ -25,15 +25,15 @@ const group = el<HTMLSelectElement>('group'),
   entries = el<HTMLSelectElement>('entries'),
   filter = el<HTMLInputElement>('filter');
 const picture = el<HTMLImageElement>('picture'),
-  canvas = el<HTMLCanvasElement>('model'),
+  modelView = el('model'),
   download = el<HTMLAnchorElement>('download');
 const status = el('status'),
   info = el('info');
 let source: Entry[] = [];
-const preview = createModelPreview(canvas, () => !canvas.hidden && !el('library').hidden);
+const preview = createModelPreview(modelView, () => !modelView.hidden && !el('library').hidden);
 function choose() {
   const item = source.find((r) => r.id === entries.value);
-  canvas.hidden = picture.hidden = download.hidden = true;
+  modelView.hidden = picture.hidden = download.hidden = true;
   status.textContent = info.textContent = '';
   el('name').textContent = item?.path ?? t('ui', 'noResults');
   if (!item) {
@@ -69,7 +69,7 @@ function choose() {
     return;
   }
   status.textContent = t('ui', 'loading3d');
-  canvas.hidden = false;
+  modelView.hidden = false;
   void preview.load(base + item.model, {
     ready(clips) {
       status.textContent = item.clips?.length
@@ -89,7 +89,7 @@ function choose() {
       info.textContent = details.filter(Boolean).join(' · ');
     },
     failed() {
-      canvas.hidden = true;
+      modelView.hidden = true;
       showImage();
       status.textContent = t('ui', 'previewError');
     },
@@ -124,5 +124,5 @@ async function start() {
 void start().catch(() => {
   el('name').textContent = t('ui', 'prepareAssets');
   status.textContent = t('ui', 'assetInstructions');
-  canvas.hidden = true;
+  modelView.hidden = true;
 });

@@ -87,9 +87,10 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(settings.graphicsStrength(), 'weak');
   assert.equal(settings.battleRenderer(), 'babylon');
   assert.equal(settings.setBattleRenderer('babylon-lite'), 'babylon-lite');
-  // Unity is a stored preference; each mode decides whether it can use it.
+  // Unity and Unreal are stored preferences; the shared selection decides whether a stage can use them.
   assert.equal(settings.setBattleRenderer('unity'), 'unity');
-  assert.equal(settings.setBattleRenderer('unreal'), 'unity');
+  assert.equal(settings.setBattleRenderer('unreal'), 'unreal');
+  assert.equal(settings.setBattleRenderer('unknown'), 'unreal');
   assert.equal(settings.setBattleRenderer('babylon-lite'), 'babylon-lite');
   const musicChanges = [];
   const stop = settings.observeMusicVolume((value) => musicChanges.push(value));
@@ -131,7 +132,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(audible.audioVolume(), 37);
   assert.equal(audible.musicVolume(), 62);
   assert.equal(values.get('run-and-raid.audio.voice'), 'off');
-  values.set('run-and-raid.graphics.survival-renderer', 'unreal');
+  values.set('run-and-raid.graphics.survival-renderer', 'godot');
   const unavailable =
     await import('../../../src/platform/browser/device/battle-settings.ts?unavailable');
   assert.equal(unavailable.battleRenderer(), 'babylon');

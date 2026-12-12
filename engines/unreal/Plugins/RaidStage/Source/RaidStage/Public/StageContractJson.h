@@ -93,6 +93,10 @@ inline void ReadValue(const Json::Value& value, AimPart& out);
 inline void WriteValue(Json::Writer& writer, const AimPart& value);
 inline void ReadValue(const Json::Value& value, BoneMask& out);
 inline void WriteValue(Json::Writer& writer, const BoneMask& value);
+inline void ReadValue(const Json::Value& value, ModelPart& out);
+inline void WriteValue(Json::Writer& writer, const ModelPart& value);
+inline void ReadValue(const Json::Value& value, ModelPaint& out);
+inline void WriteValue(Json::Writer& writer, const ModelPaint& value);
 inline void ReadValue(const Json::Value& value, Model& out);
 inline void WriteValue(Json::Writer& writer, const Model& value);
 inline void ReadValue(const Json::Value& value, Ground& out);
@@ -213,6 +217,7 @@ inline void ReadValue(const Json::Value& value, Node& out)
     Json::ReadField(value, "yaw", out.yaw);
     Json::ReadField(value, "pitch", out.pitch);
     Json::ReadField(value, "roll", out.roll);
+    Json::ReadField(value, "scale", out.scale);
     Json::ReadField(value, "posed", out.posed);
     Json::ReadField(value, "pose", out.pose);
     Json::ReadField(value, "tint", out.tint);
@@ -233,6 +238,7 @@ inline void WriteValue(Json::Writer& writer, const Node& value)
     Json::WriteField(writer, "yaw", value.yaw);
     Json::WriteField(writer, "pitch", value.pitch);
     Json::WriteField(writer, "roll", value.roll);
+    Json::WriteField(writer, "scale", value.scale);
     Json::WriteField(writer, "posed", value.posed);
     Json::WriteField(writer, "pose", value.pose);
     Json::WriteField(writer, "tint", value.tint);
@@ -968,6 +974,54 @@ inline void WriteValue(Json::Writer& writer, const BoneMask& value)
     writer.EndObject();
 }
 
+inline void ReadValue(const Json::Value& value, ModelPart& out)
+{
+    Json::ReadField(value, "bone", out.bone);
+    Json::ReadField(value, "shape", out.shape);
+    Json::ReadField(value, "center", out.center);
+    Json::ReadField(value, "size", out.size);
+    Json::ReadField(value, "yaw", out.yaw);
+    Json::ReadField(value, "pitch", out.pitch);
+    Json::ReadField(value, "roll", out.roll);
+    Json::ReadField(value, "color", out.color);
+    Json::ReadField(value, "glow", out.glow);
+    Json::ReadField(value, "specular", out.specular);
+    Json::ReadField(value, "power", out.power);
+}
+
+inline void WriteValue(Json::Writer& writer, const ModelPart& value)
+{
+    writer.BeginObject();
+    Json::WriteField(writer, "bone", value.bone);
+    Json::WriteField(writer, "shape", value.shape);
+    Json::WriteField(writer, "center", value.center);
+    Json::WriteField(writer, "size", value.size);
+    Json::WriteField(writer, "yaw", value.yaw);
+    Json::WriteField(writer, "pitch", value.pitch);
+    Json::WriteField(writer, "roll", value.roll);
+    Json::WriteField(writer, "color", value.color);
+    Json::WriteField(writer, "glow", value.glow);
+    Json::WriteField(writer, "specular", value.specular);
+    Json::WriteField(writer, "power", value.power);
+    writer.EndObject();
+}
+
+inline void ReadValue(const Json::Value& value, ModelPaint& out)
+{
+    Json::ReadField(value, "mesh", out.mesh);
+    Json::ReadField(value, "color", out.color);
+    Json::ReadField(value, "glow", out.glow);
+}
+
+inline void WriteValue(Json::Writer& writer, const ModelPaint& value)
+{
+    writer.BeginObject();
+    Json::WriteField(writer, "mesh", value.mesh);
+    Json::WriteField(writer, "color", value.color);
+    Json::WriteField(writer, "glow", value.glow);
+    writer.EndObject();
+}
+
 inline void ReadValue(const Json::Value& value, Model& out)
 {
     Json::ReadField(value, "id", out.id);
@@ -986,6 +1040,8 @@ inline void ReadValue(const Json::Value& value, Model& out)
     Json::ReadField(value, "fog", out.fog);
     Json::ReadField(value, "edges", out.edges);
     Json::ReadField(value, "aims", out.aims);
+    Json::ReadField(value, "parts", out.parts);
+    Json::ReadField(value, "paints", out.paints);
 }
 
 inline void WriteValue(Json::Writer& writer, const Model& value)
@@ -1007,6 +1063,8 @@ inline void WriteValue(Json::Writer& writer, const Model& value)
     Json::WriteField(writer, "fog", value.fog);
     Json::WriteField(writer, "edges", value.edges);
     Json::WriteField(writer, "aims", value.aims);
+    Json::WriteField(writer, "parts", value.parts);
+    Json::WriteField(writer, "paints", value.paints);
     writer.EndObject();
 }
 

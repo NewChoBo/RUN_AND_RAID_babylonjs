@@ -5,6 +5,7 @@ import {
   clearAnimationManager,
   createAnimationGroupMask,
   createAnimationManager,
+  createPbrMaterial,
   createTransformNode,
   enableAnimationBlending,
   updateAnimationManager,
@@ -30,7 +31,7 @@ import type { ActorBox, ModelReport } from '@run-and-raid/engine-core/contract/r
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { measureBoneEdges } from '@run-and-raid/engine-core/rig/bone-edges.ts';
 import { createBoneRig, glbChunks, readSkins, skinnedBody, skinOf } from './bones.ts';
-import { surfaceRgb } from './colors.ts';
+import { linearRgb, surfaceRgb } from './colors.ts';
 import { createPartAims } from './part-aim.ts';
 import { setYawPitchRoll } from './rotation.ts';
 
@@ -39,7 +40,15 @@ export interface LiteModelInstance {
   /** Stands on its origin and faces +Z. Place and turn this. */
   readonly root: TransformNode;
   show(visible: boolean): void;
-  place(x: number, y: number, z: number, yaw: number, pitch: number, roll: number): void;
+  place(
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    pitch: number,
+    roll: number,
+    scale: number,
+  ): void;
   /**
    * Sample pose layers. Each layer blends over the layers below it with its weight, on the bones
    * of its mask or on every bone, as Babylon's pose sampler does; a bone no layer moves rests.
@@ -313,7 +322,7 @@ export async function loadModel(
   scene: SceneContext,
   spec: Pick<
     ModelSpec,
-    'url' | 'scale' | 'takes' | 'aliases' | 'masks' | 'keepOrigin' | 'edges' | 'aims'
+    'url' | 'scale' | 'takes' | 'aliases' | 'masks' | 'keepOrigin' | 'edges' | 'aims' | 'paints'
   >,
   signal: AbortSignal,
 ): Promise<LiteModel> {
@@ -349,6 +358,16 @@ export async function loadModel(
     for (const entity of container.entities)
       if ('children' in entity && !entity.parent) setParent(entity, rig);
     const meshes = meshesOf(container);
+    // A painted surface takes a plain material of its own, as the file's may be shared.
+    for (const { mesh: name, color } of spec.paints ?? []) {
+      const pattern = new RegExp(name);
+      const material = createPbrMaterial({
+        baseColorFactor: [...linearRgb(color), 1],
+        metallicFactor: 0,
+        roughnessFactor: 0.9,
+      });
+      for (const mesh of meshes) if (pattern.test(mesh.name)) mesh.material = material as never;
+    }
     const groups = new Map<string, AnimationGroup>();
     for (const group of container.animationGroups ?? []) groups.set(group.name, group);
 
@@ -471,9 +490,10 @@ export async function loadModel(
         shown = visible;
         setMeshVisible(root, visible);
       },
-      place(x, y, z, yaw, pitch, roll) {
+      place(x, y, z, yaw, pitch, roll, scale) {
         root.position.set(x, y, z);
         setYawPitchRoll(root.rotationQuaternion, yaw, pitch, roll);
+        root.scaling.set(scale, scale, scale);
       },
       pose(layers) {
         mixer.sample(poseSamples(layers, regions, takeOf, groups, masks));

@@ -1,95 +1,93 @@
 #include "RaidStageLink.h"
 
-#include "Sockets.h"
-#include "SocketSubsystem.h"
-#include "StageCore.h"
+#include "INetworkingWebSocket.h"
+#include "IWebSocketNetworkingModule.h"
+#include "IWebSocketServer.h"
+#include "Modules/ModuleManager.h"
+#include "WebSocketNetworkingDelegates.h"
+
+FRaidStageLink::FRaidStageLink() = default;
 
 FRaidStageLink::~FRaidStageLink() { Close(); }
 
 bool FRaidStageLink::Listen(int32 Port)
 {
     Close();
-    ISocketSubsystem* Subsystem = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
-    if (!Subsystem) return false;
-    TSharedRef<FInternetAddr> Address = Subsystem->CreateInternetAddr();
-    bool bValid = false;
-    Address->SetIp(TEXT("127.0.0.1"), bValid);
-    Address->SetPort(Port);
-    Listener = Subsystem->CreateSocket(NAME_Stream, TEXT("RaidStage listener"), false);
-    if (!Listener) return false;
-    Listener->SetReuseAddr(true);
-    Listener->SetNonBlocking(true);
-    if (!bValid || !Listener->Bind(*Address) || !Listener->Listen(1))
+    IWebSocketNetworkingModule* Module = FModuleManager::LoadModulePtr<IWebSocketNetworkingModule>(TEXT("WebSocketNetworking"));
+    if (!Module) return false;
+    Server = Module->CreateServer();
+    if (!Server) return false;
+    FWebSocketClientConnectedCallBack OnConnected;
+    OnConnected.BindRaw(this, &FRaidStageLink::Connected);
+    // Only this machine: the page of a local game, never the network.
+    if (!Server->Init(static_cast<uint32>(Port), OnConnected, TEXT("127.0.0.1")))
     {
-        Close();
+        Server.Reset();
         return false;
     }
     return true;
 }
 
-void FRaidStageLink::Poll(RaidStage::LineReader& Lines)
+void FRaidStageLink::Connected(INetworkingWebSocket* Socket)
 {
-    if (!Listener) return;
-    bool bWaiting = false;
-    if (!Host && Listener->HasPendingConnection(bWaiting) && bWaiting)
+    TSharedPtr<FPage> Page = MakeShared<FPage>();
+    Page->Socket = Socket;
+    // The page and its callbacks share one record; a closed socket is deleted after the tick.
+    TWeakPtr<FPage> Weak = Page;
+    FWebSocketPacketReceivedCallBack OnReceived;
+    OnReceived.BindLambda([this, Weak](void* Data, int32 Size) {
+        TSharedPtr<FPage> From = Weak.Pin();
+        if (!From || Size <= 0) return;
+        From->bSpoke = true;
+        Received.emplace_back(static_cast<const char*>(Data), static_cast<std::size_t>(Size));
+    });
+    Socket->SetReceiveCallBack(OnReceived);
+    FWebSocketInfoCallBack OnClosed;
+    OnClosed.BindLambda([Weak]() {
+        if (TSharedPtr<FPage> Gone = Weak.Pin()) Gone->bClosed = true;
+    });
+    Socket->SetSocketClosedCallBack(OnClosed);
+    Socket->SetErrorCallBack(OnClosed);
+    Pages.Add(Page);
+    if (Greeting)
     {
-        Host = Listener->Accept(TEXT("RaidStage host"));
-        if (Host) Host->SetNonBlocking(true);
+        const std::string Hello = Greeting();
+        Socket->Send(reinterpret_cast<const uint8*>(Hello.data()), static_cast<uint32>(Hello.size()), false);
     }
-    if (!Host) return;
-    uint8 Buffer[64 * 1024];
-    for (;;)
+}
+
+bool FRaidStageLink::Poll(std::vector<std::string>& Envelopes)
+{
+    if (!Server) return false;
+    Server->Tick();
+    for (std::string& Envelope : Received) Envelopes.push_back(MoveTemp(Envelope));
+    Received.clear();
+    bool bSpeakerLeft = false;
+    for (int32 Index = Pages.Num() - 1; Index >= 0; --Index)
     {
-        int32 Read = 0;
-        if (!Host->Recv(Buffer, sizeof(Buffer), Read))
-        {
-            // A non-blocking socket with nothing to read says so through its error code.
-            const ESocketErrors Error = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->GetLastErrorCode();
-            if (Error != SE_EWOULDBLOCK && Error != SE_NO_ERROR) Drop();
-            return;
-        }
-        if (Read <= 0)
-        {
-            // A read of nothing from a readable socket is the host hanging up.
-            if (Host->GetConnectionState() != SCS_Connected) Drop();
-            return;
-        }
-        Lines.Append(reinterpret_cast<const char*>(Buffer), static_cast<std::size_t>(Read));
+        if (!Pages[Index]->bClosed) continue;
+        bSpeakerLeft |= Pages[Index]->bSpoke;
+        delete Pages[Index]->Socket;
+        Pages.RemoveAt(Index);
     }
+    if (!bSpeakerLeft) return false;
+    for (const TSharedPtr<FPage>& Page : Pages)
+        if (Page->bSpoke) return false;
+    return true;
 }
 
 void FRaidStageLink::Send(const std::string& Envelope)
 {
-    if (!Host) return;
-    std::string Line = Envelope;
-    Line += '\n';
-    int32 Offset = 0;
-    const int32 Size = static_cast<int32>(Line.size());
-    while (Offset < Size)
-    {
-        int32 Sent = 0;
-        if (!Host->Send(reinterpret_cast<const uint8*>(Line.data()) + Offset, Size - Offset, Sent))
-        {
-            Drop();
-            return;
-        }
-        Offset += Sent;
-    }
-}
-
-void FRaidStageLink::Drop()
-{
-    if (!Host) return;
-    Host->Close();
-    ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->DestroySocket(Host);
-    Host = nullptr;
+    for (const TSharedPtr<FPage>& Page : Pages)
+        if (Page->bSpoke && !Page->bClosed)
+            Page->Socket->Send(reinterpret_cast<const uint8*>(Envelope.data()), static_cast<uint32>(Envelope.size()), false);
 }
 
 void FRaidStageLink::Close()
 {
-    Drop();
-    if (!Listener) return;
-    Listener->Close();
-    ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->DestroySocket(Listener);
-    Listener = nullptr;
+    // The server closes its connections as it goes; then their sockets are ours to delete.
+    Server.Reset();
+    for (const TSharedPtr<FPage>& Page : Pages) delete Page->Socket;
+    Pages.Reset();
+    Received.clear();
 }

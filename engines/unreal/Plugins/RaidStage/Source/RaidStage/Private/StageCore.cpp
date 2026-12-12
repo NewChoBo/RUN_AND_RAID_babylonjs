@@ -414,6 +414,42 @@ float SrgbToLinear(float value)
     return value <= 0.04045f ? value / 12.92f : static_cast<float>(std::pow((value + 0.055) / 1.055, 2.4));
 }
 
+std::string BakedKey(const std::string& url)
+{
+    const std::string path = url.substr(0, url.find_first_of("?#"));
+    // The first `assets/` that starts a path segment and is followed by a name.
+    std::size_t start = std::string::npos;
+    for (std::size_t at = path.find("assets/"); at != std::string::npos; at = path.find("assets/", at + 1))
+        if ((at == 0 || path[at - 1] == '/') && at + 7 < path.size() && path[at + 7] != '/')
+        {
+            start = at;
+            break;
+        }
+    if (start == std::string::npos) return "";
+    std::string key;
+    for (std::size_t at = start; at < path.size(); ++at)
+    {
+        if (path[at] != '%')
+        {
+            key += path[at];
+            continue;
+        }
+        const auto Digit = [](char c) {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            return -1;
+        };
+        const int high = at + 2 < path.size() ? Digit(path[at + 1]) : -1;
+        const int low = at + 2 < path.size() ? Digit(path[at + 2]) : -1;
+        // An address that cannot be decoded names no baked file.
+        if (high < 0 || low < 0) return "";
+        key += static_cast<char>(high * 16 + low);
+        at += 2;
+    }
+    return key;
+}
+
 LinearColor HexColor(const std::string& hex, float alpha)
 {
     const auto Digit = [](char c) {
@@ -512,12 +548,13 @@ std::vector<PoseSample> PoseSamples(const ModelState& model, const std::vector<C
 
 Stage::Stage(const IModelSource& models) : Assets(models) {}
 
-Contract::Hello Stage::Hello(const IModelSource& models)
+Contract::Hello Stage::Hello(const IModelSource& models, const std::vector<std::string>& features)
 {
     Contract::Hello hello;
     hello.version = Contract::Version;
     hello.assets = models.Assets();
     hello.poseLayers = true;
+    hello.features = features;
     return hello;
 }
 
@@ -570,7 +607,8 @@ bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std
         model.Spec = spec;
         model.Key = std::move(key);
         ModelAsset asset;
-        model.StandIn = spec.asset.empty() || !Assets.Describe(spec.asset, asset);
+        const std::string file = BakedKey(spec.url);
+        model.StandIn = file.empty() || !Assets.Describe(file, asset);
         UeVector min, max;
         if (model.StandIn)
         {
@@ -617,7 +655,9 @@ bool Stage::Prepare(const Contract::Models& asked, Contract::Report& report, std
 
 void Stage::SetOptions(const Contract::Options& options)
 {
-    const bool relight = Ready && (options.grading != Settings.grading || options.shadows != Settings.shadows);
+    const bool relight = Ready && (options.grading != Settings.grading || options.shadows != Settings.shadows ||
+                                   options.rimLight != Settings.rimLight || options.postProcessing != Settings.postProcessing ||
+                                   options.antialiasing != Settings.antialiasing);
     Settings = options;
     if (relight) Light();
 }
@@ -635,7 +675,13 @@ void Stage::Light()
     Lights.Rim.Direction = Direction(lighting.rim.direction, {0, 0, 1});
     Lights.Rim.Color = Rgb(lighting.rim.color);
     Lights.Rim.Intensity = levels.rimIntensity;
-    Lights.Rim.Enabled = levels.rimIntensity > 0;
+    Lights.Rim.Enabled = levels.rimIntensity > 0 && Settings.rimLight;
+    Lights.Exposure = levels.exposure > 0 ? levels.exposure : 1;
+    Lights.Contrast = levels.contrast > 0 ? levels.contrast : 1;
+    Lights.Saturation = static_cast<float>(std::max(0.0, 1 + levels.saturation / 100.0));
+    Lights.Bloom = Settings.postProcessing ? levels.bloomWeight : 0;
+    Lights.Vignette = Settings.postProcessing ? levels.vignetteWeight : 0;
+    Lights.Antialiasing = Settings.antialiasing;
     Lights.FillSky = Rgb(lighting.fill.color, levels.fillIntensity);
     Lights.FillGround = Rgb(lighting.fill.ground, levels.fillIntensity);
     Lights.Shadows = environment.shadow.enabled && Settings.shadows != "off";
@@ -685,7 +731,7 @@ void Stage::BuildStatics()
         part.Color = ground.color.empty() ? LinearColor{} : HexColor(ground.color);
         part.VertexColors = !ground.vertexColors.empty();
         part.ReceiveShadows = ground.receiveShadows;
-        part.TextureAsset = textured ? ground.textureAsset : "";
+        part.TextureAsset = textured ? BakedKey(ground.textureUrl) : "";
         view.Parts.push_back(std::move(part));
         StaticViews.push_back(std::move(view));
     }
@@ -735,8 +781,10 @@ void Stage::PoseNode(const ModelState& model, const Contract::Node& node, NodeVi
 {
     view.Location = ToUePoint(node.position);
     view.Rotation = ToUeRotator(node.yaw, node.pitch, node.roll);
-    view.Scale = model.Spec.scale;
-    view.Lift = model.Lift;
+    // The node's own scale is about its origin, after the model's: the lift grows with it.
+    const double scale = node.scale > 0 ? node.scale : 1;
+    view.Scale = model.Spec.scale * scale;
+    view.Lift = model.Lift * scale;
     view.Posed = node.posed;
     if (node.posed) view.Pose = PoseSamples(model, node.pose);
     view.Tinted = !node.tint.empty();
@@ -793,7 +841,7 @@ void Stage::Present(const Contract::Frame& frame)
         NodeView view;
         view.Id = node.id;
         view.Model = node.model;
-        view.Asset = model.StandIn ? "" : model.Spec.asset;
+        view.Asset = model.StandIn ? "" : BakedKey(model.Spec.url);
         view.Visible = node.visible;
         view.Copy = TakeCopy(model, node.id);
         if (node.visible) PoseNode(model, node, view);
@@ -1184,6 +1232,20 @@ Session::Session(const IModelSource& models) : Assets(models) {}
 
 void Session::Receive(const std::string& envelope) { Queue.push_back(envelope); }
 
+std::string Session::Greeting() const
+{
+    Json::Writer writer;
+    writer.BeginObject();
+    writer.Key("session");
+    writer.Integer(0);
+    writer.Key("kind");
+    writer.String("hello");
+    writer.Key("data");
+    writer.String(Contract::Encode(Stage::Hello(Assets, Features)));
+    writer.EndObject();
+    return writer.Take();
+}
+
 std::vector<std::string> Session::TakeReplies()
 {
     std::vector<std::string> replies;
@@ -1257,7 +1319,7 @@ bool Session::Pump()
             waiting = false;
             Active = session;
             CloseStage();
-            Answer("hello", Contract::Encode(Stage::Hello(Assets)));
+            Answer("hello", Contract::Encode(Stage::Hello(Assets, Features)));
             continue;
         }
         if (session != Active) continue;
@@ -1295,6 +1357,13 @@ bool Session::Pump()
             if (!Open) Fail("Models arrived before their stage.");
             else if (!Contract::Decode(data, models, error) || !Open->Prepare(models, report, error)) Fail("Models: " + error);
             else Answer("report", Contract::Encode(report));
+        }
+        else if (kind == "warm")
+        {
+            // The plugin has nothing to make ready ahead of a match; the report says so.
+            Contract::Warm warm;
+            if (!Contract::Decode(data, warm, error)) Fail("Warm: " + error);
+            else Answer("report", Contract::Encode(Contract::Report()));
         }
         else if (kind == "frame")
         {

@@ -1,5 +1,8 @@
 import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
-import { CLASSIC_SURFACES_FINISH } from '@run-and-raid/engine-core/contract/look.ts';
+import {
+  CHARACTER_SURFACES_FINISH,
+  CLASSIC_SURFACES_FINISH,
+} from '@run-and-raid/engine-core/contract/look.ts';
 
 /**
  * The look features and graphics interfaces Unity offers: sun shadows near or wide, bloom and
@@ -21,10 +24,12 @@ export const unityGraphics = {
 
 /**
  * The `ModelSpec.finish` keys the Unity stage applies (engines/unity/Assets/Scripts/StageFinish.cs):
- * the hero finish (`HERO_MODEL_FINISH`), named here because this adapter reads no presentation, and
- * the classic look of scenery stone.
+ * the polish of character surfaces and the classic look of scenery stone.
  */
-export const unityFinishes: readonly string[] = ['hero', CLASSIC_SURFACES_FINISH];
+export const unityFinishes: readonly string[] = [
+  CHARACTER_SURFACES_FINISH,
+  CLASSIC_SURFACES_FINISH,
+];
 
 /** What the Unity stage draws, known before the player loads. */
 export const unityCapabilities: Capabilities = {

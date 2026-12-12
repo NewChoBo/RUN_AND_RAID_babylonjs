@@ -1,5 +1,5 @@
 import type { StageSignal } from '@run-and-raid/engine-core/contract/driver.ts';
-import type { UnityStageEvents, UnityStageTransport } from './stage-transport.ts';
+import type { BridgeStageEvents, BridgeStageTransport } from '../rendering/bridge-stage.ts';
 
 interface WebViewMessages extends EventTarget {
   postMessage(message: unknown): void;
@@ -15,9 +15,9 @@ let nextSession = 0;
 
 export function startUnityDesktop(
   canvas: HTMLCanvasElement,
-  events: UnityStageEvents,
+  events: BridgeStageEvents,
   signal: StageSignal,
-): UnityStageTransport {
+): BridgeStageTransport {
   signal.throwIfAborted();
   const webview = (window as Window & { chrome?: { webview?: WebViewMessages } }).chrome?.webview;
   if (!webview) throw new Error('Unity desktop message host is unavailable');

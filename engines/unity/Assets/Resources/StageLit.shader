@@ -13,6 +13,7 @@ Shader "RunAndRaid/StageLit"
         _Relief ("Relief strength, 0 for none", Float) = 0
         _Highlight ("Highlight colour", Color) = (0, 0, 0, 1)
         _Gloss ("Highlight power", Float) = 64
+        _Glow ("Share of the colour shown unlit", Float) = 0
         [HideInInspector] _SrcBlend ("Source blend", Float) = 1
         [HideInInspector] _DstBlend ("Destination blend", Float) = 0
         [HideInInspector] _ZWrite ("Depth write", Float) = 1
@@ -39,7 +40,7 @@ Shader "RunAndRaid/StageLit"
             sampler2D _MainTex, _BumpMap;
             float4 _MainTex_ST;
             fixed4 _Color, _Highlight;
-            float _Terrain, _TexGamma, _Relief, _Gloss;
+            float _Terrain, _TexGamma, _Relief, _Gloss, _Glow;
             // Gamma-space light terms set by UnityStage from the stage's lighting.
             float4 _RaidFillSky, _RaidFillGround, _RaidFillDir;
             float4 _RaidSunColor, _RaidSunDir;
@@ -117,7 +118,8 @@ Shader "RunAndRaid/StageLit"
                 float3 sun = -normalize(_RaidSunDir.xyz);
                 light += _RaidSunColor.rgb * saturate(dot(n, sun)) * shadow;
                 light += _RaidRimColor.rgb * saturate(dot(n, -normalize(_RaidRimDir.xyz)));
-                float3 shown = ToGamma(albedo) * light;
+                // A glowing surface adds its colour unlit, as a StandardMaterial's emissive colour.
+                float3 shown = ToGamma(albedo) * (light + _Glow);
                 // Blinn-Phong highlight of the sun, as a StandardMaterial's specular colour.
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 float highlight = pow(saturate(dot(n, normalize(sun + view))), _Gloss);

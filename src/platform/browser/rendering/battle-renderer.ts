@@ -4,6 +4,7 @@ import { babylonBattleEngine } from '../babylon/battle-engine.ts';
 import { babylonLiteBattleEngine } from '../babylon-lite/battle-engine.ts';
 import { battleRenderers, type BattleRenderer } from '../device/battle-settings.ts';
 import { unityBattleEngine } from '../unity/battle-engine.ts';
+import { unrealBattleEngine } from '../unreal/battle-engine.ts';
 import type { BattleEngine } from './battle-engine.ts';
 
 /** Every renderer and its engine: the one list a mode's stage is drawn from. */
@@ -11,6 +12,7 @@ const engines: Readonly<Record<BattleRenderer, BattleEngine>> = {
   babylon: babylonBattleEngine,
   'babylon-lite': babylonLiteBattleEngine,
   unity: unityBattleEngine,
+  unreal: unrealBattleEngine,
 };
 
 /** The renderer every mode and every browser can fall back on. */

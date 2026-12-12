@@ -21,3 +21,4 @@ engines/unreal/**/Binaries/
 engines/unreal/**/Intermediate/
 engines/unreal/**/Saved/
 engines/unreal/**/DerivedDataCache/
+engines/unreal/Content/

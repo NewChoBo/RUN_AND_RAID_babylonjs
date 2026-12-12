@@ -10,9 +10,9 @@ import test from 'node:test';
  */
 const source = new URL('../../../src/', import.meta.url);
 const importSpecifier = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g;
-const rendererId = /['"`](?:babylon|babylon-lite|unity)['"`]/;
+const rendererId = /['"`](?:babylon|babylon-lite|unity|unreal)['"`]/;
 const registry = 'platform/browser/rendering/battle-renderer.ts';
-const engineDefinitions = ['babylon', 'babylon-lite', 'unity'].map(
+const engineDefinitions = ['babylon', 'babylon-lite', 'unity', 'unreal'].map(
   (engine) => `platform/browser/${engine}/battle-engine.ts`,
 );
 

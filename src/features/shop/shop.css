@@ -164,15 +164,21 @@
   opacity: 0.4;
 }
 .gallery-stage img,
-.gallery-stage canvas {
+.gallery-model {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.gallery-stage canvas {
+.gallery-model {
   touch-action: none;
+}
+.gallery-model canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
 }
 .gallery-stats {
   position: absolute;

@@ -572,3 +572,57 @@ test('parts a model lets frames aim, and the aims of a node, cross the bridge', 
   assert.deepEqual(sent.nodes[0].aims, []);
   assert.deepEqual(decodeFrame(carried(sent)).nodes, [still]);
 });
+
+test('parts a model carries on its bones, its painted surfaces and a scaled node cross the bridge', () => {
+  const hero = {
+    id: 'hero',
+    url: './rend.glb',
+    asset: 'rend',
+    scale: 1,
+    parts: [
+      {
+        bone: 'handslot.r',
+        shape: 'cone',
+        center: { x: 0, y: 0.6, z: 0 },
+        size: { x: 0.05, y: 1, z: 0.02 },
+        yaw: 0,
+        pitch: 0.1,
+        roll: 0.2,
+        color: '#c8d2dc',
+        glow: 0.1,
+        metal: { specular: '#bfdbf0', power: 48 },
+      },
+      {
+        bone: 'handslot.l',
+        shape: 'box',
+        center: { x: 0, y: 0, z: 0 },
+        size: { x: 0.3, y: 0.3, z: 0.05 },
+        yaw: 0,
+        color: '#7a5230',
+      },
+    ],
+    paints: [{ mesh: '_(?:Cape|Cloak)$', color: '#a64028', glow: 0.12 }],
+  };
+  const models = encodeModels([hero]);
+  conforms(models, 'Models', 'Models');
+  // A matte part crosses without a specular colour, and an untilted one with no turn.
+  assert.equal(models.models[0].parts[1].specular, '');
+  assert.equal(models.models[0].parts[1].pitch, 0);
+  assert.deepEqual(decodeModels(carried(models)), [hero]);
+  const node = {
+    id: 0,
+    model: 'hero',
+    visible: true,
+    position: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    scale: 1.5,
+  };
+  const wire = encodeFrame({ ...conformanceFrame(), nodes: [node], draws: [] });
+  conforms(wire, 'Frame', 'Frame');
+  assert.deepEqual(decodeFrame(carried(wire)).nodes, [node]);
+  const unscaled = { ...node };
+  delete unscaled.scale;
+  const sent = encodeFrame({ ...conformanceFrame(), nodes: [unscaled], draws: [] });
+  assert.equal(sent.nodes[0].scale, 1);
+  assert.deepEqual(decodeFrame(carried(sent)).nodes, [unscaled]);
+});

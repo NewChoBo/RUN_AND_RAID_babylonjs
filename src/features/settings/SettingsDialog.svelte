@@ -208,7 +208,6 @@
             </option>
           {/if}
         {/each}
-        <option value="unreal" disabled>Unreal Engine</option>
       </select>
     </div>
     <p id="settings-renderer-note" role="status">

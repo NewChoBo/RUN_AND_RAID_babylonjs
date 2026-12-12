@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "3.1";
+        public const string Version = "3.2";
 
         [Serializable]
         public struct Vec3
@@ -54,7 +54,7 @@ namespace RunAndRaid.UnityHost
             public string model;
             public bool visible;
             public Vec3 position;
-            public float yaw, pitch, roll;
+            public float yaw, pitch, roll, scale;
             public bool posed;
             public PoseLayer[] pose;
             public string tint;
@@ -367,6 +367,25 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct ModelPart
+        {
+            public string bone, shape;
+            public Vec3 center, size;
+            public float yaw, pitch, roll;
+            public string color;
+            public float glow;
+            public string specular;
+            public float power;
+        }
+
+        [Serializable]
+        public struct ModelPaint
+        {
+            public string mesh, color;
+            public float glow;
+        }
+
+        [Serializable]
         public struct Model
         {
             public string id, url, asset;
@@ -382,6 +401,8 @@ namespace RunAndRaid.UnityHost
             public bool fog;
             public EdgeRequest[] edges;
             public AimPart[] aims;
+            public ModelPart[] parts;
+            public ModelPaint[] paints;
         }
 
         [Serializable]

@@ -57,6 +57,7 @@ function nodeOut(node: NodeFrame): Wire<'Node'> {
     yaw: node.yaw,
     pitch: node.pitch ?? 0,
     roll: node.roll ?? 0,
+    scale: node.scale ?? 1,
     posed: !!node.pose,
     pose: (node.pose ?? []).map((layer) => ({ ...layer, mask: layer.mask ?? '' })),
     tint: node.tint ?? '',
@@ -122,6 +123,7 @@ function nodeIn(node: Wire<'Node'>): NodeFrame {
     yaw: node.yaw,
     ...(node.pitch && { pitch: node.pitch }),
     ...(node.roll && { roll: node.roll }),
+    ...(node.scale !== 1 && { scale: node.scale }),
     ...(node.posed && {
       pose: node.pose.map(({ mask, ...layer }) => ({ ...layer, ...(mask && { mask }) })),
     }),
@@ -365,6 +367,24 @@ const modelOut = (model: ModelSpec): Wire<'Model'> => ({
   fog: model.fog ?? true,
   edges: [...(model.edges ?? [])],
   aims: Object.entries(model.aims ?? {}).map(([name, pattern]) => ({ name, pattern })),
+  parts: (model.parts ?? []).map(({ pitch, roll, glow, metal, ...part }) => ({
+    ...part,
+    pitch: pitch ?? 0,
+    roll: roll ?? 0,
+    glow: glow ?? 0,
+    specular: metal?.specular ?? '',
+    power: metal?.power ?? 0,
+  })),
+  paints: (model.paints ?? []).map(({ glow, ...paint }) => ({ ...paint, glow: glow ?? 0 })),
+});
+
+const partIn = ({ shape, pitch, roll, glow, specular, power, ...part }: Wire<'ModelPart'>) => ({
+  ...part,
+  shape: shape as Shape,
+  ...(pitch && { pitch }),
+  ...(roll && { roll }),
+  ...(glow && { glow }),
+  ...(specular && { metal: { specular, power } }),
 });
 
 const modelIn = (model: Wire<'Model'>): ModelSpec => ({
@@ -403,6 +423,10 @@ const modelIn = (model: Wire<'Model'>): ModelSpec => ({
   }),
   ...(model.aims.length && {
     aims: Object.fromEntries(model.aims.map(({ name, pattern }) => [name, pattern])),
+  }),
+  ...(model.parts.length && { parts: model.parts.map(partIn) }),
+  ...(model.paints.length && {
+    paints: model.paints.map(({ glow, ...paint }) => ({ ...paint, ...(glow && { glow }) })),
   }),
 });
 

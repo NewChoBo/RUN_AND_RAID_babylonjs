@@ -1,30 +1,17 @@
 import type { StageRequirements } from '@run-and-raid/engine-core/contract/driver.ts';
-import { meetsCapabilities } from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
+import {
+  bakedAll,
+  meetsCapabilities,
+} from '@run-and-raid/engine-core/runtime/stage-requirements.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
 import { unityCapabilities } from './graphics.ts';
 
 /**
  * The list of files the Unity build carries, written by engines/unity/setup.ps1 beside the build
  * (`StreamingAssets/stage-assets.json`) and served next to the app. On Windows the shared UI
- * carries a copy at the same address.
+ * carries a copy at the same address. Each file is named by `bakedAssetKey`.
  */
 export const UNITY_ASSET_MANIFEST = './unity/survival/StreamingAssets/stage-assets.json';
-
-/**
- * The name the Unity build keeps a file under: its path below the app's `public` folder, such as
- * `assets/monsters/green-blob.glb`. Files from anywhere else, such as a player's own models, are
- * not in the build. engines/unity/Assets/Scripts/StageAssets.cs reads addresses the same way.
- */
-export function bakedAssetKey(url: string) {
-  const path = url.split(/[?#]/, 1)[0]!;
-  const found = /(?:^|\/)(assets\/[^/].*)$/.exec(path)?.[1];
-  if (!found) return undefined;
-  try {
-    return decodeURIComponent(found);
-  } catch {
-    return undefined;
-  }
-}
 
 let baked: Promise<ReadonlySet<string>> | undefined;
 /** The files the build carries. A build without a list carries none. */
@@ -55,9 +42,5 @@ export async function unityStageAvailable(requirements: StageRequirements) {
     if (!(await unityWebAvailable())) return false;
   }
   if (requirements.files.length === 0) return true;
-  const files = await bakedAssets();
-  return requirements.files.every(({ url }) => {
-    const key = bakedAssetKey(url);
-    return key !== undefined && files.has(key);
-  });
+  return bakedAll(requirements, await bakedAssets());
 }

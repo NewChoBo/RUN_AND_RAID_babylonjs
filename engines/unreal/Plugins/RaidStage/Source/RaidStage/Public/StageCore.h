@@ -77,6 +77,16 @@ double HorizontalFov(double verticalRadians, double aspect);
 LinearColor HexColor(const std::string& hex, float alpha = 1);
 float SrgbToLinear(float value);
 
+// Assets.
+
+/**
+ * The name a baked file is kept under: its path below the app's `public` folder, such as
+ * `assets/monsters/green-blob.glb`, read from a model's or ground's address as the page and Unity
+ * read it (`bakedAssetKey` in packages/engine-core/src/runtime/stage-requirements.ts). Empty for a
+ * file from anywhere else, such as a player's own model, which no bake carries.
+ */
+std::string BakedKey(const std::string& url);
+
 // Meshes.
 
 struct MeshData
@@ -244,6 +254,14 @@ struct EnvironmentView
     LinearColor FogColor;
     /** Fog distances in centimetres; a frame can move them. */
     double FogStart = 0, FogEnd = 0;
+    /**
+     * The grade of the chosen strength (`LightLevels`): exposure and contrast as multipliers,
+     * saturation as one (-100 to 100 becomes 0 to 2), each 1 when grading is off. Bloom and
+     * vignette weights, 0 when post-processing is off.
+     */
+    float Exposure = 1, Contrast = 1, Saturation = 1;
+    float Bloom = 0, Vignette = 0;
+    bool Antialiasing = true;
 };
 
 struct CameraView
@@ -322,8 +340,8 @@ class Stage
 public:
     explicit Stage(const IModelSource& models);
 
-    /** What this build draws, for the first message. */
-    static Contract::Hello Hello(const IModelSource& models);
+    /** What this build draws, for the first message: its files and the look features it applies. */
+    static Contract::Hello Hello(const IModelSource& models, const std::vector<std::string>& features);
 
     bool Load(const Contract::Stage& stage, Contract::Report& report, std::string& error);
     bool Prepare(const Contract::Models& asked, Contract::Report& report, std::string& error);
@@ -379,14 +397,19 @@ private:
 /**
  * The bridge's envelopes, as Unity's desktop host reads them: one JSON object per line,
  * `{"session": n, "kind": k, "data": json}`. The host opens a session, sends `options`, `stage`,
- * `models` and `frame` messages and closes it; the engine answers `hello`, a `report` for each
- * stage and models message in order, and `failed`. Only the newest frame of a pump is drawn.
+ * `warm`, `models` and `frame` messages and closes it; the engine answers `hello`, a `report` for
+ * each stage, warm and models message in order, and `failed`. Only the newest frame of a pump is
+ * drawn.
  */
 class Session
 {
 public:
     explicit Session(const IModelSource& models);
 
+    /** The look features (`GraphicsFeature` names) the plugin applies, for `hello`. */
+    void Announce(std::vector<std::string> features) { Features = std::move(features); }
+    /** A `hello` envelope outside any session, for a host that asks what the engine draws. */
+    std::string Greeting() const;
     /** Queue one envelope. */
     void Receive(const std::string& envelope);
     /** Handle what was queued. True when a frame was presented: call Stage().Draw next. */
@@ -400,6 +423,7 @@ public:
 
 private:
     const IModelSource& Assets;
+    std::vector<std::string> Features;
     std::unique_ptr<Stage> Open;
     Contract::Options Settings;
     bool HasSettings = false;

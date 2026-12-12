@@ -122,8 +122,10 @@ export function mountFxLab(parent: HTMLElement) {
   body.className = 'ui-dialog-body fx-lab-layout';
   const preview = element('section', body);
   preview.className = 'fx-lab-preview';
-  const canvas = element('canvas', preview);
-  canvas.setAttribute('aria-label', 'Babylon 효과 미리보기');
+  const stage = element('div', preview);
+  stage.className = 'fx-lab-view';
+  stage.setAttribute('role', 'img');
+  stage.setAttribute('aria-label', '효과 미리보기');
   const playback = element('div', preview);
   playback.className = 'ui-actions';
   const status = element('p', preview);
@@ -437,15 +439,14 @@ export function mountFxLab(parent: HTMLElement) {
       status.textContent = '미리보기를 불러오는 중입니다.';
       const { signal } = (opening = new AbortController());
       try {
-        const next = await openFxLabView(canvas, signal);
+        const next = await openFxLabView(stage, signal);
         if (signal.aborted || !dialog.open) return next.dispose();
         view = next;
         timeline.disabled = false;
         draw(effectTick);
         void showMotion();
       } catch {
-        if (!signal.aborted && dialog.open)
-          status.textContent = 'Babylon 미리보기를 시작할 수 없습니다.';
+        if (!signal.aborted && dialog.open) status.textContent = '미리보기를 시작할 수 없습니다.';
       }
     },
     close() {

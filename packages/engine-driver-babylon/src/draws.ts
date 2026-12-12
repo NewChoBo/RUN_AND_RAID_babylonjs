@@ -1,7 +1,7 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { Constants } from '@babylonjs/core/Engines/constants.js';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters.js';
-import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';
@@ -46,6 +46,7 @@ import type { SunShadows } from './sun-shadows.ts';
 import { createVeilSheet } from './veil.ts';
 import { createBarQuad } from './bar-quad.ts';
 import { createLabelQuad } from './label-quad.ts';
+import { unitShape } from './unit-shapes.ts';
 
 const ringSegments = 64;
 /** Trail strips are made in steps of this many rows, so a longer trail takes a larger strip. */
@@ -387,24 +388,13 @@ export function createDrawPools(
   >();
 
   // Every shape fills a box one metre on each side, centred on its origin.
-  const dome = MeshBuilder.CreateSphere('dome', { diameter: 1, segments: 12, slice: 0.5 }, scene);
-  dome.bakeTransformIntoVertices(Matrix.Translation(0, -0.25, 0).multiply(Matrix.Scaling(1, 2, 1)));
   const shapeSources: Record<Shape, Mesh> = {
-    box: MeshBuilder.CreateBox('box', { size: 1 }, scene),
-    sphere: MeshBuilder.CreateSphere('sphere', { diameter: 1, segments: 12 }, scene),
-    cylinder: MeshBuilder.CreateCylinder('cylinder', { height: 1, diameter: 1 }, scene),
-    cone: MeshBuilder.CreateCylinder(
-      'cone',
-      { height: 1, diameterTop: 0, diameterBottom: 1 },
-      scene,
-    ),
-    dome,
-    // Babylon's octahedron reaches 1.414214 along each axis.
-    octahedron: MeshBuilder.CreatePolyhedron(
-      'octahedron',
-      { type: 1, size: 0.5 / 1.414214 },
-      scene,
-    ),
+    box: unitShape(scene, 'box'),
+    sphere: unitShape(scene, 'sphere'),
+    cylinder: unitShape(scene, 'cylinder'),
+    cone: unitShape(scene, 'cone'),
+    dome: unitShape(scene, 'dome'),
+    octahedron: unitShape(scene, 'octahedron'),
   };
   const shapePool = (shape: Shape) =>
     pooled((index) => {

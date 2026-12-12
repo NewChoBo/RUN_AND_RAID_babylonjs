@@ -86,21 +86,21 @@ struct Random
     }
 };
 
-/** The project's assets, as a plugin would find them. */
+/** The project's baked files, as a plugin would find them by their path below `public`. */
 class FakeModels final : public IModelSource
 {
 public:
-    std::vector<std::string> Assets() const override { return {"hammer", "slime"}; }
+    std::vector<std::string> Assets() const override { return {"assets/hammer.glb", "assets/slime.glb"}; }
     bool Describe(const std::string& asset, ModelAsset& out) const override
     {
-        if (asset == "hammer")
+        if (asset == "assets/hammer.glb")
         {
             out.Clips = {{"idle", 1.5f}, {"Animation", 0.8f}, {"fall", 1.2f}, {"basic", 0.6f}, {"extra", 2.0f}};
             out.Min = {-30, -40, -5};
             out.Max = {30, 40, 175};
             return true;
         }
-        if (asset == "slime")
+        if (asset == "assets/slime.glb")
         {
             out.Clips = {{"idle", 1.0f}};
             out.Min = {-50, -50, 0};
@@ -207,6 +207,8 @@ void Snapshot(Json::Writer& writer, const Stage& stage)
         WriteRotator(writer, "rotation", node.Rotation);
         writer.Key("lift");
         writer.Float(static_cast<float>(node.Lift));
+        writer.Key("scale");
+        writer.Float(static_cast<float>(node.Scale));
         writer.Key("hidden");
         writer.Boolean(node.Hidden);
         writer.Key("tinted");
@@ -452,6 +454,41 @@ void CheckLines(const std::string& text)
     }
     Record("a stream split anywhere reads as the same lines", pieces == whole);
 }
+
+void CheckKeys()
+{
+    Record("a baked file is kept under its path below public",
+           BakedKey("./assets/raid/arena/raid-banks.glb?v=0123456789ab") == "assets/raid/arena/raid-banks.glb" &&
+               BakedKey("https://example.invalid/game/assets/monsters/green%20blob.glb#x") == "assets/monsters/green blob.glb");
+    Record("a file from elsewhere has no baked name",
+           BakedKey("./player-assets/playable/hammer.glb").empty() && BakedKey("blob:https://example.invalid/0f1e").empty() &&
+               BakedKey("./myassets/x.glb").empty() && BakedKey("./assets/%zz.glb").empty());
+}
+
+void CheckGreeting()
+{
+    FakeModels models;
+    Session session(models);
+    session.Announce({"shadows", "grading"});
+    Json::Value envelope;
+    std::string error;
+    Contract::Hello hello;
+    std::string data;
+    bool read = Json::Parse(session.Greeting(), envelope, error);
+    if (read) Json::ReadField(envelope, "data", data);
+    read = read && Contract::Decode(data, hello, error);
+    Record("the greeting outside a session lists the files and the features", read && hello.assets.size() == 2 &&
+                                                                                    hello.features.size() == 2 && hello.poseLayers,
+           error);
+    session.Receive(R"({"session":3,"kind":"open"})");
+    session.Receive(R"({"session":3,"kind":"warm","data":"{\"lights\":[],\"textures\":[]}"})");
+    session.Pump();
+    const std::vector<std::string> replies = session.TakeReplies();
+    Record("a warm message is answered with a report of no models",
+           replies.size() == 2 && replies[1].find("\"kind\":\"report\"") != std::string::npos &&
+               replies[1].find("models\\\":[]") != std::string::npos,
+           replies.empty() ? "" : replies.back());
+}
 } // namespace
 
 int main(int argc, char** argv)
@@ -479,6 +516,8 @@ int main(int argc, char** argv)
     CheckMeshes();
     CheckJson();
     CheckLines(text);
+    CheckKeys();
+    CheckGreeting();
 
     FakeModels models;
     FakePose pose;

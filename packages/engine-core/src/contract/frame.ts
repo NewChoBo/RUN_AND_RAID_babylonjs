@@ -26,6 +26,8 @@ export interface NodeFrame {
   readonly yaw: number;
   readonly pitch?: number;
   readonly roll?: number;
+  /** Uniform scale of the node about its origin, after the model's own. 1 when absent. */
+  readonly scale?: number;
   readonly pose?: readonly PoseLayer[];
   /** sRGB hex multiplied into the model's surface colours. */
   readonly tint?: string;

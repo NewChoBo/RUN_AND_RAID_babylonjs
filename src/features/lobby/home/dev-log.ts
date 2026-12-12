@@ -1,6 +1,18 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-13T05:15+09:00',
+    tag: 'arena',
+    title: '언리얼 엔진으로도 경기를 그릴 수 있습니다',
+    body: '설정 → 그래픽의 렌더러 목록에 Unreal이 생겼습니다. 같은 PC에서 Unreal 호스트를 띄워 두면 연습장과 생존전을 언리얼 엔진이 그립니다. 그림자, 빛 번짐, 색 보정, 안티에일리어싱은 언리얼의 기능으로 적용되고, 상태 글자도 한글로 보입니다. 아직 그리지 못하는 장면(장비를 든 대체 모델 영웅 등)은 자동으로 Babylon으로 그립니다.',
+  },
+  {
+    updatedAt: '2026-12-13T05:00+09:00',
+    tag: 'lobby',
+    title: '상점 미리보기와 맵 에디터, FX 실험장이 고른 렌더러로 보입니다',
+    body: '상점의 3D 모델 미리보기, 에셋 라이브러리, 맵 에디터, FX 실험장이 이제 경기와 같은 렌더러로 그려집니다. 설정에서 Unity나 Babylon Lite를 고르면 이 화면들도 그 렌더러로 보이고, 그릴 수 없으면 Babylon으로 보입니다. 대체 모델 영웅이 드는 도끼·방패·칼·수정도 모든 렌더러에 보입니다. Babylon에서 배경색이 실제보다 밝게 보이던 문제도 고쳤습니다.',
+  },
+  {
     updatedAt: '2026-12-13T04:15+09:00',
     tag: 'arena',
     title: 'Unity 렌더러로 모든 경기를 그립니다',

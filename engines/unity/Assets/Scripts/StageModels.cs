@@ -19,6 +19,11 @@ namespace RunAndRaid.UnityHost
         internal static readonly string[] ColorProperties = { "baseColorFactor", "_BaseColor", "_Color" };
         /// <summary>The base colour image of glTF materials and of Unity's own.</summary>
         internal static readonly string[] TextureProperties = { "baseColorTexture", "_BaseMap", "_MainTex" };
+        /// <summary>What the parts a spec hangs on a copy's bones are named from: they are not measured.</summary>
+        private const string PartPrefix = "spec part ";
+        private static readonly int Highlight = Shader.PropertyToID("_Highlight");
+        private static readonly int Gloss = Shader.PropertyToID("_Gloss");
+        private static readonly int Glow = Shader.PropertyToID("_Glow");
 
         public string Id => spec.id;
         /// <summary>The spec as JSON: a model asked for again with the same spec is kept.</summary>
@@ -45,6 +50,10 @@ namespace RunAndRaid.UnityHost
         /// <summary>The region of each part by its matching name. Parts no mask claims are the rest.</summary>
         internal readonly Dictionary<string, string> RegionOf = new();
         private readonly float lift;
+        /// <summary>The surfaces `paints` name, each with the material that paints them.</summary>
+        private readonly (Regex mesh, Material material)[] paints;
+        /// <summary>The material of each of the spec's `parts`, shared by every copy.</summary>
+        private readonly Material[] partMaterials;
         private readonly List<StageNode> free = new();
         private readonly List<StageNode> made = new();
 
@@ -58,6 +67,10 @@ namespace RunAndRaid.UnityHost
             Key = JsonUtility.ToJson(spec);
             prefab = StageAssets.Model(spec.url);
             if (!prefab) standIn = new Material(lit) { color = new Color(0.6f, 0.64f, 0.68f), hideFlags = HideFlags.DontSave };
+            paints = Array.ConvertAll(spec.paints ?? Array.Empty<W.ModelPaint>(),
+                paint => (new Regex(paint.mesh), Surface(lit, paint.color, paint.glow)));
+            partMaterials = Array.ConvertAll(spec.parts ?? Array.Empty<W.ModelPart>(),
+                part => Surface(lit, part.color, part.glow));
             var masks = look.Blend ? spec.masks ?? Array.Empty<W.BoneMask>() : Array.Empty<W.BoneMask>();
             Regions = new string[masks.Length + 1];
             Regions[0] = "";
@@ -181,9 +194,10 @@ namespace RunAndRaid.UnityHost
             rig.localScale = Vector3.one * spec.scale;
             if (prefab)
             {
-                UnityEngine.Object.Instantiate(prefab, rig, false);
+                var copy = UnityEngine.Object.Instantiate(prefab, rig, false);
                 if (Finish != null)
                     foreach (var renderer in root.GetComponentsInChildren<Renderer>(true)) Finish.Dress(renderer);
+                Dress(copy.transform);
                 return root;
             }
             var body = new GameObject("stand-in");
@@ -193,6 +207,81 @@ namespace RunAndRaid.UnityHost
             body.AddComponent<MeshFilter>().sharedMesh = StageMeshes.Shape("cylinder");
             body.AddComponent<MeshRenderer>().sharedMaterial = standIn;
             return root;
+        }
+
+        /// <summary>A plain lit surface of a paint or a part, as Babylon's StandardMaterial shows one.</summary>
+        private static Material Surface(Shader lit, string color, float glow)
+        {
+            var material = new Material(lit) { color = Wire.Hex(color), hideFlags = HideFlags.DontSave };
+            material.SetFloat(Glow, glow);
+            Matte(material);
+            return material;
+        }
+
+        private static void Matte(Material material)
+        {
+            material.SetColor(Highlight, material.color * 0.22f);
+            material.SetFloat(Gloss, 64);
+        }
+
+        /// <summary>
+        /// Paint the surfaces the spec's `paints` name, the last paint whose pattern matches a
+        /// renderer's name winning, and hang its `parts` on the copy's bones. A part's place is in its
+        /// bone's glTF space, as a frame's shapes hung on a bone are (StageDraws).
+        /// </summary>
+        private void Dress(Transform copy)
+        {
+            if (paints.Length > 0)
+                foreach (var renderer in copy.GetComponentsInChildren<Renderer>(true))
+                    foreach (var (mesh, material) in paints)
+                    {
+                        if (!mesh.IsMatch(renderer.name)) continue;
+                        var materials = renderer.sharedMaterials;
+                        for (var i = 0; i < materials.Length; i++) materials[i] = material;
+                        renderer.sharedMaterials = materials;
+                    }
+            if (partMaterials.Length == 0) return;
+            var bones = new Dictionary<string, Transform>();
+            foreach (var bone in copy.GetComponentsInChildren<Transform>(true)) bones.TryAdd(PartName(bone.name), bone);
+            for (var i = 0; i < partMaterials.Length; i++)
+            {
+                var part = spec.parts[i];
+                if (!bones.TryGetValue(PartName(part.bone ?? ""), out var bone)) continue;
+                var shape = new GameObject(PartPrefix + i);
+                shape.transform.SetParent(bone, false);
+                shape.transform.SetLocalPositionAndRotation(
+                    Wire.BoneSpace(Wire.Point(part.center)), Wire.BoneTurn(Wire.Turn(part.yaw, part.pitch, part.roll)));
+                shape.transform.localScale = Wire.Point(part.size);
+                shape.AddComponent<MeshFilter>().sharedMesh = StageMeshes.Shape(string.IsNullOrEmpty(part.shape) ? "box" : part.shape);
+                shape.AddComponent<MeshRenderer>().sharedMaterial = partMaterials[i];
+            }
+        }
+
+        /// <summary>
+        /// Follow the graphics options: the finish's strength, and the shine of metal parts, which
+        /// the metals setting polishes. The light probe a reflective metal mirrors in Babylon is not
+        /// drawn here; it shines as polished metal does, a little brighter.
+        /// </summary>
+        public void Follow(W.Options options)
+        {
+            Finish?.Follow(options);
+            var share = options?.metals switch
+            {
+                "polished" => 0.62f,
+                "reflective" => 0.84f,
+                _ => 0f,
+            };
+            for (var i = 0; i < partMaterials.Length; i++)
+            {
+                var part = spec.parts[i];
+                if (share == 0 || string.IsNullOrEmpty(part.specular))
+                {
+                    Matte(partMaterials[i]);
+                    continue;
+                }
+                partMaterials[i].SetColor(Highlight, Wire.Hex(part.specular) * share);
+                partMaterials[i].SetFloat(Gloss, part.power);
+            }
         }
 
         /// <summary>
@@ -211,6 +300,7 @@ namespace RunAndRaid.UnityHost
             }
             foreach (var renderer in node.Root.GetComponentsInChildren<Renderer>(true))
             {
+                if (renderer.name.StartsWith(PartPrefix, StringComparison.Ordinal)) continue;
                 if (renderer is SkinnedMeshRenderer skinned)
                 {
                     if (!skinned.sharedMesh) continue;
@@ -286,6 +376,8 @@ namespace RunAndRaid.UnityHost
             free.Clear();
             Finish?.Dispose();
             Wire.Release(standIn);
+            foreach (var (_, material) in paints) Wire.Release(material);
+            foreach (var material in partMaterials) Wire.Release(material);
         }
     }
 
@@ -377,8 +469,11 @@ namespace RunAndRaid.UnityHost
         /// <summary>The parts the spec's aims bound, for checks.</summary>
         public int Aims => aims.Count;
 
-        public void Place(W.Node node) =>
+        public void Place(W.Node node)
+        {
             Root.transform.SetPositionAndRotation(Wire.Point(node.position), Wire.Turn(node.yaw, node.pitch, node.roll));
+            Root.transform.localScale = Vector3.one * (node.scale > 0 ? node.scale : 1);
+        }
 
         /// <summary>A part of the model by its name, as a socket names its bone.</summary>
         public Transform Part(string name) => parts.TryGetValue(StageModel.PartName(name), out var part) ? part : null;

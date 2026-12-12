@@ -49,8 +49,8 @@ src/
   ui/
   platform/
     browser/
-      rendering/<모드>/   렌더러 선택과 모드별 호스트
-      babylon/            Babylon 전용 코드(영웅 모델 마감, FX 실험실, 모델 미리보기)
+      rendering/<모드>/   렌더러 선택, 모드별 호스트, 경기 밖 화면의 스테이지(모델 미리보기, 맵 에디터, FX 실험실)
+      babylon/            Babylon 드라이버 등록(게임 코드 없음)
       babylon-lite/  unity/  audio/  storage/  device/  assets/  navigation/  performance/
     photon/<모드>/  server/<모드>/
   features/

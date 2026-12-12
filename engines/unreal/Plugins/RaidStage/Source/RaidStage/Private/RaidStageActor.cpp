@@ -1,9 +1,6 @@
 #include "RaidStageActor.h"
 
 #include "Animation/AnimSequence.h"
-#include "AssetRegistry/AssetData.h"
-#include "AssetRegistry/AssetRegistryModule.h"
-#include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -11,16 +8,20 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/Font.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "RaidStageLink.h"
 #include "StageCore.h"
+#include "StageJson.h"
 
 namespace
 {
@@ -50,53 +51,106 @@ void FillMesh(UProceduralMeshComponent* Mesh, const RaidStage::MeshData& Data)
     Mesh->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, Coords, Colors, TArray<FProcMeshTangent>(), false);
 }
 
-/** The project's models: a skeletal or static mesh per asset name, and the clips in its folder. */
-class FProjectModels final : public RaidStage::IModelSource
+/**
+ * The files setup.ps1 imported, from the list it writes: each by its path below the app's
+ * `public` folder (`RaidStage::BakedKey`), with the mesh and the clip sequences or the image made
+ * from it. The page reads the same names from `hello` to know which stages the engine can draw.
+ */
+class FBakedAssets final : public RaidStage::IModelSource
 {
 public:
-    explicit FProjectModels(const FString& InFolder) : Folder(InFolder) {}
-
-    std::vector<std::string> Assets() const override
+    struct FModel
     {
-        std::vector<std::string> Names;
-        TArray<FAssetData> Found;
-        IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
-        Registry.GetAssetsByPath(FName(*Folder), Found, false);
-        for (const FAssetData& Asset : Found)
+        FString Mesh;
+        /** The glTF animation names, with the sequences imported from them. */
+        TMap<FString, FString> Clips;
+    };
+
+    /** Read the list. A missing list is a bake of nothing. */
+    explicit FBakedAssets(const FString& File)
+    {
+        FString Text;
+        if (!FFileHelper::LoadFileToString(Text, *File))
         {
-            const FTopLevelAssetPath Class = Asset.AssetClassPath;
-            if (Class == USkeletalMesh::StaticClass()->GetClassPathName() || Class == UStaticMesh::StaticClass()->GetClassPathName())
-                Names.push_back(ToUtf8(Asset.AssetName.ToString()));
+            UE_LOG(LogTemp, Warning, TEXT("Raid stage has no baked assets at %s: every model is a stand-in"), *File);
+            return;
         }
-        return Names;
+        RaidStage::Json::Value List;
+        std::string Error;
+        if (!RaidStage::Json::Parse(ToUtf8(Text), List, Error) || !List.IsObject())
+        {
+            UE_LOG(LogTemp, Error, TEXT("Raid stage cannot read %s: %s"), *File, *ToText(Error));
+            return;
+        }
+        const auto Members = [](const RaidStage::Json::Value* Object, auto&& Each) {
+            if (!Object || !Object->IsObject()) return;
+            for (std::size_t Index = 0; Index < Object->Keys.size() && Index < Object->Items.size(); ++Index)
+                Each(ToText(Object->Keys[Index]), Object->Items[Index]);
+        };
+        Members(List.Find("models"), [this](const FString& Key, const RaidStage::Json::Value& Entry) {
+            FModel Model;
+            if (const RaidStage::Json::Value* Mesh = Entry.Find("mesh")) Model.Mesh = ToText(Mesh->Text);
+            if (Model.Mesh.IsEmpty()) return;
+            if (const RaidStage::Json::Value* Clips = Entry.Find("clips"); Clips && Clips->IsObject())
+                for (std::size_t Index = 0; Index < Clips->Keys.size() && Index < Clips->Items.size(); ++Index)
+                    Model.Clips.Add(ToText(Clips->Keys[Index]), ToText(Clips->Items[Index].Text));
+            Models.Add(Key, MoveTemp(Model));
+            Files.push_back(ToUtf8(Key));
+        });
+        Members(List.Find("textures"), [this](const FString& Key, const RaidStage::Json::Value& Entry) {
+            if (Entry.Text.empty()) return;
+            Textures.Add(Key, ToText(Entry.Text));
+            Files.push_back(ToUtf8(Key));
+        });
+        if (const RaidStage::Json::Value* Font = List.Find("font")) LabelFont = ToText(Font->Text);
+        Members(List.Find("materials"), [this](const FString& Key, const RaidStage::Json::Value& Entry) {
+            if (!Entry.Text.empty()) Materials.Add(Key, ToText(Entry.Text));
+        });
     }
+
+    std::vector<std::string> Assets() const override { return Files; }
 
     bool Describe(const std::string& Asset, RaidStage::ModelAsset& Out) const override
     {
-        const FString Name = ToText(Asset);
+        const FModel* Model = Models.Find(ToText(Asset));
+        if (!Model) return false;
         FBox Box(ForceInit);
-        if (USkeletalMesh* Skeletal = LoadObject<USkeletalMesh>(nullptr, *Path(Name)))
+        if (USkeletalMesh* Skeletal = LoadObject<USkeletalMesh>(nullptr, *Model->Mesh))
             Box = Skeletal->GetImportedBounds().GetBox();
-        else if (UStaticMesh* Static = LoadObject<UStaticMesh>(nullptr, *Path(Name)))
+        else if (UStaticMesh* Static = LoadObject<UStaticMesh>(nullptr, *Model->Mesh))
             Box = Static->GetBoundingBox();
         else
             return false;
         Out.Min = {Box.Min.X, Box.Min.Y, Box.Min.Z};
         Out.Max = {Box.Max.X, Box.Max.Y, Box.Max.Z};
-        TArray<FAssetData> Found;
-        IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
-        Registry.GetAssetsByPath(FName(*(Folder / Name)), Found, false);
-        for (const FAssetData& Data : Found)
-            if (const UAnimSequence* Clip = Cast<UAnimSequence>(Data.GetAsset()))
-                Out.Clips.push_back({ToUtf8(Data.AssetName.ToString()), Clip->GetPlayLength()});
+        for (const TPair<FString, FString>& Clip : Model->Clips)
+            if (const UAnimSequence* Sequence = LoadObject<UAnimSequence>(nullptr, *Clip.Value))
+                Out.Clips.push_back({ToUtf8(Clip.Key), Sequence->GetPlayLength()});
         return true;
     }
 
-    FString Path(const FString& Name) const { return Folder / Name + TEXT(".") + Name; }
+    const FModel* Model(const FString& Key) const { return Models.Find(Key); }
+    const FString* Texture(const FString& Key) const { return Textures.Find(Key); }
+    FString LabelFont;
+
+    /** The surface the bake made for a role (lit, ink, dditive, shell), if it made one. */
+    UMaterialInterface* Material(const TCHAR* Role) const
+    {
+        const FString* Path = Materials.Find(Role);
+        return Path ? LoadObject<UMaterialInterface>(nullptr, **Path) : nullptr;
+    }
 
 private:
-    FString Folder;
+    std::vector<std::string> Files;
+    TMap<FString, FModel> Models;
+    TMap<FString, FString> Textures;
+    TMap<FString, FString> Materials;
 };
+
+const FBakedAssets& BakedOf(const RaidStage::IModelSource& Models) { return static_cast<const FBakedAssets&>(Models); }
+
+/** The look features the actor applies with the engine's own settings, for `hello`. */
+const std::vector<std::string> AppliedFeatures = {"shadows", "postProcessing", "antialiasing", "grading", "rimLight"};
 } // namespace
 
 /** Bones of the posed copies, for shapes and trails that hang on them. */
@@ -145,13 +199,22 @@ ARaidStageActor::~ARaidStageActor() = default;
 void ARaidStageActor::BeginPlay()
 {
     Super::BeginPlay();
+    TUniquePtr<FBakedAssets> Baked = MakeUnique<FBakedAssets>(FPaths::ProjectContentDir() / AssetList);
+    if (!LitMaterial) LitMaterial = Baked->Material(TEXT("lit"));
+    if (!InkMaterial) InkMaterial = Baked->Material(TEXT("ink"));
+    if (!AdditiveMaterial) AdditiveMaterial = Baked->Material(TEXT("additive"));
+    if (!ShellMaterial) ShellMaterial = Baked->Material(TEXT("shell"));
     if (!LitMaterial) LitMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     if (!InkMaterial) InkMaterial = LitMaterial;
     if (!AdditiveMaterial) AdditiveMaterial = InkMaterial;
     if (!ShellMaterial) ShellMaterial = InkMaterial;
-    Models = MakeUnique<FProjectModels>(ModelFolder);
+    if (!LabelFont && !Baked->LabelFont.IsEmpty()) LabelFont = LoadObject<UFont>(nullptr, *Baked->LabelFont);
+    // The engine's default font has no Hangul; a runtime font cannot draw text in the world.
+    if (LabelFont && LabelFont->FontCacheType != EFontCacheType::Offline) LabelFont = nullptr;
+    Models = MoveTemp(Baked);
     Poses = MakeUnique<FRaidStagePoses>(*this);
     Bridge = MakeUnique<RaidStage::Session>(*Models);
+    Bridge->Announce(AppliedFeatures);
     Lines = MakeUnique<RaidStage::LineReader>();
     if (!ReplayFile.IsEmpty())
     {
@@ -163,7 +226,10 @@ void ARaidStageActor::BeginPlay()
     else
     {
         Link = MakeUnique<FRaidStageLink>();
-        if (!Link->Listen(Port)) UE_LOG(LogTemp, Error, TEXT("Raid stage cannot listen on 127.0.0.1:%d"), Port);
+        Link->SetGreeting([this]() { return Bridge->Greeting(); });
+        const bool bListening = Link->Listen(Port);
+        UE_CLOG(!bListening, LogTemp, Error, TEXT("Raid stage cannot listen on ws://127.0.0.1:%d"), Port);
+        UE_CLOG(bListening, LogTemp, Display, TEXT("Raid stage waits for the game on ws://127.0.0.1:%d"), Port);
     }
     Sky = NewMesh(Origin);
     FillMesh(Sky, RaidStage::UnitMesh("shape sphere"));
@@ -195,8 +261,13 @@ void ARaidStageActor::Feed()
     std::string Line;
     if (!bReplaying)
     {
-        if (Link) Link->Poll(*Lines);
-        while (Lines->Next(Line)) Bridge->Receive(Line);
+        if (!Link) return;
+        std::vector<std::string> Envelopes;
+        const bool bLeft = Link->Poll(Envelopes);
+        for (const std::string& Envelope : Envelopes) Bridge->Receive(Envelope);
+        // A page that went without closing its session leaves no stage behind.
+        if (bLeft && Bridge->ActiveSession() > 0)
+            Bridge->Receive("{\"session\":" + std::to_string(Bridge->ActiveSession()) + ",\"kind\":\"close\"}");
         return;
     }
     // A recording draws one frame a tick: its pump markers end each batch.
@@ -266,12 +337,9 @@ void ARaidStageActor::Rebuild(const RaidStage::Stage& Stage)
             Mesh->bReceivesDecals = false;
             UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(LitMaterial, this);
             Material->SetVectorParameterValue(ColorParameter, ToColor(Part.Color));
-            if (!Part.TextureAsset.empty())
-            {
-                const FString Name = ToText(Part.TextureAsset);
-                if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, *(TextureFolder / Name + TEXT(".") + Name)))
+            if (const FString* Image = Part.TextureAsset.empty() ? nullptr : BakedOf(*Models).Texture(ToText(Part.TextureAsset)))
+                if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, **Image))
                     Material->SetTextureParameterValue(TextureParameter, Texture);
-            }
             Mesh->SetMaterial(0, Material);
         }
     }
@@ -289,12 +357,31 @@ void ARaidStageActor::ApplyEnvironment(const RaidStage::Stage& Stage)
     };
     Light(Sun, Environment.Sun, Environment.Shadows);
     Light(Rim, Environment.Rim, false);
+    // Near shadows end 40 m from the camera; wide ones reach across a field.
+    Sun->SetDynamicShadowDistanceMovableLight(Stage.Options().shadows == "wide" ? 15000.f : 4000.f);
     const RaidStage::Scene& Scene = Stage.Current();
     Fog->SetVisibility(Environment.Fog);
     Fog->SetFogInscatteringColor(ToColor(Environment.FogColor));
     Fog->SetStartDistance(static_cast<float>(Scene.FogStart));
     Fog->SetFogCutoffDistance(static_cast<float>(Scene.FogEnd));
     SkyMaterial->SetVectorParameterValue(ColorParameter, ToColor(Environment.Background));
+    // The grade, bloom and vignette are the camera's post-process settings.
+    FPostProcessSettings& Post = View->PostProcessSettings;
+    View->PostProcessBlendWeight = 1.f;
+    Post.bOverride_AutoExposureBias = true;
+    Post.AutoExposureBias = FMath::Log2(FMath::Max(Environment.Exposure, 0.01f));
+    Post.bOverride_ColorContrast = true;
+    Post.ColorContrast = FVector4(Environment.Contrast, Environment.Contrast, Environment.Contrast, 1);
+    Post.bOverride_ColorSaturation = true;
+    Post.ColorSaturation = FVector4(Environment.Saturation, Environment.Saturation, Environment.Saturation, 1);
+    Post.bOverride_BloomIntensity = true;
+    Post.BloomIntensity = Environment.Bloom;
+    Post.bOverride_VignetteIntensity = true;
+    Post.VignetteIntensity = FMath::Clamp(Environment.Vignette, 0.f, 1.f);
+    // Smooth edges: the engine's temporal super resolution, or none.
+    static IConsoleVariable* const Antialiasing = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
+    const int32 Method = Environment.Antialiasing ? 4 : 0;
+    if (Antialiasing && Antialiasing->GetInt() != Method) Antialiasing->Set(Method, ECVF_SetByGameSetting);
 }
 
 void ARaidStageActor::ApplyCamera(const RaidStage::Stage& Stage)
@@ -334,10 +421,10 @@ ARaidStageActor::FModelCopy& ARaidStageActor::CopyOf(const RaidStage::Stage& Sta
         Copy.Rig->SetupAttachment(Copy.Root);
         Copy.Rig->RegisterComponent();
         Made.Add(Copy.Rig);
-        const FString Asset = Found == Stage.Models().end() ? FString() : ToText(Found->second.Spec.asset);
-        const FProjectModels& Project = static_cast<const FProjectModels&>(*Models);
-        USkeletalMesh* Skeletal = Found == Stage.Models().end() || Found->second.StandIn ? nullptr : LoadObject<USkeletalMesh>(nullptr, *Project.Path(Asset));
-        UStaticMesh* Static = Skeletal || Found == Stage.Models().end() || Found->second.StandIn ? nullptr : LoadObject<UStaticMesh>(nullptr, *Project.Path(Asset));
+        const bool bBaked = Found != Stage.Models().end() && !Found->second.StandIn;
+        const FBakedAssets::FModel* Source = bBaked ? BakedOf(*Models).Model(ToText(RaidStage::BakedKey(Found->second.Spec.url))) : nullptr;
+        USkeletalMesh* Skeletal = Source ? LoadObject<USkeletalMesh>(nullptr, *Source->Mesh) : nullptr;
+        UStaticMesh* Static = Source && !Skeletal ? LoadObject<UStaticMesh>(nullptr, *Source->Mesh) : nullptr;
         if (Skeletal)
         {
             Copy.Skeletal = NewObject<USkeletalMeshComponent>(this);
@@ -395,8 +482,9 @@ void ARaidStageActor::ApplyNodes(const RaidStage::Stage& Stage)
         const FString Take = ToText(Best->Take);
         if (Copy.Take != Take)
         {
-            const FString Clip = ModelFolder / ToText(Node.Asset) / Take + TEXT(".") + Take;
-            if (UAnimSequence* Sequence = LoadObject<UAnimSequence>(nullptr, *Clip))
+            const FBakedAssets::FModel* Source = BakedOf(*Models).Model(ToText(Node.Asset));
+            const FString* Clip = Source ? Source->Clips.Find(Take) : nullptr;
+            if (UAnimSequence* Sequence = Clip ? LoadObject<UAnimSequence>(nullptr, **Clip) : nullptr)
             {
                 Copy.Skeletal->PlayAnimation(Sequence, false);
                 Copy.Skeletal->SetPlayRate(0.f);
@@ -479,6 +567,7 @@ void ARaidStageActor::ApplyDraws(const RaidStage::Stage& Stage)
                 Text->SetupAttachment(Origin);
                 Text->SetHorizontalAlignment(EHTA_Left);
                 Text->SetVerticalAlignment(EVRTA_TextCenter);
+                if (LabelFont) Text->SetFont(LabelFont);
                 Text->RegisterComponent();
                 Made.Add(Text);
                 Slot.Words.Add(Text);

@@ -12,7 +12,7 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { ModelMotion } from '../../../src/platform/browser/babylon/actors/model-motion.ts';
+import { ModelMotion } from '../../support/model-motion.ts';
 import {
   CombatActionPlayback,
   combatTakeSeconds,

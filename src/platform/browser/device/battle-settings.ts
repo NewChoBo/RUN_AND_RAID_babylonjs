@@ -23,7 +23,7 @@ export {
   type GraphicsLevel,
   type GraphicsStrength,
 };
-export const battleRenderers = ['babylon', 'babylon-lite', 'unity'] as const;
+export const battleRenderers = ['babylon', 'babylon-lite', 'unity', 'unreal'] as const;
 export type BattleRenderer = (typeof battleRenderers)[number];
 
 function read(key: string) {

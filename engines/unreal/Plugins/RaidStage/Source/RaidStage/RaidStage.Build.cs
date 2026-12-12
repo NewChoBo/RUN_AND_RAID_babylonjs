@@ -9,6 +9,6 @@ public class RaidStage : ModuleRules
 		// the actor's.
 		bUseUnity = false;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "ProceduralMeshComponent" });
-		PrivateDependencyModuleNames.AddRange(new[] { "AssetRegistry", "Networking", "Sockets" });
+		PrivateDependencyModuleNames.AddRange(new[] { "WebSocketNetworking" });
 	}
 }

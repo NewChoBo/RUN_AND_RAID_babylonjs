@@ -1,5 +1,15 @@
 import { EngineStore, LoadAssetContainerAsync } from '@babylonjs/core';
-import { placeSourceModel } from '../../src/platform/browser/babylon/actors/source-model-size.ts';
+import {
+  heroBodyScale,
+  heroRigScale,
+  heroSourceScale,
+} from '../../src/content/characters/catalogs/hero-scale.ts';
+
+/** Place a detached Player GLB so one authored metre occupies one course metre. */
+function placeSourceModel(root, outfitId) {
+  root.scaling.scaleInPlace(heroSourceScale(outfitId) / (heroRigScale * heroBodyScale));
+  root.position.y -= root.getHierarchyBoundingVectors(true).min.y;
+}
 
 // Run from the browser console after starting a local Vite practice match.
 export async function previewStaticHero(hero, sourcePath) {

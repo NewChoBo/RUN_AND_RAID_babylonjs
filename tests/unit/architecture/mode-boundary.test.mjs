@@ -50,6 +50,7 @@ const sharedFolders = {
     'stats',
     'storage',
     'unity',
+    'unreal',
   ],
   'platform/photon': ['arena'],
   'platform/server': ['stats'],

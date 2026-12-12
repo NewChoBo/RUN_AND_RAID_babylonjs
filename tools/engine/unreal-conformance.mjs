@@ -176,15 +176,21 @@ function build(compiler, executable) {
 
 const hero = {
   id: 'hero',
-  url: './hammer.glb',
+  url: './assets/hammer.glb',
   asset: 'hammer',
   scale: 1.2,
   takes: ['idle', 'Animation', 'fall', 'basic'],
   aliases: { run: 'Animation', death: 'fall', jump: 'missing' },
   masks: { legs: { pattern: 'Thigh|Calf|Foot' } },
 };
-const ghost = { id: 'ghost', url: './ghost.glb', asset: 'ghost', scale: 2, instances: 2 };
-const slime = { id: 'slime', url: './slime.glb', asset: 'slime', scale: 1, keepOrigin: true };
+const ghost = { id: 'ghost', url: './assets/ghost.glb', asset: 'ghost', scale: 2, instances: 2 };
+const slime = {
+  id: 'slime',
+  url: './assets/slime.glb',
+  asset: 'slime',
+  scale: 1,
+  keepOrigin: true,
+};
 
 const options = {
   shadows: 'near',
@@ -213,6 +219,7 @@ function richFrame() {
       ...node,
       pitch: 0.2,
       roll: -0.1,
+      scale: 1.5,
       tint: '#ff8080',
       opacity: 0.3,
     })),
@@ -495,7 +502,8 @@ function compare(result, session) {
     check('hello is the contract version the codec reads', hello.poseLayers, JSON.stringify(hello));
     check(
       'hello lists the project assets',
-      JSON.stringify(JSON.parse(replies[0].data).assets) === '["hammer","slime"]',
+      JSON.stringify(JSON.parse(replies[0].data).assets) ===
+        '["assets/hammer.glb","assets/slime.glb"]',
     );
   } catch (error) {
     check('hello is the contract version the codec reads', false, String(error));
@@ -685,13 +693,23 @@ function compare(result, session) {
       );
       check(
         'a node shows its model, or the stand-in for a missing asset',
-        made.asset === (item.model === 'ghost' ? '' : item.model === 'hero' ? 'hammer' : 'slime'),
+        made.asset ===
+          (item.model === 'ghost'
+            ? ''
+            : item.model === 'hero'
+              ? 'assets/hammer.glb'
+              : 'assets/slime.glb'),
       );
     }
   }
   const [rich, crowd, moved, later, before, plain] = shots;
   if (rich) {
     const hero0 = rich.nodes[0];
+    check(
+      'a node scales its model about its origin',
+      near(hero0?.scale ?? 0, hero.scale * 1.5),
+      String(hero0?.scale),
+    );
     check(
       'pose layers sample their takes in their regions',
       JSON.stringify(hero0?.pose.map(({ take, region }) => `${take}@${region}`)) ===
@@ -701,7 +719,11 @@ function compare(result, session) {
         hero0.pose.every(({ weight }) => near(weight, 1)),
       JSON.stringify(hero0?.pose),
     );
-    check('a model is lifted to stand on its feet', near(hero0?.lift, 6), `${hero0?.lift}`);
+    check(
+      "a model is lifted to stand on its feet, and by its node's scale",
+      near(hero0?.lift, 6 * 1.5),
+      `${hero0?.lift}`,
+    );
     check('a node fading below a third hides and keeps its tint', hero0?.hidden && hero0?.tinted);
     check(
       'a frame moves a static and leaves the others',

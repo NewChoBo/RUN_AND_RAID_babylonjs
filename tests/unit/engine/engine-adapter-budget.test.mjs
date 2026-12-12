@@ -37,11 +37,16 @@ const budgets = {
   // training ground became shared draws and nodes of the frame and custom draws went away. What
   // is left is the FX lab's own view, the hero finishes and the model previews. game went from 10
   // to 7 and presentation from 9 to 7 when the unused hero model loader and burn drawing went away.
-  babylon: { game: 7, content: 11, presentation: 7 },
+  // Every count went to 0 when the hero finishes became model parts, paints and a look profile of
+  // the stage, and the map editor, the model previews and the FX lab became stages of the
+  // contract on whichever renderer can draw them.
+  babylon: { game: 0, content: 0, presentation: 0 },
   'babylon-lite': { game: 0, content: 0, presentation: 0 },
   // presentation went from 2 to 0 when the Unity player became a stage driver: it carries the
   // contract's wire messages and no longer builds the practice field's own frame.
   unity: { game: 0, content: 0, presentation: 0 },
+  // The Unreal host carries the same wire messages over a local WebSocket.
+  unreal: { game: 0, content: 0, presentation: 0 },
 };
 
 const source = new URL('../../../src/', import.meta.url);

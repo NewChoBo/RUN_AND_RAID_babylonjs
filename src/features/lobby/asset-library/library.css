@@ -70,10 +70,15 @@
     display: grid;
     place-items: center;
   }
-  canvas {
+  #model {
     height: 100%;
     width: 100%;
     touch-action: none;
+  }
+  #model canvas {
+    display: block;
+    height: 100%;
+    width: 100%;
     outline: none;
   }
   #picture {
